@@ -1,0 +1,531 @@
+[
+{
+"area": "desert",
+"name": "d00-noon-tamar",
+"sky": "noon",
+"over": 120,
+"off": 900,
+"down": 4,
+"from": 200,
+"near": "Fort Tamar"
+},
+{
+"area": "desert",
+"name": "d01-dawn-organ",
+"sky": "dawn",
+"over": 120,
+"off": 2600,
+"down": 4,
+"from": 160,
+"near": "The Organ"
+},
+{
+"area": "desert",
+"name": "d02-dusk-dunes",
+"sky": "dusk",
+"over": 120,
+"off": 900,
+"down": 4,
+"from": 220,
+"near": "The Long Dunes"
+},
+{
+"area": "desert",
+"name": "d03-dusk-dunes-side",
+"sky": "dusk",
+"over": 160,
+"off": 1500,
+"down": 7,
+"from": 300,
+"near": "The Long Dunes"
+},
+{
+"area": "desert",
+"name": "d10-noon-stair",
+"sky": "noon",
+"over": 700,
+"off": 2600,
+"down": 9,
+"from": 240,
+"near": "The Red Stair"
+},
+{
+"area": "desert",
+"name": "d11-dawn-wells",
+"sky": "dawn",
+"over": 700,
+"off": 2600,
+"down": 9,
+"from": 200,
+"near": "Ninewells"
+},
+{
+"area": "desert",
+"name": "d12-dusk-organ",
+"sky": "dusk",
+"over": 700,
+"off": 4200,
+"down": 9,
+"from": 90,
+"near": "The Organ"
+},
+{
+"area": "desert",
+"name": "d13-noon-plain",
+"sky": "noon",
+"over": 700,
+"off": 3000,
+"down": 10,
+"from": 20,
+"at": [
+-6000,
+9800
+]
+},
+{
+"area": "desert",
+"name": "d14-dawn-plain",
+"sky": "dawn",
+"over": 250,
+"off": 2000,
+"down": 7,
+"from": 350,
+"at": [
+-6000,
+9800
+]
+},
+{
+"area": "desert",
+"name": "d15-dusk-tamar",
+"sky": "dusk",
+"over": 350,
+"off": 1700,
+"down": 9,
+"from": 330,
+"near": "Fort Tamar"
+},
+{
+"area": "desert",
+"name": "d16-noon-wells",
+"sky": "noon",
+"over": 350,
+"off": 1900,
+"down": 9,
+"from": 120,
+"near": "Ninewells"
+},
+{
+"area": "desert",
+"name": "d20-noon-salt",
+"sky": "noon",
+"over": 2500,
+"off": 6500,
+"down": 15,
+"from": 170,
+"near": "The Saltglass"
+},
+{
+"area": "desert",
+"name": "d21-dawn-cairn",
+"sky": "dawn",
+"over": 2500,
+"off": 6500,
+"down": 15,
+"from": 150,
+"near": "Cairn Ridge"
+},
+{
+"area": "desert",
+"name": "d22-dusk-kettle",
+"sky": "dusk",
+"over": 2500,
+"off": 6500,
+"down": 15,
+"from": 60,
+"near": "Kettle Point"
+},
+{
+"area": "desert",
+"name": "d23-noon-shore",
+"sky": "noon",
+"over": 400,
+"off": 1500,
+"down": 12,
+"from": 200,
+"at": [
+7200,
+9900
+]
+},
+{
+"area": "desert",
+"name": "d24-noon-plain2500",
+"sky": "noon",
+"over": 2000,
+"off": 6000,
+"down": 18,
+"from": 10,
+"at": [
+-14000,
+3000
+]
+},
+{
+"area": "desert",
+"name": "d30-night-tamar",
+"sky": "night",
+"over": 250,
+"off": 1500,
+"down": 7,
+"from": 250,
+"near": "Fort Tamar"
+},
+{
+"area": "desert",
+"name": "d31-dust-cairn",
+"sky": "dust",
+"over": 700,
+"off": 4000,
+"down": 8,
+"from": 20,
+"at": [
+-3000,
+-13500
+]
+},
+{
+"area": "desert",
+"name": "d40-noon-tamar-near",
+"sky": "noon",
+"over": 160,
+"off": 700,
+"down": 13,
+"from": 150,
+"near": "Fort Tamar"
+},
+{
+"area": "desert",
+"name": "d41-dusk-tamar-near",
+"sky": "dusk",
+"over": 110,
+"off": 620,
+"down": 10,
+"from": 20,
+"at": [
+-11430,
+-9430
+]
+},
+{
+"area": "desert",
+"name": "d42-noon-wells-near",
+"sky": "noon",
+"over": 170,
+"off": 900,
+"down": 11,
+"from": 60,
+"near": "Ninewells"
+},
+{
+"area": "desert",
+"name": "d43-noon-organ-near",
+"sky": "noon",
+"over": 220,
+"off": 900,
+"down": 4,
+"from": 10,
+"at": [
+4300,
+-13400
+]
+},
+{
+"area": "desert",
+"name": "d44-dusk-organ-near",
+"sky": "dusk",
+"over": 160,
+"off": 1300,
+"down": 3,
+"from": 250,
+"at": [
+3000,
+-14800
+]
+},
+{
+"area": "desert",
+"name": "d45-noon-canyon",
+"sky": "noon",
+"over": 150,
+"off": 900,
+"down": 3,
+"from": 240,
+"at": [
+-2450,
+-350
+]
+},
+{
+"area": "desert",
+"name": "d46-overcast-stair",
+"sky": "overcast",
+"over": 500,
+"off": 2600,
+"down": 8,
+"from": 240,
+"near": "The Red Stair"
+},
+{
+"area": "desert",
+"name": "d47-dusk-salt",
+"sky": "dusk",
+"over": 300,
+"off": 3000,
+"down": 7,
+"from": 330,
+"near": "The Saltglass"
+},
+{
+"area": "desert",
+"name": "d48-dawn-salt",
+"sky": "dawn",
+"over": 200,
+"off": 3000,
+"down": 5,
+"from": 250,
+"near": "The Saltglass"
+},
+{
+"area": "desert",
+"name": "d49-noon-dunes",
+"sky": "noon",
+"over": 250,
+"off": 1800,
+"down": 8,
+"from": 140,
+"near": "The Long Dunes"
+},
+{
+"area": "desert",
+"name": "d50-overcast-canyon-low",
+"sky": "overcast",
+"over": 90,
+"off": 700,
+"down": 2,
+"from": 250,
+"at": [
+-4900,
+2450
+]
+},
+{
+"area": "desert",
+"name": "d51-dusk-salt-shore",
+"sky": "dusk",
+"over": 800,
+"off": 4200,
+"down": 11,
+"from": 230,
+"near": "The Saltglass"
+},
+{
+"area": "desert",
+"name": "d52-dawn-kettle",
+"sky": "dawn",
+"over": 300,
+"off": 1700,
+"down": 7,
+"from": 60,
+"near": "Kettle Point"
+},
+{
+"area": "desert",
+"name": "d53-noon-low",
+"sky": "noon",
+"over": 45,
+"off": 900,
+"down": 2,
+"from": 200,
+"at": [
+-9000,
+10500
+]
+},
+{
+"area": "desert",
+"name": "d54-dusk-low",
+"sky": "dusk",
+"over": 60,
+"off": 900,
+"down": 2,
+"from": 120,
+"at": [
+2500,
+9500
+]
+},
+{
+"area": "desert",
+"name": "d55-noon-salt-low",
+"sky": "noon",
+"over": 300,
+"off": 2600,
+"down": 7,
+"from": 20,
+"at": [
+13000,
+10500
+]
+},
+{
+"area": "desert",
+"name": "d60-noon-down",
+"sky": "noon",
+"over": 1200,
+"off": 500,
+"down": 62,
+"from": 20,
+"at": [
+-6000,
+9800
+]
+},
+{
+"area": "desert",
+"name": "d61-dawn-down",
+"sky": "dawn",
+"over": 1200,
+"off": 500,
+"down": 62,
+"from": 20,
+"at": [
+-13000,
+-5000
+]
+},
+{
+"area": "desert",
+"name": "d62-noon-down-far",
+"sky": "noon",
+"over": 4500,
+"off": 2500,
+"down": 55,
+"from": 20,
+"at": [
+-14000,
+3000
+]
+},
+{
+"area": "desert",
+"name": "d63-dusk-wadi",
+"sky": "dusk",
+"over": 220,
+"off": 1100,
+"down": 10,
+"from": 40,
+"at": [
+-7600,
+8300
+]
+},
+{
+"area": "desert",
+"name": "d70-dusk-crest",
+"sky": "dusk",
+"over": 70,
+"off": 500,
+"down": 5,
+"from": 250,
+"at": [
+13500,
+-9000
+]
+},
+{
+"area": "desert",
+"name": "d71-noon-crest",
+"sky": "noon",
+"over": 90,
+"off": 600,
+"down": 6,
+"from": 60,
+"at": [
+13900,
+-8200
+]
+},
+{
+"area": "desert",
+"name": "d72-night-tamar-near",
+"sky": "night",
+"over": 180,
+"off": 800,
+"down": 11,
+"from": 200,
+"at": [
+-11430,
+-9430
+]
+},
+{
+"area": "desert",
+"name": "d73-dawn-kettle-near",
+"sky": "dawn",
+"over": 120,
+"off": 900,
+"down": 5,
+"from": 250,
+"at": [
+-13450,
+13850
+]
+},
+{
+"area": "desert",
+"name": "d74-noon-cairn",
+"sky": "noon",
+"over": 300,
+"off": 3200,
+"down": 3,
+"from": 170,
+"near": "Cairn Ridge"
+},
+{
+"area": "desert",
+"name": "d75-dusk-stair-rim",
+"sky": "dusk",
+"over": 250,
+"off": 1500,
+"down": 6,
+"from": 60,
+"at": [
+500,
+-2150
+]
+},
+{
+"area": "desert",
+"name": "d76-noon-coast",
+"sky": "noon",
+"over": 250,
+"off": 1600,
+"down": 7,
+"from": 300,
+"at": [
+-17000,
+8500
+]
+},
+{
+"area": "desert",
+"name": "d77-night-salt",
+"sky": "night",
+"over": 300,
+"off": 2600,
+"down": 6,
+"from": 20,
+"near": "The Saltglass"
+}
+]

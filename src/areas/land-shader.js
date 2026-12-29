@@ -186,10 +186,11 @@ export function greatFrag(A) {
   const look = G.map((g, i) => {
     const isles = names.indexOf(g.picture), own = isles < 0 && !!A.picture, chan = own ? i : isles >= 0 ? isles : plain[g.picture] ?? -1; if (isRock(g) || chan < 0) return 'vec2(0.0)';
     // (once at its own size, and once some five times as large and turned: the one takes over from the other as a point outgrows it, and between them no square of the picture is ever seen to come again)
+    if (g.once) return `(metres < ${f((g.scale ?? 14) / 58)} ? vec2(photo1(${own ? 'uOwn' : 'uSoil'}, ${chan}, p / ${f(g.scale ?? 14)}, goX / ${f(g.scale ?? 14)}, goY / ${f(g.scale ?? 14)}) * (1.0 - smoothstep(${f((g.scale ?? 14) / 140)}, ${f((g.scale ?? 14) / 58)}, metres)), 0.0) : vec2(0.0))`;      // (`once`: at its own size alone, by a country that draws the larger things itself)
     return `photo(${own ? 'uOwn' : 'uSoil'}, ${chan}, ${f(g.scale ?? 14)})`;
   });
   const rock = Math.max(0, G.findIndex(isRock)), hasRock = G.some(isRock);
-  const rivers = !!A.water, mist = !!A.mist, over = Object.values(A.sky ?? {}).some(s => s.cloud?.sea), leaf = G.findIndex(g => g.picture === 'crowns'), L = G[leaf];      // (what only some countries have: rivers that lie higher than the sea, mist in the valleys, a closed roof of trees)
+  const rivers = !!A.water, mist = !!A.mist, told = !!A.tells, over = Object.values(A.sky ?? {}).some(s => s.cloud?.sea), leaf = G.findIndex(g => g.picture === 'crowns'), L = G[leaf];      // (what only some countries have: rivers that lie higher than the sea, mist in the valleys, a closed roof of trees)
   return /* glsl */`
 precision highp float; precision highp int;
 uniform sampler2D uSkyLut, uNoise, uCloudTex, uLean, uGround, uShade, uOpen, uSoil, uOwn, uCliff, uBeds, uGrows${L ? ', uCrowns' : ''}${A.stream ? ', uStream' : ''};
@@ -231,13 +232,13 @@ void main() {
   // (each picture's first point lies on the country's first point, and a picture's point has its middle half a point in: uv; those with a point every forty metres: uv2)
   // the lie of the ground, from the picture of it (finer than the squares it is drawn with); past the country's edge from those
   vec2 uv = land / (2.0 * uHalf) + 0.5 + ${(0.5 * A.cell / A.size).toFixed(9)}, uv2 = uv + ${(0.5 * A.cell / A.size).toFixed(9)}; float inside = 1.0 - smoothstep(uHalf - 640.0, uHalf - 64.0, max(abs(land.x), abs(land.y)));
-  vec3 flat1 = normalize(cross(goY3, goX3)); if (flat1.y < 0.0) flat1 = -flat1; vec3 Ng = flat1, vNormal; vec4 how = vec4(0.0, 0.0, 0.0, 0.5); vec2 shadeAt = vec2(1.0);${rivers || mist ? ' vec4 lies = vec4(1.0, 0.0, 0.0, 0.0); vec2 run0 = vec2(0.0);' : ''}
+  vec3 flat1 = normalize(cross(goY3, goX3)); if (flat1.y < 0.0) flat1 = -flat1; vec3 Ng = flat1, vNormal; vec4 how = vec4(0.0, 0.0, 0.0, 0.5); vec2 shadeAt = vec2(1.0);${rivers || mist || told ? ' vec4 lies = vec4(1.0, 0.0, 0.0, 0.0); vec2 run0 = vec2(0.0);' : ''}
   if (inside > 0.0) {
     vec2 ws = (texture2D(uLean, uv).rg - 0.50196) * 2.00787; ws *= abs(ws) * 6.0; Ng = normalize(mix(flat1, normalize(vec3(-ws.x, 1.0, -ws.y)), inside));
     // (where one ground gives way to another the line is torn by the size of a tuft and wanders by the size of a house: the picture of them has a point every twenty metres)
     vec2 stray = vec2(fine - 0.5, mid - 0.5) * vec2(26.0, 30.0) * (1.0 - smoothstep(12.0, 40.0, metres));
     how = texture2D(uGround, uv + stray / (2.0 * uHalf));
-    ${rivers || mist ? 'lies = texture2D(uOpen, uv2); shadeAt = vec2(texture2D(uShade, uv).r, lies.r); run0 = ws / 0.06;' : 'shadeAt = vec2(texture2D(uShade, uv).r, texture2D(uOpen, uv2).r);'}
+    ${rivers || mist || told ? 'lies = texture2D(uOpen, uv2); shadeAt = vec2(texture2D(uShade, uv).r, lies.r); run0 = ws / 0.06;' : 'shadeAt = vec2(texture2D(uShade, uv).r, texture2D(uOpen, uv2).r);'}
   }
 ${rivers ? /* glsl */`
   // rivers: how many metres it is to the shore (over nought: in the water); the water lies level, and what the picture of leans says there is which way it runs

@@ -208,7 +208,7 @@ function stepped(h, off) { const t = clamp(h + off + 100, 0, 1200), i = t | 0; r
 
 // ---- what is kept: the worn heights at 40 m, where rock is bare, how much water has passed, and the canyon's own measure (metres to the side of its line, metres along it)
 const N = 1024, CELL = SIZE / N, N2 = 512, C2 = SIZE / N2;
-let foot = null, land = null, rock = null, hills = null, flow = null, side = null, along = null, ways = null;
+let foot = null, land = null, rock = null, hills = null, flow = null, side = null, along = null, ways = null, pans = null, rained = null;      // (rained: the water's way as the rain left it; flow: with the pans taken out)
 const FAR = 9999;
 function* lineInto(pts, reach, sideA, alongA, way = 1) {             // lays a line's measures into the 80 m grid
   for (let i = 1; i < pts.length; i++) {
@@ -303,7 +303,7 @@ function* making() {
     L = G;
   }
   // kept small: the heights, how bare the rock is, the water's way (its area, as a logarithm, in a byte)
-  rock = new Uint8Array(N * N); flow = new Uint8Array(N * N); hills = new Uint8Array(N * N);
+  rock = new Uint8Array(N * N); rained = flow = new Uint8Array(N * N); hills = new Uint8Array(N * N);
   for (let c = 0; c < N * N; c += 131072) { keep(L, c, c + 131072); yield; }
   // (a stream one square wide is a string of beads between the squares: it is made twice as wide and soft)
   for (let r = 0; r < 2; r++) { const was = flow.slice(); yield; for (let j = 1; j < N - 1; j += 256) { broaden(was, j, Math.min(N - 1, j + 256)); yield; } }
@@ -314,16 +314,27 @@ function* making() {
   yield* layRoads();
 }
 // what the rain has left, as it is kept in a file (worn.js: after any change to what `making` does: node tools/wornland.mjs desert). The canyon's own measure is quickly laid again
-const lists = empty => { const f = (was, n, lo, step) => ({ a: empty ? new Float32Array(n * n) : was, lo, step }), b = (was, step) => ({ a: empty ? new Uint8Array(N * N) : was, step }); return [f(land, N, -200, 1 / 16), f(bendX, N3, -1000, 1 / 8), f(bendZ, N3, -1000, 1 / 8), f(foot, N3, 0, 1 / 8192), b(rock, 3), b(hills, 3), b(flow, 5)]; };
+const lists = empty => { const f = (was, n, lo, step) => ({ a: empty ? new Float32Array(n * n) : was, lo, step }), b = (was, step) => ({ a: empty ? new Uint8Array(N * N) : was, step }); return [f(land, N, -200, 1 / 16), f(bendX, N3, -1000, 1 / 8), f(bendZ, N3, -1000, 1 / 8), f(foot, N3, 0, 1 / 8192), b(rock, 3), b(hills, 3), b(rained, 5)]; };
 function* take(l) {
   side = new Float32Array(N2 * N2).fill(FAR); along = new Float32Array(N2 * N2); yield; yield* lineInto(LINE, 1500, side, along); yield; yield* lineInto(RIVER, 900, side, along, -1); yield;
-  [land, bendX, bendZ, foot, rock, hills, flow] = l.map(q => q.a); yield* layRoads();
+  [land, bendX, bendZ, foot, rock, hills, rained] = l.map(q => q.a); yield* layRoads();
 }
+
+// Where the plain is so level that water found no way, its way was reckoned to and fro, square by square, and lay there like a key pattern. In a desert such a place is a pan: what runs in stands there, dries, and leaves clay, cracked and pale.
+// How much of a pan a place is, every 80 m; and the streams end at its edge
+function* layPans() {
+  const a = new Uint16Array(N2 * N2), b = new Uint16Array(N2 * N2), R = 2; pans = new Uint8Array(N2 * N2); flow = rained.slice(); yield;
+  for (let j = 0; j < N2; j++) { for (let i = 0, o = j * N2, c = 2 * j * N; i < N2; i++, o++, c += 2) a[o] = flow[c] + flow[c + 1] + flow[c + N] + flow[c + N + 1]; if (j % 128 === 127) yield; }
+  for (let j = R; j < N2 - R; j++) { for (let i = R, o = j * N2 + R; i < N2 - R; i++, o++) b[o] = (a[o - 2] + a[o - 1] + a[o] + a[o + 1] + a[o + 2]) / 5; if (j % 128 === 127) yield; }
+  for (let j = R; j < N2 - R; j++) { for (let i = R, o = j * N2 + R; i < N2 - R; i++, o++) { const m = (b[o - 2 * N2] + b[o - N2] + b[o] + b[o + N2] + b[o + 2 * N2]) / 5100; pans[o] = 255 * smooth(PANS[0], PANS[1], m) * (1 - rock[2 * j * N + 2 * i] / 255) * (1 - hills[2 * j * N + 2 * i] / 255); } if (j % 64 === 63) yield; }
+  for (let j = 1; j < N2 - 1; j++) { for (let i = 1, o = j * N2 + 1; i < N2 - 1; i++, o++) if (pans[o]) { const k = 1 - pans[o] / 255, c = 2 * j * N + 2 * i; for (const q of [c, c + 1, c + N, c + N + 1]) if (flow[q] > 50) flow[q] = 50 + (flow[q] - 50) * k; } if (j % 64 === 63) yield; }
+}
+const PANS = [0.232, 0.275];
 
 // The lorries' ways: each has a level of its own, the ground's with the humps taken out (never steeper than 1 in 9), and the ground comes to meet it. A table of which stretches matter to which square of 320 m
 const WAY = 320;
 function* layRoads() {
-  const all = new Map(); ways = null;
+  yield* layPans(); ranX = NaN; const all = new Map(); ways = null;
   for (const road of ROADS) {
     const p = straight(road.pts), h = [], m = p.length; for (const q of p) { if (h.push(height(q[0], q[1], true)) % 400 === 0) yield; } yield;
     for (let r = 0; r < 60; r++) for (let i = 1; i < m - 1; i++) h[i] = (h[i - 1] + h[i] * 2 + h[i + 1]) / 4;
@@ -349,7 +360,7 @@ export const Shape = {                                     // (LAND carries it i
   making: () => ways ? [][Symbol.iterator]() : (work ??= making()),
   build() { if (!ways) { whole(work ??= making()); work = null; } },
   lists, take,
-  gone() { foot = land = rock = hills = bendX = bendZ = flow = side = along = ways = work = null; },        // everything given back; it is made again when asked for
+  gone() { ranX = NaN; foot = land = rock = hills = bendX = bendZ = flow = side = along = ways = pans = rained = work = null; },        // everything given back; it is made again when asked for
 };
 
 const byte2 = (A, n, u, v) => { const i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * n + i; return (A[o] * (1 - a) + A[o + 1] * a) * (1 - b) + (A[o + n] * (1 - a) + A[o + n + 1] * a) * b; };
@@ -391,6 +402,17 @@ function pillars(x, z, h) {
   return h + up;
 }
 
+// The stream beds of the open plain. The water's way is known every 40 m; between those it goes crooked, as water does. `ran`: how much has gone by, 0 to about 0.6
+let ranX = NaN, ranZ = NaN, ranIs = 0;      // (the same place is asked for four times running)
+const ranAt = (x, z, u, v) => { ranX = x; ranZ = z; return ranIs = byte2(flow, N, clamp(u + 1.25 * noise(x / 215 + 17, z / 215), 0, N - 2), clamp(v + 1.25 * noise(x / 215 + 51, z / 215), 0, N - 2)) / 255; };      // (u, v: where on the bent grid it lies)
+const ran = (x, z) => x === ranX && z === ranZ ? ranIs : ranAt(x, z, (x + bent(bendX, x, z) + HALF) / CELL, (z + bent(bendZ, x, z) + HALF) / CELL);
+// ...and what it has made of the plain: the ground between two beds is a low back, some metres higher than the beds are; the greater ones have banks a man could not climb and a level floor of sand. Under a sun that stands on the horizon each throws a shadow
+const bankOf = f => smooth(0.255, 0.335, f);      // (1: on the floor of a wadi. The ground's shader reckons the same: desert.js, floor4)
+function worn(x, z, u, v) {
+  const f = ranAt(x, z, u, v), bank = bankOf(f);
+  return 7.5 * (1 - smooth(0, 0.27, f)) + 2.9 * noise(x / 240 + 9, z / 240) * (1 - 0.6 * bank) - bank * (1.8 + 11 * clamp(f - 0.28, 0, 0.4)) - 3;
+}
+
 // ---- the height of the ground at a point
 export function height(x, z) {
   if (!ways && !arguments[2]) Shape.build();      // (the ways themselves are laid by asking for it half done)
@@ -403,6 +425,10 @@ export function height(x, z) {
     const w = 15 * Math.min(1, crisp), dx = w * (noise(x / 130, z / 130) + 0.5 * noise(x / 61, z / 61 + 8)) / CELL, dz = w * (noise(x / 130 + 50, z / 130) + 0.5 * noise(x / 61 + 9, z / 61)) / CELL;
     h = cubic(land, N, clamp(u + dx, 1, N - 3), clamp(v + dz, 1, N - 3));
     if (hill > 0.02) h += hill * (13 * (0.3 - Math.abs(noise(x / 210, z / 210 + 3))) + 7 * (0.3 - Math.abs(noise(x / 95 + 7, z / 95))));
+  }
+  if (h > 3 && crisp < 0.7 && x > -HALF + 900) {             // (the open plain: not in the rock, not on the salt, nor in the sea of sand, and not where the canyon is)
+    const ex = x - 13500, ez = z + 9500, gx = x - 11000, gz = z - 7500; let k = (1 - smooth(0.05, 0.7, crisp)) * smooth(3, 16, h);
+    if (ex * ex + ez * ez < 6.4e7) k *= 1 - duneIn(x, z); if (gx * gx + gz * gz < 4e7) k *= smooth(150, 900, saltOut(x, z)); if (k > 0) h += worn(x, z, u, v) * k;
   }
   // the canyon's own walls
   const u2 = (x + HALF) / C2, v2 = (z + HALF) / C2, o2 = (v2 | 0) * N2 + (u2 | 0), s0 = side[o2];
@@ -433,7 +459,7 @@ export function height(x, z) {
 const cubicLow = (x, z) => 66 + (x + 3000) * 0.0012 - (z - 12500) * 0.0016 + 1.2 * noise(x / 400, z / 400);     // (the oil field's plain)
 
 // How much water has passed here, 0 (none) to about 1 (the great streams); how bare the rock is, 0 to 1; metres to the side of the canyon's line and along it (9999: not near)
-export const water = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / CELL, 0, N - 2), v = clamp((z + bent(bendZ, x, z) + HALF) / CELL, 0, N - 2); return byte2(flow, N, u, v) / 255; };
+export const water = (x, z) => { if (!ways) Shape.build(); return ran(x, z); };
 // how near the foot of the tables a place on the plain lies, 0 to about 0.5 at their feet: what falls and is washed from them lies there in fans
 export const footOf = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / C3 - 0.4, 0, N3 - 1.001), v = clamp((z + bent(bendZ, x, z) + HALF) / C3 - 0.4, 0, N3 - 1.001); return byte2(foot, N3, u, v); };
 export const bareness = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / CELL, 0, N - 2), v = clamp((z + bent(bendZ, x, z) + HALF) / CELL, 0, N - 2); return byte2(rock, N, u, v) / 255; };
@@ -441,4 +467,5 @@ export const bareness = (x, z) => { if (!ways) Shape.build(); const u = clamp((x
 export const hollow = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / CELL, 4, N - 6), v = clamp((z + bent(bendZ, x, z) + HALF) / CELL, 4, N - 6), i = u | 0, j = v | 0, a = u - i, b = v - j, c = j * N + i, d = o => (land[o - 3] + land[o + 3] + land[o - 3 * N] + land[o + 3 * N]) * 0.25 - land[o]; return (d(c) * (1 - a) + d(c + 1) * a) * (1 - b) + (d(c + N) * (1 - a) + d(c + N + 1) * a) * b; };
 export const hilly = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / CELL, 0, N - 2), v = clamp((z + bent(bendZ, x, z) + HALF) / CELL, 0, N - 2); return byte2(hills, N, u, v) / 255; };
 export const canyonAt = (x, z, out) => { if (!ways) Shape.build(); const u = clamp((x + HALF) / C2, 0, N2 - 2), v = clamp((z + HALF) / C2, 0, N2 - 2); out.side = byte2(side, N2, u, v); out.along = byte2(along, N2, u, v); return out; };
+export const pan = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / C2 - 0.25, 0, N2 - 2), v = clamp((z + bent(bendZ, x, z) + HALF) / C2 - 0.25, 0, N2 - 2); return byte2(pans, N2, u, v) / 255; };
 export const LOOK = { get land() { return land; }, get flow() { return flow; }, get rock() { return rock; } };       // (for the painter)

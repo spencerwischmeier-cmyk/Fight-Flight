@@ -10,14 +10,15 @@ vec3 skyLow(vec2 d, float e) { float u = acos(clamp(dot(d / max(length(d), 1e-4)
 vec2 nearest(vec2 c) { return c + floor((cameraPosition.xz - c) / 65536.0 + 0.5) * 65536.0; }
 vec3 lightOf(vec3 from, float round1) { float toSun = max(dot(normalize(from), uSunDir), 0.0); vec3 sunW = mix(uSunLow, vec3(dot(uSunLow, vec3(0.30, 0.60, 0.10))) * vec3(1.15, 1.0, 0.82), 0.5) * uSunK; return sunW * (round1 + 0.36 * toSun * toSun * toSun) * smoothstep(-0.02, 0.10, uSunDir.y) + mix(uAmbSky, vec3(dot(uAmbSky, vec3(0.25, 0.60, 0.15))), 0.6) * uAmbK * 2.2; }
 `;
-// ---- threads: 0 the smoke of a cooking fire, 1 steam, 2 the black that rolls off a flare, 3 a dust devil (it wanders, and stands on whatever ground it comes to), 4 what a lorry throws up behind it (x: which lorry)
+// ---- threads: 0 the smoke of a cooking fire, 1 steam, 2 the black that rolls off a flare, 3 a dust devil (it wanders, and stands on whatever ground it comes to), 4 what a lorry throws up behind it (x: which lorry), 5 the sand that the wind takes off a dune's crest: a veil that leaves it level and sinks over the lee side, in gusts
 const AIRS_VERT = cars => /* glsl */`
 precision highp float; precision highp int;
 attribute vec4 aAt, aHow; uniform float uCalm; uniform vec4 uTrain[${cars}]; varying vec3 vCol, vAirCol, vLeft; varying vec4 vHow; varying vec2 vAt;      // aAt: where (the world's metres), what; aHow: how long, how wide at the foot and at the end, its own throw
 ${LIT}${HEIGHTS_GLSL}
 vec3 on(float t) {      // the line it goes along, from the eye
   float own = aHow.w * 6.2832, k = aAt.w; vec3 p;
-  if (k > 3.5) { vec4 c = uTrain[int(aAt.x + 0.5)]; vec2 way = vec2(cos(c.w), sin(c.w)); p = vec3(c.x, c.y + 0.6 + 6.0 * t, c.z) - vec3(way.x, 0.0, way.y) * (3.0 + t * aHow.x) + ${WIND} * (26.0 * t * t); }
+  if (k > 4.5) p = aAt.xyz + ${WIND} * (aHow.x * t) + vec3(-0.375, 0.0, 0.927) * (9.0 * t * sin(uTime * 0.8 + own + 3.0 * t)) + vec3(0.0, 0.8 + aHow.x * t * (0.10 - 0.16 * t), 0.0);
+  else if (k > 3.5) { vec4 c = uTrain[int(aAt.x + 0.5)]; vec2 way = vec2(cos(c.w), sin(c.w)); p = vec3(c.x, c.y + 0.6 + 6.0 * t, c.z) - vec3(way.x, 0.0, way.y) * (3.0 + t * aHow.x) + ${WIND} * (26.0 * t * t); }
   else if (k > 2.5) { vec2 c = aAt.xz + 620.0 * vec2(sin(uTime * 0.021 + own), cos(uTime * 0.016 + own * 3.0)); p = vec3(c.x, max(landAt(c - ${MID}.0), 0.0) - 2.0 + aHow.x * t, c.y); p.xz += (0.3 + t) * aHow.y * 1.7 * vec2(sin(t * 5.0 - uTime * 0.9 + own), cos(t * 4.0 - uTime * 0.7)) + vec2(0.927, 0.375) * (t * t * aHow.x * 0.35); }
   else { p = aAt.xyz + ${WIND} * (aHow.x * t * t * (0.9 + 0.12 * sin(uTime * 0.31 + own))) + vec3(0.0, aHow.x * t * (0.62 - 0.12 * t), 0.0); p.xz += t * aHow.z * 0.5 * vec2(sin(t * 6.0 - uTime * 0.5 + own), cos(t * 5.0 - uTime * 0.4)); }
   p.xz = nearest(p.xz); return p - cameraPosition;
@@ -26,17 +27,17 @@ void main() {
   float t = position.y, k = aAt.w; vec3 a = on(t), b = on(t + 0.03); float dist = length(a); if (dist > (k > 1.5 && k < 3.5 ? 26000.0 : 9000.0) || (k > 2.5 && k < 3.5 && uCalm < 0.5)) {      // (no dust devils round a storm)
     gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   float wide = mix(aHow.y, aHow.z, pow(t, k > 2.5 && k < 3.5 ? 1.4 : 0.7)); vec3 side = cross(normalize(b - a), a / dist); side /= max(length(side), 0.15); vec3 p = a + side * position.x * wide; if (k > 2.5 && k < 3.5) p += side * position.x * aHow.y * 2.2 * smoothstep(0.10, 0.0, t);
-  vec3 own = k < 0.5 ? vec3(0.42, 0.42, 0.44) : k < 1.5 ? vec3(0.80, 0.80, 0.80) : k < 2.5 ? vec3(0.036, 0.030, 0.027) : vec3(0.56, 0.355, 0.205);
+  vec3 own = k < 0.5 ? vec3(0.42, 0.42, 0.44) : k < 1.5 ? vec3(0.80, 0.80, 0.80) : k < 2.5 ? vec3(0.036, 0.030, 0.027) : k < 3.5 ? vec3(0.40, 0.300, 0.215) : vec3(0.56, 0.355, 0.205);
   vCol = own * lightOf(a, 0.20); vAirCol = airColor(skyLow(a.xz, 0.004), uAmbSky, dist, uSunDir.y); vLeft = airLeft(uHazeB * airShare(cameraPosition.y, max(p.y + cameraPosition.y, 0.0)) * dist, dist);
   vAt = vec2(position.x, t); vHow = vec4(t * aHow.x, wide, k, aHow.w); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
 }`;
 const AIRS_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec3 vCol, vAirCol, vLeft; varying vec4 vHow; varying vec2 vAt;
 void main() {
-  float k = vHow.z, t = vAt.y, x = vAt.x, size = max(vHow.y * 2.6, 5.0), up = k < 0.5 ? 2.2 : k < 1.5 ? 5.0 : k < 2.5 ? 7.0 : k < 3.5 ? 9.0 : -1.0; vec2 q = vec2(x * vHow.y, vHow.x - uTime * up); if (k > 2.5 && k < 3.5) q = vec2(asin(clamp(x, -1.0, 1.0)) * vHow.y * 0.8 + uTime * 7.0 + vHow.x * 0.7, vHow.x - uTime * up);
+  float k = vHow.z, t = vAt.y, x = vAt.x, size = max(vHow.y * 2.6, 5.0), up = k < 0.5 ? 2.2 : k < 1.5 ? 5.0 : k < 2.5 ? 7.0 : k < 3.5 ? 9.0 : k < 4.5 ? -1.0 : 15.0; vec2 q = vec2(x * vHow.y, vHow.x - uTime * up); if (k > 2.5 && k < 3.5) q = vec2(asin(clamp(x, -1.0, 1.0)) * vHow.y * 0.8 + uTime * 7.0 + vHow.x * 0.7, vHow.x - uTime * up);
   float n = textureLod(uNoise, q / (size * 3.1) + vHow.w * 7.0, 1.5).r, m = textureLod(uNoise, q / (size * 1.1) + vHow.w * 3.0, 1.5).g, e = abs(x) + 1.05 * (n - 0.5) + 0.5 * (m - 0.5), a = smoothstep(0.92, 0.18, e);
   float rest = max(1.0 - t, 0.0);      // (a hair under nought at its very end, and the power of that is no number: a black square on the picture)
-  float ends = k < 0.5 ? smoothstep(0.0, 0.03, t) * rest * 0.50 : k < 1.5 ? smoothstep(0.0, 0.04, t) * pow(rest, 1.4) * 0.75 : k < 2.5 ? smoothstep(0.0, 0.08, t) * pow(rest, 0.8) * 0.62 : k < 3.5 ? smoothstep(1.0, 0.35, t) * (0.34 + 0.35 * abs(x) + 0.5 * smoothstep(0.12, 0.0, t)) : smoothstep(0.0, 0.03, t) * pow(rest, 1.6) * 0.70;
+  float ends = k < 0.5 ? smoothstep(0.0, 0.03, t) * rest * 0.50 : k < 1.5 ? smoothstep(0.0, 0.04, t) * pow(rest, 1.4) * 0.75 : k < 2.5 ? smoothstep(0.0, 0.08, t) * pow(rest, 0.8) * 0.62 : k < 3.5 ? smoothstep(1.0, 0.30, t) * (0.20 + 0.22 * abs(x) + 0.42 * smoothstep(0.14, 0.0, t)) : k < 4.5 ? smoothstep(0.0, 0.03, t) * pow(rest, 1.6) * 0.70 : smoothstep(0.0, 0.34, t) * pow(rest, 1.2) * 0.46 * smoothstep(-0.5, 0.7, sin(uTime * 0.31 + vHow.w * 40.0) + 0.6 * sin(uTime * 0.83 + vHow.w * 97.0));
   a *= ends * smoothstep(1.0, 0.86, abs(x)); if (a < 0.006) discard; gl_FragColor = vec4(mix(vAirCol, vCol * (0.78 + 0.5 * m), vLeft), a);
 }`;
 // ---- birds: 0 swallows and doves over the pool, 1 gulls, 2 vultures that hang over the canyon, 3 a flock that stands at the salt's edge until something comes that makes the ground shake
@@ -95,9 +96,13 @@ export function* life(kit, { cars, first, lorries, fires, hearths, pool, palms }
   const T = kit.THREE, h = kit.heightAt, U = kit.uniforms, L = kit.land.u ?? {}, at = [], how = [], put = (x, y, z, kind, long, a, b, own) => { at.push(kind === 4 ? x : kit.X(x), y, kind === 4 ? 0 : kit.Z(z), kind); how.push(long, a, b, own); };
   hearths.forEach(([x, z], i) => put(x, h(x, z) + 3.5, z, 0, 62 + 11 * (i % 4), 0.35, 4.6, i * 0.37 % 1)); for (const [x, z, y, l] of [[-2952, 12556, 28, 46], [-2944, 12556, 20, 34], [-2988, 12544, 6, 30], [-3060, 12470, 14, 24], [-13128, 13756, 11, 34]]) put(x, h(x, z) + y, z, 1, l, 0.6, 6.5, x * 0.013 % 1 + 1);
   fires.forEach((f, i) => put(f.x + f.high * 0.18, h(f.x, f.z) + f.high * 1.42, f.z + f.high * 0.07, 2, 620, 4, 64, 0.2 + 0.5 * i));
-  [[-7600, 9300, 330, 9], [2600, 13800, 420, 12], [6200, -8600, 380, 10], [-14600, -6200, 300, 8], [8200, 10900, 460, 13], [15800, 1200, 400, 11], [-10500, 1500, 340, 9]].forEach(([x, z, l, w], i) => put(x, 0, z, 3, l, w * 0.6, w * 4.6, i * 0.171 % 1)); for (let i = 0; i < lorries; i++) put(first + i, 0, 0, 4, 190, 1.2, 9, i * 0.31 % 1);
+  [[-7600, 9300, 330, 9], [2600, 13800, 420, 12], [6200, -8600, 380, 10], [-14600, -6200, 300, 8], [8200, 10900, 460, 13], [15800, 1200, 400, 11], [-10500, 1500, 340, 9]].forEach(([x, z, l, w], i) => put(x, 0, z, 3, l * 0.8, w * 1.1, w * 6.5, i * 0.171 % 1)); for (let i = 0; i < lorries; i++) put(first + i, 0, 0, 4, 190, 1.2, 9, i * 0.31 % 1);
+  const airs = at.length / 4; let veils = null;
+  // (the crests are looked for along the wind: the highest point of a back behind which the ground falls away; not two within five hundred metres. Last in the list: they are drawn only for whoever is near the dunes)
+  { const crests = []; for (let j = -19; j <= 19; j++) { yield; let was = -1e9; for (let i = -130; i <= 130; i++) { const a = i * 40, b = j * 270 + 90 * Math.sin(i * 0.7 + j), x = 13500 + a * 0.927 - b * 0.375, z = -9500 + a * 0.375 + b * 0.927, y = h(x, z); if (y > was && y > h(x + 37, z + 15) && y - h(x + 83, z + 34) > 17 && crests.every(q => Math.hypot(q[0] - x, q[1] - z) > 520)) crests.push([x, z, y]); was = y; } }
+    crests.forEach(([x, z, y], i) => put(x, y, z, 5, 120 + 16 * (i % 5), 6, 50, i * 0.618 % 1)); }
   const calm = { value: 1 }, pick = names => Object.fromEntries(names.map(k => [k, U[k] ?? L[k]]).filter(e => e[1])), light = ['uSkyLut', 'uSunAz', 'uSunDir', 'uSunLow', 'uAmbSky', 'uSunK', 'uAmbK', 'uHazeB', 'uTime', 'uNoise'];
-  { const g = new T.InstancedBufferGeometry(), N = 12, pos = [], idx = []; for (let j = 0; j <= N; j++) pos.push(-1, j / N, 0, 1, j / N, 0); for (let j = 0; j < N; j++) idx.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 2, j * 2 + 1, j * 2 + 3); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); g.setAttribute('aAt', new T.InstancedBufferAttribute(new Float32Array(at), 4)); g.setAttribute('aHow', new T.InstancedBufferAttribute(new Float32Array(how), 4)); g.instanceCount = at.length / 4;
+  { const g = new T.InstancedBufferGeometry(), N = 12, pos = [], idx = []; for (let j = 0; j <= N; j++) pos.push(-1, j / N, 0, 1, j / N, 0); for (let j = 0; j < N; j++) idx.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 2, j * 2 + 1, j * 2 + 3); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); g.setAttribute('aAt', new T.InstancedBufferAttribute(new Float32Array(at), 4)); g.setAttribute('aHow', new T.InstancedBufferAttribute(new Float32Array(how), 4)); g.instanceCount = airs; veils = g;
     const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'smoke and dust', transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: AIRS_VERT(cars.length), fragmentShader: AIRS_FRAG, uniforms: { ...pick([...light, 'uHeights', 'uFar', 'uGrid']), uTrain: { value: cars }, uCalm: calm }, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })));
     m.name = 'smoke and dust'; m.frustumCulled = false; m.renderOrder = 39; kit.add(m, { see: 20000, x: 0, z: 0, r: 20000 }); }
   const b1 = [], b2 = [], flock = (n, x, y, z, kind, wide, half, speed) => { for (let i = 0; i < n; i++) { b1.push(kit.X(x), y, kit.Z(z), kind); b2.push(wide, (i + 0.5) / n, half, speed); } }, J = JETTIES;
@@ -116,7 +121,7 @@ export function* life(kit, { cars, first, lorries, fires, hearths, pool, palms }
     const c = camera.position, x = wrap(c.x - MID), z = wrap(c.z - MID), G = kit.land.great; let near = Math.hypot(x - S[0], z - S[1], c.y - 40) < 420; if (G?.on && G.was && Math.hypot(G.was[0] - S[0], G.was[2] - S[1]) < 1900 + kit.land.great.o.long) near = true;
     if (near || flee.value > 0) flee.value += dt; if (flee.value > 150 && !near && Math.hypot(x - S[0], z - S[1]) > 5000) flee.value = 0;
     const low = Math.max(0, 1 - Math.max(0, c.y - h(x, z)) / 420), dx = (x - 13500) / 6200, dz = (z + 9500) / 6200; let f = 0; for (const q of fires) f = Math.max(f, 1 - Math.hypot(x - q.x, z - q.z, c.y - (q.y ?? 100)) / 1100);
-    HEARD.flares = clamp01(f) ** 2; HEARD.dunes = clamp01((1.25 - Math.hypot(dx, dz)) * 3) * low; HEARD.sand = kit.scenery.dust?.inside ?? 0; calm.value = kit.scenery.dust?.share > 0 ? 0 : 1;
+    veils.instanceCount = Math.hypot(dx, dz) < 2.1 ? veils.attributes.aAt.count : airs; HEARD.flares = clamp01(f) ** 2; HEARD.dunes = clamp01((1.25 - Math.hypot(dx, dz)) * 3) * low; HEARD.sand = kit.scenery.dust?.inside ?? 0; calm.value = kit.scenery.dust?.share > 0 ? 0 : 1;
   }); kit.scenery.heard = HEARD; kit.later(() => { HEARD.sand = HEARD.flares = HEARD.dunes = 0; });
 }
 export const SHADERS = [['smoke and dust', AIRS_VERT(22), AIRS_FRAG], ['birds', BIRDS_VERT, BIRDS_FRAG], ['palms of Tamar', PALM_VERT, PALM_FRAG]];      // (for tools/desertglsl.node.mjs)
