@@ -11,7 +11,7 @@ export default {
   coat: { about: 'Oiled gunmetal, and copper where the current runs.', swatch: ['#59616a', '#9a6440', '#1d1f21'], base: '#59616a', under: '#6a7178', surround: '#17191b', tone: 'deep', light: 'rgba(255,255,255,0.07)', rough: 0.92, metal: 0.85, shine: 1.0, other: [0.66, 0.2], brush: 0.8, dirt: { salt: 0.14 },
     inks: ['176,180,182', '40,44,48', 0.7], touch: false,
     layers: [{ kind: 'patches', col: '#4a525b', big: 3.4, long: 1.9, cut: 0.52, soft: 0.14, seed: 27, a: 0.6 }, { kind: 'fade', col: '#7d868d', a: 0.24, seed: 15 }, { kind: 'dust', col: '#a08d74', a: 0.2, seed: 4 }, { kind: 'panels', m: 0.8, cols: ['#626a73', '#4d555d', '#586068'], n: 11, seed: 18, a: 0.7, on: 'top bottom' }] },
-  metal: [0.45, 0.35],
+  metal: [0.15, 0.4],
   hook: { z: 6.2, len: 1.65 }, tank: null,
   plan: { wing1: [1, 0.35, 0.5], hole: [-0.8, -0.4], panel: [0.75, 4.2], edge: ['aileronL', 0.5], wing2: [-1, 0.42, 0.45], door: [-1.0, 5.6], petal: [0, 60], tip: ['featherL', 0.7] },
   hurt: [
