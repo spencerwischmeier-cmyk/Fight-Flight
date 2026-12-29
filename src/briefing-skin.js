@@ -23,7 +23,7 @@ export function* gritSteps() {
 }
 
 // What each kind of ground is on the table, as light
-const HOLO = { sand: [0.66, 0.355, 0.125], rock: [0.33, 0.415, 0.445], gravel: [0.44, 0.290, 0.165], salt: [0.60, 0.735, 0.80], forest: [0.050, 0.250, 0.200], firs: [0.050, 0.235, 0.215], grass: [0.190, 0.390, 0.290], mud: [0.41, 0.385, 0.290], scree: [0.36, 0.42, 0.44], field: [0.36, 0.47, 0.26] }, RED = [0.54, 0.250, 0.130];
+const HOLO = { sand: [0.66, 0.355, 0.125], rock: [0.33, 0.415, 0.445], gravel: [0.44, 0.290, 0.165], salt: [0.60, 0.735, 0.80], forest: [0.050, 0.250, 0.200], firs: [0.050, 0.235, 0.215], grass: [0.190, 0.390, 0.290], mud: [0.41, 0.385, 0.290], scree: [0.36, 0.42, 0.44], field: [0.36, 0.47, 0.26] }, SHORE = [0.60, 0.50, 0.35], RED = [0.54, 0.250, 0.130];
 // How the snow lies: from, to (metres over the sea), how far that line swings
 export const snowOf = (area, north) => (area === 'peaks' ? [1900, 2520, 620] : north ? [-300, -200, 0] : [1e6, 2e6, 0]);
 const patch = (x, z, per) => { if (!grit) return 0.5; const G = GRIT, u = x / per * G, v = z / per * G, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, M = G - 1, q = (p, r) => grit[((r & M) * G + (p & M)) * 4 + 3]; return ((q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b) / 255; };
@@ -33,7 +33,7 @@ export function coverAt(lie, x, z, h, slope, out, north) {
   const A = lie?.area; out[0] = out[1] = out[2] = out[3] = 0;
   if (A?.ground) { S4[0] = S4[1] = S4[2] = S4[3] = 0; const g = A.ground(round(x - MID), round(z - MID), h, slope, S4) ?? S4; let sum = 1e-4; for (let i = 0; i < 4; i++) { const n = A.grounds[i]?.name, c = n === 'rock' && A.id === 'desert' ? RED : HOLO[n] ?? HOLO.rock, w = g[i]; sum += w; out[0] += c[0] * w; out[1] += c[1] * w; out[2] += c[2] * w; if (n === 'forest' || n === 'firs') out[3] += w; } for (let i = 0; i < 4; i++) out[i] /= sum; return out; }
   const steep = smooth(0.42, 0.85, slope), beach = (1 - smooth(3, 9, h)) * (1 - steep), wood = north ? 0 : smooth(14, 40, h) * (1 - smooth(420, 760, h)) * (1 - smooth(0.42, 0.72, slope)) * smooth(0.42, 0.52, patch(x, z, 5200) * 0.7 + patch(x, z, 1500) * 0.3 + 0.02), grass = (1 - steep) * (1 - beach) * (1 - smooth(700, 1050, h));
-  for (let i = 0; i < 3; i++) { let c = HOLO.rock[i]; c += (HOLO.grass[i] - c) * grass; c += (HOLO.forest[i] - c) * wood; out[i] = c + (HOLO.sand[i] - c) * beach; } out[3] = wood; return out;
+  for (let i = 0; i < 3; i++) { let c = HOLO.rock[i]; c += (HOLO.grass[i] - c) * grass; c += (HOLO.forest[i] - c) * wood; out[i] = c + (SHORE[i] - c) * beach; } out[3] = wood; return out;
 }
 
 // ---- box blur, both ways (r points to either side), stopping for breath
