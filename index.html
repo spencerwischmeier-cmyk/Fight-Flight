@@ -1601,7 +1601,7 @@ body.holo #br-plan li{position:relative;cursor:pointer;touch-action:manipulation
 body.holo #br-plan li.on::after{border-color:var(--amber);background:linear-gradient(90deg,rgba(255,180,94,.20),rgba(255,180,94,0) 88%)}body.holo #br-plan:has(li.on) li:not(.on){opacity:.74}body.holo #br-plan li.navfocus{outline:none!important;box-shadow:none}body.holo #br-plan li:focus{outline:none}
 body.holo #mission-brief:not([data-tab="intel"]) #br-facts .dim,body.holo #mission-brief[data-tab="intel"] #br-plan{display:none}
 body.holo #br-facts .dim{margin-bottom:6px;font-size:12px;line-height:1.36;color:rgba(246,236,218,.88)}
-body.holo #br-cap{grid-area:cap;display:block;box-sizing:border-box;min-height:42px;margin:0 0 9px;align-self:end;max-width:92ch;font-size:16px;font-weight:500;line-height:21px;color:var(--ink);text-shadow:0 1px 3px #03070b,0 0 12px #03070b}
+body.holo #br-cap{grid-area:cap;display:block;box-sizing:border-box;min-height:44px;margin:0 0 8px;align-self:end;max-width:92ch;font-size:16px;font-weight:500;line-height:22px;color:var(--ink);text-shadow:0 1px 3px #03070b,0 0 12px #03070b}
 body.holo #br-cap:not(:empty)::before{content:attr(data-who);margin-right:10px;font-size:12.5px;font-weight:700;letter-spacing:.05em;line-height:0;color:var(--amber)}
 body.holo #br-skip{grid-area:skip;display:block;height:46px;min-width:74px;margin:0 auto;padding:0 14px;border-radius:4px;border:1px solid var(--line);background:rgba(12,17,25,.66);font-size:12px;letter-spacing:.08em}
 body.holo #mission-brief .btns{grid-area:btns;display:flex;flex-wrap:nowrap;gap:10px}
@@ -1612,7 +1612,7 @@ body.holo #mission-brief>.padhint{display:none}
   body.holo #mission:has(#mission-brief[data-tab="intel"]){background:linear-gradient(90deg,rgba(5,8,12,.9),rgba(5,8,12,.74) 60%,rgba(5,8,12,.2) 88%)}}
 @media (max-height:380px){body.holo #br-name{margin-bottom:7px!important;font-size:34px!important}body.holo #br-facts .dim{font-size:11.5px;line-height:1.3;margin-bottom:4px}}
 @media (orientation:portrait){body.holo #mission{background:linear-gradient(rgba(5,8,12,.66),rgba(5,8,12,0) 20%,rgba(5,8,12,0) 46%,rgba(5,8,12,.86) 60%)}
-  body.holo #mission-brief{grid-template:"sub sub sub" auto "name name name" auto "gap gap gap" minmax(0,1fr) "cap cap cap" auto "tabs tabs skip" auto "facts facts facts" 27vh "back go next" auto / 1fr 1fr auto!important;gap:0 9px!important}body.holo #br-cap{min-height:63px}
+  body.holo #mission-brief{grid-template:"sub sub sub" auto "name name name" auto "gap gap gap" minmax(0,1fr) "cap cap cap" auto "tabs tabs skip" auto "facts facts facts" 27vh "back go next" auto / 1fr 1fr auto!important;gap:0 9px!important}body.holo #br-cap{min-height:66px}
   body.holo #mission-brief .btns{display:contents}body.holo #mission-brief .btns .wide{padding:0 6px;letter-spacing:.06em}body.holo #br-back{grid-area:back}body.holo #br-launch{grid-area:go}body.holo #br-next{grid-area:next}body.holo #br-skip{margin:0 0 9px;justify-self:end}body.holo #br-tabs{margin-bottom:9px}}
 
 /* the briefing's way on: choose the aircraft first (amber), or go at once in the one he flies */
