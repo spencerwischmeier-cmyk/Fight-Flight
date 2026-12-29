@@ -48,8 +48,8 @@ const sea = (lies, more) => ({ kind: 'sea', lay, lies, sea: 1, lift: FLOOR - 140
 
 export const SKY = {
   // 41: the sun a hand over the ridges in the east, gold on the snow and along the backs of the cloud, blue in its hollows; under it the valleys lie dim and wait. One hole, over the Door
-  firstlight: { el: 7, az: 104, E0: 15.5, mie: 0.55, ms: 1.5, dust: 0.42, dustTo: [1.26, 0.98, 0.94], sat: 1.06, tint: [1.02, 0.99, 1.03], sunTint: [1, 1.0, 0.90], air: 0.9, landSun: 1.25, landAmb: 2.0, env: 2.4, caps: NONE, under: [0, 0, 0], sea: [0.5, 0],
-    trails: 0.8, ice: 0.5, flakes: 0.5, veil: [0.52, 0.80, 0.44, 0.88], veilK: 0.30, veilTint: [1.05, 0.95, 0.95], cloudSun: 1.2, cloudAmb: 1.15, lamps: 0.75, cloud: sea('holed') },
+  firstlight: { el: 7, az: 104, E0: 15.5, mie: 0.55, ms: 1.5, dust: 0.42, dustTo: [1.26, 0.98, 0.94], sat: 1.06, tint: [1.02, 0.99, 1.03], sunTint: [1, 1.0, 0.90], air: 0.9, landSun: 1.15, landAmb: 2.2, env: 2.4, caps: NONE, under: [0, 0, 0], sea: [0.5, 0],
+    trails: 0.8, ice: 0.5, flakes: 0.5, veil: [0.52, 0.80, 0.44, 0.88], veilK: 0.30, veilTint: [1.05, 0.95, 0.95], cloudSun: 1.2, cloudAmb: 1.15, lamps: 0.75, cloud: sea('holed', { shade: 0.22 }) },
   // 42: noon, hard and blue: every fir and every rail to be seen for miles, short black shadows, one small cloud in the whole sky; behind the last ridges the cloud still lies in the low country
   clear: { el: 41, az: 152, E0: 16.5, mie: 0.35, ms: 1.45, dust: 0, sat: 0.98, tint: [0.92, 0.95, 1.0], sunTint: [1.02, 1, 0.97], air: 0.7, landSun: 0.86, landAmb: 0.85, env: 1.8, caps: NONE, under: [0, 0, 0],
     trails: 0.9, ice: 0.1, veil: [0.62, 0.86, 0.50, 0.92], veilK: 0.22, cloudSun: 0.86, cloudAmb: 0.85, lamps: 0, cloud: sea('outer') },
@@ -62,7 +62,7 @@ export const SKY = {
     rains: 1, calm: 1, snows: [0.75, 1500, 0.12, 0.5],
     cloud: { kind: 'deck', lift: 850, dense: 1, fill: 0.42, ragged: 0.034, billow: 0.9, drift: 5, clear: -0.05, whole: 0.04, cover: 0.99, thick: [0.11, 0.16] } },
   // 45: before the sun is over the ridge: still air, mist standing on the lakes and in strips along the woods, the sky going from rose to a thin clean blue
-  lakemist: { el: 6, az: 92, E0: 15, mie: 0.75, ms: 1.6, dust: 0.62, dustTo: [1.24, 0.99, 0.95], sat: 1.0, tint: [1.0, 0.99, 1.04], sunTint: [1.02, 1.0, 0.90], air: 1.6, landSun: 1.5, landAmb: 2.7, env: 2.5, caps: NONE, under: [0, 0, 0], sea: [0.2, 0],
+  lakemist: { el: 6, az: 92, E0: 15, mie: 0.75, ms: 1.6, dust: 0.62, dustTo: [1.24, 0.99, 0.95], sat: 1.0, tint: [1.0, 0.99, 1.04], sunTint: [1.02, 1.0, 0.90], air: 1.6, landSun: 1.3, landAmb: 3.0, env: 2.5, caps: NONE, under: [0, 0, 0], sea: [0.2, 0],
     trails: 0.7, ice: 0.6, flakes: 0.7, veil: [0.50, 0.76, 0.40, 0.86], veilK: 0.34, veilTint: [1.06, 0.95, 0.95], cloudSun: 1.15, cloudAmb: 1.15, lamps: 0.7, cloud: sea('outer') },
   // 46: dusk without a sun, rain by the bucket: slate and pewter, the water behind him the palest thing there is
   cloudburst: { el: 26, az: 235, E0: 15, mie: 1.0, ms: 1.6, dust: 0, dustTo: [1, 1, 1], sat: 0.42, tint: [0.42, 0.47, 0.56], lift: 1.0, sunTint: [0.070, 0.074, 0.080], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.60, 0.67, 0.78], air: 1.5, damp: 1.3,
@@ -71,7 +71,7 @@ export const SKY = {
     cloud: { kind: 'storm', lift: 1000, dense: 1, fill: 0.5, billow: 0.9, ragged: 0.055, clear: -0.10, whole: 0.10, cover: 1, thick: [0.10, 0.17], towers: [0.86, 0.97], tall: 0.55 } },
   // 47: a high moon behind torn cloud, big slow flakes, and below the pillar of Nine Bells the valley full to its brim with silver
   lantern: { el: 34, az: 128, E0: 1.7, mie: 0.8, ms: 1.6, dust: 0, sat: 0.9, tint: [1.05, 1.50, 2.1], sunTint: [0.82, 0.92, 1.0], disc: 14, discSize: [0.0105, 0.0125], stars: 0.55, veil: [0.42, 0.62, 0.32, 0.78], veilK: 0.62, veilTint: [0.95, 1, 1.05], air: 1.2,
-    water: [0.012, 0.022, 0.030], glint: 0.8, sea: [0.3, 0], under: [0, 0, 0], cloudSun: 3.4, cloudAmb: 1.9, landSun: 9, landAmb: 11.5, env: 4, caps: NONE, trails: 0, ice: 0.7, lamps: 1, snows: [0.55, 0, 0.05, 0.25], cloud: sea('west', { lift: 1130 - 1400 }) },
+    water: [0.012, 0.022, 0.030], glint: 0.8, sea: [0.3, 0], under: [0, 0, 0], cloudSun: 1.4, cloudAmb: 1.1, landSun: 3.2, landAmb: 4.6, env: 2.4, caps: NONE, trails: 0, ice: 0.7, lamps: 1, snows: [0.55, 0, 0.05, 0.25], cloud: sea('west', { lift: 1130 - 1400 }) },
   // 48: noon in warm haze: ridge behind ridge, each paler, the farthest no more than a guess; small clouds stand over the peaks
   haze: { el: 47, az: 196, E0: 16, mie: 3.4, ms: 1.8, dust: 0.3, dustTo: [1.06, 1.0, 0.95], sat: 0.50, tint: [1.13, 1.07, 0.96], lift: 0.9, sunTint: [1.05, 1, 0.90], air: 9, landSun: 0.85, landAmb: 0.95, env: 1.9, caps: NONE, under: [0, 0, 0],
     trails: 0.3, ice: 0.15, veil: [0.30, 0.70, 0.20, 0.74], veilK: 0.60, veilTint: [1.02, 1, 0.97], cloudSun: 0.9, cloudAmb: 0.95, lamps: 0, cloud: { kind: 'heaps', lift: 2300, dense: 0.9, fill: 0.3, billow: 1, drift: 4, thick: [0.04, 0.20], bare: 0.03 } },
