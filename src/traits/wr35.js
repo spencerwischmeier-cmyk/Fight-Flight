@@ -19,10 +19,10 @@ export default T => {
   }
   // each stands up as a flame sixty metres high and goes over into smoke: with its neighbours a wall that burns three seconds and hangs six (seen from a mile off: smaller, and nobody saw the row)
   function lands(s, land) {
-    const C = T.C, sea = land <= 0; s.up = false; down++; burns = 4.2; s.pos.y = Math.max(s.pos.y, land + 1.5); if (sea) C.groundBlast(s.pos, 0.8, true); else {
-      C.explode(s.pos, 0.59, 0); if (down % 2 === 0) C.scars?.add(s.pos, land, 9, 0.8, 26); C._spawn('glare', s.pos, 0, 0, 0, 0.42, 90, 135);
+    const C = T.C, sea = land <= 0; s.up = false; down++; burns = 4.2; s.pos.y = Math.max(s.pos.y, land + (sea ? 5 : 1.5)); {          // (on the sea it burns as well, on what it has spilt, beside its column of water: the columns alone were too pale to be seen)
+      C.explode(s.pos, 0.59, 0); if (sea) { C._geyser?.(s.pos, 0.7); C.scars?.add(s.pos, 0, 16, 0, 9); } else if (down % 2 === 0) C.scars?.add(s.pos, land, 9, 0.8, 26); C._spawn('glare', s.pos, 0, 0, 0, 0.42, 90, 135);
       for (let i = 0; i < 2; i++) { const q = C._spawn('boil', s.pos, Math.random() * 10 - 5, (i ? 58 : 22) + Math.random() * 8, Math.random() * 10 - 5, i ? 6.8 : 5.4, i ? 14 : 15, i ? 42 : 32); if (q) { q.puff = 1; q.floor = land; } }
-      for (let i = 0; i < 2; i++) C._spawn('dust', s.pos, Math.random() * 50 - 25, 6 + Math.random() * 10, Math.random() * 50 - 25, 2.2, 4, 17);
+      for (let i = 0; i < 2; i++) C._spawn(sea ? 'foam' : 'dust', s.pos, Math.random() * 50 - 25, 6 + Math.random() * 10, Math.random() * 50 - 25, 2.2, 4, 17);
     }
     hits += strike(C, s.pos, T.num('r', 34), T.num('hit', 70), { full: 16, how: 'missile', only: e => e.ship });
   }
