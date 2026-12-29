@@ -837,7 +837,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec3 body = (uSeaA + uSeaB * (0.28 + 0.72 * sunVis)) * (1.0 + vec3(0.17, 0.33, 0.06) * clamp(dot(vec2(wd.x, lane.g) - 0.5, vec2(1.6, 1.1)), -0.5, 0.6));
   float smooth1 = 1.0;
   if (uMud > 0.0) body *= mudOf(P, far, smooth1);
-  if (gusty) body *= (1.0 - 0.24 * wind) * (1.0 + 1.3 * g) * clamp(1.0 + (0.08 + 0.25 * g) * hgt - (1.3 - 0.78 * g) * dot(tilt, uSunAz), 0.55, 1.6);          // (a gale fills it with air: paler)
+  if (gusty) body *= (1.0 - 0.24 * wind) * (1.0 + 1.3 * g) * clamp(1.0 + ((0.08 + 0.25 * g) * hgt - (1.3 - 0.78 * g) * dot(tilt, uSunAz)) * (1.0 - 0.62 * g * clamp(0.5 * lod.y - 0.9, 0.0, 1.0)), 0.55, 1.6);          // (a gale fills it with air: paler)
   else body *= (1.0 - 0.24 * wind) * clamp(1.0 + 0.08 * hgt - smooth1 * (1.3 + 1.1 * uSeaK.x + clamp(lod.y - 2.0, 0.0, 2.4) * clamp(2.35 - 0.28 * lod.y, 0.25, 1.0)) * dot(tilt, uSunAz), 0.50, 1.6 + 0.5 * uSeaK.x);          // (a low sun's sky is bright on one side only: the waves have a light side and a dark one. And from 400 m up on, where only the greater ones are left to be seen, their two sides are told apart the more: it was a marbled cloth, round 37)
   if (floorK > 0.0 && uBed.y > 0.0) {          // (the lagoon's floor: pale sand with darker beds of weed and coral in it, deeper towards the middle)
     vec4 n = textureLod(uNoise, P / 1300.0, max(far - 3.3, 0.0)), m = textureLod(uNoise, P.yx / 260.0, max(far - 1.0, 0.0));
@@ -1002,7 +1002,7 @@ void main() {
   if (cl.a >= 0.08) { if (rd.y < 0.0) col = ocean(uCamPos, rd); else col = sky(rd, cl.a); }
   else if (cl.a >= 0.002) col = skyLut(rd) * (rd.y < 0.0 ? 0.5 : 1.0);
   // (round 28: over a storm's deck the sea in its holes lies in the deck's own shade. It was the palest thing down there: sheets of light grey with cut edges)
-  if (rd.y < 0.0 && uVeilLook.r < 0.7 && uCamPos.y > uFeet) col *= 1.0 - 0.22 * smoothstep(0.70, 0.50, uVeilLook.r) * smoothstep(uFeet, uFeet + 700.0, uCamPos.y) * smoothstep(-0.03, -0.18, rd.y);
+  if (rd.y < 0.0 && uVeilLook.r < 0.7 && uCamPos.y > uFeet) col *= 1.0 - 0.36 * smoothstep(0.70, 0.50, uVeilLook.r) * smoothstep(uFeet, uFeet + 700.0, uCamPos.y) * smoothstep(-0.03, -0.18, rd.y);
   // (the clouds' picture is a third of the size of this one: a firm-edged cloud's rim is drawn in again, so it ends cleanly against the blue)
   // (only the rim itself: thin veils, and the shafts of light, stay as they are. rim is how much further than halfway a point is on its side; where nothing hangs at all there is nothing to do)
   cl.a = min(cl.a, 1.0);
