@@ -9,7 +9,7 @@ import { spawnSync } from 'child_process';
 import { MISSIONS } from '../src/mission-data.js';
 import { chosen, SKIES } from './mouthsshots.mjs';
 fs.mkdirSync('shots', { recursive: true });
-const t00 = Date.now(), W = +(process.argv[2] ?? 640), H = +(process.argv[3] ?? 300), root = path.resolve(import.meta.dirname, '..'), threeDir = path.join(root, 'node_modules/three/build'), files = [];
+const t00 = Date.now(), W = +(process.argv[2] ?? 640), H = +(process.argv[3] ?? 300), DPR = +(process.env.DPR ?? 1), root = path.resolve(import.meta.dirname, '..'), threeDir = path.join(root, 'node_modules/three/build'), files = [];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)); fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); res.end(data); }); });
 await new Promise(r => server.listen(0, r));
@@ -18,7 +18,7 @@ const sheet = () => files.length && spawnSync('montage', ['-label', '%t', ...fil
 process.on('SIGTERM', () => { sheet(); browser.close(); process.exit(1); });
 let errors = 0, failed = 0; const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); }, said = n => console.log(`     ${n} (${Math.round((Date.now() - t00) / 1000)} s)`);
 try {
-  const page = await browser.newPage(); await page.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await page.setRequestInterception(true);
+  const page = await browser.newPage(); await page.setViewport({ width: W, height: H, deviceScaleFactor: DPR, isMobile: true, hasTouch: true }); await page.setRequestInterception(true);
   page.on('request', req => { const m = req.url().match(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\/build\/(.+)$/); if (m) return req.respond({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(threeDir, m[1])) }); req.continue(); });
   page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).slice(0, 600)); });
   page.on('console', msg => { const t = msg.text(); if (msg.type() === 'error' && !/404|GPU stall/.test(t)) { errors++; console.log('[console error]', t.slice(0, 900)); } });

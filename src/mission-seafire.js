@@ -22,7 +22,7 @@ export const SEAFIRE = {
   hints: { people: 'Look at the wake first. The one that hardly glows carries no ammunition.', down: 'They shoot at what they see. When your flare has burnt out, so has theirs.' },
   bar: 'The line', barOnly: true, near: 60,
   goal: { island: 'The Mouths', reach: 6000 },
-  start: { at: { ...G(3000, 21300), y: 620, toward: G(9500, 18800) } },
+  start: { at: { ...G(8700, 23100), y: 640, toward: G(9250, 18750) } },          // (from the open sea in the south: the row lies across his way, and its wakes are long lines and not points)
   dark: { near: { easy: 1500, normal: 1250, hard: 1000 }, light: 2300, burns: { easy: 32, normal: 27, hard: 22 } },
   line: { long: 1500, cells: 14, wide: { easy: 190, normal: 155, hard: 120 }, high: { easy: 130, normal: 105, hard: 82 }, fades: { easy: 160, normal: 135, hard: 105 } },
   calls: { win: 'a45Win' },
@@ -36,7 +36,7 @@ export const SEAFIRE = {
     },
     {
       goal: 'The second row', plan: 'Three more. Look before you fire', mood: null,
-      objective: { type: 'job' }, at: { ...G(6900, 21200), y: 560, toward: G(10300, 18500) },
+      objective: { type: 'job' }, at: { ...G(9700, 22300), y: 580, toward: G(10250, 18450) },
       start: { toast: 'Three wakes: two deep, one thin', say: 'a45Row' },
       tips: [{ at: 6, say: 's45Thin' }, { at: 15, say: 'v45People' }],
       done: { toast: 'Only the people are left' }, rest: 1.5,
@@ -94,7 +94,7 @@ export class Fire extends Reed {
     const f = this.facts, C = this.C, P = C.player; this._lamps(dt); this._stir(); this.boats.update(dt, b => this._lost(b)); if (f.failed) return;
     for (const b of this.list ?? []) {
       if (b.dead || !b.e && !b.people) continue; const d = this.far(b.pos), seen = !P.dead && (d < this.near1 || this.lit(b.pos) || b.lampOn), kept = C.missiles.some(m => m.alive && m.mine && m.target === b.e); if (b.e) { if (seen) b.seenT = 2.4; else b.seenT = (b.seenT ?? 0) - dt; if (b.seenT > 0 || kept) this.boats.dark(b, false); else this.boats.dark(b, true); }
-      if (!b.known && !P.dead && d < 3300 && P.pos.y > 60) { b.known = true; if (!this.told) { this.told = true; this.once('a45Flare', 6, 1.5, 9); } } if (b.people) { b.wave = seen ? 1 : 0; if (b.e && !b.dark) { if (b.hpWas != null && b.e.hp < b.hpWas - 25) { this.holed++; this.tell.toast('You have hit the people', 'bad'); this.once('a45Hole', 8, 0.2, 6); } b.hpWas = b.e.hp; } }
+      if (!b.known && !P.dead && (d < 1900 || (d < 3300 && this.pt > 12)) && P.pos.y > 60) { b.known = true; if (!this.told) { this.told = true; this.once('a45Flare', 6, 1.5, 9); } } if (b.people) { b.wave = seen ? 1 : 0; if (b.e && !b.dark) { if (b.hpWas != null && b.e.hp < b.hpWas - 25) { this.holed++; this.tell.toast('You have hit the people', 'bad'); this.once('a45Hole', 8, 0.2, 6); } b.hpWas = b.e.hp; } }
     }
     if (n < 2) { f.total = this.want.length; f.done = this.want.filter(b => b.dead).length; f.complete = f.done >= f.total && this.pt > 1; if (n === 0 && this.pt > 30) this.once('h45Quiet', 5, 0, 9); return; }
     this._line(dt, f);

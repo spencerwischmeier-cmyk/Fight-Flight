@@ -58,7 +58,8 @@ export class Grass extends Reed {
   constructor(...a) {
     super(...a); const w = this.was ?? {}; this.K = this.m.guide; this.N = this.m.nets; this.need = this.pick(this.N.need); this.road = new Road(WAY); this.s = 0; this.seen = 0; this.turnsLeft = this.pick(this.K.turns) - (w.spotted ?? 0); this.spotted = w.spotted ?? 0; this.look = 0; this.lookT = 11; this.open = 0; this.hit = w.hit ?? 0; this.gone = w.gone ?? []; this.left0 = 0; this.fly = (C, e, dt) => this._fly(e, dt); this.roll = (C, e, dt) => this._roll(e, dt); this.word = 'It has not seen you'; this.sorties = 0; this.up1 = [];
   }
-  begin(n) {
+  begin(n, run) {
+    if (n === 1 && run?._from?.phase === 2 && !this.sites) return;          // (taken up again at the third part: the second is not begun for that one moment, or its nets would lie open)
     if (n === 0) this._send(0); if (n === 1) { if (!this.guide?.alive) this._send(this.road.length - 3000); this._put(); this._open(this.pick(this.N.first)); this.once('h43Close', 5, 24, 40); }
     if (n === 2) { this._put(); this.wait = 9; }
     this.sure = n === 0 ? 0 : null;
