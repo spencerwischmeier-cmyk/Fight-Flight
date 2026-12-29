@@ -17,6 +17,14 @@ const FROM = {
   gw34: () => import('./gw34.js'), bx27: () => import('./bx27.js'), pa60: () => import('./pa60.js'),
   sj50: () => import('./sj50.js'), sv21: () => import('./sv21.js'), qm88: () => import('./qm88.js'),
   hd90: () => import('./hd90.js'),
+  ts19: () => import('./ts19.js'), cl29: () => import('./cl29.js'), td28: () => import('./td28.js'),
+  hl12: () => import('./hl12.js'), or66: () => import('./or66.js'), lv94: () => import('./lv94.js'),
+  wr35: () => import('./wr35.js'), ft83: () => import('./ft83.js'), br83: () => import('./br83.js'),
+  eb70: () => import('./eb70.js'), sk62: () => import('./sk62.js'), th92: () => import('./th92.js'),
+  mw46: () => import('./mw46.js'), ag83: () => import('./ag83.js'), pr87: () => import('./pr87.js'),
+  lf66: () => import('./lf66.js'), jk17: () => import('./jk17.js'), el64: () => import('./el64.js'),
+  bk61: () => import('./bk61.js'), cg66: () => import('./cg66.js'), sq64: () => import('./sq64.js'),
+  hr61: () => import('./hr61.js'), ms87: () => import('./ms87.js'), qt90: () => import('./qt90.js'),
 };
 const IDS = Object.keys(FROM);
 const known = new Set(IDS), got = new Map(), asked = new Map();
