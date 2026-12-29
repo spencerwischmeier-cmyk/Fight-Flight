@@ -4,6 +4,7 @@ import { height, far, water, shore, bare, ice, Shape, PLACES, SUMMITS, RIVERS, L
 import { damOver } from './peaks-dams-plan.js';
 import { over as thingsOver } from './peaks-solid.js';
 import { under, hold } from './peaks-bore.js';
+import { lineOver } from './peaks-rail-solid.js';
 import { groundOf } from './peaks-ground.js';
 import { SKY } from './peaks-sky.js';
 import { noise } from './desert-shape.js';
@@ -24,7 +25,7 @@ export const AREA = {
   sky: SKY, rim: 'land', tall: [[-9800, -2400, 330]],
   // the tunnels of the line from inside (peaks-bore.js); how high sheer rock holds him off (gorge.js, keepOut)
   under, hold, high: 4200,
-  over: (x, z, y) => Math.max(damOver(x, z, y), thingsOver(x, z, y)),
+  over: (x, z, y) => Math.max(damOver(x, z, y), lineOver(x, z, y), thingsOver(x, z, y)),
   levels: LAKES, line: LINE, places: PLACES, summits: SUMMITS,
   ways: RIVERS.map(r => ({ kind: 'river', line: r.line.map(p => [p[0], p[1]]) })),
   things: function* (kit) {
