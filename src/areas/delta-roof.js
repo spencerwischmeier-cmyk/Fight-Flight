@@ -62,7 +62,7 @@ export const BANK_GLSL = /* glsl */`
       }
     }
     if (hit9 > 0) {
-      vec2 by9 = go9 * moved9; p += by9; land += by9; uv += by9 / (2.0 * uHalf); uv2 = uv + 0.5 / UGRID; high9 = clamp((a9 + m9 * moved9) / max(top9, 1.0), 0.0, 1.0); bank0 = hit9 < 3 ? vRel.z : 0.0;
+      vec2 by9 = go9 * moved9; p += by9; land += by9; uv += by9 / (2.0 * uHalf); uv2 = uv + 0.5 / UGRID; high9 = clamp((a9 + m9 * moved9) / max(top9, 1.0), 0.0, 1.0); bank0 = hit9 < 3 ? min(vRel.z * 2.0, 1.0) : 0.0;
       side9 = vWorld.y - a9 + high9 * top9; if (hit9 == 3 && s9 < 9.0) shade9 = mix(0.42, 1.0, smoothstep(-1.0, 13.0, -forestAt(land, p, 0.6)));      // (the mud under the first branches, and the water beside it)
       if (hit9 == 2) { wall9 = 1.0; vec2 e9 = vec2(24.0 / (2.0 * uHalf), 0.0), w9 = vec2(textureLod(uOpen, uv2 + e9, 0.0).g - textureLod(uOpen, uv2 - e9, 0.0).g, textureLod(uOpen, uv2 + e9.yx, 0.0).g - textureLod(uOpen, uv2 - e9.yx, 0.0).g); w9 = normalize(w9 - go9 * 0.01); flat1 = normalize(vec3(w9.x, 0.45, w9.y)); metres = px9; goX = vec2(px9, 0.0); goY = vec2(0.0, px9); }
       else if (a9 < top9 - 0.5) { float k9 = smoothstep(0.5, 3.0, top9 - a9); flat1 = normalize(mix(flat1, vec3(0.0, 1.0, 0.0), k9)); float n9 = max(-rd.y, 0.03); metres = mix(metres, px9 * max(inversesqrt(n9), 0.26 / n9), k9); goX = mix(goX, vec2(-go9.y, go9.x) * px9, k9); goY = mix(goY, go9 * px9 / n9, k9); }
@@ -92,8 +92,9 @@ export const WATER_GLSL = /* glsl */`
       river *= 1.0 - sand8; N = normalize(mix(N, vec3(0.0, 1.0, 0.0), sand8)); gloss = max(gloss, sand8 * 0.8 * (1.0 - dry8)); }
     float wind8 = smoothstep(-0.16, 0.18, 0.6 * (slow8.r - 0.5) + 0.35 * (mid - 0.5) + 0.25 * a8); rN = normalize(rN - vec3(rd.x, 0.0, rd.z) * (0.13 + 0.10 * smoothstep(0.30, 0.10, -rd.y)) * wind8); rough9 = wind8;
     // (and near by it is water and not a field of clay: the sea's own wind waves, a river's size, in two directions, running with the current)
-    if (metres < 3.2) { const mat2 u7 = mat2(0.829, 0.559, -0.559, 0.829), v7 = mat2(0.292, -0.956, 0.956, 0.292); vec2 p7 = p + run0 * uTime * 0.6, a7 = u7 * p7 / 17.0 + 0.07 * vec2(mid - 0.5, n8 - 0.5) + vec2(0.055 * uTime, 0.0), b7 = v7 * p7 / 61.0 + 0.05 * vec2(n8 - 0.5, mid - 0.5) + vec2(0.021 * uTime, 0.0); vec2 w7 = textureGrad(uWave, a7, u7 * goX / 17.0, u7 * goY / 17.0).rg * 2.0 - 1.0, x7 = textureGrad(uWave, b7, v7 * goX / 61.0, v7 * goY / 61.0).rg * 2.0 - 1.0;
-      vec2 lean7 = (w7 * u7 * 0.115 + x7 * v7 * 0.13) * (0.30 + 0.85 * wind8) * (1.0 - smoothstep(1.6, 3.2, metres)); rN = normalize(rN + vec3(lean7.x, 0.0, lean7.y)); near7 = 1.0 - smoothstep(1.6, 3.2, metres); alb *= mix(1.0, clamp(1.0 - 2.0 * dot(lean7, uSunAz), 0.55, 1.5), river); }      // (whoever looks steeply down sees no sky in them, but the light in the brown of their sides)
+    if (metres < 2.7) { const mat2 u7 = mat2(0.829, 0.559, -0.559, 0.829), v7 = mat2(0.292, -0.956, 0.956, 0.292); vec2 p7 = p + run0 * uTime * 0.6, b7 = v7 * p7 / 61.0 + 0.05 * vec2(n8 - 0.5, mid - 0.5) + vec2(0.021 * uTime, 0.0); near7 = 1.0 - smoothstep(1.4, 2.7, metres);
+      vec2 lean7 = (textureGrad(uWave, b7, v7 * goX / 61.0, v7 * goY / 61.0).rg * 2.0 - 1.0) * v7 * 0.14; if (metres < 1.5) lean7 += (textureGrad(uWave, u7 * p7 / 17.0 + 0.07 * vec2(mid - 0.5, n8 - 0.5) + vec2(0.055 * uTime, 0.0), u7 * goX / 17.0, u7 * goY / 17.0).rg * 2.0 - 1.0) * u7 * (0.12 * (1.0 - smoothstep(0.8, 1.5, metres)));
+      lean7 *= (0.30 + 0.85 * wind8) * near7; rN = normalize(rN + vec3(lean7.x, 0.0, lean7.y)); alb *= mix(1.0, clamp(1.0 - 2.0 * dot(lean7, uSunAz), 0.55, 1.5), river); }      // (whoever looks steeply down sees no sky in them, but the light in the brown of their sides. The small ones only near by: a point of the picture farther off covers a whole one)
   }
   alb *= mix(1.0, 1.0 - 0.58 * uDayK.w, river) * mix(shade9, 1.0, 0.5 * river);      // (with a low sun a river gives back the sky and little of its own brown)
 `;

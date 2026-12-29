@@ -73,7 +73,7 @@ bool stands(out vec2 at, out float wide, out vec3 own) {
 export const BODY_VERT = HEAD + /* glsl */`
 #if defined(CROWN) && CROWN != 4
 ${MAKES_GLSL}
-varying vec3 vLeaf; uniform vec3 uColour;
+varying vec3 vLeaf; uniform vec3 uColour; uniform vec2 uVeilRes;
 #endif
 #ifdef STONE
 #define LOWLY 1.0
@@ -182,6 +182,9 @@ void main() {
     float thin9 = 0.6 * textureLod(uNoise, w.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, w.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; thin9 = 1.45 * smoothstep(0.46, 0.64, thin9) - 0.24; float tw9 = max(dot(from.xz / max(length(from.xz), 1e-3), uSunAz), 0.0); tw9 *= tw9; vAmb *= (1.0 + vCov * (thin9 + 1.15 * tw9 * tw9 * smoothstep(300.0, 3500.0, dist))) * mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vCov * clamp(thin9 + 0.24, 0.0, 1.0)); }
 #endif
   vAmb += uBounce * sunE * (max(uSunDir.y, 0.0) * sun * 0.22); vTone = 0.72 + 0.56 * own.z;
+#if defined(CROWN) && CROWN != 4
+  vTone = log2(1000.0 * dist / (wide * projectionMatrix[1][1] * uVeilRes.y));      // (how many points of the picture of its leaves lie under one of ours, as a power of two: below)
+#endif
   float haze = uHazeB * airShare(cameraPosition.y, ground); vLeft = airLeft(haze * dist, thinAir(dist, cameraPosition.y)); vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); vAmb *= sea1.y; vAir *= sea1.y;
 #ifdef MISTY
   // (the mist in the valleys, as the land has it: land-shader.js; what stands in it stands half out of it)
@@ -211,7 +214,7 @@ export const BODY_FRAG = /* glsl */`
 #else
 #define ACROSS 12.0
 #endif
-precision highp float; uniform sampler2D uNoise, uCloudTex, uPics; uniform vec3 uSunDir, uColour; uniform vec2 uVeilRes; uniform float uCloudLow;${SEA_VEILS}
+precision highp float; uniform sampler2D uNoise, uCloudTex, uPics, uCrowns; uniform vec3 uSunDir, uColour; uniform vec2 uVeilRes; uniform float uCloudLow;${SEA_VEILS}
 varying vec3 vFrom, vLit, vAmb, vLeft, vAir, vOwn, vSun, vTop; varying vec4 vPic; varying vec2 vUv; varying float vTone;
 #ifdef CROWN
 varying float vCov;
@@ -238,8 +241,8 @@ void main() {
   if (vPic.y > 0.0) t = mix(t, texture2D(uPics, vec2(at1.x, (vUv.y * 0.494 + 1.5) / 4.0), FINER), vPic.y);
 #endif
 #if CROWN != 4
-  // (from near by one point of the picture covers several of ours: clumps of leaves a hand and an arm across, light and dark, and an edge that is not cut out with scissors)
-  float near8 = 1.0 - smoothstep(60.0, 170.0, length(vFrom)); vec2 at8 = vUv * 2.9 + vOwn.xy * 7.0; float l8 = max(0.0, log2(length(fwidth(at8)) * 90.0)); if (near8 > 0.0 && t.a > 0.08) { vec3 m8 = textureLod(uNoise, at8, l8).rgb - vec3(0.5, 0.5, 0.28); t.b += near8 * 1.25 * m8.g; t.rg += near8 * 0.7 * m8.rg; t.a += near8 * 0.6 * m8.b * smoothstep(0.04, 0.34, t.a); }
+  // (from near by one point of the picture covers several of ours: there every clump of leaves is a small tree of the country's own picture of the forest, with its light side and the dark between them, and no edge is cut out with scissors)
+  float near8 = smoothstep(2.1, 0.8, vTone); if (near8 > 0.0 && t.a > 0.08) { vec4 m8 = textureLod(uCrowns, vUv * vec2(0.42, 0.50) + vOwn.xy * 7.0, max(vTone, 0.0)) - vec4(0.498, 0.498, 0.46, 0.5); t.b += near8 * 0.62 * m8.b; t.rg += near8 * 0.72 * m8.rg * vec2(vPic.w, 1.0); t.a += near8 * 0.55 * m8.b * smoothstep(0.98, 0.50, t.a); }
 #endif
   if (t.a < 0.36) discard;
   vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.05))) + vTop * 0.30); float tone = vOwn.z, up1 = dot(n, vTop), sky1 = t.b, tall1 = vUv.y * vTop.y + 0.7 * vTop.z;

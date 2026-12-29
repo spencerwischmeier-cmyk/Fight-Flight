@@ -43,7 +43,7 @@ vec3 skyLow(vec2 d, float e) {
 #ifdef RIVERS
 // ---- the walls of trees along a river (AREA.water). The heights have a point every twenty metres and the far squares are 40 to 160: a wall drawn from those alone ran along its river like the teeth of a saw. The picture of shores knows to the metre
 // where the water ends, and it is smooth: so whatever stands within one square of a bank is drawn to it, on the land's side to the top of the wall, on the water's side to its foot
-uniform sampler2D uOpen; uniform float uHalf; varying float vBank;
+uniform sampler2D uOpen, uGround; uniform float uHalf; varying float vBank;
 float shoreV(vec2 p) { return (textureLod(uOpen, p / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).g - 0.50196) * 255.0; }
 float evenAt(vec2 p) { vec2 q = (p + uGrid.z) / (2.0 * uGrid.z / uGrid.w), f = floor(q), t = q - f; ivec2 i = ivec2(f); return uGrid.y + uGrid.x * mix(mix(near1(i), near1(i + ivec2(1, 0)), t.x), mix(near1(i + ivec2(0, 1)), near1(i + ivec2(1, 1)), t.x), t.y); }
 float narrow(float half1, float cell) { return (1.0 - smoothstep(0.70, 1.05, half1 / cell)) * smoothstep(18.0, 26.0, cell); }      // (half1: half the river's width, or as much of it as can be told)
@@ -72,14 +72,16 @@ varying vec3 vRel;
 vec3 relOf(vec2 at, float cell, inout float h) {
   if (max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return vec3(40.0, 40.0, 0.0);
   vec4 o = textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0); float s = (o.g - 0.50196) * 255.0, tree = h > 250.0 ? 33.0 : mix(13.0, 40.0, smoothstep(1.5, 13.0, h)); if (o.a > 0.01) return vec3(40.0, 40.0, 0.0);
-  float some = 0.0; if (cell > 38.0) { float d = 0.62 * cell; some = step(-112.0, max(max(shoreV(at + vec2(d, d)), shoreV(at - vec2(d, d))), max(shoreV(at + vec2(d, -d)), shoreV(at + vec2(-d, d))))) * 0.3; }      // (some: a river passes between two corners that both stand far from it)
-  if (s < -124.0) return vec3(40.0, 40.0, some); if (s > 100.0) return vec3(0.0, tree, 1.0);
+  float some = 0.0; if (cell > 38.0) { float d = 0.62 * cell; some = step(-112.0, max(max(shoreV(at + vec2(d, d)), shoreV(at - vec2(d, d))), max(shoreV(at + vec2(d, -d)), shoreV(at + vec2(-d, d))))) * 0.15; }      // (some: a river passes between two corners that both stand far from it)
+  if (s < -124.0) return vec3(40.0, 40.0, some); bool wide9 = s > 100.0; if (wide9 && cameraPosition.y - h < 0.10 * distance(at, uEye.xz)) return vec3(0.0, tree, 1.0);
   vec2 g = vec2(shoreV(at + vec2(30.0, 0.0)) - shoreV(at - vec2(30.0, 0.0)), shoreV(at + vec2(0.0, 30.0)) - shoreV(at - vec2(0.0, 30.0))); float l = length(g), foot = evenAt(at), top = 0.0;
-  if (l < 24.0) { if (s < 14.0) foot = min(min(evenAt(at + vec2(36.0, 0.0)), evenAt(at - vec2(36.0, 0.0))), min(evenAt(at + vec2(0.0, 36.0)), evenAt(at - vec2(0.0, 36.0)))); }
+  if (wide9) {} else if (l < 24.0) { if (s < 14.0) foot = min(min(evenAt(at + vec2(36.0, 0.0)), evenAt(at - vec2(36.0, 0.0))), min(evenAt(at + vec2(0.0, 36.0)), evenAt(at - vec2(0.0, 36.0)))); }
   else { g /= l; if (s < 14.0) foot = evenAt(at + g * (14.0 - s)); top = max(evenAt(at - g * (36.0 + s)), evenAt(at - g * (110.0 + s))) - foot; }
   if (top > 8.0 && cell < 19.0) h = mix(h, min(h, foot + 2.0), smoothstep(-34.0, -26.0, s) * (1.0 - smoothstep(6.0, 14.0, s)));      // (and near by, where the corners are not moved)
+  // (open ground, and the middle of a wide river: where no forest stands on the whole way that a look goes from the height of the tops down to here, there is no bank to be worked out. Asked once for a corner, not for every point of the picture)
+  bool open9 = false; { vec2 to9 = at - uEye.xz; float len9 = length(to9), drop9 = cameraPosition.y - h, run9 = (s > 0.0 ? 42.0 : 34.0) * len9 / max(drop9, 1.0); if (h - foot < 6.0 && drop9 > 4.0 && run9 < 420.0 && textureLod(uGround, (at - to9 / max(len9, 1.0) * 0.5 * run9) / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w, log2(max(run9, 40.0) / 20.0 + cell / 20.0) + 0.5).r < 0.01) open9 = true; }
   float up = max(h - foot, 0.0), near = 1.0 - smoothstep(90.0, 122.0, -s); top = top > 8.0 ? clamp(top, 10.0, 48.0) : foot > 250.0 ? 33.0 : mix(13.0, 40.0, smoothstep(1.5, 13.0, foot));
-  return vec3(up, mix(up, top, near), max(near, some));
+  return vec3(up, mix(up, top, near), open9 ? 0.0 : max(near, some));
 }
 #endif
 #ifdef BEDDED
