@@ -34,14 +34,14 @@ export const LONGVEIL = {
       goal: 'Clear the pool', plan: 'Clear the guns round the pool', mood: 'boss',
       objective: { type: 'job' }, at: { ...V(-3300, -8250), y: 420, toward: V(-4850, -10300) },
       groups: [{ n: 2, at: 6, job: true, kind: 'heli' }],
-      start: { toast: 'They have seen you: guns', say: 'a48Guns' },
+      start: { toast: 'They\'ve seen you: guns', say: 'a48Guns' },
       done: { toast: 'The pool is clear' }, rest: 1,
     },
     {
       goal: 'Through the water', plan: 'Go in through the falling water', mood: 'low',
       objective: { type: 'job' }, at: { ...V(-4150, -8950), y: 230, toward: V(-4950, -10300) },
       start: { toast: 'Low, and into the middle of it', say: 'i48Now' },
-      done: { toast: 'You are behind the falls', say: 'a48Inside' }, rest: 0,
+      done: { toast: 'You\'re behind the falls', say: 'a48Inside' }, rest: 0,
     },
     {
       goal: 'Burn the powder', plan: 'Burn the four powder stores in the hall', mood: 'boss',

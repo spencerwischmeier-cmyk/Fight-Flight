@@ -18,15 +18,15 @@ export const TWISTS = {
   guns: { tag: 'Guns and rockets only', line: 'No missiles today: the gun and Cinder rockets, which are lent to you.', rule: 'guns', not: ['bombers'] },
   noflares: { tag: 'No flares', line: 'No flares today. Turn hard across a missile, or put cloud or land in its way.', rule: 'noflares' },
   load: { tag: 'One load of missiles', line: 'One load of missiles for the whole flight. Make them count: the gun never runs dry.', rule: 'load' },
-  fuel: { tag: 'Low fuel', line: 'You are low on fuel. When the clock runs out, so does the flight.', not: ['hold'] },
-  once: { tag: 'One life, double pay', line: 'Shot down once, and it is over. The first win of the day pays double.', pay: 2 },          // (round 22: by itself it was the dull one: nothing to see and nothing to gain)
-  aces: { tag: 'Aces', line: 'Their best are up today: there is an ace in every group.', not: ['strike'] },
-  gunship: { tag: 'Gunship', line: 'A gunship is out, low and slow. Come down on it from straight above, where its guns cannot reach.', kind: 'gunship', not: ['bombers'] },
+  fuel: { tag: 'Low fuel', line: 'You\'re low on fuel. When the clock runs out, so does the flight.', not: ['hold'] },
+  once: { tag: 'One life, double pay', line: 'Shot down once, and it\'s over. The first win of the day pays double.', pay: 2 },          // (round 22: by itself it was the dull one: nothing to see and nothing to gain)
+  aces: { tag: 'Aces', line: 'Their best are up today: there\'s an ace in every group.', not: ['strike'] },
+  gunship: { tag: 'Gunship', line: 'A gunship is out, low and slow. Come down on it from straight above, where its guns can\'t reach.', kind: 'gunship', not: ['bombers'] },
   jammer: { tag: 'Jammer', line: 'A jammer is up: no lock holds near it. Bring it down first.', kind: 'jammer', not: ['strike'] },       // (only where the fight has one)
   helis: { tag: 'Helicopters', line: 'Helicopters are out, low over the land. A lock is slow to come on one down there: the gun is quicker.', kind: 'heli', n: 3, over: true, not: ['sweep', 'bombers', 'convoy', 'strike'] },       // (src/heli.js)
   // (round 22. `from`: the first day they can come up, so that nobody's sortie changed on the day they were added)
   pair: { tag: 'Two of ours', line: 'Two of ours are out there with fighters on their tails. Get them off, and they fly with you for a while.', job: true, from: '2026-12-28', not: ['bombers', 'strike'] },       // (src/mission-moments.js, Day)
-  skimmer: { tag: 'Skimmer', line: 'A skimmer is out: huge, fast, and five metres over the water. Come down low to lock it, and keep off its stern.', kind: 'skimmer', tough: 0.62, at: 28, from: '2026-12-28', not: ['bombers', 'strike'] },       // (src/skimmer.js)
+  skimmer: { tag: 'Skimmer', line: 'A skimmer is out: huge, fast, and five meters over the water. Come down low to lock it, and keep off its stern.', kind: 'skimmer', tough: 0.62, at: 28, from: '2026-12-28', not: ['bombers', 'strike'] },       // (src/skimmer.js)
 };
 
 // The strikes' ground: places known to be level (Mission 6's on Stonewake, the range's on Kiln Head)
@@ -65,7 +65,7 @@ const JOBS = {
     return {
       place: 'Harrow', kind: 'defence', goal: { island: 'Harrow', reach: 2600 }, start: { out: 30000 }, leaks: 3, par: 240,
       text: 'Six bombers in two waves are making for the base on Harrow. Stop them.',
-      suits: { by: 'speed', text: 'Fast does well here: there is a lot of sky to cross.' },
+      suits: { by: 'speed', text: 'Fast does well here: there\'s a lot of sky to cross.' },
       phases: [
         { goal: 'Stop the bombers', plan: 'First wave: three bombers and their escort', objective: { type: 'protect' }, rest: 0,
           groups: [{ n: 3, kind: 'heavy', run: 25000, side: 0, height: 3000 }, { n: ace ? 1 : 2, kind: ace ?? 'fighter', run: 24000, side: 3 * s, height: 3300, hold: 14 }] },
@@ -99,7 +99,7 @@ const JOBS = {
     const s = D.side();
     return {
       place: 'Harrow', kind: 'hold-out', goal: { island: 'Harrow', reach: 2600 }, start: { out: 9000 },
-      text: 'Hold the sky over Harrow for two and a half minutes. They will keep coming.',
+      text: 'Hold the sky over Harrow for two and a half minutes. They\'ll keep coming.',
       suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well here.' },
       phases: [{ goal: 'Hold the sky', plan: 'Stay in the air for two and a half minutes', objective: { type: 'survive', seconds: 150 },
         groups: [{ n: 2, kind: 'fighter', bearing: 20 * s, distance: 6500, hold: 10 }, { n: 1, at: 60, kind: 'ace', bearing: -60 * s, distance: 7500, hold: 7 }, ...(ace ? [{ n: 1, at: 100, kind: 'ace', bearing: 120 * s, distance: 7500, hold: 7 }] : [])],

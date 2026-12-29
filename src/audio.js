@@ -1273,7 +1273,7 @@ export class Sound {
         break;
       }
       case 'landing:touch': if (a?.landed !== false) this.places.tell('home'); break;      // (down, and rolled to a stop: src/place-sound.js answers)
-      case 'engine:out': this.say('engineout', { who: 'awacs', text: "He's lost an engine. Finish him.", pri: 2, every: 45, wait: 0.8, ttl: 3 }); break;      // (src/ends.js)
+      case 'engine:out': this.say('engineout', { who: 'awacs', text: "He's lost an engine. Finish him off.", pri: 2, every: 45, wait: 0.8, ttl: 3 }); break;      // (src/ends.js)
       case 'flak:open': this.say('flakOpen', { pri: 4, every: 60, ttl: 2 }); break;       // shells that burst near (src/gunfire.js)
       case 'guns:open': this.say('bGuns', { pri: 5, every: 12, ttl: 1.5 }); break;      // an enemy's guns after a quiet while (src/gunfire.js)
       case 'landing:wheels': this.rolling = a > 0 ? (b ? 1 : 0.7) : 0; break;      // a: how hard they came down, under 0 for a bounce; b: the nose wheel

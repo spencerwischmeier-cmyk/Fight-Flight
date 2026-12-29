@@ -16,7 +16,7 @@ export const WEATHER = {
   checkpoints: true,
   brief: ['a51Brief1', 'v51Brief2', 'a51Brief3'],
   expect: 'Watch the cloud: where it swells, one of them comes up, for ten seconds. Then down through the hole, and low along the railway: the guns in the yard look up.',
-  suits: { by: 'speed', text: 'One that is quick with a lock: they are out of the cloud for ten seconds.' },
+  suits: { by: 'speed', text: 'One that\'s quick with a lock: they\'re out of the cloud for ten seconds.' },
   lives: 4, par: 270, ranks: { S: 8600, A: 7200, B: 5300, easy: { S: 6400, A: 5700, B: 4300 }, hard: { S: 10300, A: 8800, B: 6200 } },
   hints: { down: 'In the yard come in low between the walls, take the nearest gun, and go on past.' },
   goal: { island: 'The Door', reach: 9000 },
@@ -109,7 +109,7 @@ export class Weather extends High {
     this._mind(dt);
   }
   // (in the cloud there is nothing to be seen, and mountains)
-  _mind(dt) { const P = this.C.player, h = this.map(P.pos), hole = Math.hypot(h.x - 1400, h.z - 8000) < 1500; this.wet = !P.dead && !hole && P.pos.y < SEA - 60 ? this.wet + dt : 0; if (this.wet > 1.2 && (this.told9 ?? -99) < this.t - 12) { this.told9 = this.t; this.tell.toast('Up again: there is rock in the cloud', 'bad'); this.once('a51Under', 8, 0, 5); } }
+  _mind(dt) { const P = this.C.player, h = this.map(P.pos), hole = Math.hypot(h.x - 1400, h.z - 8000) < 1500; this.wet = !P.dead && !hole && P.pos.y < SEA - 60 ? this.wet + dt : 0; if (this.wet > 1.2 && (this.told9 ?? -99) < this.t - 12) { this.told9 = this.t; this.tell.toast('Up again: there\'s rock in the cloud', 'bad'); this.once('a51Under', 8, 0, 5); } }
   // ---- the yard: guns on the terraces and among the tracks, and a train that is just being made up
   _yard() {
     if (this.posts) return; const G = FOOT.guns.map(([u, v]) => foot(u, v)), pick = this.pick({ easy: [1, 4], normal: [0, 1, 4], hard: [0, 1, 4] });

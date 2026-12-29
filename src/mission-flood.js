@@ -18,14 +18,14 @@ const ROAD = [...WAYS.ladder].reverse();          // the gorge road as it lies o
 export const FLOOD = {
   id: 'the-flood', name: 'The Flood', place: 'The Ladder', sky: 'cloudburst', hour: 'Dusk, rain', kind: 'rescue', act: 5, area: 'peaks',
   blurb: 'The Third Step breaks, and he flies before the water.',
-  medal: { name: 'The Flood', text: 'Bring the lorries out before the water.' },
-  checkpoints: true, bar: 'Water', barOnly: true, words: { 'The water': 'WATER', Counterweight: 'WEIGHT', Overwater: 'WAKE THEM', 'Dynamo Hall': 'WAKE THEM', Barrier: 'BARRIER', Helicopter: 'HELI', 'The lorries': 'LORRIES' },
+  medal: { name: 'The Flood', text: 'Bring the trucks out before the water.' },
+  checkpoints: true, bar: 'Water', barOnly: true, words: { 'The water': 'WATER', Counterweight: 'WEIGHT', Overwater: 'WAKE THEM', 'Dynamo Hall': 'WAKE THEM', Barrier: 'BARRIER', Helicopter: 'HELI', 'The trucks': 'LORRIES' },
   brief: ['a56Brief1', 'v56Brief2', 'a56Brief3'],
-  expect: 'Low over the roofs of Overwater with the burner lit, until they wake. Then it breaks, and you fly. At each of the lower dams shoot down the three red counterweights: open gates make the wave smaller. In the gorge clear the barriers for the lorries.',
-  suits: { by: 'speed', text: 'One that is fast, and carries many missiles.' },
+  expect: 'Low over the roofs of Overwater with the burner lit, until they wake. Then it breaks, and you fly. At each of the lower dams shoot down the three red counterweights: open gates make the wave smaller. In the gorge clear the barriers for the trucks.',
+  suits: { by: 'speed', text: 'One that\'s fast, and carries many missiles.' },
   lives: 4, leaks: 3, par: 320, ranks: { S: 11300, A: 9700, B: 7000, easy: { S: 8300, A: 7200, B: 5000 }, hard: { S: 13000, A: 11200, B: 8000 } },
-  through: { one: 'A lorry', many: 'lorries', did: 'is lost', row: 'Lorries lost', why: 'The water took the lorries' },
-  hints: { leak: 'The lorries stop at every barrier. Go ahead of them and have the next one open before they come to it.', down: 'The water is as high as a church tower and throws its spray higher. Keep a kilometre before it, or stay above it.' },
+  through: { one: 'A truck', many: 'lorries', did: 'is lost', row: 'Trucks lost', why: 'The water took the trucks' },
+  hints: { leak: 'The trucks stop at every barrier. Go ahead of them and have the next one open before they come to it.', down: 'The water is as high as a church tower and throws its spray higher. Keep a kilometre before it, or stay above it.' },
   goal: { island: 'Second Step', reach: 3000 },
   start: { at: { ...S(9440, 3900), y: 1540, toward: S(8960, 0) } },
   calls: { leak: ['d56Lost', null], win: 'a56Win' },
@@ -41,25 +41,25 @@ export const FLOOD = {
       objective: { type: 'job' }, at: { ...S(9100, 1500), y: 1560, toward: S(9560, 4000) },
       start: { toast: 'Fly! The water is behind you' },
       tips: [{ at: 7, toast: 'The red weights on the next dam' }],
-      done: { toast: 'It is over the Second Step', say: 'a56Over2' }, rest: 0,
+      done: { toast: 'It\'s over the Second Step', say: 'a56Over2' }, rest: 0,
     },
     {
       goal: 'Open the First Step', plan: 'The same at the First Step, under fire', mood: 'boss',
       objective: { type: 'job' }, at: { ...S(9760, 6300), y: 1380, toward: S(8800, 8500) },
       start: { toast: 'Three more weights on the last dam' },
-      done: { toast: 'It is over the First Step', say: 'a56Over1' }, rest: 0,
+      done: { toast: 'It\'s over the First Step', say: 'a56Over1' }, rest: 0,
     },
     {
-      goal: 'Clear the gorge road', plan: 'Break the barriers before the lorries', mood: 'boss',
+      goal: 'Clear the gorge road', plan: 'Break the barriers before the trucks', mood: 'boss',
       objective: { type: 'job' }, at: { ...S(7900, 11500), y: 1180, toward: S(7000, 12900) },
-      start: { toast: 'Break the barriers for the lorries', say: 'd56Road' },
-      done: { toast: 'The lorries are out of the gorge' },
+      start: { toast: 'Break the barriers for the trucks', say: 'd56Road' },
+      done: { toast: 'The trucks are out of the gorge' },
     },
   ],
   plan: () => ({ centre: [-3000, 5600], span: 23500, aims: ['0.0', '1.0', '1.1', '2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: q2(8900, -120), r: 420, name: 'Overwater' }, look: { at: q2(8980, -700), d: 0.62, yaw: 0, pitch: 46 } }, { t: 0.15, ...me([q2(9440, 3900), q2(8900, 100)], 1400) }, { t: 0.5, note: 'The water', at: q2(9050, -900), h: 80, storm: { kind: 'surge', at: q2(9050, -900), r: 3000, along: COMES.map(p => [p[0] - 9050, p[1] + 900]) } }],
     [{ t: 0, side: 'goal', ring: { at: q2(9600, 4600), r: 380, name: 'Second Step' }, look: { at: q2(9560, 4700), d: 0.62, yaw: -7, pitch: 46 } }, { t: 0.5, side: 'goal', ring: { at: q2(8400, 10200), r: 380, name: 'First Step' } }],
-    [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 5, name: 'The lorries', at: q2(6700, 13400), to: q2(6100, 14300), h: 30 }, path: ROAD.filter((p, i) => i % 16 === 0 && i > 40 && i < 170).map(p => q2(...p)), h: 30, look: { at: q2(5600, 14600), d: 1.2, yaw: 60, pitch: 32 } }],
+    [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 5, name: 'The trucks', at: q2(6700, 13400), to: q2(6100, 14300), h: 30 }, path: ROAD.filter((p, i) => i % 16 === 0 && i > 40 && i < 170).map(p => q2(...p)), h: 30, look: { at: q2(5600, 14600), d: 1.2, yaw: 60, pitch: 32 } }],
   ] }),
 };
 
@@ -158,9 +158,9 @@ export class Flood46 extends High {
   }
   // the Charter's helicopters, once he is quick with the barriers: up the gorge from its mouth, between its walls. While one of them is over the lorries these creep; it costs them their lead, and never a lorry by itself
   _wasps() {
-    const at = [2, this.bars.length][this.sent], n = this.pick({ easy: [0, 1], normal: [1, 1], hard: [1, 2] })[this.sent]; if (at != null && (this.opened ?? 0) >= at && !this.out) { this.sent++; if (n) { this.helis.push(...(this.C.spawnHelis?.({ n, path: 'gorge', gorge: this.beat, high: 95, hold: this.pick({ easy: 9, normal: 6, hard: 4 }) }) ?? [])); this.tell.toast(n > 1 ? 'Helicopters, for the lorries' : 'A helicopter, for the lorries', 'bad'); } }
+    const at = [2, this.bars.length][this.sent], n = this.pick({ easy: [0, 1], normal: [1, 1], hard: [1, 2] })[this.sent]; if (at != null && (this.opened ?? 0) >= at && !this.out) { this.sent++; if (n) { this.helis.push(...(this.C.spawnHelis?.({ n, path: 'gorge', gorge: this.beat, high: 95, hold: this.pick({ easy: 9, normal: 6, hard: 4 }) }) ?? [])); this.tell.toast(n > 1 ? 'Helicopters, for the trucks' : 'A helicopter, for the trucks', 'bad'); } }
     const F = this.water; let near = false; for (const e of this.helis) { if (!e.alive) continue; const m = this.map(e.pos), q = F.near(m.x, m.z, this._h ??= {}); if (this.out || F.s > q.s - 20 && e.pos.y < F.top(m.x, m.z) + 12) { if (this.out) { this.C.remove?.(e); continue; } for (let i = 0; i < 8; i++) this.C._spawn?.('foam', e.pos, (Math.random() - 0.5) * 40, 24 * Math.random(), (Math.random() - 0.5) * 40, 1.6, 4, 20); this.C._kill?.(e, 'water'); continue; } for (const r of this.lorries) if (!r.dead && !r.safe && Math.hypot(r.e.pos.x - e.pos.x, r.e.pos.z - e.pos.z) < 650) near = true; }
-    if (near && !this.pinned) { this.pinned = true; if ((this.pinT ?? -9) < this.t - 14) { this.pinT = this.t; this.tell.toast('They creep: it is over them', 'bad'); } } else if (!near) this.pinned = false; const v = this.pinned ? 0.65 : this.bars.every(b => b.open) ? OPEN : 1; for (const r of this.lorries) r.speed = (r.v0 ??= r.speed) * v;
+    if (near && !this.pinned) { this.pinned = true; if ((this.pinT ?? -9) < this.t - 14) { this.pinT = this.t; this.tell.toast('They creep: it\'s over them', 'bad'); } } else if (!near) this.pinned = false; const v = this.pinned ? 0.65 : this.bars.every(b => b.open) ? OPEN : 1; for (const r of this.lorries) r.speed = (r.v0 ??= r.speed) * v;
   }
   // metres along the water's line of the last lorry on the road (null: none is left there)
   _last() { let s = null; for (const r of this.lorries) if (!r.dead && !r.safe) { const m = this.map(r.e.pos), q = this.water.near(m.x, m.z, this._l ??= {}); s = s == null ? q.s : Math.min(s, q.s); } return s; }
@@ -179,12 +179,12 @@ export class Flood46 extends High {
     if (this.idle) return; const F = this.water; if (n === 0) { const c = this.world(8900, -120, 0, _v); if (this.far(c) > 1200 && !this.awake.some(a => a)) { put(c.x, this.land(c.x, c.z) + 60, c.z, 'Overwater'); return; } HOMES.forEach(([x, z], i) => { if (this.awake[i]) return; const p = this.world(x, z, 0, _v); put(p.x, this.land(p.x, p.z) + 40, p.z, 'Overwater'); }); if (!this.gone) return; }
     if (F?.on) { const q = F.at(F.s, this._m ??= {}), p = this.world(q.x, q.z, 0, _v); put(p.x, q.y + F.high * 0.9, p.z, 'The water'); }
     if (n === 1 || n === 2) { const r = this.weights.find(r => !r.dead); if (r && this.far(r.e.pos) > 2600) put(r.e.pos.x, r.e.pos.y + 20, r.e.pos.z, 'Counterweight'); } if (n === 2 && !this.hall) { const p = this.world(8200, 10900, 0, _v); if (this.far(p) < (this.weights.every(r => r.dead) ? 4500 : 1300)) put(p.x, this.land(p.x, p.z) + 50, p.z, 'Dynamo Hall'); }
-    if (n === 3) { const b = this.bars.find(b => !b.open); if (b) { const c = b.cars.find(c => !c.dead && c.e.alive) ?? b.cars[0]; if (this.far(c.e.pos) > 2200) put(c.e.pos.x, c.e.pos.y + 8, c.e.pos.z, 'Barrier'); } const h = b ? null : this.helis.find(e => e.alive); if (h && this.far(h.pos) > 2600) put(h.pos.x, h.pos.y + 10, h.pos.z, 'Helicopter'); const r = this.lorries.find(r => !r.dead && !r.safe); if (r && !b && !h) put(r.e.pos.x, r.e.pos.y + 14, r.e.pos.z, 'The lorries'); }
+    if (n === 3) { const b = this.bars.find(b => !b.open); if (b) { const c = b.cars.find(c => !c.dead && c.e.alive) ?? b.cars[0]; if (this.far(c.e.pos) > 2200) put(c.e.pos.x, c.e.pos.y + 8, c.e.pos.z, 'Barrier'); } const h = b ? null : this.helis.find(e => e.alive); if (h && this.far(h.pos) > 2600) put(h.pos.x, h.pos.y + 10, h.pos.z, 'Helicopter'); const r = this.lorries.find(r => !r.dead && !r.safe); if (r && !b && !h) put(r.e.pos.x, r.e.pos.y + 14, r.e.pos.z, 'The trucks'); }
   }
   glow(G, cam, now) { this.rides.glow(G, cam, now, 0.9); }
   has(e) { return this.boat?.f === e || this.lorries.some(r => r.e === e); } shot() {}
-  rows() { const n = this.awake.reduce((a, b) => a + b, 0), g = this.gates.reduce((a, b) => a + b, 0), out = [['Overwater woken', `${n} of 3`, n * 400]]; if (this.phase >= 1) out.push(['Gates opened', `${g} of 6`, g * 500]); if (this.hall) out.push(['The night shift got out', 'Yes', 500]); if (this.phase >= 3) out.push(['Lorries through', `${this.saved} of 5`, this.saved * 500]); if (this.phase >= 3 && !this.wet) out.push(['Dry feet', 'Yes', 800]); return [...out, ...this.mercy()]; }
+  rows() { const n = this.awake.reduce((a, b) => a + b, 0), g = this.gates.reduce((a, b) => a + b, 0), out = [['Overwater woken', `${n} of 3`, n * 400]]; if (this.phase >= 1) out.push(['Gates opened', `${g} of 6`, g * 500]); if (this.hall) out.push(['The night shift got out', 'Yes', 500]); if (this.phase >= 3) out.push(['Trucks through', `${this.saved} of 5`, this.saved * 500]); if (this.phase >= 3 && !this.wet) out.push(['Dry feet', 'Yes', 800]); return [...out, ...this.mercy()]; }
   keep() { return { ...super.keep(), phase: this.phase, awake: [...this.awake], gates: [...this.gates], hall: this.hall, saved: 0, wet: this.wet }; }
-  tellTest() { const F = this.water; return `water ${Math.round(F?.s ?? 0)} v ${Math.round(F?.v ?? 0)} high ${Math.round(F?.high ?? 0)} lead ${Math.round(this.lead ?? 0)} awake ${this.awake.join('')} gates ${this.gates.join('')} lorries ${this.lorries.map(r => (r.dead ? 'x' : r.safe ? 'S' : Math.round(r.s / 10))).join(',')} bars ${this.bars.map(b => (b.open ? '.' : 'I')).join('')} wet ${this.wet}`; }
+  tellTest() { const F = this.water; return `water ${Math.round(F?.s ?? 0)} v ${Math.round(F?.v ?? 0)} high ${Math.round(F?.high ?? 0)} lead ${Math.round(this.lead ?? 0)} awake ${this.awake.join('')} gates ${this.gates.join('')} trucks ${this.lorries.map(r => (r.dead ? 'x' : r.safe ? 'S' : Math.round(r.s / 10))).join(',')} bars ${this.bars.map(b => (b.open ? '.' : 'I')).join('')} wet ${this.wet}`; }
   release() { super.release(); this.dams?.flood?.show(null); this.dams?.reset(); this.thing('overwater')?.flood?.(0); const H = this.tell.scenery?.()?.heard; if (H) H.flood = 0; if (this.boat?.f) { this.boat.f.pilot = null; this.C.remove?.(this.boat.f); } for (const r of this.rides.list) if (!r.ours && r.e.alive) this.C.remove?.(r.e); this.rides.release?.(); this.lorries.length = 0; }
 }

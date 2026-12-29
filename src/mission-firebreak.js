@@ -17,11 +17,11 @@ export const FIREBREAK = {
   medal: { name: 'Firebreak', text: 'Hold the fire before Hundred Steps.' },
   checkpoints: true, look: 'snow', words: { Now: 'NOW', Next: 'NEXT', 'Hundred Steps': 'TEMPLE' },
   brief: ['a49Brief1', 'd49Brief2', 'i49Brief3'],
-  expect: 'Fly low over the marks on the line, before the fire gets there. Where you have been a flare burns for a minute, and Drover drops his water on it. Without a flare half of it falls beside. Take the pieces called Now and Next first, and keep the fighters off the flying boats.',
+  expect: 'Fly low over the marks on the line, before the fire gets there. Wherever you\'ve been, a flare burns for a minute, and Drover drops his water on it. Without a flare half of it falls beside. Take the pieces called Now and Next first, and keep the fighters off the flying boats.',
   suits: { by: 'turn', text: 'One that turns well: up and down one slope, again and again.' },
   lives: 4, leaks: 3, par: 330, ranks: { S: 13400, A: 11000, B: 8000, easy: { S: 10700, A: 9000, B: 6400 }, hard: { S: 16500, A: 12500, B: 9000 } },
   through: { one: 'The fire', many: 'fires', row: 'Fire at the steps', why: 'The fire reached the temple' }, whys: { drover: 'All three flying boats were lost' },
-  hints: { leak: 'Mark the places the fire is nearest to: they are called "Now". One pass along the line can mark three.', drover: 'Look at the flying boats between two passes: the fighters come for them from the river side.', down: 'Do not go down into the flames: the line lies before them.' },
+  hints: { leak: 'Mark the places the fire is nearest to: they\'re called "Now". One pass along the line can mark three.', drover: 'Look at the flying boats between two passes: the fighters come for them from the river side.', down: 'Don\'t go down into the flames: the line lies before them.' },
   goal: { island: 'Hundred Steps', reach: 1300 },
   start: { at: { ...T(900, 7300), y: 420, toward: T(-3200, 5200) } },
   calls: { leak: ['a49Steps', 'd49Steps'], lastLeak: 'a49Last', win: 'a49Win' },
@@ -30,7 +30,7 @@ export const FIREBREAK = {
       goal: 'To Hundred Steps', plan: 'Go with Drover to Hundred Steps', mood: 'low',
       objective: { type: 'job' },
       start: { toast: 'After the flying boats, to the west', say: 'd49Go' },
-      done: { toast: 'There is the fire', say: 'a49Fire' }, rest: 0,
+      done: { toast: 'There\'s the fire', say: 'a49Fire' }, rest: 0,
     },
     {
       goal: 'Lay the line', plan: 'Mark the line, piece by piece, for the water', mood: 'boss',
@@ -77,7 +77,7 @@ export class Firebreak extends Veil {
       if (s.wet >= 1 && this.far(this.spot(s, 0, _w)) < 3800) this._mist(s, dt);          // (what is laid steams, low between the trees: one sees which pieces are done)
       if (run) s.fx -= s.v * dt * (s.through ? 1.25 : 1); else if (this.phase === 0) s.fx -= s.v * dt * 0.3;
       if (!s.through && s.fx <= s.x + 25) { if (s.wet >= 1) { s.out = true; this.once('d49Holds', 5, 0.3, 8); continue; } s.through = true; this.tell.toast('The fire is through the line', 'bad'); this.once('a49Through', 7, 0, 8); }
-      if (s.through && s.wet >= 1) { s.out = true; this.tell.toast('It is out again', 'good'); continue; }
+      if (s.through && s.wet >= 1) { s.out = true; this.tell.toast('It\'s out again', 'good'); continue; }
       if (!s.at && s.fx <= FOOT + 60) { s.at = true; s.fx = FOOT; s.v = 0; this.steps++; s.out = true; s.k = 1.2; this.tell.leaked(); if (this.facts.failed) return; }
       if (!s.wet && !s.through) near = Math.min(near, s.fx - s.x);
       if (s.fires && (s.move = (s.move ?? 0) - dt) <= 0) { s.move = 0.12; for (const q of s.fires) { const m = this.map(this.here(this._x(s, q.k) + q.back, q.dz, 0, _v), {}); q.f.x = m.x; q.f.z = m.z; q.f.y = this.land(_v.x, _v.z) - 6; q.f.k = 1; } }

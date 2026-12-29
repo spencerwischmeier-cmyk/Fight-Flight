@@ -132,7 +132,7 @@ export function carries(a) {
 export function gifts(a) {
   const p = v => Math.round((v - 1) * 100);
   return [a.quiet > 1 ? `Hard to see: missiles take ${p(a.quiet)}% longer to lock on to you` : null, a.eyes > 1 ? `Sharp radar: you lock on from ${p(a.eyes)}% further out` : null,
-    a.fly?.vector ? 'Nozzles that steer: it turns when it is slow' : null].filter(Boolean).join('. ');
+    a.fly?.vector ? 'Nozzles that steer: it turns when it\'s slow' : null].filter(Boolean).join('. ');
 }
 
 // The rounds of a special weapon an aircraft really takes off with: whole salvos, rounded as the fight rounds them

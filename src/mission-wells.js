@@ -13,7 +13,7 @@ const spot = (a, r) => ({ x: Math.round(r * Math.sin(a * D)), z: Math.round(-r *
 const START = W(-14200, 15600);
 export const NINEWELLS = {
   id: 'ninewells', name: 'Ninewells', place: 'Ninewells', sky: 'noon', kind: 'strike', act: 3, area: 'desert',
-  blurb: 'Take the oil field, and do not break it.',
+  blurb: 'Take the oil field, and don\'t break it.',
   medal: { name: 'Nine Wells', text: 'Take Ninewells from the Charter.' },
   checkpoints: true,
   brief: ['a32Brief1', 't32Brief2', 'v32Brief3'],
@@ -21,7 +21,7 @@ export const NINEWELLS = {
   suits: { by: 'turn', text: 'One that turns well does best: in between the derricks and out again.' },
   lives: 4, par: 270, ranks: { S: 16400, A: 15200, B: 13000, easy: { S: 13500, A: 12900, B: 10500 }, hard: { S: 18500, A: 16700, B: 14000 } }, worth: { fuel: 0 },
   whys: { wells: 'Too many wells are burning' },
-  hints: { wells: 'A missile bursts wide. Beside a derrick use the gun, or wait until the lorry is between two of them.', down: 'Come in low between two derricks: the guns on the far side cannot see you.' },
+  hints: { wells: 'A missile bursts wide. Beside a derrick use the gun, or wait until the truck is between two of them.', down: 'Come in low between two derricks: the guns on the far side can\'t see you.' },
   goal: { island: 'Ninewells', reach: 2600 },
   start: { at: { x: -6900, y: 330, z: 1500, toward: { x: 0, z: 0 } } },
   wells: { burn: { easy: 7, normal: 6, hard: 5 }, each: 350, near: 80, fire: 11 },
@@ -39,9 +39,9 @@ export const NINEWELLS = {
       done: { toast: 'The guns are out', say: 'v32Off' }, rest: 6,
     },
     {
-      goal: 'Stop the lorries', plan: 'Stop the lorries that come to burn the wells', mood: 'boss',
+      goal: 'Stop the trucks', plan: 'Stop the trucks that come to burn the wells', mood: 'boss',
       objective: { type: 'job' }, at: { x: -5200, y: 900, z: 800, toward: { x: 0, z: 0 } },
-      start: { toast: 'Lorries, with charges, for the wells', say: 'q32Burn' },
+      start: { toast: 'Trucks, with charges, for the wells', say: 'q32Burn' },
       tips: [{ at: 6.5, say: 'a32Lorries' }],
       done: { say: 'a32Stopped' }, rest: 4,
     },
@@ -113,8 +113,8 @@ export class Wells extends Sand {
     this.rides.update(dt, r => { if (r.well) { this.stopped++; if (this.stopped === 2) this.once('v32Count', 5, 0.5, 6); } });
     if (n === 0) { const T = this.tell.targets?.() ?? []; f.total = 7; if (this.pt > 0.5) { f.done = 7 - T.length; f.complete = T.length === 0; } if (f.done >= 3) this.once('q32Loss', 5, 1, 8); }
     else if (n === 1) {
-      if (this.sent < 3 && (this.next -= dt) <= 0) { this._crew(); this.next = 21; if (this.sent === 2) this.tell.toast('Two more lorries, another side', 'bad'); }
-      let live = 0; for (const r of this.crews) { if (r.dead || r.done) continue; live++; if (r.s >= r.stop - 4 && (r.lit += dt) > this.B.fire) { r.done = true; r.out = true; this._hurt(r.well, 200, 'crew'); r.stop = Infinity; r.speed = 0; this.C._kill?.(r.e, 'site', { kills: 0, name: 'The charge' }); } else if (r.lit > 0 && !r.told) { r.told = true; this.tell.toast('They are laying a charge: stop them', 'bad'); } }
+      if (this.sent < 3 && (this.next -= dt) <= 0) { this._crew(); this.next = 21; if (this.sent === 2) this.tell.toast('Two more trucks, another side', 'bad'); }
+      let live = 0; for (const r of this.crews) { if (r.dead || r.done) continue; live++; if (r.s >= r.stop - 4 && (r.lit += dt) > this.B.fire) { r.done = true; r.out = true; this._hurt(r.well, 200, 'crew'); r.stop = Infinity; r.speed = 0; this.C._kill?.(r.e, 'site', { kills: 0, name: 'The charge' }); } else if (r.lit > 0 && !r.told) { r.told = true; this.tell.toast('They\'re laying a charge: stop them', 'bad'); } }
       f.total = 6; f.done = this.crews.length - live; f.complete = this.sent >= 3 && live === 0;
     } else {
       for (let i = this.flights.length - 1; i >= 0; i--) if (this.pt > this.flights[i][4]) { const [c, kind, x, z] = this.flights.splice(i, 1)[0]; this.came.push(...this.come(c, kind, x, z, 1500, { x: 0, z: 0 }, { hold: 7, prey: this.friends.list[i % 3]?.alive ? this.friends.list[i % 3] : this.friends.lead })); this.tell.toast(kind === 'ace' ? 'An ace, for Tamarisk' : 'Two fighters, for Tamarisk', 'bad'); }
@@ -124,7 +124,7 @@ export class Wells extends Sand {
   }
   has(f) { return this.friends.has(f); } shot() { this.once('t32Hit', 6, 0.3, 5); }
   down(f) { if (this.friends.has(f)) this.once('t32Down', 7, 0.5, 8); }
-  rows() { const n = 9 - this.burning, c = this.phase >= 2 ? this.friends.alive : 0; return [['Wells standing', `${n} of 9`, n * this.B.each], ['Lorries stopped', String(this.stopped), this.stopped * 250], ...(this.phase >= 2 ? [['Tamarisk still flying', `${c} of 3`, c * 300]] : [])]; }
+  rows() { const n = 9 - this.burning, c = this.phase >= 2 ? this.friends.alive : 0; return [['Wells standing', `${n} of 9`, n * this.B.each], ['Trucks stopped', String(this.stopped), this.stopped * 250], ...(this.phase >= 2 ? [['Tamarisk still flying', `${c} of 3`, c * 300]] : [])]; }
   points(put, n) {
     if (n <= 0) { const p = this.here(0, 0); put(p.x, this.land(p.x, p.z) + 40, p.z, 'Ninewells'); }
     else if (n === 1) { for (const r of this.crews) if (!r.dead && !r.done) put(r.e.pos.x, r.e.base + 14, r.e.pos.z, r.lit > 0 ? 'Laying a charge' : 'Lorry'); }

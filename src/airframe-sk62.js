@@ -8,7 +8,7 @@ export default {
   act: 4, place: 'second',
   soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Fly down to the water, and touch it.',
-  won: 'The Spindrift is yours. You may get it wet, Ember One. That is the idea.',
+  won: 'The Spindrift\'s yours. You can get it wet, Ember One. That\'s the idea.',
   trait: { word: 'SKI', how: 'self', say: 'Low over water it rides on the sea, and nothing can lock on to it' },
   fly: { top: 0.99, thrust: 1.04, turn: 0.98, roll: 0.94, mass: 1.06, stall: 0.88, grip: 1.04 }, armour: 1.2, missiles: 60,
   special: 1.15, gun: 1.05, engines: 2, era: 'modern',

@@ -17,8 +17,8 @@ export const LANTERN = {
   medal: { name: 'Lantern Island', text: 'Bring everybody home from Lantern Island.' },
   checkpoints: true, look: 'snow', words: { 'Lantern Island': 'THE CAMP' },
   brief: ['a47Brief1', 'x47Brief2', 'd47Brief3'],
-  expect: 'Go up the river below the tops of the trees and they do not see you. Missiles for the guns outside the fence. For the towers the gun alone, and fly along the fence: what misses a tower goes on into the huts.',
-  suits: { by: 'turn', text: 'One that turns well, and is steady when it is slow.' },
+  expect: 'Go up the river below the tops of the trees and they don\'t see you. Missiles for the guns outside the fence. For the towers the gun alone, and fly along the fence: what misses a tower goes on into the huts.',
+  suits: { by: 'turn', text: 'One that turns well, and is steady when it\'s slow.' },
   lives: 4, leaks: 3, par: 330, ranks: { S: 12200, A: 10400, B: 8000, easy: { S: 10800, A: 9000, B: 6800 }, hard: { S: 14000, A: 11600, B: 8800 } },
   through: { one: 'A hut', many: 'huts', row: 'Huts hit', why: 'Too many of our own were hit' }, whys: { drover: 'Drover One was lost on the river' },
   hints: { leak: 'Come at the towers along the fence, never across it, and use the gun. Leave the trigger alone when a hut is behind the tower.', drover: 'The gun boats come up the river first. They can be hit from far off.', down: 'Out over the river and round again: the towers are weak, one by one.' },
@@ -44,7 +44,7 @@ export const LANTERN = {
       objective: { type: 'job' }, at: { ...c(1500, -300), y: 380, toward: c(0, -60) },
       start: { toast: 'Now the towers. Gun only', say: 'x47Gun' },
       tips: [{ at: 8, toast: 'Along the fence, not across it' }],
-      done: { toast: 'It is dark on Lantern Island', say: 'd47Dark' }, rest: 0,
+      done: { toast: 'It\'s dark on Lantern Island', say: 'd47Dark' }, rest: 0,
     },
     {
       goal: 'Cover Drover', plan: 'Cover Drover on the river until all are aboard', mood: 'boss',
@@ -147,7 +147,7 @@ export class Lantern extends Veil {
     const f = this.facts, C = this.C, P = C.player; this._beams(dt); this._huts(); for (const r of this.pits) this.hide(r, n < 1); for (const r of this.towers) this.hide(r, n < 2);          // (one mark for the island, then the guns, then the towers: not ten boxes on one another)
     if (n >= 3) this._whistle(dt);
     if (n === 0) {
-      const by = this.eyes.update(dt), d = this.far(this.spot(0, 0, 0, _v)); f.far = Math.max(0, d - 1300); if (by && this.unseen) { this.unseen = false; this.once('a47Seen', 6, 0, 6); const q = c(-2600, 2600); this.come(2, 'fighter', q.x, q.z, 700, { x: 0, z: 0 }, { hold: 6 }); this.tell.toast('They have seen you: fighters', 'bad'); f.complete = true; }
+      const by = this.eyes.update(dt), d = this.far(this.spot(0, 0, 0, _v)); f.far = Math.max(0, d - 1300); if (by && this.unseen) { this.unseen = false; this.once('a47Seen', 6, 0, 6); const q = c(-2600, 2600); this.come(2, 'fighter', q.x, q.z, 700, { x: 0, z: 0 }, { hold: 6 }); this.tell.toast('They\'ve seen you: fighters', 'bad'); f.complete = true; }
       if (d < 1300) f.complete = true; if (this.pt > 12) this.once('i47First', 5, 0, 10);
     } else if (n === 1) {
       if (this.pt < 0.5) for (const r of this.pits) this.sleep(r, false); const left = this.fallen(this.pits, r => { this.shots++; this.pitsLeft = this.pitsLeft.filter(i => i !== r.i); }); f.total = 4; f.done = 4 - left; f.complete = this.pt > 1 && left === 0; this._towers();

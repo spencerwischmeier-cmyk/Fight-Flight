@@ -37,7 +37,7 @@ for (const name of want) {
     const V = flight.pos.constructor, local = (x, y, z) => new V(x, y, -z).applyQuaternion(flight.quat).add(flight.pos);
     for (const f of S.foes ?? []) { const [e] = combat.spawn(1, { kind: f.kind, hold: 0 }); if (!e) continue; e.pos.copy(local(...f.at)); e.fwd.copy(flight.forward); e.vel.copy(e.fwd).multiplyScalar(250); e.dist = e.pos.distanceTo(flight.pos); if (f.choose) { combat.target = e; combat.lock = 1; combat.locked = true; } }
     const g = $('objective').querySelector('.goal'); $('objective').hidden = false; g.innerHTML = '<span>Stop the missiles</span> <b>1/3</b>';
-    F.sound.onSubtitle('awacs', 'Sundial', 'Winged missile away. It is slow and low. Run it down from behind.');
+    F.sound.onSubtitle('awacs', 'Sundial', 'Winged missile\'s away. It\'s slow and low. Chase it down from behind.');
     $('toast').classList.remove('show'); if (S.toast) game.toast(...S.toast);
     if (S.marks) { const p = local(1050, 640, 3000), q = local(700, 610, 3000); hud.marks = [{ x: p.x, y: p.y, z: p.z }]; hud.base = { x: q.x, y: q.y, z: q.z }; }
     if (S.guns) for (const at of [[-900, 200, -700], [800, -100, -300]]) { combat.foeGunT = 0; combat._foeRound(local(...at), { gunSpread: 0.02, gunSpeed: 900, gunRange: 2000, gunHit: 2 }); }

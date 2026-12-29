@@ -14,7 +14,7 @@ export const CANDLE = {
   checkpoints: true,
   brief: ['a28Brief1', 'd28Brief2', 'a28Brief3'],
   expect: 'The boats come up the Sound with a light each. Flights come for them from the sea, and for the lamps on the quay: with the lamps out the boats stop. A lock or a hit draws them onto you.',
-  suits: { by: 'turn', text: 'One that turns well does best: it is close work between the walls of the Sound.' },
+  suits: { by: 'turn', text: 'One that turns well does best: it\'s close work between the walls of the Sound.' },
   lives: 5, par: 300, leaks: 4, ranks: { S: 15600, A: 13400, B: 9500, easy: { S: 13900, A: 12200, B: 9500 }, hard: { S: 19500, A: 15500, B: 11500 } },
   look: 'boats', whys: { last: 'The last boat was lost' },
   through: { one: 'A boat', did: 'is lost', many: 'boats', row: 'Boats lost', why: 'Too many of the boats were lost' },
@@ -43,7 +43,7 @@ export const CANDLE = {
       goal: 'Bring the last boat in', plan: 'Then the last one, far out, with a bad engine', mood: 'last',
       objective: { type: 'job' },
       at: { x: -5200, y: 900, z: 5200, toward: { x: -2100, z: 600 } },
-      groups: [{ n: 1, at: 7, kind: 'ace', bearing: 30, distance: 7500, height: 1500, hold: 6, toast: 'An ace, and he has seen her light' }, { n: 2, at: 10, job: true, kind: 'fighter', from: 4, run: 8000 }, { n: 3, at: 38, job: true, kind: 'drone', from: -10, run: 9000, toast: 'Drones, for the last boat' }],
+      groups: [{ n: 1, at: 7, kind: 'ace', bearing: 30, distance: 7500, height: 1500, hold: 6, toast: 'An ace, and he\'s seen her light' }, { n: 2, at: 10, job: true, kind: 'fighter', from: 4, run: 8000 }, { n: 3, at: 38, job: true, kind: 'drone', from: -10, run: 9000, toast: 'Drones, for the last boat' }],
       tips: [{ at: 5, say: 'd28Engine' }, { at: 30, say: 'd28Runs' }],
       done: { toast: 'The last boat is in', say: 'd28All' }, rest: 5,
     },
@@ -76,7 +76,7 @@ export class Candle extends NorthJob {
       const v = !lit ? 0 : mine ? (this.phase >= 1 ? (this.pt < 22 ? 4 : B.speed * 1.35) : B.last) : B.speed; b.v = (b.v ?? v) + (v - (b.v ?? v)) * Math.min(1, dt * 0.7);
       b.left -= b.v * dt; if (mine && this.phase < 1) b.left = Math.max(b.left, 2300);
       const w = onWay(B.way, Math.max(0, b.left), this._w), p = this.place(w[0], w[1], 0, b.f.pos); p.y = 3; b.f.fwd.set(w[2], 0, w[3]); b.f.vel.copy(b.f.fwd).multiplyScalar(b.v);
-      if (b.left <= 0) { b.state = 'in'; b.f.alive = false; this.home++; this.tell.toast(mine ? 'She is in' : `A boat is in: ${this.home}`, 'good'); continue; }
+      if (b.left <= 0) { b.state = 'in'; b.f.alive = false; this.home++; this.tell.toast(mine ? 'She\'s in' : `A boat is in: ${this.home}`, 'good'); continue; }
       // her lamp, and a little white at her bow
       if ((b.lampT -= dt) <= 0) { b.lampT = 0.24; if (p.distanceToSquared(C.player.pos) < 144e6) { this._a.copy(p).setY(8); C._spawn?.('flash', this._a, b.f.vel.x, 0, b.f.vel.z, 0.36, 1.5, 2); if (b.v > 3) { this._a.y = 0.4; C._spawn?.('foam', this._a, 0, 0.6, 0, 2.4, 2, 7); } } }
     }

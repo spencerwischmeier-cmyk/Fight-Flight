@@ -10,8 +10,8 @@ import { behind } from './behind.js';
 const none = SITES.fuel, gun = SITES.gun;
 export const RIDES = {
   lorry: { ...none, id: 'lorry', name: 'Lorry', many: 'lorries', tag: 'LORRY', armour: 55, score: 150, radius: 13, aim: 3, burn: 16, blast: 1, chain: 0, chainHit: 0 },
-  tanker: { ...none, id: 'tanker', name: 'Tank lorry', many: 'tank lorries', tag: 'FUEL', armour: 45, score: 200, radius: 14, aim: 3, burn: 24, blast: 2, chain: 60, chainHit: 40 },
-  guncar: { ...gun, id: 'guncar', name: 'Gun lorry', many: 'gun lorries', tag: 'GUNS', armour: 70, score: 200, radius: 13, aim: 3.4, burn: 14, blast: 1, gunRange: 1500, gunEvery: 0.15, gunHit: 2.2, flakRange: 2400, flakEvery: 2.6, flakHit: 6 },
+  tanker: { ...none, id: 'tanker', name: 'Tank truck', many: 'tank trucks', tag: 'FUEL', armour: 45, score: 200, radius: 14, aim: 3, burn: 24, blast: 2, chain: 60, chainHit: 40 },
+  guncar: { ...gun, id: 'guncar', name: 'Gun truck', many: 'gun trucks', tag: 'GUNS', armour: 70, score: 200, radius: 13, aim: 3.4, burn: 14, blast: 1, gunRange: 1500, gunEvery: 0.15, gunHit: 2.2, flakRange: 2400, flakEvery: 2.6, flakHit: 6 },
 };
 const BOTH = [-1, 1], ONE = [0], wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a)), _v = new THREE.Vector3();
 

@@ -18,11 +18,11 @@ export const TIMETABLE = {
   checkpoints: true,
   brief: ['a52Brief1', 'b52Brief2', 'a52Brief3'],
   expect: 'The three lines say where a train comes out, and when. Be there. One hit on the ammunition is enough. At the end: let the noon train in, then bring down the rock behind it.',
-  suits: { by: 'speed', text: 'One that is quick from place to place: nothing here waits for anybody.' },
+  suits: { by: 'speed', text: 'One that\'s quick from place to place: nothing here waits for anybody.' },
   lives: 4, leaks: 2, par: 250, ranks: { S: 8300, A: 7300, B: 5600, easy: { S: 6800, A: 6000, B: 4500 }, hard: { S: 10800, A: 9200, B: 6900 } },
   through: { one: 'A train', many: 'trains', row: 'Reached the coast', why: 'Too many trains reached the coast' },
   whys: { noon: 'The noon train was hit' },
-  hints: { leak: 'Do not follow them: fly to the next place on the timetable and be there first.', noon: 'Wait until the last coach is in the tunnel. Then the rock.', down: 'The gun wagon is near the end of the train. Come from the front.' },
+  hints: { leak: 'Don\'t follow them: fly to the next place on the timetable and be there first.', noon: 'Wait until the last coach is in the tunnel. Then the rock.', down: 'The gun wagon is near the end of the train. Come from the front.' },
   words: { 'Loose rock': 'WAIT', 'The rock': 'NOW' },
   goal: { island: 'The Door', reach: 9000 },
   start: { at: { ...D(-1500, 17600), y: 1150, toward: D(0, 12000) } },
@@ -103,7 +103,7 @@ this.doors = ['four', 'three', 'two'].map((id, i) => ({ id, i, at: T[id].to, e: 
     }
     if (n.cars.some(q => !q.alive)) { f.failed = 'noon'; return; }
     if (this.early) {          // the noon train stands before it: they get out and walk, and what is behind it stands as well
-      const free = tail(n) + 60 - l.s; if (l.speed > 0 && l.s - tail(n) < 130) l.speed = Math.max(0, l.speed - 7 * dt); void free; this.walk = Math.max(0, this.walk - dt); f.left = Math.ceil(this.walk); if (this.walk <= 0 && !this.walked) { this.walked = true; f.left = undefined; l.hidden = false; for (const q of l.cars) { q.hp = q.maxHp = 60; q.own.hp = 60; } this.tell.toast('They are clear: now the train', 'good'); }
+      const free = tail(n) + 60 - l.s; if (l.speed > 0 && l.s - tail(n) < 130) l.speed = Math.max(0, l.speed - 7 * dt); void free; this.walk = Math.max(0, this.walk - dt); f.left = Math.ceil(this.walk); if (this.walk <= 0 && !this.walked) { this.walked = true; f.left = undefined; l.hidden = false; for (const q of l.cars) { q.hp = q.maxHp = 60; q.own.hp = 60; } this.tell.toast('They\'re clear: now the train', 'good'); }
       if (l.gone && !this.bang) { this.bang = this.t; this.stopped++; } if (this.bang && this.t - this.bang > 3) this.over3 = this.t; return;
     }
     // (a rock that is hit falls, whoever is under it)

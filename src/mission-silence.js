@@ -38,7 +38,7 @@ export const SILENCE = {
       done: { toast: 'That was the last of the three', say: 'a26Quiet' }, rest: 3,
     },
     {
-      goal: 'Beat the patrols', plan: 'Then the patrols, who know where you are now', mood: 'boss',
+      goal: 'Beat the patrols', plan: 'Then the patrols, who know where you\'re now', mood: 'boss',
       objective: { type: 'job' },
       at: { x: -4200, y: 1500, z: -3400, toward: { x: 1300, z: -1900 } },
       start: { toast: 'Both patrols have turned to you', say: 'e26Blind', wait: 5.5 },
@@ -95,7 +95,7 @@ export class Silence extends NorthJob {
       if (q.real && this.view?.falls) { this.near(q.at); const on = !q.found && (this.t + q.beat) % 9 < 6; q.smoke = clamp((q.smoke ?? 0) + (on ? dt * 0.7 : -dt * 0.5), q.found ? 0 : 0.35, 1); this.view.falls.thread(q.n ??= this.threads = (this.threads ?? -1) + 1, q.at.x, q.at.y + 2, q.at.z, 330, this.flat(q.at) < 9000 ? q.smoke : 0); }          // (one thread of it, that grows thin and thick again as the stove is fed)
       if (q.done || (q.found && !q.real)) { if (q.done && q.real) n++; continue; }
       this.near(q.at); const d = this.flat(q.at), over = P.pos.y - q.at.y;
-      if (q.e) { if (!q.e.alive) { q.done = true; n++; this.puff(q.at, 10, 0, 16, 0, 16, 3, 8, 30); const all = this.posts.filter(x => x.done && x.real).length; if (all < this.H.posts) this.tell.say(all === 1 ? 'a26One' : 'a26Two', 6, 2.2, 8); continue; } if ((q.cry -= dt) <= 0) { q.cry = 1e9; this._hear('It is calling for help: a patrol is coming'); } }
+      if (q.e) { if (!q.e.alive) { q.done = true; n++; this.puff(q.at, 10, 0, 16, 0, 16, 3, 8, 30); const all = this.posts.filter(x => x.done && x.real).length; if (all < this.H.posts) this.tell.say(all === 1 ? 'a26One' : 'a26Two', 6, 2.2, 8); continue; } if ((q.cry -= dt) <= 0) { q.cry = 1e9; this._hear('It\'s calling for help: a patrol is coming'); } }
       else if (!P.dead && d < this.nearly * (q.shown ? 1.5 : 1) && over < this.lowly * (q.shown ? 1.4 : 1)) this._uncover(q);
       // its smoke, five seconds in nine; and the wind over the other places, which goes sideways
       if (!q.found && d < 6000 && (q.puffT -= dt) <= 0 && !(q.real && this.view?.falls)) {

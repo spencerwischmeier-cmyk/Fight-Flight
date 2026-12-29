@@ -14,11 +14,11 @@ export const EVENSONG = {
   // its own hour: the great red northern lights, once in ten years, and the moon low and large over the sea they come in from
   light: { night: { lights: 1.35, red: 1, el: 8.5, az: 227, E0: 1.7, disc: 9, discSize: [0.0235, 0.0252], tint: [1.75, 1.92, 2.5], stars: 1.0, veilK: 0.12 } }, hour: 'Red northern lights',
   medal: { id: 'clear-evensong', name: 'Evensong', text: 'Bring down the Long Night over Candle Bay.' },
-  blurb: 'Everything the Commodore has left is coming for Candle Bay before it is light.',
+  blurb: 'Everything the Commodore has left is coming for Candle Bay before it\'s light.',
   checkpoints: true,
   brief: ['a25North', 'v25Brief2', 'a25Brief3'],
-  expect: 'Stop the bombers. Then Evensong, who was their controller, talks to the pilots, and some turn for home: leave those alone, and more will follow. Shoot at one who is leaving, and nobody turns for a while. What the Commodore has kept for himself, nobody knows.',
-  suits: { by: 'armour', text: 'Tough and well armed does well here: it is a long night, and it ends with their best.' },
+  expect: 'Stop the bombers. Then Evensong, who was their controller, talks to the pilots, and some turn for home: leave those alone, and more will follow. Shoot at one who\'s leaving, and nobody turns for a while. What the Commodore has kept for himself, nobody knows.',
+  suits: { by: 'armour', text: 'Tough and well armed does well here: it\'s a long night, and it ends with their best.' },
   lives: 7, leaks: 3, ranks: { S: 13000, A: 9400, B: 6200, easy: { S: 12600, A: 10500, B: 7700 }, hard: { S: 18000, A: 13800, B: 6000 } },
   goal: { island: 'Hoarfell', reach: 2600, town: { x: 58269, z: 12799, name: 'Candle Bay' } },
   ship: { x: 1500, z: 9500, toward: { x: -4000, z: 9500 }, speed: 3 }, home: 'carrier',
@@ -38,7 +38,7 @@ export const EVENSONG = {
       done: { toast: 'The bombers are dealt with' }, rest: 2,
     },
     {
-      goal: 'Give them time to turn', plan: 'Hold on while they are talked home: let them go', mood: 'last',
+      goal: 'Give them time to turn', plan: 'Hold on while they\'re talked home: let them go', mood: 'last',
       objective: { type: 'job' },
       start: { toast: 'Their fighters are here', say: 'v25Speak' },
       tips: [{ at: 13, toast: 'Some turn for home: let them go', say: 'a25Look' }, { at: 30, say: 'v25Thanks' }],
@@ -61,10 +61,10 @@ export const EVENSONG = {
       goal: 'Take out her engines', plan: false, mood: 'boss', boss: true,
       objective: { type: 'parts', kinds: ['engine'], count: 3 },
       fort: { drones: 2 },
-      groups: [{ n: 2, at: 30, kind: 'fighter', bearing: 150, distance: 7000, height: 2600, hold: 7, toast: 'Two who would not go home' }],
+      groups: [{ n: 2, at: 30, kind: 'fighter', bearing: 150, distance: 7000, height: 2600, hold: 7, toast: 'Two who wouldn\'t go home' }],
       start: { say: 'a25Engines', wait: 9.5 },
       tips: [{ at: 24, toast: 'Come at the engines from behind' }],
-      done: { toast: 'She cannot hold her height: re-armed', say: 'v25Come' }, rest: 0,
+      done: { toast: 'She can\'t hold her height: re-armed', say: 'v25Come' }, rest: 0,
     },
     {
       goal: 'Bring her down', plan: false, mood: 'boss', boss: true,
@@ -164,7 +164,7 @@ export class Last {
   driven(e) { if (!this.leaving.delete(e)) return; this.spared++; }
   // or has not: whoever sees that stays
   // (one of ours who got him by mistake is another matter)
-  kill(e, how) { if (!this.leaving.delete(e)) return; if (how !== 'friend') { this.unkind++; this.shame += POINTS[e.kind] ?? 0; } if (this.phase === 1 && how !== 'friend') { this.scared = 18; this.tell.toast('They saw that: nobody is turning now', 'bad'); this.tell.say('a25Scared', 7, 0.4, 7); } }
+  kill(e, how) { if (!this.leaving.delete(e)) return; if (how !== 'friend') { this.unkind++; this.shame += POINTS[e.kind] ?? 0; } if (this.phase === 1 && how !== 'friend') { this.scared = 18; this.tell.toast('They saw that: nobody\'s turning now', 'bad'); this.tell.say('a25Scared', 7, 0.4, 7); } }
   owns() { return false; }
   down() {}
   rows() { return [['Let go home', String(this.spared), this.spared * MERCY], ...shotLeaving(this)]; }

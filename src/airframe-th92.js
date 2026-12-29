@@ -8,7 +8,7 @@ export default {
   act: 4, place: 'third',
   soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'It stays where the fight is thickest.',
-  won: 'The Thornback is yours. Stay close to whoever needs it.',
+  won: 'The Thornback\'s yours. Stick close to whoever needs it.',
   trait: { word: 'THORNS', how: 'self', say: 'Its thorns fly out and strike the missiles that come' },
   fly: { top: 0.97, thrust: 0.98, turn: 0.95, roll: 0.88, mass: 1.12, stall: 0.92, grip: 1.06 }, armour: 1.35, missiles: 60,
   special: 1.1, gun: 0.8, engines: 2, era: 'modern',

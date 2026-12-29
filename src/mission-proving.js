@@ -78,7 +78,7 @@ export const COURSES = {
     start: { x: 5200, y: 700, z: 47800, heading: -Math.PI / 2 },
     at: { x: 19000, z: 47800, name: 'Kiln Head' },
     ships: RANGE_SHIPS, sites: RANGE_SITES,
-    words: ['Destroy all 18 targets: the ships on the way in, then the sites on the island.', 'It takes more missiles than most aircraft carry, and you get one load. When they are gone, finish with the gun.', 'The clock starts at once, and every hit you take adds to your time.'],
+    words: ['Destroy all 18 targets: the ships on the way in, then the sites on the island.', 'It takes more missiles than most aircraft carry, and you get one load. When they\'re gone, finish with the gun.', 'The clock starts at once, and every hit you take adds to your time.'],
     // `once`: one load of missiles for the whole flight (being shot down does not hang new ones on the rails).
     // `levels`: what is different at Easy and Hard, where the targets' armour and the fire are (round 10: measured on
     // each; docs/MISSIONS.md has the table). A course with none is the same at every level.

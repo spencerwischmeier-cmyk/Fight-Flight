@@ -25,4 +25,4 @@ export const JOBS_FOUR = {
 };
 export const CLOSING4 = CLOSING_FOUR;          // what is said on the page at the end of the act
 Object.assign(LINES, LINES_FOUR); Object.assign(JOBS, JOBS_FOUR);
-Object.assign(SPEAKERS, { stilt: 'Stilt', harbourmaster: 'The Harbourmaster', lacquer: 'Lacquer', whistler: 'Whistler', wing3: 'Ember Three' });
+Object.assign(SPEAKERS, { stilt: 'Stilt', harbourmaster: 'The Harbormaster', lacquer: 'Lacquer', whistler: 'Whistler', wing3: 'Ember Three' });

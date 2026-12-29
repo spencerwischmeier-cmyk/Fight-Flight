@@ -16,13 +16,13 @@ export const CORNICE = {
   blurb: 'Guns under the rock command the only road. The snow above them is the way to reach them.',
   checkpoints: true,
   brief: ['a30Brief1', 'v30Brief2', 'a30Brief3'],
-  expect: 'The rock covers the guns from everything. The snow on the edge of the wall above them does not hold: hit it, and it buries what is under it. One lip hangs over the village. Leave that one.',
-  suits: { by: 'missiles', text: 'Any aircraft will do that can climb: the snow lies eight hundred metres up.' },
+  expect: 'The rock covers the guns from everything. The snow on the edge of the wall above them doesn\'t hold: hit it, and it buries what\'s under it. One lip hangs over the village. Leave that one.',
+  suits: { by: 'missiles', text: 'Any aircraft will do that can climb: the snow lies eight hundred meters up.' },
   lives: 4, par: 250, leaks: 5, ranks: { S: 12000, A: 10000, B: 7400, easy: { S: 9700, A: 9300, B: 8000 }, hard: { S: 14400, A: 11500, B: 6800 } },
   look: 'wall',
-  through: { one: 'A lorry', did: 'is lost', many: 'lorries', row: 'Lorries lost', why: 'Too many of the lorries were lost' },
+  through: { one: 'A truck', did: 'is lost', many: 'lorries', row: 'Trucks lost', why: 'Too many of the trucks were lost' },
   whys: { village: 'The snow came down on the village' },
-  hints: { leak: 'The battery nearest the lorries first: the northern one, then south along the wall.', village: 'The lip over Thole cannot be locked. Look at what lies under a lip before you use the gun on it.' },
+  hints: { leak: 'The battery nearest the trucks first: the northern one, then south along the wall.', village: 'The lip over Thole can\'t be locked. Look at what lies under a lip before you use the gun on it.' },
   goal: { island: 'Hoarfell', reach: 2600 },
   ship: { x: -13000, z: -1500, toward: { x: -13000, z: -9000 }, speed: 6 },
   from: 'carrier', home: 'carrier',
@@ -42,12 +42,12 @@ export const CORNICE = {
       done: { toast: 'The road is open', say: 'd30Open' }, rest: 2,
     },
     {
-      goal: 'See the lorries through', plan: 'Then keep their aircraft off the lorries', mood: 'boss',
+      goal: 'See the trucks through', plan: 'Then keep their aircraft off the trucks', mood: 'boss',
       objective: { type: 'job' },
       at: { x: -5200, y: 1200, z: -1500, toward: { x: -3300, z: -1500 } },
-      groups: [{ n: 3, at: 3, job: true, kind: 'fighter', from: [-6500, -9000], toast: 'Two fighters, for the lorries' }, { n: 4, at: 28, job: true, kind: 'drone', from: [-10500, 1500], toast: 'Drones, low from the sea' }, { n: 2, at: 62, job: true, kind: 'fighter', from: [-9500, -6500], toast: 'Two more, for the lorries' }, { n: 1, at: 40, kind: 'ace', bearing: 150, distance: 7500, height: 1900, hold: 7, toast: 'An ace, over the wall' }],
+      groups: [{ n: 3, at: 3, job: true, kind: 'fighter', from: [-6500, -9000], toast: 'Two fighters, for the trucks' }, { n: 4, at: 28, job: true, kind: 'drone', from: [-10500, 1500], toast: 'Drones, low from the sea' }, { n: 2, at: 62, job: true, kind: 'fighter', from: [-9500, -6500], toast: 'Two more, for the trucks' }, { n: 1, at: 40, kind: 'ace', bearing: 150, distance: 7500, height: 1900, hold: 7, toast: 'An ace, over the wall' }],
       tips: [{ at: 8, say: 'v30Told' }],
-      done: { toast: 'The lorries are through', say: 'd30Through' }, rest: 3,
+      done: { toast: 'The trucks are through', say: 'd30Through' }, rest: 3,
     },
     {
       goal: 'Back to the Morrow', plan: 'Back to the Morrow',
@@ -73,7 +73,7 @@ export class Cornice extends NorthJob {
     super(combat, m, goal, tell); const W = this.W = m.wall; this.level = levelOf(combat, W.every); this.hunters = new Hunters(combat); this.open = !!was; this._w = [0, 0, 0, 0]; this.whole = W.out;
     this.lips = W.lips.map((l, i) => ({ i, l, top: this.place(...l.top, 0), foot: this.place(...l.foot, 0), e: null, gun: null, down: 0, fireT: 2 + i * 1.7 }));
     const n = was?.lorries ?? W.lorries, s0 = was?.s ?? 0;
-    this.lorries = Array.from({ length: n }, (_, i) => ({ i, s: s0 - i * W.gap, alive: true, f: { friend: true, ship: false, name: 'A lorry', alive: true, dead: false, home: false, pilot: true, invuln: 0, hp: SOLID, maxHp: SOLID, hitT: 0, flared: 1, kills: 0, size: 1.4, target: null, k: { spoof: 0.55 }, pos: new THREE.Vector3(), vel: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, 1) } }));
+    this.lorries = Array.from({ length: n }, (_, i) => ({ i, s: s0 - i * W.gap, alive: true, f: { friend: true, ship: false, name: 'A truck', alive: true, dead: false, home: false, pilot: true, invuln: 0, hp: SOLID, maxHp: SOLID, hitT: 0, flared: 1, kills: 0, size: 1.4, target: null, k: { spoof: 0.55 }, pos: new THREE.Vector3(), vel: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, 1) } }));
     this.lost = W.lorries - n; this._drive(0);
   }
   _stand() {
@@ -110,7 +110,7 @@ export class Cornice extends NorthJob {
     }
     this.head = lead; this.see(dt)?.lay(this.lorries, this.lips);
   }
-  _lose(L) { L.alive = L.f.alive = false; this.lost++; if (!(this.halt > 0) && this.phase === 0) { this.halt = this.W.halt; this.tell.toast('The lorries have stopped: they wait for you', 'info'); if (this.lost === 2) this.tell.say('d30Wait', 5, 0.8, 9); }          /* (whoever has seen the one before him go up does not drive on at once) */ const C = this.C; this._a.copy(L.f.pos); C.groundBlast?.(this._a, 0.7); C.scars?.add?.(this._a, 0, 20, 0.6, 14); this.tell.leaked(); }
+  _lose(L) { L.alive = L.f.alive = false; this.lost++; if (!(this.halt > 0) && this.phase === 0) { this.halt = this.W.halt; this.tell.toast('The trucks have stopped: they wait for you', 'info'); if (this.lost === 2) this.tell.say('d30Wait', 5, 0.8, 9); }          /* (whoever has seen the one before him go up does not drive on at once) */ const C = this.C; this._a.copy(L.f.pos); C.groundBlast?.(this._a, 0.7); C.scars?.add?.(this._a, 0, 20, 0.6, 14); this.tell.leaked(); }
   // The batteries at the road: a shell every so often at whoever is nearest under them.
   _shell(dt) {
     const C = this.C, W = this.W, under = this.t > W.sets[this.level] && !(this.halt > 0);          // (nobody shells lorries that stand behind the drifts by the cove)
@@ -137,7 +137,7 @@ export class Cornice extends NorthJob {
     if (now === 0) { f.total = 3; f.done = this.buried; f.complete = f.done >= 3; if (!f.complete && this.head && this.head.s > this.whole - 200) f.complete = true; }
     else { const H = this.head; f.far = H ? Math.max(0, this.whole - H.s) : 0; f.complete = !H || f.far <= 0; }
   }
-  rows() { const n = this.lorries.filter(L => L.alive).length; return [['Lorries through', `${n} of ${this.W.lorries}`, n * 350], ['Batteries buried', String(this.buried), this.buried * 600]]; }
+  rows() { const n = this.lorries.filter(L => L.alive).length; return [['Trucks through', `${n} of ${this.W.lorries}`, n * 350], ['Batteries buried', String(this.buried), this.buried * 600]]; }
   mark(marks, pool, phase) { return this.lay(marks, pool, phase, phase <= 0 ? this.lips.filter(q => !q.down && !q.l.village && q.gun?.alive).map(q => [q.top.x, q.top.y + 20, q.top.z, 'Snow'])          /* (nothing on the fourth: a mark on it said "here too", and it is the one to leave) */ : this.head ? [[this.head.f.pos.x, this.head.f.pos.y + 20, this.head.f.pos.z, 'Lorries']] : []); }
   keep() { return { lorries: this.lorries.filter(L => L.alive).length, s: Math.max(0, this.head?.s ?? 0) }; }
   release() { super.release(); for (const q of this.lips) for (const e of [q.e, q.gun]) if (e?.alive) { e.alive = false; e.wreck = false; } for (const L of this.lorries) L.f.alive = false; for (const e of this.C.enemies) if (e.prey && this.lorries.some(L => L.f === e.prey)) e.prey = null; }

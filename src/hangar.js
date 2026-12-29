@@ -265,7 +265,7 @@ export function install() {
     if (card.jet) {
       // (and a first flight in an aircraft says what it paid)
       const first = s.first ? `First flight in the ${airframeById(s.jet)?.short ?? 'aircraft'}: +${num(PAY.firstFlight)}. ` : '';
-      if (a) say(card.jet, first + (a.prize ? `${a.name}. ${wonHow(a)} and it is yours.` : progress.credits >= a.price ? `${a.name}: yours for ${num(a.price)} credits, in the hangar.` : `${a.name}: ${num(a.price - progress.credits)} credits more and it is yours.`));
+      if (a) say(card.jet, first + (a.prize ? `${a.name}. ${wonHow(a)} and it's yours.` : progress.credits >= a.price ? `${a.name}: yours for ${num(a.price)} credits, in the hangar.` : `${a.name}: ${num(a.price - progress.credits)} credits more and it's yours.`));
       else if (first) say(card.jet, first.trim());
       card.jet.hidden = !a && !first;
     }

@@ -20,8 +20,8 @@ export const nth = n => ['', 'first', 'second', 'third', 'fourth', 'fifth', 'six
 
 //   act: its number; id: the country's (game.areas); name: the act's; country: where it is; boss: what waits in its last mission (docs/BOSSES.md); line: one sentence of what it is about; missions: in their order; closing: the lines said on its last page
 export const ACTS = [
-  { act: 1, id: 'home', boss: 'The Nightwharf', name: 'Last Light', country: 'The home islands', line: 'Their fleet comes for the islands, and we are what stands between.', missions: MISSIONS, closing: CLOSING.slice(0, 1) },
-  { act: 2, id: 'north', boss: 'The Long Night', name: 'The Long Cold', country: 'Hoarfell', line: 'Nobody told the rest of their fleet that it is over. It has gone north, into the ice.', missions: ACT_TWO, closing: CLOSING2 },
+  { act: 1, id: 'home', boss: 'The Nightwharf', name: 'Last Light', country: 'The home islands', line: 'Their fleet comes for the islands, and we\'re what stands between.', missions: MISSIONS, closing: CLOSING.slice(0, 1) },
+  { act: 2, id: 'north', boss: 'The Long Night', name: 'The Long Cold', country: 'Hoarfell', line: 'Nobody told the rest of their fleet that it\'s over. It\'s gone north, into the ice.', missions: ACT_TWO, closing: CLOSING2 },
   { act: 3, id: 'desert', boss: 'Old Patience', name: 'The Cinnabar', country: 'The Cinnabar', line: 'The fuel for all of it comes out of this desert, and the people who live here want their wells back.', missions: ACT_THREE, closing: CLOSING3 },
   { act: 4, id: 'delta', boss: 'The Ferryman', name: 'The Thousand Mouths', country: 'The Thousand Mouths', line: 'Airstrips under the trees, barges by night, and a camp far up the river.', missions: CARDS_FOUR, closing: [], ready: true },          // (ready: false keeps an act in the making out of everybody's reach)
   { act: 5, id: 'peaks', boss: 'The Stairkeeper', name: 'The Highstair', country: 'The Highstair', line: 'One road, one railway, and the dams that light the factories. Thin air, and no room to turn.', missions: CARDS_FIVE, closing: [], ready: true },

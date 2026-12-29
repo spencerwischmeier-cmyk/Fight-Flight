@@ -295,8 +295,8 @@ export function upgradeInfo(line, level) {
 // Sundial and enemy lines show as words alone, and the cockpit ones stay silent (a notice says the same).
 export const LINES = {
   mConvoy: ['awacs', 'Convoy on the water, Ember One. One escort, two freighters.'],
-  mSunk: ['awacs', 'She is going down. Good shooting.'],
-  mFlak: ['awacs', 'That escort has your range. Keep turning.'],
+  mSunk: ['awacs', 'She\'s going down. Good shooting.'],
+  mFlak: ['awacs', 'That escort\'s got your range. Keep turning.'],
   mSites: ['awacs', 'Guns and missile sites on the islands, Ember One. Stay low on the way in.'],
   mSiteDown: ['awacs', 'Target destroyed. Nice work.'],
   bLockLost: ['jet', 'Lock lost.'],
@@ -305,18 +305,18 @@ export const LINES = {
   bNoFlares: ['jet', 'Flares are out. Turn hard.'],
   eAceBreak: ['enemy', 'Not that easy.'],
   // round 10
-  mJammer: ['awacs', 'There is a jammer with them, Ember One. It hides the others. Take the jammer first.'],
-  mJamDown: ['awacs', 'Jammer is down. We can see them all again.'],
-  mGunship: ['awacs', 'Gunship, down low. Its belly is armour. Hit it from above.'],
-  mSkimmer: ['awacs', 'Something big on the water, Ember One, and fast. Come down low to lock it. Stay out of its wake.'],          // (round 21)
-  mChute: ['awacs', 'Good chute. Rescue is on the way.'],          // (a friend shot down has got out)
+  mJammer: ['awacs', 'There\'s a jammer with them, Ember One. It\'s hiding the others. Get the jammer first.'],
+  mJamDown: ['awacs', 'Jammer\'s down. We can see them all again.'],
+  mGunship: ['awacs', 'Gunship, down low. Its belly is armor. Hit it from above.'],
+  mSkimmer: ['awacs', 'Something big on the water, Ember One, and it\'s fast. Come down low to lock it. Stay out of its wake.'],          // (round 21)
+  mChute: ['awacs', 'Good chute. Rescue\'s on the way.'],          // (a friend shot down has got out)
   // the wingman ("Ember Two"; speaker 'wing'), shown as words until recorded
   wJoin: ['wing', 'On your wing, Ember One.'],
   wFox: ['wing', 'Missile away.'],
   wKill: ['wing', 'Bandit down.'],
-  wHit: ['wing', 'I am hit. Heading home.'],
+  wHit: ['wing', 'I\'m hit. Heading home.'],
   wBack: ['wing', 'Back with you, Ember One.'],
-  wDown: ['awacs', 'We have lost one of ours, Ember One.'],
+  wDown: ['awacs', 'We lost one of ours, Ember One.'],
   // orders (round 6): what the wingman answers. Shown as words until recorded.
   wAttack: ['wing', 'On your target, Ember One.'],
   wCover: ['wing', 'Covering you.'],
@@ -324,10 +324,10 @@ export const LINES = {
   wBreak: ['wing', 'Missile on me. Breaking.'],
   wFlak: ['wing', 'Flak. Breaking off.'],
   // round 20: tracer past an enemy's canopy; one who sat behind the player when he snapped round; the last of a wave, coming straight at him
-  eRattled: ['enemy', 'Tracer! He is right behind me!'],
-  eStopped: ['enemy', 'He just stopped! Where did he go?'],
+  eRattled: ['enemy', 'Tracer! He\'s right behind me!'],
+  eStopped: ['enemy', 'He just stopped! Where\'d he go?'],
   eLast: ['enemy', 'Just you and me, then.'],
-  wRoll: ['wing', 'That is all of them. Nice shooting, Ember One.'],
+  wRoll: ['wing', 'That\'s all of them. Nice shooting, Ember One.'],
   wSnap: ['wing', 'How did you do that? Do that again.'],
 };
 

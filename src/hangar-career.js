@@ -35,7 +35,7 @@ export function installCareer({ progress, changed = () => {}, visit = () => {}, 
     if (a) { up.won = won.map(x => x.id); progress.news = progress.news.filter(x => !x.prize); for (const x of won) progress.told?.(x.id); }
     say(card.head, many ? 'Won, not bought' : a ? 'Won, not bought' : 'Promoted');
     say(card.name, many ? `${COUNT[won.length] ?? won.length} aircraft are yours` : a ? a.name : n.name);
-    say(card.text, many ? 'Tap one to see it in the light' : a ? `${wonHow(a)}: done. ${seeing()}` : `+${num(n.pay)} credits` + (s.next ? ` \u00b7 next: ${s.next.name.toLowerCase()}` : ' \u00b7 there is nothing above it'));
+    say(card.text, many ? 'Tap one to see it in the light' : a ? `${wonHow(a)}: done. ${seeing()}` : `+${num(n.pay)} credits` + (s.next ? ` \u00b7 next: ${s.next.name.toLowerCase()}` : ' · there\'s nothing above it'));
     if (card.badge) { card.badge.innerHTML = a ? '<i></i>' : insignia(n.grade, 46); if (a) picture(card.badge.children?.[0], a.id); }
     card.el.setAttribute?.('data-many', many ? '1' : '0');
     if (card.fly) card.fly.hidden = !a || many;
@@ -85,7 +85,7 @@ export function installCareer({ progress, changed = () => {}, visit = () => {}, 
     if (!rec.el) return;
     const s = progress.standing;
     say(rec.name, s.name);
-    say(rec.next, s.next ? `${s.togo < 1 ? 'Your next flight makes you' : `${num(s.togo)} more points to`} ${s.next.name.toLowerCase()}, which pays ${num(s.next.pay)} credits.` : `There is no higher grade. ${num(s.merit)} points in all.`); { const more = s.next ? ' Kills, wins, medals and time in the air all count.' : ''; if (rec.next && rec.next.dataset.more !== more) rec.next.dataset.more = more; }      // (written behind it by the styles, where there is room)
+    say(rec.next, s.next ? `${s.togo < 1 ? 'Your next flight makes you' : `${num(s.togo)} more points to`} ${s.next.name.toLowerCase()}, which pays ${num(s.next.pay)} credits.` : `There's no higher grade. ${num(s.merit)} points in all.`); { const more = s.next ? ' Kills, wins, medals and time in the air all count.' : ''; if (rec.next && rec.next.dataset.more !== more) rec.next.dataset.more = more; }      // (written behind it by the styles, where there is room)
     if (drawn !== s.grade && rec.badge) { drawn = s.grade; rec.badge.innerHTML = insignia(s.grade, 40); }
     const w = `${Math.round(s.part * 100)}%`;
     if (rec.bar && rec.bar.style.getPropertyValue('--v') !== w) rec.bar.style.setProperty('--v', w);

@@ -16,7 +16,7 @@ export const ROPEWAY = {
   medal: { name: 'The Ropeway', text: 'Drop the long shell on the yard it was meant for.' },
   checkpoints: true,
   brief: ['a58Brief1', 'b58Brief2', 'v58Brief3'],
-  expect: 'Their guns sit under concrete, right under the rope. Shoot the bucket over them, not the guns. The mark on the bucket says NOW when it will fall on them. Keep the falling ones away from the ropemen\'s huts.',
+  expect: 'Their guns sit under concrete, right under the rope. Shoot the bucket over them, not the guns. The mark on the bucket says NOW when it\'ll fall on them. Keep the falling ones away from the ropemen\'s huts.',
   suits: { by: 'turn', text: 'One that turns well comes round again before the next bucket does.' },
   lives: 4, par: 270, ranks: { S: 10000, A: 8600, B: 6000, easy: { S: 7750, A: 7000, B: 4600 }, hard: { S: 13500, A: 10500, B: 6500 } },
   whys: { huts: 'The ropemen\'s huts were hit twice', shells: 'Too many of the long shells reached the yard' },
@@ -119,7 +119,7 @@ export class Ropeway48 extends Deep {
   }
   // The last grip gives, but not at once: it goes on, hanging by a thread, and comes down where it was meant for (after a miss: he need not hit the moment any more, only the grip)
   _slips(L) { L.slips = true; this.hide(this.gripB); this.tell.boom?.(this.gripB.e.pos, 0.8, 'debris'); for (let i = 0; i < 8; i++) this.C._spawn?.('spark', this.gripB.e.pos, 20 * (Math.random() - 0.5), 4 + 10 * Math.random(), 20 * (Math.random() - 0.5), 0.7, 0.8, 0.2); }
-  _rime() { const p = K(-1500, 700), n = this.pick({ easy: 1, normal: 1, hard: 2 }); this.rime = this.come(n, 'ace', p.x, p.z, 700, K(-4300, 1900), { hold: 7, tough: this.pick({ easy: 0.5, normal: 0.65, hard: 0.8 }) }); for (const e of this.rime) e.low = 70; for (const e of this.rime) e.name = 'Rime'; this.tell.toast('Rime, what is left of it', 'bad'); this.once('r58Back', 7, 0.4, 8); }
+  _rime() { const p = K(-1500, 700), n = this.pick({ easy: 1, normal: 1, hard: 2 }); this.rime = this.come(n, 'ace', p.x, p.z, 700, K(-4300, 1900), { hold: 7, tough: this.pick({ easy: 0.5, normal: 0.65, hard: 0.8 }) }); for (const e of this.rime) e.low = 70; for (const e of this.rime) e.name = 'Rime'; this.tell.toast('Rime, what\'s left of it', 'bad'); this.once('r58Back', 7, 0.4, 8); }
   _run(dt) {
     const L = this.long, R = this.R, f = this.gripF, b = this.gripB, end = R.length - 30; if (!L) return; L.t += dt;
     if (L.fall) { const q = L.fall; q.v += 9.8 * dt; q.x += q.vx * dt; q.z += q.vz * dt; q.y -= q.v * dt; L.tip = Math.min(1.45, L.tip + dt * 0.5); const p = this.world(q.x, q.z, 0, _v), g = this.land(p.x, p.z); if (q.y <= g + 6) { this.long = null; const e = R.at(end, Q), yard = Math.hypot(q.x - e.x, q.z - e.z) < this.pick({ easy: 470, normal: 410, hard: 350 }); this._land(q.x, g, q.z, 1.7); if (yard) { this.yard = true; this.at1 = p.clone().setY(g); } else { this.tell.toast('Short of the yard. They send another', 'bad'); this.once('w58Short', 6, 0.6, 7); this.after3(this.pick({ easy: 9, normal: 7, hard: 5 }), () => this._send()); } } this._pose(L); return; }

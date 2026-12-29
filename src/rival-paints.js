@@ -10,7 +10,7 @@ export const RIVAL_PAINTS = [
     swatch: ['#1d2127', '#cfd2cf', '#24566f'], base: '#1d2127', under: '#cfd2cf', fin: '#1d2127', surround: '#101317', light: 'rgba(255,255,255,0.05)', dark: 'rgba(0,0,0,0.2)', darker: 'rgba(0,0,0,0.35)',
     marks: { top: 'rgba(233,235,234,0.85)', bottom: 'rgba(29,33,39,0.85)', stencil: 'rgba(233,235,234,0.5)' },
     shapes: [{ on: ['top'], col: '#cfd2cf', pts: [[3.3, -1.7], [6.2, 0.5], [6.2, 6.4], [3.3, 6.4]] }, { on: ['top'], col: '#24566f', pts: band(1.75, 0.55) }, { on: ['fin'], col: '#24566f', pts: [[5.9, 2.1], [9, 2.1], [9, 2.9], [6.6, 2.9]] }] },
-  { id: 'rival-tollgate', number: '09', badge: 'anchor', rough: 1.5, metal: 0.3, other: [0.44, 0.1], dirt: { salt: 0.3, oil: 0.1 }, name: 'Tollgate', price: null, won: 'Beat Tollgate to win it.', about: 'Harbour green, rust and one yellow bar: nine years at sea.',
+  { id: 'rival-tollgate', number: '09', badge: 'anchor', rough: 1.5, metal: 0.3, other: [0.44, 0.1], dirt: { salt: 0.3, oil: 0.1 }, name: 'Tollgate', price: null, won: 'Beat Tollgate to win it.', about: 'Harbor green, rust and one yellow bar: nine years at sea.',
     swatch: ['#4b5a4c', '#7d8478', '#b58d35'], base: '#4b5a4c', under: '#7d8478', surround: '#2a332b', light, dark, darker,
     marks: { top: 'rgba(188,150,62,0.85)', bottom: 'rgba(42,51,43,0.8)', stencil: 'rgba(188,150,62,0.5)' },
     shapes: [{ on: all, col: '#b58d35', pts: band(-0.6, 0.42) }, { on: ['top'], col: '#54443a', pts: [[0, 4.4], [3.4, 6.2], [3.4, 10.8], [0, 10.8]] }, { on: ['fin'], col: '#b58d35', pts: [[4.9, 0.9], [9, 0.9], [9, 1.25], [5.2, 1.25]] }] },

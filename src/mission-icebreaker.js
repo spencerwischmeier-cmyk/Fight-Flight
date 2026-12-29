@@ -14,7 +14,7 @@ export const ICEBREAKER = {
   blurb: 'One ship opens the ice for five others. Stop her, and the ice does the rest.',
   checkpoints: true,
   brief: ['a27Brief1', 'a27Brief2', 'v27Brief3'],
-  expect: 'Only the icebreaker matters: with her gone the ice closes round the others. Her bow is thick, her stern is not. The five behind her have the guns.',
+  expect: 'Only the icebreaker matters: with her gone the ice closes round the others. Her bow is thick, her stern isn\'t. The five behind her have the guns.',
   suits: { by: 'missiles', text: 'One that carries a lot does well: she takes a great deal of stopping.' },
   lives: 4, par: 240, ranks: { S: 10700, A: 9400, B: 6300, easy: { S: 8700, A: 8000, B: 6500 }, hard: { S: 13100, A: 10300, B: 6500 } },
   look: 'pack',
@@ -34,7 +34,7 @@ export const ICEBREAKER = {
       groups: [{ ships: [], job: true }, { n: 2, at: 18, kind: 'fighter', bearing: 35, distance: 7000, height: 1500, hold: 7, toast: 'Two fighters, over the ships' }, { n: 2, at: 80, kind: 'fighter', bearing: -70, distance: 7500, height: 1500, hold: 7 }],
       start: { toast: 'The first ship. Only the first', say: 'a27Go' },
       tips: [{ at: 12, say: 'a27Stern' }, { at: 34, toast: 'A hit on her stern counts twice' }, { at: 52, say: 'v27Crew' }],
-      done: { toast: 'She has stopped: the ice is closing', say: 'a27Stopped' }, rest: 0,
+      done: { toast: 'She\'s stopped: the ice is closing', say: 'a27Stopped' }, rest: 0,
     },
     {
       goal: 'Hold while the ice closes', plan: 'Hold on while the ice closes round the rest', mood: 'boss',

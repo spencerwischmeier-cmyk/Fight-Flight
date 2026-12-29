@@ -173,7 +173,7 @@ export class Harbour {
   constructor(isl, ground, material, shade) {
     this.t = HARBOUR; this.isl = isl; this.ground = ground; this.small = true; this.shade = shade;
     const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['aTint', 4], ['aHouse', 4], ['aShade', 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));
-    const m = new THREE.Mesh(g, material); m.name = 'hidden harbour'; m.frustumCulled = false; m.visible = false; this.meshes = [m];
+    const m = new THREE.Mesh(g, material); m.name = 'hidden harbor'; m.frustumCulled = false; m.visible = false; this.meshes = [m];
   }
   *making() {
     const b = builder(), own = yield* harbourSteps(b, this.ground); yield; yield* hang(this, b, own); if (this.on === false) this.power(false);

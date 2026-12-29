@@ -37,7 +37,7 @@ export const SCENES = {
   // free flight: two calls at once, one on either side (src/calls.js); and riding behind a missile (hud.ride): on the way, close, and struck
   two(s) {
     const at = (x, z, word) => { const p = s.local(x, 0, z); return { x: p.x, y: 2700, z: p.z, word }; };
-    s.free = true; s.marks = [at(-2300, 5600, 'DUEL'), at(2300, 5600, 'BOMBER')]; s.marks[1].held = 0.7; s.toast('Duel left, bomber right. Turn to one', 'info'); s.radio('awacs', 'Sundial', 'I have two calls, Ember One. Take the one you want.');
+    s.free = true; s.marks = [at(-2300, 5600, 'DUEL'), at(2300, 5600, 'BOMBER')]; s.marks[1].held = 0.7; s.toast('Duel left, bomber right. Turn to one', 'info'); s.radio('awacs', 'Sundial', 'I\'ve got two calls, Ember One. Take whichever one you want.');
   },
   chase(s) { s.free = true; const e = put(s, 'fighter', [60, -240, 3600], 12); e.k = { ...e.k, tag: 'COURIER', close: 2500 }; s.after = () => { choose(s, e, 0); s.combat.targetJammed = true; }; s.toast('A courier, running for home. Catch him', 'info'); },
   ride1(s) { s.free = true; const pos = s.local(60, 40, 1900); s.ride = (cam, t) => s.hud.ride({ pos, dist: 1900, secs: 2.9, left: 0.7, name: 'ACE', word: '', since: 0, tip: 'Let go to come back' }, cam, t); },

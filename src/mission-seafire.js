@@ -15,8 +15,8 @@ export const SEAFIRE = {
   medal: { name: 'Sea Fire', text: 'Bring forty people home by the light of the wakes.' },
   checkpoints: true,
   brief: ['a45Brief1', 's45Brief2', 'a45Brief3'],
-  expect: 'Look for the light behind the barges: the deeper they lie, the brighter it burns. It is too dark to lock from afar. Your flares are lamps: drop one on the way in, and you have twenty seconds of light.',
-  suits: { by: 'armour', text: 'One that can take a hit: over the water there is nothing to hide behind.' },
+  expect: 'Look for the light behind the barges: the deeper they lie, the brighter it burns. It\'s too dark to lock from afar. Your flares are lamps: drop one on the way in, and you have twenty seconds of light.',
+  suits: { by: 'armour', text: 'One that can take a hit: over the water there\'s nothing to hide behind.' },
   lives: 4, par: 270, ranks: { S: 8600, A: 7500, B: 4800, easy: { S: 7000, A: 6200, B: 4800 }, hard: { S: 10300, A: 8800, B: 5500 } },
   whys: { people: 'There were people on that barge' },
   hints: { people: 'Look at the wake first. The one that hardly glows carries no ammunition.', down: 'They shoot at what they see. When your flare has burnt out, so has theirs.' },
@@ -94,7 +94,7 @@ export class Fire extends Reed {
     const f = this.facts, C = this.C, P = C.player; this._lamps(dt); this._stir(); this.boats.update(dt, b => this._lost(b)); if (f.failed) return;
     for (const b of this.list ?? []) {
       if (b.dead || !b.e && !b.people) continue; const d = this.far(b.pos), seen = !P.dead && (d < this.near1 || this.lit(b.pos) || b.lampOn), kept = C.missiles.some(m => m.alive && m.mine && m.target === b.e); if (b.e) { if (seen) b.seenT = 2.4; else b.seenT = (b.seenT ?? 0) - dt; if (b.seenT > 0 || kept) this.boats.dark(b, false); else this.boats.dark(b, true); }
-      if (!b.known && !P.dead && (d < 1900 || (d < 3300 && this.pt > 12)) && P.pos.y > 60) { b.known = true; if (!this.told) { this.told = true; if (!this.lights.length && this.phase < 2) this.once('a45Flare', 6, 1.5, 12); } } if (b.people) { b.wave = seen ? 1 : 0; if (b.e && !b.dark) { if (b.hpWas != null && b.e.hp < b.hpWas - 25) { this.holed++; this.tell.toast('You have hit the people', 'bad'); this.once('a45Hole', 8, 0.2, 6); } b.hpWas = b.e.hp; } }
+      if (!b.known && !P.dead && (d < 1900 || (d < 3300 && this.pt > 12)) && P.pos.y > 60) { b.known = true; if (!this.told) { this.told = true; if (!this.lights.length && this.phase < 2) this.once('a45Flare', 6, 1.5, 12); } } if (b.people) { b.wave = seen ? 1 : 0; if (b.e && !b.dark) { if (b.hpWas != null && b.e.hp < b.hpWas - 25) { this.holed++; this.tell.toast('You\'ve hit the people', 'bad'); this.once('a45Hole', 8, 0.2, 6); } b.hpWas = b.e.hp; } }
     }
     if (n < 2) { f.total = this.want.length; f.done = this.want.filter(b => b.dead).length; f.complete = f.done >= f.total && this.pt > 1; if (n === 0 && this.pt > 30) this.once('h45Quiet', 5, 0, 9); return; }
     this._line(dt, f);
@@ -111,7 +111,7 @@ export class Fire extends Reed {
     if (part >= 0.78 && !this.boat) { this.boat = new FlyingBoat(this.C, { spot: this.spot, run: u, load: 15, away: { x: -0.4, z: 1 }, armour: 900 }, w => this._drover(w)); this.boat.call(); if (this.boat.f) { this.boat.f.pos.x += u[0] * 1700; this.boat.f.pos.z += u[1] * 1700; } this.tell.toast('Drover sees the line: he comes in', 'good'); this.once('d45Pretty', 7, 0, 8); }
     const B = this.boat; if (!B?.f) { f.done = Math.round(part * 100); f.total = 0; f.complete = false; return; } if (!B.alive) { f.failed = 'people'; return; }
     if (B.stage === 'in' && B.s > -5200 && part < 0.55) this.once('d45Again', 7, 0, 8);
-    if (B.stage === 'in' && B.s > -2500 && B.s < -1600 && part < 0.5 && !(this.rounds > 2)) { this.rounds = (this.rounds ?? 0) + 1; this.tell.toast('He has lost the line: he goes round', 'bad'); if (!this.once('d45Round', 7, 0, 7)) this.tell.say('d45Round', 6, 0, 6); const g = B.f; g.pos.set(this.spot.x - u[0] * 5600, 420, this.spot.z - u[1] * 5600); B.stage = 'in'; }
+    if (B.stage === 'in' && B.s > -2500 && B.s < -1600 && part < 0.5 && !(this.rounds > 2)) { this.rounds = (this.rounds ?? 0) + 1; this.tell.toast('He\'s lost the line: he goes round', 'bad'); if (!this.once('d45Round', 7, 0, 7)) this.tell.say('d45Round', 6, 0, 6); const g = B.f; g.pos.set(this.spot.x - u[0] * 5600, 420, this.spot.z - u[1] * 5600); B.stage = 'in'; }
     f.left = B.stage === 'in' || B.stage === 'sat' ? Math.max(0, B.left() - 28) : 0; f.complete = this.aboard === true;
   }
   // Down once, he begins again low, out at sea, with the line before him

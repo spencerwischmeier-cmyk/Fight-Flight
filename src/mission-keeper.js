@@ -28,7 +28,7 @@ export const KEEPER = {
       goal: 'Up to High Halt', plan: 'Fly up the line to High Halt, and look', mood: null,
       objective: { type: 'job' },
       start: { toast: 'Up the valley, to High Halt', say: 'a60Go' },
-      done: { toast: 'It is on time' }, rest: 0,
+      done: { toast: 'It\'s on time' }, rest: 0,
     },
     {
       goal: 'Guns on its roofs', plan: 'Shoot the guns off its roofs', mood: 'boss', boss: true,
@@ -38,7 +38,7 @@ export const KEEPER = {
     {
       goal: 'The engines', plan: 'Hit the engines between its carriages when they blow off steam', mood: 'boss', boss: true,
       objective: { type: 'job' }, at: { ...H(1300, -4600), y: 2450, toward: H(2400, -8000) },
-      done: { toast: 'It has stopped' }, rest: 0,
+      done: { toast: 'It\'s stopped' }, rest: 0,
     },
     {
       goal: 'The great gun', plan: 'Hit the great gun when its breech opens', mood: 'boss', boss: true,

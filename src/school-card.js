@@ -135,7 +135,7 @@ export function installFace(game) {
   const end = then => {
     const list = [['Main menu', 'title'], ['Free flight', 'free', true]], c = $('campaign');
     if (c && !c.hidden) { list[1].length = 2; list.push(['Campaign', 'campaign', true]); }
-    ask('You can fly', 'That is all of it. You can fly this again from How to fly.', list, then);
+    ask('You can fly', 'That\'s all of it. You can fly this again from How to fly.', list, then);
   };
 
   // The question, in front of the first press of Free flight or Campaign; and the button in How to fly.

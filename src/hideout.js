@@ -28,10 +28,10 @@ const AT = [0, 11, 36];                                      // the ship's middl
 
 export const HIDEOUT_LINES = {
   uqArrive: ['awacs', 'Guns on the ledges, both walls. Stay low and keep moving.'],
-  uqRim: ['awacs', 'Launchers on the rim. Climb out of the gorge and they will see you.'],
+  uqRim: ['awacs', 'Launchers on the rim. Climb out of the gorge and they\'ll see you.'],
   uqGates: ['awacs', 'The gates are opening. Shoot through them, now.'],
-  uqShut: ['awacs', 'Gates are shut. Clear the ledges, then come in again.'],
-  uqDown: ['awacs', 'The yard is burning. That ship will never see the water.'],
+  uqShut: ['awacs', 'The gates are shut. Clear the ledges, then come in again.'],
+  uqDown: ['awacs', 'The yard\'s burning. That ship\'s never going to see the water.'],
   uqEnemy: ['enemy', 'Shut the gates! Shut the gates!'],
 };
 
