@@ -47,7 +47,7 @@ function* shapeOf(kit, kind) {
   else if (kind === 'barge') { hull([[-L, 5.0, 4.4, 2.0], [-L * 0.92, W, 5.5, 1.85], [L * 0.86, W, 5.5, 1.85], [L, 4.2, 2.2, 2.5]], [0.17, 0.085, 0.055], { deck: [0.115, 0.075, 0.055], c: 19, w: 10.6, keel: -1.6 }); yield; for (const s of [-1, 1]) T.box(0.5, s * 5.0, 1.8, 2.5, 46, 0.25, [0.19, 0.10, 0.07], 19.6); for (const x of [-22.5, 23.5]) T.box(x, 0, 1.8, 2.5, 0.25, 10, [0.19, 0.10, 0.07], 19.6); yield; loads(-21.5, 22.5, 1.85, 4.7, 3.4); yield;
     T.box(-25.6, 0, 1.9, 4.4, 4.4, 5.2, [0.30, 0.28, 0.23], 2.3, 25052, [0.22, 0.12, 0.08], 1).box(-27.4, 2.0, 4.4, 5.6, 0.5, 0.5, DARK); for (const s of [-1, 1]) for (const x of [-20, 0, 20, 26]) T.box(x, s * 5.35, 1.85, 2.3, 0.5, 0.4, DARK); man(26.4, 2.3, 1.1, true); man(-23.0, 1.9, 3.4, true); man(-25, 4.45, 0.4, false); }
   else { hull([[-L, 2.6, 2.3, 1.6], [-L * 0.7, 3.3, 2.9, 1.5], [L * 0.2, W, 2.8, 1.7], [L * 0.7, 2.1, 1.2, 2.4], [L, 0.15, 0.08, 3.1]], GREY, { deck: [0.13, 0.14, 0.14], c: 16, w: 10.2 }); yield; T.box(1.2, 0, 1.6, 4.2, 9, 4.3, GREY, 2.2, 26090, [0.18, 0.20, 0.20], 1).box(2.6, 0, 4.2, 6.4, 4.4, 3.6, [0.25, 0.27, 0.275], 2.8, 22044, [0.18, 0.20, 0.20], 1).box(-0.6, 0, 6.4, 6.9, 2.6, 3.8, GREY).lattice(-1.2, 0, 4.2, 9.2, 1.4, 0.7, GREY, 0.06, 2).box(-1.2, 0, 8.6, 8.9, 0.4, 2.8, GREY).box(-4.8, 0, 1.6, 3.4, 2.6, 2.4, [0.17, 0.18, 0.18], 19.4);
-    for (const [x, y, s] of [[9.4, 2.1, 1], [-11.2, 1.5, -1]]) { T.lathe(x, 0, [[y, 1.7], [y + 0.5, 1.6], [y + 0.52, 0.02]], 10, GREY, 19.2).box(x, 0, y + 0.5, y + 1.9, 2.4, 2.1, [0.21, 0.23, 0.235], 19.2); for (const z of [-0.35, 0.35]) T.bar([x + s, y + 1.35, z], [x + s * 4.3, y + 1.85, z], 0.13, DARK); } for (const s of [-1, 1]) for (let k = 0; k < 9; k++) T.bar([-15 + k * 2.9, 1.55, s * 2.95], [-15 + k * 2.9, 2.6, s * 2.95], 0.035, GREY); man(5.6, 1.7, 1.9, true); man(-7.5, 1.5, -1.6, true); man(-14.6, 1.6, 0.6, true); }
+    for (const [x, y, s] of [[9.4, 2.1, 1], [-11.2, 1.5, -1]]) { T.lathe(x, 0, [[y, 1.7], [y + 0.5, 1.6], [y + 0.52, 0.02]], 10, GREY, 19.2).box(x, 0, y + 0.5, y + 1.9, 2.4, 2.1, [0.21, 0.23, 0.235], 19.2); for (const z of [-0.35, 0.35]) T.bar([x + s, y + 1.35, z], [x + s * 4.3, y + 1.85, z], 0.13, DARK); } for (const s of [-1, 1]) for (let k = 0; k < 9; k++) T.bar([-15 + k * 2.9, 1.55, s * 2.95], [-15 + k * 2.9, 2.6, s * 2.95], 0.035, GREY); man(5.6, 1.7, 1.9, true); man(-7.5, 1.5, -1.6, true); man(-5.6, 3.4, 0.4, true); }
   is(0); return { T, part };
 }
 
@@ -66,7 +66,7 @@ vec3 onBoat(inout vec3 n, inout vec4 tint) {
 }
 `;
 function boatLook(kit, kind) {
-  const look = kit.lend.builtLook(), v = look.vertexShader, was = '  vTint = aTint;'; if (!v.includes(was)) console.warn('The boats lie at the edge of the world: the land\'s shader has changed.');
+  const look = (kit.look ?? kit.lend.builtLook)(), v = look.vertexShader, was = '  vTint = aTint;'; if (!v.includes(was)) console.warn('The boats lie at the edge of the world: the land\'s shader has changed.');
   look.uniforms = { ...look.uniforms, uLong: { value: BOATS[kind].long } };
   look.vertexShader = v.replace('void main() {', `uniform float uLong;\n${HOW}\nvoid main() {`).replace(was, `${was}\n  { vec3 nb = normal; vec4 tb = aTint; wp.xyz = onBoat(nb, tb); facing = nb; vTint = tb; wp.xz = cameraPosition.xz + mod(wp.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0; }`);
   return kit.use(new kit.THREE.ShaderMaterial(look));
@@ -114,7 +114,7 @@ export class Boats {
   seafire(k = 1) { this.glow = k; }
   own(on = true) { this.homely = on; }
   update(camera, time, dt) {
-    const kit = this.kit, h = kit.heightAt, L = kit.land, see = lens(camera), dark = clamp01(((kit.lamps?.value ?? 0) - 3.4) / 2.6), G = this.w.u.uGlow.value = this.glow * dark * 1.25; let nw = 0; for (const k in this.kinds) this.kinds[k].n = 0;
+    const kit = this.kit, h = kit.heightAt, L = kit.land, see = lens(camera), dark = clamp01(((kit.lamps?.value ?? 0) - 3.4) / 2.6) * (kit.night?.() ?? 1), G = this.w.u.uGlow.value = this.glow * dark * 1.25; let nw = 0; for (const k in this.kinds) this.kinds[k].n = 0;
     for (const b of this.list) {
       if (!b.show || b.ours && !this.homely || b.down >= 1) { b._trail = null; continue; } const K = BOATS[b.kind], S = this.kinds[b.kind], far = SEE[b.kind];
       const d = see(b.x, b.y + 2, b.z, K.long * 0.6, far); b._seen = d; b.y = Math.max(0, h(b.x, b.z)); b._n += (b.nets - b._n) * Math.min(1, dt * 6); b._w += (b.wave - b._w) * Math.min(1, dt * 6);

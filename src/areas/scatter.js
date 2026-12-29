@@ -124,13 +124,13 @@ void main() {
   col = alb * (vLit * max(dot(N, uSunDir), 0.0) + vAmb * (0.62 + 0.38 * N.y));
 #elif defined(CROWN)
   // (four trees by four, looked at from the side and, whoever looks down on them, from above; red and green which way the leaves face, blue how much sky they see)
-  vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.494 * vPic.w) / 4.0, (vUv.y * 0.494 + 0.5 + floor(vPic.z + 0.5)) / 4.0); vec4 t = texture2D(uPics, at1);
+  vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.494 * vPic.w) / 4.0, (vUv.y * 0.494 + 0.5 + floor(vPic.z + 0.5)) / 4.0); vec4 t = texture2D(uPics, at1, -0.9);      // (a size finer than the chip would take: leaves, not velvet; what glitters of it is cut by the outline)
 #if CROWN != 3
-  if (vPic.y > 0.0) t = mix(t, texture2D(uPics, vec2(at1.x, (vUv.y * 0.494 + 1.5) / 4.0)), vPic.y);
+  if (vPic.y > 0.0) t = mix(t, texture2D(uPics, vec2(at1.x, (vUv.y * 0.494 + 1.5) / 4.0), -0.9), vPic.y);
 #endif
   if (t.a < 0.36) discard;
   vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.05))) + vTop * 0.30); float tone = vOwn.z, up1 = dot(n, vTop), sky1 = t.b, tall1 = vUv.y * vTop.y + 0.7 * vTop.z;
-  vec3 leaf = mix(mix(vec3(0.66, 0.86, 0.92), vec3(1.0, 1.02, 0.86), smoothstep(0.0, 0.45, tone)), vec3(1.24, 1.10, 0.80), smoothstep(0.55, 1.0, tone)); alb = uColour * leaf; float thin = 1.0;
+  vec3 leaf = mix(mix(vec3(0.70, 0.85, 0.80), vec3(1.0, 1.0, 0.86), smoothstep(0.0, 0.45, tone)), vec3(1.24, 1.10, 0.80), smoothstep(0.55, 1.0, tone)); alb = uColour * leaf * (0.86 + 0.28 * fract(tone * 7.31)); float thin = 1.0;
 #if CROWN == 2
   if (vPic.z > 1.0) { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.24, 0.215, 0.18); thin = 0.2; } else if (vPic.x > 1.5) alb = mix(tone < 0.6 ? vec3(0.40, 0.25, 0.035) : vec3(0.36, 0.085, 0.12), alb, 0.22 + 0.55 * smoothstep(0.62, 0.42, sky1)); alb = mix(alb, vec3(0.155, 0.140, 0.112), bark); thin *= 1.0 - bark; }
 #elif CROWN == 3
@@ -140,7 +140,7 @@ void main() {
 #endif
   // (the sun gets to what sees the sky; through thin leaves it shines on, yellow, toward whoever looks into it)
   { float reach1 = smoothstep(0.10, 0.62, sky1), hang = smoothstep(-1.0, 0.0, tall1 + 0.35 * sky1), d1 = dot(n, vSun), into = max(-vSun.z, 0.0);
-    col = alb * (0.30 + 1.05 * sky1) * (vLit * (max(d1 * 0.86 + 0.14, 0.0) * 1.25 * reach1 * hang) + vAmb * (0.62 + 0.42 * up1) * (0.34 + 1.10 * sky1) * (0.62 + 0.50 * hang)) + alb * vec3(1.55, 1.30, 0.42) * vLit * (thin * (0.10 + 0.95 * into * into) * smoothstep(0.30, 0.85, sky1) * hang * 0.55); }
+    sky1 = clamp(0.5 + (sky1 - 0.5) * 1.25, 0.0, 1.1); col = alb * (0.22 + 1.12 * sky1) * (vLit * (max(d1 * 0.86 + 0.14, 0.0) * 1.25 * reach1 * hang) + vAmb * (0.62 + 0.42 * up1) * (0.34 + 1.10 * sky1) * (0.62 + 0.50 * hang)) + alb * vec3(1.55, 1.30, 0.42) * vLit * (thin * (0.10 + 0.95 * into * into) * smoothstep(0.30, 0.85, sky1) * hang * 0.55); }
 #else
   float l; vec3 c = vec3(1.0);
   vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.485 * vPic.w) / ACROSS, vUv.y * vPic.y + vPic.z); vec4 t = texture2D(uPics, at1); if (t.a < 0.36) discard;
