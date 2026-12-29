@@ -1129,6 +1129,9 @@ ${LAMP_SOFT_FRAG}  gl_FragColor = vec4(vCol * mix(a * a, (1.5 * core + 0.16 * ha
 }`;
 // a sky's `lamps` (0 to 1) as the brightness the lamps are drawn with
 const skyLamps = k => 7 * (k ?? 0);
+// How much more of the sky's light the green land of act 1 is given in the hours of little light (NORTH, round 38): grass and firs throw back a twentieth of what they get, so at dusk a third of the land, by night half and in the storm four
+// fifths were under 22 of 255, black behind an aircraft that shone. A camera opened for such an hour sees grass. Not over Hoarfell (snow needs none of it), nor in the countries beyond, which have light of their own
+const LAND_LIFT = { dusk: 1.7, night: 1.7, storm: 2.2, dawn: 1.25 };
 const HOME_KEY = 'scenery.sky';                            // where the player's choice of sky for free flight is kept
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const HEADLANDS = { mountain: 8, cliffs: 8, atoll: 4 };    // kinds of island that get a lighthouse, and the least ground it needs
@@ -1167,7 +1170,7 @@ export function install() {
   const shades = islands.map(s => (s.grow ? null : shadeIsland(s, sun.x / flat, sun.z / flat, sun.y / flat)));      // (the north has its own time: see below)
 
   // what every island's material shares; the sky, cloud and noise are the ones the sea and the jets already use
-  const look = { amb: 1, sun: 1 };                             // strength of skylight and sunlight on the land
+  const look = { amb: 1, sun: 1, lift: LAND_LIFT.dusk };       // strength of skylight and sunlight on the land; and by how much act 1's is lifted now
   const low = atmo.sunIrradiance(0.03), high = atmo.sunIrradiance(1.4), a = atmo.ambSky;
   const shared = {
     uSkyLut: world.shared.uSkyLut, uSunDir: world.shared.uSunDir, uSunAz: world.shared.uSunAz,
@@ -1672,7 +1675,8 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     shared.uFill.value = 0.065 * (0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2]);
     shared.uPlain.value = step - 1; shared.uEase.value = (world.spare ?? 0) / 3; if (time > 1.5) for (const it of items) if (it.fade.value > 0.004 || !(it.lazy || it.isl.kind === 'gorge')) pictures.want(it.isl.name);      // (the far countries' pictures only when they can be seen)
     dayNumbers(shared.uSunDir.value, shared.uDayK.value);
-    shared.uTime.value = time; shared.uAmbK.value = look.amb; shared.uSunK.value = look.sun;
+    { const to = LAND_LIFT[sky] ?? 1; look.lift = !(time > look.at) || time - look.at > 1 ? to : look.lift + (to - look.lift) * Math.min(1, (time - look.at) / 6); look.at = time; }      // (a sky that turns into another takes this with it)
+    shared.uTime.value = time; shared.uAmbK.value = look.amb * (1 + (look.lift - 1) * smoothstep(9000, 15000, northNear)); shared.uSunK.value = look.sun;
     if (lights) { const F = game.scenery?.base; lights.visible = lamps.value > 0.001 || !!F && Math.hypot(camera.position.x - F.x, camera.position.z - F.z) < 9000; }      // (by day only what leads in to the runway is lit)
     seeTowns(camera); seeField(camera);
     trees?.update(camera, step === 2, world.spare);
@@ -1890,7 +1894,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     const lo = atmo.sunIrradiance(0.03), hi = atmo.sunIrradiance(1.4), am = atmo.ambSky;
     shared.uSunLow.value.set(lo[0], lo[1], lo[2]); shared.uSunHigh.value.set(hi[0], hi[1], hi[2]);
     shared.uAmbSky.value.set(am[0], am[1], am[2]);
-    look.amb = p.landAmb; look.sun = p.landSun;
+    look.amb = p.landAmb; look.sun = p.landSun; look.at = undefined;      // (a new sky at once: its lift too)
     if (later && !away()) { laid = laid && laid !== name ? laid : `${sky} as it was`; laying = null; owed = 2; shading++; } else shadeLand(name);
     // the jets: what their paint and canopies reflect
     let env = envFor.get(name);
