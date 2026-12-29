@@ -16,7 +16,12 @@ class Tree:
     def __init__(s): s.L = []
     def add(s, P, N, D, R, T, W=None):
         n = len(P); s.L.append(np.column_stack([P, N, D, np.broadcast_to(R, n), np.broadcast_to(T, n), np.zeros(n) if W is None else np.broadcast_to(W, n)]))
-    def all(s): return np.concatenate(s.L).astype(np.float32)
+    # (`side`, `foot`: past so many metres to the side, and below that height, leaves are left out, more and more of them and more here than there: nothing may end in the picture's own straight edge)
+    def all(s, side=None, foot=None):
+        L = np.concatenate(s.L).astype(np.float32); keep = np.ones(len(L), bool); f = rng.normal(size=8)
+        if side: keep &= np.abs(L[:, 0]) < side + 0.55 * np.sin(L[:, 1] * 1.7 + f[0]) + 0.4 * np.sin(L[:, 1] * 4.1 + f[1]) + 0.5 * rng.normal(size=len(L)) * 0.5
+        if foot is not None: keep &= L[:, 1] > foot + 0.09 * L[:, 0] ** 2 * (0.5 + 0.5 * abs(f[4])) + 0.9 * np.sin(L[:, 0] * 1.1 + f[2]) + 0.6 * np.sin(L[:, 0] * 2.9 + f[3]) + 0.45 * rng.normal(size=len(L))
+        return L[keep]
 def unit(v): return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-6)
 def ball(n): return unit(rng.normal(size=(n, 3)))
 # a heap of twigs over a lobe (an egg: its middle, its half sizes): every twig a handful of leaves in a flat fan, hanging a little
@@ -39,23 +44,23 @@ def vine(t, a, length, leafy=1.0, sway=0.4, tone=0.8):
 # the four of the roof: about 12 m across, the top at 5, hanging down to -6
 def roof_tree(kind, skirt=True):
     t = Tree(); R = 5.2
-    if kind == 0:      # a broad one: heads of leaves on a low dome
-        L = [(0, 2.6, 0, 2.4)] + [(np.cos(a) * d, 2.5 - 0.075 * d * d + 0.8 * rng.random(), np.sin(a) * d, 1.5 + 1.0 * rng.random()) for a, d in [(i * 2.4 + 0.5 * rng.random(), 1.6 + 2.9 * ((i + 1) / 13) ** 0.55) for i in range(13)]] + [(np.cos(a) * d, 2.9 - 0.075 * d * d + 0.9 * rng.random(), np.sin(a) * d, 0.7 + 0.5 * rng.random()) for a, d in [(rng.random() * 6.283, 5.0 * rng.random() ** 0.5) for i in range(16)]]
-        for x, y, z, r in L: lobe(t, (x, y, z), (r, r * 0.66, r), int(46 * r * r))
-    elif kind == 1:    # a round close one, small leaves
-        L = [(np.cos(a) * d, 3.4 - 0.13 * d * d + 0.7 * rng.random(), np.sin(a) * d, 1.0 + 0.7 * rng.random()) for a, d in [(i * 2.4 + 0.6 * rng.random(), 5.0 * (i / 27) ** 0.55) for i in range(28)]]
-        for x, y, z, r in L: lobe(t, (x, y, z), (r, r * 0.85, r), int(70 * r * r), 24, (0.07, 0.13))
-    elif kind == 2:    # storeys, one plate of leaves over the other
-        for y, d0, n in [(3.6, 1.7, 5), (1.7, 3.3, 9), (-0.4, 4.1, 11)]:
-            for i in range(n): a = i / n * 6.283 + 0.5 * rng.random(); d = d0 * (0.65 + 0.4 * rng.random()); r = 1.35 + 0.8 * rng.random(); lobe(t, (np.cos(a) * d, y + 0.6 * rng.random(), np.sin(a) * d), (r, r * 0.34, r), int(48 * r * r), 24, (0.09, 0.17), up=0.8)
-        bough(t, (0, -4, 0), (0.2, 4, 0), 0.34, 0.12)
+    if kind == 0:      # a broad one: a cauliflower of heads, no two of a size
+        L = [(0.6, 3.0, 0, 2.1)] + [(np.cos(a) * d, 3.0 - 0.115 * d * d + 1.1 * rng.normal() * 0.6, np.sin(a) * d, 1.0 + 1.1 * rng.random()) for a, d in [(i * 2.4 + 0.8 * rng.random(), 1.4 + 3.1 * ((i + 1) / 16) ** 0.55) for i in range(16)]] + [(np.cos(a) * d, 3.4 - 0.115 * d * d + 0.9 * rng.random(), np.sin(a) * d, 0.55 + 0.5 * rng.random()) for a, d in [(rng.random() * 6.283, 4.9 * rng.random() ** 0.5) for i in range(24)]]
+        for x, y, z, r in L: lobe(t, (x, y, z), (r, r * 0.80, r), int(44 * r * r))
+    elif kind == 1:    # a high round one, small leaves
+        L = [(np.cos(a) * d, 4.1 - 0.17 * d * d + 0.9 * rng.random(), np.sin(a) * d, 0.75 + 0.85 * rng.random()) for a, d in [(i * 2.4 + 0.9 * rng.random(), 4.7 * (i / 33) ** 0.55) for i in range(34)]]
+        for x, y, z, r in L: lobe(t, (x, y, z), (r, r * 0.95, r), int(64 * r * r), 24, (0.07, 0.13))
+    elif kind == 2:    # two trunks, a taller head and a lower one beside it, their twigs hanging
+        L = [(1.6 + np.cos(a) * d, 3.9 - 0.20 * d * d + 0.7 * rng.random(), np.sin(a) * d, 0.7 + 0.8 * rng.random()) for a, d in [(i * 2.4 + rng.random(), 3.1 * (i / 17) ** 0.55) for i in range(18)]] + [(-2.3 + np.cos(a) * d, 1.7 - 0.18 * d * d + 0.7 * rng.random(), np.sin(a) * d, 0.7 + 0.8 * rng.random()) for a, d in [(i * 2.4 + rng.random(), 2.8 * (i / 15) ** 0.55) for i in range(16)]]
+        for x, y, z, r in L: lobe(t, (x, y, z), (r, r * 0.9, r), int(56 * r * r), 24, (0.09, 0.17), up=0.1)
+        for i in range(60): x, y, z, r = L[rng.integers(0, len(L))]; a = rng.random() * 6.283; vine(t, (x + np.cos(a) * r * 0.9, y, z + np.sin(a) * r * 0.9), 0.6 + 1.2 * rng.random(), 1.6, 0.1, 1.05)
     else:              # an open one with large leaves, its boughs to be seen, holes in it
-        for i in range(12):
-            a = i * 2.4 + 0.7 * rng.random(); d = 1.0 + 3.9 * ((i + 0.5) / 12) ** 0.6; p = (np.cos(a) * d, 3.5 - 0.10 * d * d + 1.5 * rng.random(), np.sin(a) * d); r = 1.0 + 0.55 * rng.random(); bough(t, (0, -2.5, 0), (p[0] * 0.9, p[1] - 0.3, p[2] * 0.9), 0.20, 0.07, 0.3); lobe(t, p, (r, r * 0.62, r), int(26 * r * r), 18, (0.16, 0.30), fan=0.8)
+        for i in range(17):
+            a = i * 2.4 + 0.9 * rng.random(); d = 0.8 + 3.9 * ((i + 0.5) / 17) ** 0.6; p = (np.cos(a) * d, 3.8 - 0.13 * d * d + 1.5 * rng.normal() * 0.6, np.sin(a) * d); r = 0.75 + 0.7 * rng.random(); bough(t, (0, -2.5, 0), (p[0] * 0.9, p[1] - 0.3, p[2] * 0.9), 0.17, 0.06, 0.3); lobe(t, p, (r, r * 0.8, r), int(30 * r * r), 18, (0.14, 0.27), fan=0.7)
     if skirt:          # what fills the wall under it: lower heads in the shade, and lianas
         for i in range(17): a = i * 2.4 + rng.random(); d = 2.2 + 2.6 * rng.random(); y = -1.5 - 4.2 * rng.random(); r = 1.1 + 0.8 * rng.random(); lobe(t, (np.cos(a) * d, y, np.sin(a) * d), (r, r * 0.9, r), int(34 * r * r), 12, light=0.86)
         for i in range(26): a = rng.random() * 6.283; d = 3.2 + 2.0 * rng.random(); vine(t, (np.cos(a) * d, 1.2 - 2.5 * rng.random(), np.sin(a) * d), 2.0 + 4.0 * rng.random())
-    return t.all()
+    return t.all(5.5, -4.6) if skirt else t.all()
 
 # giants, 13 m across here (the page draws them 26 to 40): foot at -6.6
 def giant(kind):
@@ -63,12 +68,12 @@ def giant(kind):
     if kind < 3:
         top = 3.4; bough(t, (0, foot, 0), (0.15, top - 2.6, 0), 0.42, 0.24, tone=1.25, crook=0.02)
         for k in range(5): a = k * 1.257 + 0.3; bough(t, (np.cos(a) * 0.95, foot, np.sin(a) * 0.95), (0.05, foot + 2.0, 0), 0.05, 0.22, tone=1.1, crook=0.02)      # (its roots stand like boards)
-        n = 15 if kind != 2 else 18
+        n = 26
         for i in range(n):
-            a = i * 2.4 + 0.5 * rng.random(); d = 5.1 * ((i + 0.4) / n) ** 0.52; p = np.array([np.cos(a) * d, top + 0.9 - 0.052 * d * d + 0.7 * rng.random(), np.sin(a) * d]); r = (1.05 + 0.65 * rng.random()) * (1.0 if kind != 2 else 0.95); bough(t, (0.12, top - 2.8 + 0.5 * rng.random(), 0), p - [0, 0.35, 0], 0.17, 0.05, -0.15, tone=1.1)
-            lobe(t, p, (r, r * (0.46 if kind == 0 else 0.55), r), int(110 * r * r), 24, (0.055, 0.105) if kind != 2 else (0.08, 0.14), up=0.6, fan=0.42)
+            a = i * 2.4 + 0.5 * rng.random(); d = (4.6 if kind != 1 else 4.0) * ((i + 0.4) / n) ** 0.55; p = np.array([np.cos(a) * d, top + 1.3 - (0.13 if kind != 1 else 0.20) * d * d + 1.0 * rng.normal() * 0.6, np.sin(a) * d]); r = 0.75 + 0.85 * rng.random(); bough(t, (0.12, top - 2.8 + 0.5 * rng.random(), 0), p - [0, 0.35, 0], 0.17, 0.05, -0.15, tone=1.1)
+            lobe(t, p, (r, r * 0.78, r), int(84 * r * r), 24, (0.055, 0.105) if kind != 2 else (0.08, 0.14), up=0.6, fan=0.42)
         if kind == 1:
-            for i in range(34): a = rng.random() * 6.283; d = 1.0 + 3.9 * rng.random(); vine(t, (np.cos(a) * d, top - 0.2 - 0.05 * d * d, np.sin(a) * d), 1.5 + 5.0 * rng.random() ** 1.6, leafy=0.8, sway=0.3)
+            for i in range(34): a = rng.random() * 6.283; d = 1.0 + 3.2 * rng.random(); vine(t, (np.cos(a) * d, top + 0.6 - 0.2 * d * d, np.sin(a) * d), 1.5 + 5.0 * rng.random() ** 1.6, leafy=0.8, sway=0.3)
         lobe(t, (0, foot + 0.2, 0), (1.9, 1.0, 1.9), 130, 14, light=0.8)
     else:              # dead, bleached, a few ferns on its arms
         bough(t, (0, foot, 0), (0.3, 2.4, 0.1), 0.40, 0.17, tone=1.5, crook=0.04)
@@ -101,7 +106,7 @@ def bank(kind):
         for i in range(70):
             x = -5.8 + 11.6 * rng.random(); y = wet + 0.8 + 3.0 * rng.random(); a = rng.random() * 6.283; l = 0.7 + 0.7 * rng.random(); n = 60; u = rng.random(n); v = (rng.random(n) - 0.5) * np.sin(u * np.pi) * l * 0.62; d = np.array([np.cos(a), 0.25, 0.4 * np.sin(a)]); q = np.array([-np.sin(a) * 0.3, 0.8, 0.3]); P = np.array([x, y, 1.0 + 0.8 * rng.normal()]) + d * u[:, None] * l * 1.5 - np.array([0, 1, 0]) * (u ** 2)[:, None] * 0.6 + q * v[:, None]; t.add(P, unit(np.array([0.2 * rng.normal(), 0.75, 0.6]) + 0 * P), unit(d + 0 * P), 0.16, 1.0 + 0.3 * rng.random())
         for i in range(9): x = -5.6 + 11.2 * rng.random(); r = 0.9 + 0.8 * rng.random(); lobe(t, (x, -5.2 + rng.random(), -1.2), (r, r, r), int(40 * r * r), 13, light=0.8)
-    return t.all()
+    return t.all(5.4)
 
 # ---- how much sky a leaf sees: through a grid of how many leaves there are
 @njit(cache=True, fastmath=True)
@@ -126,11 +131,13 @@ def sky(L, lo, cell, G, wrap, D, K, steps, thick):
             s += K[d] * np.exp(-t * thick)
         out[i] = s
     return out
+def around():
+    n = 22; k = np.arange(n) + 0.5; y = 0.12 + 0.88 * k / n; a = k * 2.39996; r = np.sqrt(1 - y * y); D = np.column_stack([np.cos(a) * r, y, np.sin(a) * r]); K = (0.35 + 0.65 * y); return D, K / K.sum()
 def lit(L, cell=0.5, wrap=0.0, steps=10, thick=None):
     lo = L[:, :3].min(0) - 1.0; hi = L[:, :3].max(0) + 1.0
     if wrap: lo[0] = lo[2] = 0; hi[0] = hi[2] = wrap
     G = np.zeros(np.maximum(1, np.round((hi - lo) / cell).astype(int)), np.float32); fill(L, lo.astype(np.float64), cell, G, bool(wrap))
-    n = 22; k = np.arange(n) + 0.5; y = 0.12 + 0.88 * k / n; a = k * 2.39996; r = np.sqrt(1 - y * y); D = np.column_stack([np.cos(a) * r, y, np.sin(a) * r]); K = (0.35 + 0.65 * y); K /= K.sum()
+    D, K = around()
     return sky(L, lo.astype(np.float64), cell, G, bool(wrap), D, K, steps, thick or 0.9 / cell ** 2)
 
 # ---- leaf by leaf on to the picture, the nearest in front. The eye looks along -w; right u, up v
@@ -180,18 +187,19 @@ def palm():
         a = i * 2.4; l = 3.4 + 0.9 * rng.random(); d = np.array([np.cos(a), 0, np.sin(a)]); q = np.array([-np.sin(a), 0, np.cos(a)]); u = np.linspace(0.05, 1, 46)
         for s in (-1, 1): P = d * (u * l)[:, None] + np.array([0, 1, 0]) * (2.0 + 0.9 * u - 2.2 * u * u)[:, None] + q * s * 0.28 * np.sin(np.pi * np.minimum(1, 0.15 + u * 0.85))[:, None]; t.add(P, unit(q * s * 0.5 + [0, 0.8, 0] + 0 * P), unit(d * 0.7 + q * s + 0 * P), 0.34, 1.05 + 0.3 * rng.random(46))
     return t.all()
-def roof(n=1024, wide=240.0, look=None):
-    kinds = [roof_tree(k, False) for k in (0, 1, 2, 3, 0, 1)] + [giant(0), palm()]; kinds[6] = kinds[6][kinds[6][:, 1] > 0]; parts = []; cell = 10.0; m = int(wide / cell)
+def roof(n=1024, wide=240.0):
+    kinds = [roof_tree(k, False) for k in (0, 1, 2, 3, 0, 1)] + [giant(0), palm()]; kinds[6] = kinds[6][kinds[6][:, 1] > 0]; parts = []; cell = 10.0; m = int(wide / cell); ss = 2
     for j in range(m):
         for i in range(m):
-            for again in range(2 if rng.random() < 0.45 else 1):
-                q = rng.random(); k = 7 if q < 0.07 else 6 if q < 0.12 else rng.integers(0, 6); s = {7: 1.0 + 0.4 * rng.random(), 6: 1.7 + 0.7 * rng.random()}.get(k, (0.72 + 0.85 * rng.random() ** 1.5) * (0.6 if again else 1)); L = kinds[k].copy(); L = L[rng.random(len(L)) < (0.9 if s > 1.2 else 0.55 if s > 0.8 else 0.4)]; a = rng.random() * 6.283; c, e = np.cos(a), np.sin(a)
+            for again in range(2 if rng.random() < 0.5 else 1):
+                q = rng.random(); k = 7 if q < 0.06 else 6 if q < 0.12 else rng.integers(0, 6); s = {7: 1.0 + 0.4 * rng.random(), 6: 1.7 + 0.8 * rng.random()}.get(k, (0.66 + 0.95 * rng.random() ** 1.5) * (0.6 if again else 1)); L = kinds[k]; most = int(5200 * s * s) if k != 7 else 1400; L = L[rng.random(len(L)) < most / len(L)].copy(); a = rng.random() * 6.283; c, e = np.cos(a), np.sin(a)
                 for o in (0, 3, 6): x = L[:, o] * c - L[:, o + 2] * e; L[:, o + 2] = L[:, o] * e + L[:, o + 2] * c; L[:, o] = x
-                L[:, :3] *= s; L[:, 9] *= s ** 0.4 * 1.35; L[:, 0] += (i + 0.5 + 0.8 * (rng.random() - 0.5)) * cell; L[:, 2] += (j + 0.5 + 0.8 * (rng.random() - 0.5)) * cell; L[:, 1] += (4.5 if k == 6 else 1.0 if k == 7 else 0) + 5.0 * rng.random() - (4 if again else 0) + 1.5 * s; L[:, 11] = np.where(L[:, 11] > 0.5, 2.0, 0.0); parts.append((L, rng.random()))
-    L = np.concatenate([p[0] for p in parts]); own = np.concatenate([np.full(len(p[0]), 0.02 + 0.96 * p[1], np.float32) for p in parts]); print('leaves', len(L), flush=True)
-    S = np.clip(lit(L, 1.0, wide, 9, 1.0), 0, 1) ** 1.35 * 1.45; ss = 2; u, v, w = np.array([1.0, 0, 0]), np.array([0, 0, 1.0]), np.array([0, 1.0, 0]); Z = np.full((n * ss, n * ss), -6.0, np.float32); out = np.zeros((n * ss, n * ss, 4), np.float32); out[..., 3] = -1
-    lay(L, S.astype(np.float32), own, u, v, w, n * ss, n * ss, wide / (n * ss), 0.0, 0.0, Z, out, True)
-    q = out.reshape(n, ss, n, ss, 4); f = q[..., :3].mean((1, 3)); f[..., :2] = f[..., :2] * 0.5 + 0.5; f[..., 2] = np.clip(f[..., 2] * 1.1, 0, 1); id1 = np.maximum(q[:, 0, :, 0, 3], 0.0); return np.dstack([f, id1])
+                L[:, :3] *= s; L[:, 9] = L[:, 9] * 0.9 + 0.20; L[:, 0] += (i + 0.5 + 0.8 * (rng.random() - 0.5)) * cell; L[:, 2] += (j + 0.5 + 0.8 * (rng.random() - 0.5)) * cell; L[:, 1] += (4.5 if k == 6 else 1.0 if k == 7 else 0) + 5.0 * rng.random() - (4 if again else 0) + 1.5 * s; L[:, 11] = 0; parts.append((L, 0.02 + 0.96 * rng.random()))
+    print('leaves', sum(len(p[0]) for p in parts), flush=True); c1 = 1.0; lo = np.array([0.0, -14.0, 0.0]); G = np.zeros((int(wide), 40, int(wide)), np.float32); D, K = around()
+    for L, _ in parts: fill(L, lo, c1, G, True)
+    u, v, w = np.array([1.0, 0, 0]), np.array([0, 0, 1.0]), np.array([0, 1.0, 0]); Z = np.full((n * ss, n * ss), -9.0, np.float32); out = np.zeros((n * ss, n * ss, 4), np.float32)
+    for L, own in parts: S = np.clip(sky(L, lo, c1, G, True, D, K, 9, 1.1), 0, 1) ** 1.35 * 1.5; lay(L, S.astype(np.float32), np.full(len(L), own, np.float32), u, v, w, n * ss, n * ss, wide / (n * ss), 0.0, 0.0, Z, out, True)
+    q = out.reshape(n, ss, n, ss, 4); f = q[..., :3].mean((1, 3)); f[..., :2] = f[..., :2] * 0.5 + 0.5; f[..., 2] = np.clip(f[..., 2] * 1.1, 0, 1); return np.dstack([f, q[:, 0, :, 0, 3]])
 
 def pack(a, file, quality): 
     b = np.clip(a * 255 + 0.5, 0, 255).astype(np.uint8); Image.fromarray(np.vstack([np.hstack([b[..., 0], b[..., 1]]), np.hstack([b[..., 2], b[..., 3]])])).convert('L').save(file, quality=quality, method=6); print(file, os.path.getsize(file) >> 10, 'KB', flush=True)
@@ -201,5 +209,5 @@ def show(a, file, alpha, sun=(0.55, 0.62, 0.56), leaf=(0.050, 0.085, 0.020)):
     Image.fromarray((np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)[::-1]).save(file)
 if __name__ == '__main__':
     what = sys.argv[1:]; look = 'look' in what
-    if 'roof' not in what: h, _ = heads(); pack(h, 'art/delta-heads.webp', 42); (show(h, 'shots/jungle-heads.png', True) if look else None)
+    if 'roof' not in what: h, _ = heads(); pack(h, 'art/delta-heads.webp', 36); (show(h, 'shots/jungle-heads.png', True) if look else None)
     if 'heads' not in what: r = roof(); pack(r, 'art/delta-roof.webp', 38); (show(r, 'shots/jungle-roof.png', False) if look else None)

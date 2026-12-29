@@ -68,6 +68,11 @@ export const BODY_VERT = HEAD + /* glsl */`
 uniform float uPicOf[4]; varying vec3 vFrom, vLit, vAmb, vLeft, vAir, vOwn, vSun, vTop; varying vec4 vPic; varying vec2 vUv; varying float vTone;
 void main() {
   vec2 at; float wide; vec3 own; if (!stands(at, wide, own)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+#if defined(CROWN) && CROWN == 3
+  // (it goes to the water's edge, wherever that is near: the picture of shores says how far and which way. One that finds none is not there)
+  { vec2 q = at / (2.0 * uHalf) + 0.5; float d = 24.0 / (2.0 * uHalf), s0 = (textureLod(uOpen, q, 0.0).g - 0.50196) * 255.0; vec2 g = vec2(textureLod(uOpen, q + vec2(d, 0.0), 0.0).g - textureLod(uOpen, q - vec2(d, 0.0), 0.0).g, textureLod(uOpen, q + vec2(0.0, d), 0.0).g - textureLod(uOpen, q - vec2(0.0, d), 0.0).g) * 5.3125;
+    float l = length(g); if (l < 0.25) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } at += g / l * (-4.5 + 3.0 * own.z - s0) / max(l, 0.6); }
+#endif
   float ground = landAt(at), high = wide * uHigh * (0.8 + 0.4 * own.y); vec3 foot = vec3(at.x - uEye.x, ground - cameraPosition.y, at.y - uEye.z), from;
 #ifdef STONE
   float turn = own.z * 6.2832, c = cos(turn), s = sin(turn); vec3 q = position * (0.78 + 0.44 * fract(own.yzx * 7.3 + position.zxy * 3.1)); q.xz *= vec2(1.0, 0.62 + 0.5 * own.y);
@@ -79,7 +84,7 @@ void main() {
   from = foot + vec3(0.0, (0.02 + 0.24 * own.y) * wide, 0.0) - in1 * wide * 0.36 + (right * position.x + up * position.y) * wide * 0.5; float col1 = floor(pick1 * 3.999);
 #elif CROWN == 2
   // (a giant: upright, its trunk in the roof)
-  up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.85 * smoothstep(0.25, 0.75, -in1.y))); from = foot + vec3(0.0, (0.10 + 0.13 * own.y) * wide, 0.0) - in1 * wide * 0.20 + (right * position.x + up * position.y) * wide * 0.5; float col1 = pick1 < 0.36 ? 0.0 : pick1 < 0.70 ? 1.0 : pick1 < 0.86 ? 2.0 : 3.0;
+  up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.85 * smoothstep(0.25, 0.75, -in1.y))); from = foot + vec3(0.0, (0.10 + 0.13 * own.y) * wide, 0.0) - in1 * wide * 0.20 + (right * position.x + up * position.y) * wide * 0.5; float col1 = pick1 < 0.46 ? 0.0 : pick1 < 0.88 ? 1.0 : pick1 < 0.94 ? 2.0 : 3.0;
 #else
   // (what stands in the water at a bank: a card on its foot)
   up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.55 * smoothstep(0.15, 0.70, -in1.y))); from = foot + up * (position.y * 0.5 + 0.485) * wide - in1 * wide * 0.16 + right * position.x * wide * 0.5; float col1 = ground < 4.5 ? (pick1 < 0.80 ? 0.0 : 3.0) : 1.0 + floor(pick1 * 2.6);
@@ -125,7 +130,7 @@ void main() {
   vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.05))) + vTop * 0.30); float tone = vOwn.z, up1 = dot(n, vTop), sky1 = t.b, tall1 = vUv.y * vTop.y + 0.7 * vTop.z;
   vec3 leaf = mix(mix(vec3(0.66, 0.86, 0.92), vec3(1.0, 1.02, 0.86), smoothstep(0.0, 0.45, tone)), vec3(1.62, 1.26, 0.74), smoothstep(0.55, 1.0, tone)); alb = uColour * leaf; float thin = 1.0;
 #if CROWN == 2
-  { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.24, 0.215, 0.18); thin = 0.2; } else if (vPic.x > 1.5) alb = mix(tone < 0.6 ? vec3(0.40, 0.25, 0.035) : vec3(0.36, 0.085, 0.12), alb, 0.22 + 0.55 * smoothstep(0.62, 0.42, sky1)); alb = mix(alb, vec3(0.19, 0.17, 0.135), bark); thin *= 1.0 - bark; }
+  { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.24, 0.215, 0.18); thin = 0.2; } else if (vPic.x > 1.5) alb = mix(tone < 0.6 ? vec3(0.40, 0.25, 0.035) : vec3(0.36, 0.085, 0.12), alb, 0.22 + 0.55 * smoothstep(0.62, 0.42, sky1)); alb = mix(alb, vec3(0.155, 0.140, 0.112), bark); thin *= 1.0 - bark; }
 #elif CROWN == 3
   if (vPic.x < 0.5) alb = mix(alb * vec3(0.92, 0.96, 0.80), vec3(0.115, 0.085, 0.055), smoothstep(-0.12, -0.34, vUv.y)); else if (vPic.x > 2.5) alb *= vec3(1.35, 1.35, 0.95);
 #else
