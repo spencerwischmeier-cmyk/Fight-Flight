@@ -820,7 +820,8 @@ function tick(now) {
   // Paused, nothing moves: the picture already on the screen is the right one, so it is left alone (drawing the
   // whole scene again every frame behind the pause menu only made heat). A couple of frames are still drawn as
   // the pause begins, and after anything that changes the picture: its size, its quality.
-  const still_ = paused && pauseDraws <= 0 && !photo?.on;      // (photo mode draws every frame: the camera is being moved)
+  // (and while he waits for a country with Launch pressed, src/areas/bring.js: the last picture stays, a line says so, and the time goes into the making)
+  const still_ = paused && pauseDraws <= 0 && !photo?.on || !started && !!game.areas?.hurry;      // (photo mode draws every frame: the camera is being moved)
   if (paused && pauseDraws > 0) pauseDraws--;
   const t1 = PERF ? performance.now() : 0;
   let t2 = t1, t3 = t1;

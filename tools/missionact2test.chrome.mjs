@@ -26,7 +26,7 @@ try {
   page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).slice(0, 600)); });
   page.on('console', msg => { const t = msg.text(); if (msg.type() === 'error' && !/404|GPU stall/.test(t)) { errors++; console.log('[console error]', t.slice(0, 900)); } });
   await page.evaluateOnNewDocument(ids => localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(ids.map((id, i) => [id, { cleared: true, rank: 'SAB'[i % 3], score: 9000 + i, time: 200 + i, fast: 190 + i }])))), [...MISSIONS.map(m => m.id), ...ACT_TWO.map(m => m.id), 'rival-oldseven', 'rival-magpie']);
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&nowarm=1`, { waitUntil: 'load' });
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=${process.env.Q ?? "smooth"}&nowarm=1`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 150000 }); said('the page is ready');
   await page.evaluate(async () => {
     const G = window.__game, R = G.renderer, f = G.flight, c = G.combat, M = G.camera, V = M.position.constructor, off = () => {};
@@ -55,10 +55,11 @@ try {
   const pic = async (name, k = 3) => { await page.evaluate(k => window.__t.draw(k), k); const p = `shots/a2-${name}.jpg`; await page.screenshot({ path: p, type: 'jpeg', quality: 88 }); files.push(p); said(name); };
   const begin = (id, phase, job, tally = {}) => page.evaluate((id, phase, job, tally) => { const G = window.__game; window.__t.pilot(false); if (G.started) G.end(); for (const s of document.querySelectorAll('#mission .sheet')) s.hidden = true; document.getElementById('mission').hidden = true; G.scenery.setSky(id === 'long-swell' ? 'dawn' : id === 'following-sea' ? 'storm' : id === 'lights-out' || id === 'midnight-hold' ? 'night' : id === 'evensong' ? (phase > 0 ? 'dawn' : 'night') : phase > 1 ? 'dusk' : 'mist');
     G.begin({ mode: 'mission', mission: id, from: phase == null ? undefined : { id, phase, at: 0, tally: { sites: 0, placed: {}, time: 200, ...tally }, keep: { sites: [], awake: [], chased: 0, job } } }); }, id, phase, job, tally);
-  const start = (id, phase, job = null, tally = {}, sites = []) => page.evaluate((id, phase, job, tally, sites, sky) => { const G = window.__game; window.__t.pilot(false); window.__t.cam(null); if (G.started) G.end(); for (const s of document.querySelectorAll('#mission .sheet')) s.hidden = true; document.getElementById('mission').hidden = true; G.scenery.setSky(sky);
+  const start = (id, phase, job = null, tally = {}, sites = []) => page.evaluate((id, phase, job, tally, sites, sky) => { const G = window.__game; window.__t.pilot(false); window.__t.cam(null); if (G.started) G.end(); for (const s of document.querySelectorAll('#mission .sheet')) s.hidden = true; document.getElementById('mission').hidden = true; G.scenery.light?.(window.__acts?.find(m => m.id === id)); G.scenery.setSky(sky);
     G.begin({ mode: 'mission', mission: id, from: phase == null ? undefined : { id, phase, at: 0, tally: { sites: 0, placed: {}, time: 200, ...tally }, keep: { sites, awake: [], chased: 0, job } } }); }, id, phase, job, tally, sites, LOOKS[id]);
   const safe = () => page.evaluate(() => { window.__game.combat.player.invuln = 999; });
 
+  await page.evaluate(async () => { window.__acts = (await import('./src/mission-act2.js')).ACT_TWO; });          // (their own hours: `light`)
   await page.evaluate(() => import('./src/behind.js').then(m => m.wantBehind('act2')));          // (what a briefing asks for: here there is none)
   const ALL = !process.argv.includes('few');          // (`few`: only the pictures that say most, in half the time)
   if (process.argv.includes('shots')) {

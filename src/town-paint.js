@@ -147,7 +147,7 @@ export const TOWN_PAINT_2 = /* glsl */`
     if (hz < -0.5) townThin = clamp((0.05 - abs(hp.y)) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 0.16 / hw.y);      // (a wire: drawn on a ribbon wider than itself, so that it grows faint far off instead of falling into dots)
     else if (hz > 1.0) {                                     // (chords, posts and one slanting bar to each bay; from afar as much of it as there is steel)
       float H = hz * 0.1, bay1 = abs(fract(hp.x / H) - 0.5) * H, slant = abs(abs(fract(hp.x / (2.0 * H)) - 0.5) * 2.0 * H - hp.y) * 0.707, bar = max(max(clamp((0.16 - min(hp.y, H - hp.y)) / hpx + 0.5, 0.0, 1.0), clamp((0.10 - (0.5 * H - bay1)) / hpx + 0.5, 0.0, 1.0)), clamp((0.10 - slant) / hpx + 0.5, 0.0, 1.0));
-      townThin = mix(bar, 0.42, smoothstep(0.25, 0.9, hpx)); if (townThin < 0.02) discard;
+      townThin = mix(bar, min(0.42, 1.7 / H), smoothstep(0.25, 0.9, hpx)); if (townThin < 0.02) discard;      // (a tall bay is mostly air: a derrick far off is not a yellow box)
     }
   } else {                                                   // ---- ribbed steel: containers, halls, plastic boxes
     float run = textureLod(uNoise, vec2(hp.x / 2.3 + hs * 17.0, hp.y / 29.0), log2(hw.x * 111.0)).r, soft = textureLod(uNoise, hp / 6.0 + hs * 3.0, log2(hpx * 43.0)).r, rib = hp.x * 22.4;

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """art/desert-ground.webp: the four grounds of the Cinnabar as greys, two by two, 512 points each, every one going on where it began (left edge to right, top to bottom):
-   sand (ripples that fork and run out)          rock (a slab of bare sandstone: beds cut through, pits, cracks)
+   sand (ripples that fork and run out)          stones, close to: cobbles, cracks, as heights (see there)
    gravel plain (rills that join, stones, the dark dots of bushes along them)          salt (a net of raised cracks)
 All of it worked out here; nothing is a photograph of anywhere.      python3 tools/bakedesert.py [art/desert-ground.webp] [a sheet to look at]"""
 import sys
@@ -26,6 +26,20 @@ def net(n, jitter=1.0, wide=1.0):               # distance to the nearest line b
     return d2 - d1, who
 gap, who = net(46, 2.2); rock -= 2.6 * np.exp(-(gap / 2.2) ** 2) * (0.4 + 0.6 * (cloud(1.4, 1, 12) > 0)); rock = out(even(rock), 0.115)
 
+# (in the rock's place, for the walls have the photograph of rock: src/areas/desert.js, STONES) stones as they lie, as HEIGHTS and not as light: the shader asks for it twice, a step apart toward the sun, and so
+# they are lit from where the sun stands. Cobbles strewn in families, the ground between them crazed with cracks and pocked, a few great ones, half sunk
+def stones1():
+    H = 0.10 * cloud(1.5, 3, 60) + 0.045 * cloud(0.4, 60); g1, _ = net(420, 1.5); H -= 0.42 * np.exp(-(g1 / 1.25) ** 2) * (cloud(1.4, 1, 9) > 0.1)
+    fam = cloud(1.5, 1, 14); fam = (fam - fam.min()) / (fam.max() - fam.min())
+    for many, r0, r1, sunk in ((16000, 0.9, 1.9, 0.15), (3800, 1.7, 3.8, 0.25), (420, 3.8, 7.5, 0.35), (34, 7.5, 14.0, 0.45)):
+        for _ in range(many):
+            a, b = rng.integers(0, N, 2)
+            if rng.random() > 0.15 + fam[a, b] ** 1.4 * 1.3: continue
+            r = r0 + (r1 - r0) * rng.random() ** 2; t = rng.random() * np.pi; q = 0.6 + 0.4 * rng.random(); m = int(r * 1.5) + 2; y, x = np.mgrid[-m:m + 1, -m:m + 1].astype(float); u1 = (x * np.cos(t) + y * np.sin(t)) / r; v1 = (y * np.cos(t) - x * np.sin(t)) / (r * q); ph = rng.random(3) * 6.28; an = np.arctan2(v1, u1); d = np.hypot(u1, v1) * (1 + 0.10 * np.cos(3 * an + ph[0]) + 0.08 * np.cos(5 * an + ph[1]) + 0.05 * np.cos(7 * an + ph[2]))
+            dome = np.clip(1.0 - d ** 3.2, 0, 1) * (0.42 + 0.11 * r) * (1 - sunk * 0.5) + 0.10 * u1 * (d < 1); Y1 = (a + y.astype(int)) % N; X1 = (b + x.astype(int)) % N; H[Y1, X1] = np.where(d < 1, np.maximum(H[Y1, X1], dome + 0.4 * H[a, b]), H[Y1, X1])
+    return H
+keep = rng; rng = np.random.default_rng(7); rock = stones1(); rng = keep; rock = np.clip(0.30 + 0.30 * (rock - np.median(rock)), 0.0, 1.0)      # (dice of its own: the others stay as they were)
+
 # the gravel plain: rain on a slope that goes round; where water gathers it cuts, and leaves pale sand
 h = cloud(1.7) * 3.4; tilt = 0.10; W = [(0, 1, 1), (1, 0, 1), (0, -1, 1), (-1, 0, 1), (1, 1, 2 ** .5), (1, -1, 2 ** .5), (-1, 1, 2 ** .5), (-1, -1, 2 ** .5)]; idx = np.arange(N * N).reshape(N, N); A = np.ones(N * N)
 for it in range(70):
@@ -33,10 +47,16 @@ for it in range(70):
     for _ in range(60): A = 1 + np.bincount(rcv[ok], (A * 0.9985)[ok], N * N)
     h = h - np.minimum(0.030 * np.sqrt(A.reshape(N, N)) * np.maximum(s, 0.02), np.maximum(s, 0.02) * 0.45); h = h + 0.10 * (soft(h, 1.0) - h) + (0.12 * (np.roll(h, 1, 0) + np.roll(h, -1, 0) + np.roll(h, 1, 1) + np.roll(h, -1, 1) - 4 * h) * (s <= 0)); h -= h.mean()
 flow = np.log2(A.reshape(N, N)); chan = np.clip((soft(flow, 0.75) - 3.6) / 5.0, 0, 1); lit = (np.roll(h, 1, 1) - np.roll(h, -1, 1)) + 0.6 * (np.roll(h, 1, 0) - np.roll(h, -1, 0)); lit = lit / lit.std()
-stones = np.maximum(cloud(0.0, 90) - 1.3, 0) - 0.8 * np.maximum(-cloud(0.1, 70) - 1.4, 0); plain = 3.4 * chan ** 1.2 + 0.35 * np.tanh(lit) + 0.42 * stones + 0.25 * cloud(0.8, 12)
-bush = np.zeros((N, N)); Y, X = np.mgrid[0:N, 0:N]; want = np.argwhere((chan > 0.25) & (chan < 0.75)); 
-for a, b in np.concatenate([want[rng.integers(0, len(want), 210)], rng.integers(0, N, (150, 2))]): r = 1.0 + 1.5 * rng.random(); y, x = np.mgrid[-5:6, -5:6]; bush[(a + y) % N, (b + x) % N] = np.maximum(bush[(a + y) % N, (b + x) % N], np.clip(r + 0.6 - np.hypot(y, x), 0, 1))
-plain = even(plain, 4); plain = plain / plain.std() - 2.7 * bush; plain = out(plain, 0.115)
+stones = np.maximum(cloud(0.0, 90) - 1.5, 0) - 0.8 * np.maximum(-cloud(0.1, 70) - 1.6, 0); wash = soft(chan, 1.6)
+# (and the dry beds that rain runs in once a year: threads that part and meet again, all going one way, pale with silt)
+def drawn(lo, hi): Q = np.hypot(FX, FY * 2.8); Q1 = np.maximum(Q, 1); v = np.real(np.fft.ifft2(np.fft.fft2(rng.standard_normal((N, N))) * Q1 ** -2.1 * (Q >= lo) * (Q <= hi))); return v / v.std()
+bed = np.zeros((N, N)); on = cloud(1.6, 1, 6)
+for lo, wide, much in ((2, 2.6, 1.0), (4, 1.7, 0.8), (7, 1.1, 0.6)): v = drawn(lo, 40); g = np.hypot(np.roll(v, 1, 0) - np.roll(v, -1, 0), np.roll(v, 1, 1) - np.roll(v, -1, 1)) / 2 + 0.012; bed = np.maximum(bed, much * np.exp(-(v / g / (wide * (0.6 + 0.5 * np.clip(on, -1, 1.5) + 0.35))) ** 2) * np.clip(0.55 + 0.7 * on, 0, 1)); on = cloud(1.5, 2, 9)
+wash = np.maximum(wash, 0.5 * bed); plain = 1.6 * chan ** 1.1 + 2.0 * wash + 2.1 * bed + 0.20 * np.tanh(soft(lit, 0.8)) + 0.22 * stones + 0.42 * np.tanh(1.3 * cloud(1.5, 3, 70)) + 0.13 * cloud(0.6, 30)
+# (the bushes: one every four metres or so, thicker along the rills, none of them round)
+bush = np.zeros((N, N)); Y, X = np.mgrid[0:N, 0:N]; want = np.argwhere((wash > 0.10) & (chan < 0.5)); spots = np.concatenate([want[rng.integers(0, len(want), 330)], rng.integers(0, N, (330, 2))])
+for a, b in spots: r = 0.9 + 1.9 * rng.random() ** 1.6; y, x = np.mgrid[-6:7, -6:7]; an = np.arctan2(y, x); ph = rng.random(2) * 6.28; bush[(a + y) % N, (b + x) % N] = np.maximum(bush[(a + y) % N, (b + x) % N], np.clip(r * (1 + 0.22 * np.cos(2 * an + ph[0]) + 0.18 * np.cos(5 * an + ph[1])) + 0.6 - np.hypot(y, x), 0, 1))
+plain = even(plain, 4); plain = plain / plain.std() * 0.8; plain = np.clip(0.5 + plain * 0.125, 0.25, 0.98) * (1 - bush) + bush * 0.07
 
 # salt: plates with raised rims, some of them darker with damp
 gap, who = net(170, 1.2); tone = rng.standard_normal(170)[who]; rim = np.exp(-(gap / 1.7) ** 2) - 0.75 * np.exp(-((gap - 5.0) / 2.6) ** 2); gap2, _ = net(700, 0.8); salt = 1.1 * rim + 0.22 * np.exp(-(gap2 / 1.3) ** 2) + 0.22 * tone + 0.35 * cloud(0.9, 6); salt = out(even(salt, 3), 0.085)

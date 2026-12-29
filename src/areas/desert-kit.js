@@ -57,7 +57,9 @@ export function shapes(kit) {
       T.solid(c[0], c[1] - 9, c[2]).face([[c[0], c[1], c[2]], [m[0] + wx, m[1] - 0.2, m[2] + wz], [e[0], e[1], e[2]], [m[0], m[1] + 0.12, m[2]]], C, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 0, PLAIN).face([[c[0], c[1], c[2]], [m[0] - wx, m[1] - 0.2, m[2] - wz], [e[0], e[1], e[2]], [m[0], m[1] + 0.12, m[2]]], [C[0] * 0.8, C[1] * 0.8, C[2] * 0.8], 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 0, PLAIN); }
     return T;
   };
-  T.done = (name, see = 9000, material) => { T.pad(); b.own = T.own; const m = kit.mesh(b, { name, see, material }); b.pos = b.nor = b.tint = b.idx = T.own = null; return m; };
+  T.done = (name, see = 9000, material) => { if (Array.isArray(b.pos)) T.pad(); b.own = T.own; const m = kit.mesh(b, { name, see, material }); b.pos = b.nor = b.tint = b.idx = T.own = null; return m; };
+  // (the same with a breath between its lists: a list of a hundred thousand numbers takes a millisecond or two to pack, and there are five of them)
+  T.doneSoft = function* (name, see, material) { T.pad(); b.own = T.own; b.pos = new Float32Array(b.pos); yield; b.nor = new Float32Array(b.nor); yield; b.tint = new Float32Array(b.tint); yield; b.own = T.own = new Float32Array(b.own); yield; return T.done(name, see, material); };
   T.count = () => b.idx.length / 3;
   return T;
 }

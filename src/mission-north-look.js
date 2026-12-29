@@ -3,9 +3,10 @@
 // (mission-icebreaker.js). Ice, snow and rock are drawn in the land's own material, as the icebergs are, so that they are lit and coloured as what they stand on. Each is
 // made as its briefing is read and is out of the picture when its mission is over. The shapes are plain numbers (tools/missionnorthtest.node.mjs looks at them).
 import * as THREE from 'three';
-import { game } from './game.js';
+import { game, on } from './game.js';
 import { withFar } from './effects.js';
 import { NORTH } from './north.js';
+import { readyFalls, drawFalls, hideFalls, makeLamps } from './north-white.js';
 
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new THREE.Vector3(1, 1, 1), W = 65536, wrap = d => d - W * Math.round(d / W);
 function dice(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -30,21 +31,27 @@ export function slabShape(seed = 1) {
   const end = (r, flip) => { const c = [r[0][0], 55, 0], f = r.map(p => [...p]), out = []; for (let k = 0; k < f.length; k++) out.push(flip ? [f[(k + 1) % f.length], f[k], c, c] : [f[k], f[(k + 1) % f.length], c, c]); return out.map(l => sheet([[l[0], l[1]], [l[2], l[3]]])); };
   return [sheet(rows, { lit: 105, open: 205 }), ...end(rows[0], false), ...end(rows[N], true)];
 }
-// The lip of snow on the edge of the wall: 190 m along (z), hanging out toward -x. `ground(x, z)`: the wall, metres from its own middle, heights over its middle's.
+// The lip of snow on the edge of the wall: 240 m along (z), forty metres thick, hanging out fifty toward -x: it has to be seen from the road, from the sea, and from four kilometres off. `ground(x, z)`: the wall, metres from its own middle, heights over its middle's.
 export function lipShape(ground, seed = 1) {
-  const rnd = dice(seed * 131 + 3), N = 12, rows = [];
-  for (let i = 0; i <= N; i++) { const u = i / N, z = -95 + 190 * u, k = Math.sin(Math.PI * Math.min(1, Math.max(0, u * 1.06 - 0.03))) ** 0.6, w = 0.75 + 0.5 * rnd(), g = x => ground(x, z); rows.push([[46, g(46) - 2, z], [22, g(22) + 7 * k, z], [2, Math.max(g(2), g(22) - 6) + 13 * k, z], [-15 * k * w, Math.max(g(2), g(22) - 6) + 13 * k, z], [-27 * k * w, Math.max(g(2), g(22) - 6) + 6 * k, z], [-24 * k * w, Math.max(g(2), g(22) - 6) - 3 * k, z], [-6, Math.min(g(-6), g(2)) - 6, z]]); }
-  return sheet(rows, { ice: 0, open: 255, soft: 0.45 });
+  // (as long as the edge is: where the wall turns a corner the lip ends, or its end hung down the other side like an arm)
+  const rnd = dice(seed * 131 + 3), N = 14, rows = [], at = z => Math.max(ground(2, z), ground(22, z) - 6), level = (z, d) => Math.abs(at(z + d) - at(z)) < 24 && at(z + d) - at(0) < 150 && at(z + d) - at(0) > -42; let from = 0, to = 0; while (from > -120 && level(from, -8)) from -= 8; while (to < 120 && level(to, 8)) to += 8;
+  for (let i = 0; i <= N; i++) { const u = i / N, z = from + (to - from) * u, k = Math.sin(Math.PI * Math.min(1, Math.max(0, u * 1.06 - 0.03))) ** 0.6, w = 0.72 + 0.56 * rnd(), g = x => ground(x, z), top = Math.max(g(2), g(22) - 6); rows.push([[56, g(56) - 2, z], [26, g(26) + 13 * k, z], [2, top + 24 * k, z], [-26 * k * w, top + 25 * k, z], [-47 * k * w, top + 13 * k, z], [-50 * k * w, top - 2 * k, z], [-34 * k * w, top - 13 * k, z], [-6, Math.min(g(-6), g(2)) - 14, z]]); }
+  return sheet(rows.map(r => r.reverse()), { ice: 26, open: 250, soft: 0.40 });          // (seen from outside: the other way round it was see-through from every side but from within)
+}
+// What lies at the foot when it has come down: a tongue of broken snow, 260 m across and as long, over the battery and the rock that covered it. Metres from the foot.
+export function moundShape(ground, seed = 1) {
+  const rnd = dice(seed * 91 + 7), N = 11, K = 9, rows = []; for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, row = []; for (let j = 0; j <= K; j++) { const v = j / K, x = 105 - 260 * v + 14 * (rnd() - 0.5), z = u * (95 + 60 * v) + 12 * (rnd() - 0.5), e = Math.max(0, 1 - Math.abs(u) ** 2.4) * Math.min(1, v * 5) * Math.min(1, (1 - v) * 3.2), h = 30 * e ** 0.8 * (0.72 + 0.6 * rnd()) * (1 - 0.35 * v); row.push([x, ground(x, z) - 1.5 + h, z]); } rows.push(row); }
+  return sheet(rows.map(r => r.reverse()), { ice: 10, open: 235, soft: 0.30 });
 }
 // The rock over a battery: an outcrop 84 m long that stands out of the snow, hollow on the side of the road, with the guns in under its lip
 export function roofShape(seed = 1) {
   const rnd = dice(seed * 57 + 9), N = 9, rows = []; for (let i = 0; i <= N; i++) { const z = -42 + 84 * i / N, k = Math.sin(Math.PI * i / N) ** 0.45, j = () => (rnd() - 0.5) * 7 * k, y = h => -8 + (h + 8) * k; rows.push([[86, -10, z], [66 + j(), y(20) + j(), z], [36 + j(), y(37) + j(), z], [6 + j(), y(33) + j(), z], [-19 * k + j(), y(27) + j() * 0.6, z], [-24 * k + j() * 0.5, y(18) + j() * 0.3, z], [-3, y(15), z], [20, y(13), z], [24, -8, z]]); }
-  return sheet(rows, { ice: 0, open: 150, lit: 235 });
+  return sheet(rows.map(r => r.reverse()), { ice: 0, open: 150, lit: 235 });
 }
 
 // ---- plain painted things: boats, lorries, the bow of the boat in the ice. Colours in their corners.
-const painted = () => { const pos = [], col = [], tri = (a, b, c, k) => { pos.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) col.push(...k); }, quad = (a, b, c, d, k) => { tri(a, b, c, k); tri(a, c, d, k); };
-  return { tri, quad, box(x0, x1, y0, y1, z0, z1, k, top = k) { quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], k); quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], k); quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], k); quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], k); quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], top); },
+const painted = () => { const pos = [], col = [], each = (...l) => { for (const [p, k] of l) { pos.push(...p); col.push(...k); } }, tri = (a, b, c, k) => { pos.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) col.push(...k); }, quad = (a, b, c, d, k) => { tri(a, b, c, k); tri(a, c, d, k); };
+  return { each, tri, quad, box(x0, x1, y0, y1, z0, z1, k, top = k) { quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], k); quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], k); quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], k); quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], k); quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], top); },
     done() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; } }; };
 // A fishing boat, 17 m, nose toward -z
 export function boatShape() {
@@ -59,6 +66,15 @@ export function lorryShape() {
   P.quad([-2.4, 0.12, 5.6], [2.4, 0.12, 5.6], [2.4, 0.12, -5.2], [-2.4, 0.12, -5.2], [0.10, 0.12, 0.16]); P.box(-1.2, 1.2, 0.8, 1.2, -4.6, 5, DARK); P.box(-1.25, 1.25, 1, 2.0, -4.6, -3.1, CAB, CAB); P.box(-1.25, 1.25, 1, 3.1, -3.1, -1.4, CAB, SNOW); P.box(-1.1, 1.1, 2.1, 2.9, -3.16, -3.1, DARK); for (const x of [-0.95, 0.6]) P.box(x, x + 0.35, 1.3, 1.65, -4.68, -4.6, LAMP);
   const A = [[-1.35, 1.2], [-1.35, 2.7], [-0.8, 3.5], [0.8, 3.5], [1.35, 2.7], [1.35, 1.2]]; for (let i = 0; i < 5; i++) { const [x, y] = A[i], [u, v] = A[i + 1]; P.quad([x, y, -1.1], [x, y, 5], [u, v, 5], [u, v, -1.1], i === 2 ? SNOW : CANVAS); } for (const [z, f] of [[5, 1], [-1.1, -1]]) for (let i = 1; i + 1 < 6; i++) { const a = [...A[0], z], b = [...A[i], z], c = [...A[i + 1], z]; f > 0 ? P.tri(a, c, b, DARK) : P.tri(a, b, c, CANVAS); }
   for (const z of [-3.6, 1.8, 3.4]) for (const x of [-1.3, 1]) P.box(x, x + 0.3, 0, 1.05, z - 0.52, z + 0.52, DARK); return P.done();
+}
+// The inside of the cave, painted: 640 m across and 46 high, seen from the water. Blue where the day comes through the ice at its roof and its sides, black behind; and along the quay in there a row of lamps, with their light on the wall and in the water before them.
+export function caveShape() {
+  const P = painted(), rnd = dice(4711), NX = 80, NY = 9, LAMPS = [-262, -214, -128, -96, -30, 38, 62, 131, 204, 236, 288].map(x => [x + 10 * (rnd() - 0.5), 13 + 9 * rnd(), 0.35 + 0.8 * rnd() ** 1.5]), rib = Array.from({ length: NX + 1 }, () => rnd());
+  const at = (i, j) => { const x = -320 + 640 * i / NX, mid = 1 - Math.min(1, (x / 160) ** 2); return [x, -3 + (49 - 10 * mid) * j / NY, -12 * mid]; }, hue = ([x, y], i) => {
+    const up = Math.max(0, (y - 26) / 20), side = Math.max(0, 1 - (320 - Math.abs(x)) / 70), blue = (0.10 + 0.9 * rib[i]) * (up * up * 0.85 + side * 0.16) + 0.018; let r = 0.045 * blue, g = 0.20 * blue, b = 0.30 * blue;
+    for (const [lx, ly, k] of LAMPS) { const d = Math.hypot(x - lx, (y - ly) * 0.9), w = k * (0.42 * Math.exp(-d * d / 110) + 0.055 * Math.exp(-d / 20)) + (y < 6 ? 0.22 * k * Math.exp(-Math.abs(x - lx) / 5) : 0); r += w; g += 0.55 * w; b += 0.19 * w; } return [r, g, b]; };
+  const tri = P.each; for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) { const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [at(a, b), hue(at(a, b), a)]); tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); }
+  for (const [x, y, k] of LAMPS) P.box(x - 1.3, x + 1.3, y - 0.9, y + 0.9, 0.6, 1.4, [5 * k + 2, 3 * k + 1.2, 1.2 * k + 0.4]); return P.done();
 }
 // Whatever comes out of the cave: a round black bow and a tower with one lamp, nose toward +z, 76 m of it
 export function hullShape() {
@@ -76,8 +92,8 @@ let ice = null, boats = null, wall = null, pack = null;
 
 // The front of ice: three slabs, what is black behind them, and the bow that comes out of it. It is laid by `slabs[i].down` (0 it stands, 1 it lies in the water).
 export function readyFront(F) {
-  if (ice || !scene()?.add || !landOf()) return ice; const mat = landOf(), dark = new THREE.MeshBasicMaterial({ color: 0x03070b });
-  ice = { slabs: F.slabs.map((_, i) => own(geometry(...slabShape(i + 1)), mat, 'slab of ice')), cave: own(new THREE.PlaneGeometry(640, 44).translate(0, 19, 62), withFar(dark, game.jet.far ?? {}), 'boat pen'), boat: own(hullShape(), paint(), 'last boat') }; return ice;
+  if (ice || !scene()?.add || !landOf()) return ice; const mat = landOf(), dark = new THREE.MeshBasicMaterial({ vertexColors: true });
+  ice = { slabs: F.slabs.map((_, i) => own(geometry(...slabShape(i + 1)), mat, 'slab of ice')), cave: own(caveShape().translate(0, 0, 80), withFar(dark, game.jet.far ?? {}), 'boat pen'), boat: own(hullShape(), paint(), 'last boat') }; return ice;
 }
 export function putFront(F) {
   if (!readyFront(F)) return null; const [px, pz] = F.pen, all = [...ice.slabs, ice.cave, ice.boat]; for (const m of all) m.visible = true;
@@ -91,26 +107,28 @@ export function putFront(F) {
   };
 }
 
-export function readyBoats(n) { if (boats || !scene()?.add) return boats; const m = boats = new THREE.InstancedMesh(boatShape(), paint(), n); m.name = 'boats of Candle Bay'; m.frustumCulled = false; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene().add(m); return m; }
+export function readyBoats(n) { if (boats || !scene()?.add) return boats; const m = boats = new THREE.InstancedMesh(boatShape(), paint(), n); m.name = 'boats of Candle Bay'; m.frustumCulled = false; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene().add(m); m.lamps = makeLamps(n); return m; }
 export function putBoats(n) {
   if (!readyBoats(n)) return null; boats.visible = true;
-  return { lay(list, t) { boats.count = 0; for (const b of list) if (b.state === 'out') { const f = b.f, a = b.i * 1.7; boats.setMatrixAt(boats.count++, _m.compose(_p.set(f.pos.x, 0.3 + 0.35 * Math.sin(t * 1.3 + a), f.pos.z), _q.setFromEuler(_e.set(0.045 * Math.sin(t * 1.1 + a), Math.atan2(-f.fwd.x, -f.fwd.z), 0.09 * Math.sin(t * 0.9 + a * 2))), _s.set(1.35, 1.35, 1.35))); } boats.instanceMatrix.needsUpdate = true; }, remove() { boats.visible = false; } };
+  return { lay(list, t) { boats.count = 0; for (const b of list) if (b.state === 'out') { const f = b.f, a = b.i * 1.7; boats.setMatrixAt(boats.count++, _m.compose(_p.set(f.pos.x, 0.3 + 0.35 * Math.sin(t * 1.3 + a), f.pos.z), _q.setFromEuler(_e.set(0.045 * Math.sin(t * 1.1 + a), Math.atan2(-f.fwd.x, -f.fwd.z), 0.09 * Math.sin(t * 0.9 + a * 2))), _s.set(1.35, 1.35, 1.35))); } boats.instanceMatrix.needsUpdate = true;
+    let k = 0; for (const b of list) if (b.state === 'out') boats.lamps.lay(k++, b.f.pos.x, 9.5, b.f.pos.z, 0.85 + 0.15 * Math.sin(t * 2.1 + b.i * 1.9)); boats.lamps.end(k); }, remove() { boats.visible = boats.lamps.visible = false; } };
 }
 
 // The west wall: the lips of snow, the rock over the batteries, the lorries on the road
 export function readyWall(L) {
   if (wall || !scene()?.add || !landOf()) return wall; const mat = landOf(), roofs = L.lips.filter(l => !l.village).map((l, i) => { const [x, z] = l.foot, h = ground(x, z), s = roofShape(i + 1); for (let k = 0; k < s.pos.length; k += 3) { s.pos[k] += x; s.pos[k + 1] += h; s.pos[k + 2] += z; } return s; });
-  wall = { lips: L.lips.map((l, i) => { const [x, z] = l.top, h = ground(x, z); const m = own(geometry(lipShape((u, v) => ground(x + u, z + v) - h, i + 1)), mat, 'lip of snow'); m.userData.y = h; return m; }), roofs: own(geometry(...roofs), mat, 'rock over the guns'), lorries: new THREE.InstancedMesh(lorryShape(), paint(), L.lorries) };
+  wall = { lips: L.lips.map((l, i) => { const [x, z] = l.top, h = ground(x, z); const m = own(geometry(lipShape((u, v) => ground(x + u, z + v) - h, i + 1)), mat, 'lip of snow'); m.userData.y = h; return m; }), roofs: own(geometry(...roofs), mat, 'rock over the guns'), mounds: L.lips.map((l, i) => { if (l.village) return null; const [x, z] = l.foot, h = ground(x, z), m = own(geometry(moundShape((u, v) => ground(x + u, z + v) - h, i + 1)), mat, 'snow that came down'); m.userData.y = h; return m; }), lorries: new THREE.InstancedMesh(lorryShape(), paint(), L.lorries) };
   wall.lorries.name = 'lorries'; wall.lorries.frustumCulled = false; wall.lorries.visible = false; wall.lorries.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene().add(wall.lorries); return wall;
 }
 export function putWall(L) {
   if (!readyWall(L)) return null; for (const m of [...wall.lips, wall.roofs, wall.lorries]) m.visible = true;
   return {
     lay(lorries, lips) {
-      wall.lips.forEach((m, i) => { const q = lips[i], k = Math.min(1, q.down * 3); lay(m, ...L.lips[i].top); m.position.x -= 60 * k; m.position.y = m.userData.y - 90 * k * k; m.rotation.z = 0.5 * k; m.visible = k < 1; }); lay(wall.roofs, 0, 0); wall.roofs.position.y = 0;
+      wall.lips.forEach((m, i) => { const q = lips[i], k = Math.min(1, q.down * 3); lay(m, ...L.lips[i].top); m.position.x -= 60 * k; m.position.y = m.userData.y - 90 * k * k; m.rotation.z = 0.5 * k; m.visible = k < 1;
+        const M = wall.mounds[i], u = q.buried ? Math.min(1, Math.max(0, q.down - 0.94) * 2.2 + (q.down ? 0 : 1)) : 0; if (M) { M.visible = u > 0; if (u > 0) { lay(M, ...L.lips[i].foot); M.position.y = M.userData.y - 34 * (1 - u) ** 2; } } }); lay(wall.roofs, 0, 0); wall.roofs.position.y = 0;
       const M = wall.lorries; M.count = 0; for (const l of lorries) if (l.alive) { const f = l.f; M.setMatrixAt(M.count++, _m.compose(_p.set(f.pos.x, f.pos.y - 1.4, f.pos.z), _q.setFromEuler(_e.set(l.lean ?? 0, Math.atan2(-f.fwd.x, -f.fwd.z), 0)), _s.set(1.25, 1.25, 1.25))); } M.instanceMatrix.needsUpdate = true;
     },
-    remove() { for (const m of [...wall.lips, wall.roofs, wall.lorries]) m.visible = false; },
+    remove() { for (const m of [...wall.lips, ...wall.mounds, wall.roofs, wall.lorries]) if (m) m.visible = false; },
   };
 }
 
@@ -131,7 +149,10 @@ export function putPack() {
   return { lay(x, z, at, fwd, open) { lay(pack, x, z); pack.position.y = 0; U.uLane.value.set(at.x, at.z, fwd.x, fwd.z); U.uShut.value.x = open; }, remove() { pack.visible = false; } };
 }
 
-// By the word in a mission's data (`look`): ready as its briefing is read, and put into the picture for its class
-const KINDS = { front: [m => readyFront(m.front), m => putFront(m.front)], boats: [m => readyBoats(m.boats.left.length), m => putBoats(m.boats.left.length)], wall: [m => readyWall(m.wall), m => putWall(m.wall)], pack: [() => readyPack(), () => putPack()] };
-export const readyNorth = m => KINDS[m.look]?.[0](m) ?? null;
-export const putNorth = m => (scene()?.add ? KINDS[m.look]?.[1](m) ?? null : null);
+// By the word in a mission's data (`look`): ready as its briefing is read, and put into the picture for its class; `snow`: nothing but what falls and hangs in the air (src/north-white.js), which the others have too: `view.falls`
+const KINDS = { front: [m => readyFront(m.front), m => putFront(m.front)], boats: [m => readyBoats(m.boats.left.length), m => putBoats(m.boats.left.length)], wall: [m => readyWall(m.wall), m => putWall(m.wall)], pack: [() => readyPack(), () => putPack()], snow: [() => null, () => ({ remove() {} })] };
+let up = null; on('frame', () => { if (up) drawFalls(); });
+export const readyNorth = m => { if (!KINDS[m.look]) return null; readyFalls(); return KINDS[m.look][0](m); };
+export const putNorth = m => {
+  const v = scene()?.add ? KINDS[m.look]?.[1](m) ?? null : null; if (!v) return null; v.falls = m.look === 'boats' ? null : readyFalls(); up = v.falls ? v : null; const off = v.remove; v.remove = () => { off?.(); if (up === v) { up = null; hideFalls(); } }; return v;
+};

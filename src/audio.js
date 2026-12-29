@@ -39,7 +39,7 @@ const FROM = {};      // seconds of a recording to leave out in front, where the
 const WITH = { fuelBlast: ['boomA', 0.9], bigBoom: ['boomA', 0.8] };      // all of it too low for a phone's loudspeaker to play: a crack goes on top
 const ECHOED = new Set(['burner', 'burnerLight', 'gun', 'sonicBoom']);
 const SLAB = 7.5;                           // metres from one joint of the runway to the next (src/base-ground.js)
-const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8, storm: 2.2, fortress: 2.2, falls: 1, cloud: 1.35, roll: 1, rotor: 3.4, cold: 1.15, cabinAir: 0.6, shudder: 1, tear: 0.8, spray: 0.9, hangar: 0.7, gorge: 0.8, hall: 0.36, table: 0.32, roof: 0.8 };      // the recorded loops against each other
+const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8, storm: 2.2, fortress: 2.2, falls: 1, cloud: 1.35, roll: 1, rotor: 3.4, cold: 1.15, cabinAir: 0.6, shudder: 1, tear: 0.8, spray: 0.9, hangar: 0.7, gorge: 0.8, sand: 1.5, flares: 1.2, dunes: 0.8, hall: 0.36, table: 0.32, roof: 0.8 };      // the recorded loops against each other
 // How far each thing steps back: [music, engine and air, one-shots] while a voice speaks, while a missile
 // is coming in, both at once, and while the cockpit's own voice speaks. Down in a twentieth of a second; held a moment
 // after the last word, then up over a second or so, so that a string of lines is one step back and not a pumping.
@@ -350,7 +350,7 @@ export class Sound {
       falls: mk('waterfall') };                                                        // (falling water near by: silent until it is recorded and the scenery says how near)
     if (SFX.rideLoop) this.loops.ride = mk('rideLoop');      // (the motor of a missile he rides behind, ten metres off)
     // (asked for in docs/SOUND.md; each joins the desk by itself on the day it is in src/sounds.js, and costs nothing until then)
-    for (const [k, name] of Object.entries({ cabinAir: 'cabinLoop', shudder: 'buffetLoop', tear: 'tearLoop', spray: 'sprayLoop', hangar: 'hangarLoop', gorge: 'gorgeLoop', cloud: 'cloudLoop', roll: 'rollOut', cold: 'coldWind', rotor: 'rotorLoop', hall: 'hallNight', table: 'tableHum', roof: 'hallRain' })) if (SFX[name]) this.loops[k] = mk(name);
+    for (const [k, name] of Object.entries({ cabinAir: 'cabinLoop', shudder: 'buffetLoop', tear: 'tearLoop', spray: 'sprayLoop', hangar: 'hangarLoop', gorge: 'gorgeLoop', sand: 'sandLoop', flares: 'flareLoop', dunes: 'dunesLoop', cloud: 'cloudLoop', roll: 'rollOut', cold: 'coldWind', rotor: 'rotorLoop', hall: 'hallNight', table: 'tableHum', roof: 'hallRain' })) if (SFX[name]) this.loops[k] = mk(name);
     for (const k in this.loops) { this.loops[k].trim = LOOP[k]; if (k !== 'outside' && k !== 'burner' && k !== 'inside') this.loops[k].out.connect(k === 'wind' || k === 'cabinAir' || k === 'shudder' ? this.bus.seat : this.bus.engine); }
     // (a helicopter is somewhere: to one side, and dull from far off)
     if (this.loops.rotor && this.ctx.createStereoPanner) { const L = this.loops.rotor; L.out.disconnect(); L.dull = this._filter('lowpass', 9000, 0.5); L.side = this.ctx.createStereoPanner(); L.out.connect(L.dull); L.dull.connect(L.side); L.side.connect(this.bus.engine); }
@@ -556,6 +556,7 @@ export class Sound {
       if (L.tear) this._loop(L.tear, fly * slide * clamp(v * 1.3, 0, 1), 0.95 + 0.1 * slide, t);
       if (L.spray) this._loop(L.spray, fly * (f.low ?? 0) * (this.overSea ? 1 : 0), 1, t);
       if (L.gorge) this._loop(L.gorge, fly * (this.chatter.gorgeT > 0 ? 1 : 0), 1, t);
+      { const H = W?.heard; if (L.sand) this._loop(L.sand, out * (H?.sand ?? 0) * (inside ? 0.8 : 1), 0.96 + 0.08 * Math.min(1, v), t); if (L.flares) this._loop(L.flares, out * (H?.flares ?? 0), 1, t); if (L.dunes) this._loop(L.dunes, out * (H?.dunes ?? 0) * (inside ? 0.6 : 1), 1, t); }      // (the desert's: desert-life.js, HEARD)
       // On the ground: the hangar's own noise in the hangar; the quiet hall at evening behind the page where the aircraft is chosen, further off behind the lists and the briefing; the table's hum, only while it is lit.
       // (All three hang on the engines' fader, so they step back under Sundial as an engine does.)
       const at = s.started || !this.level.effects ? '' : s.place || (this.scene === 'hangar' ? 'hangar' : ''), quiet = at === 'choose' ? 1 : at === 'table' ? 0.55 : at === 'page' ? 0.7 : 0;

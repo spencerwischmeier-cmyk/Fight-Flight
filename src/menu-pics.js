@@ -2,6 +2,10 @@
 // place of art/pic-<name>.webp behind a page as soon as it stands in that list, and the small one goes on serving the strip of skies and the button. Nothing else has to be told of it.
 import { ART } from './shell.js';
 const files = new Set(ART.map(f => f.replace(/^.*\//, '').replace(/\.\w+$/, '')));
-export const hasPic = name => files.has(`pic2-${name}`) || files.has(`pic-${name}`);
-export const picOf = (name, small = false) => `art/${files.has(`${small ? 'pic' : 'pic2'}-${name}`) ? (small ? 'pic' : 'pic2') : files.has(`pic-${name}`) || !files.has(`pic2-${name}`) ? 'pic' : 'pic2'}-${name}.webp`;
+// (a picture taken anew has a -2 after its name, or a phone that keeps the old one would go on showing it)
+const as = name => (files.has(`pic-${name}-2`) ? `${name}-2` : name);
+const has = name => files.has(`pic2-${name}`) || files.has(`pic-${name}`);
+export const hasPic = name => has(as(name));
+const fileOf = (name, small) => `art/${files.has(`${small ? 'pic' : 'pic2'}-${name}`) ? (small ? 'pic' : 'pic2') : files.has(`pic-${name}`) || !files.has(`pic2-${name}`) ? 'pic' : 'pic2'}-${name}.webp`;
+export const picOf = (name, small = false) => fileOf(as(name), small);
 export const skyPic = (sky, small = false) => picOf(`sky-${sky && hasPic(`sky-${sky}`) ? sky : 'dusk'}`, small);

@@ -5,6 +5,7 @@
 //   mesh(b, { name, see })   one mesh of what a builder holds, in the islands' own material for built things: sun, hills' shadow, haze, clouds, lit windows. see: metres from which it is drawn (9,000)
 //   add(object, { see, x, z, r })   anything else, hung on the country; drawn from `see` metres from x, z
 //   lamp(x, y, z, colour [r, g, b], { size, blink, phase })   a light that shows after dark
+//   spray({ x, z, y, wide, high })   the cloud that stands at the foot of a fall, y metres over the water, so wide and so high (all of a country's are one draw)
 //   each(f)          f(camera, time, dt) every frame while the country is up
 //   uniforms         the light, sky, cloud and noise of the land's own shaders, for a material of one's own; lamps: { value }, how brightly lamps show under this sky
 //   use(thing)       anything with dispose(), given back with the rest;   later(f): f() when it is left
@@ -14,9 +15,11 @@ import * as THREE from 'three';
 import { MID, wrap } from './heights.js';
 import { half, ways } from '../short-numbers.js';
 import { stays } from '../spent.js';
+import { InSight, tidying } from '../in-sight.js';
+import { SPRAY_VERT, DUST_FRAG } from './giant.js';
 export class Kit {
   constructor(land, lend) {
-    this.THREE = THREE; this.land = land; this.lend = lend; this.group = land.group; this.uniforms = lend.shared; this.lamps = lend.lamps; this.list = []; this.own = []; this.bye = []; this.every = []; this.lampList = []; this.solids = []; this.steps = []; this.scenery = {};
+    this.THREE = THREE; this.land = land; this.lend = lend; this.group = land.group; this.uniforms = lend.shared; this.lamps = lend.lamps; this.list = []; this.own = []; this.bye = []; this.every = []; this.lampList = []; this.solids = []; this.sprays = []; this.steps = []; this.scenery = {};
     this.heightAt = (x, z) => land.H.at(x, z); this.builder = lend.builder;
   }
   X(x) { return x + MID; }
@@ -27,15 +30,32 @@ export class Kit {
     const n = b.pos.length / 3; if (!n) return null; const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); g.setAttribute('normal', ways(b.nor)); g.setAttribute('aTint', half(b.tint, 4)); if (b.own?.length) g.setAttribute('aHouse', new THREE.BufferAttribute(new Float32Array(b.own), 4));
     g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2).fill(255), 2, true)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1)); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, material ?? this.material()), S = g.boundingSphere; m.name = name; m.frustumCulled = false; this.add(m, { see, x: S.center.x - MID, z: S.center.z - MID, r: S.radius }); this.list.at(-1).shade = g; stays(g.attributes.position); return m;      // (where its corners stand is asked again for every sky)
+    const m = new THREE.Mesh(g, material ?? this.material()), S = g.boundingSphere; m.name = name; m.frustumCulled = false; this.add(m, { see, x: S.center.x - MID, z: S.center.z - MID, r: S.radius }); const q = this.list.at(-1); q.shade = g; q.own = !!material; if (b.idx.length > 900) q.raw = { pos: b.pos, nor: b.nor, tint: b.tint, idx: b.idx }; stays(g.attributes.position); return m;      // (where its corners stand is asked again for every sky)
   }
   add(o, { see = 9000, x = o.position?.x ?? 0, z = o.position?.z ?? 0, r = 200 } = {}) { o.visible = false; this.group.add(o); this.list.push({ o, x, z, see, r }); return o; }
   use(t) { this.own.push(t); return t; }
   later(f) { this.bye.push(f); }
   each(f) { this.every.push(f); }
   lamp(x, y, z, colour, { size = 1, blink = 0, phase = 0 } = {}) { this.lampList.push([x + MID, y, z + MID, ...colour, size, blink, phase]); }
+  spray(o) { this.sprays.push(o); }
+  // (soft cards that rise, grow and drift off, each over and over: the shader of a giant's dust, giant.js, with a clock that goes round)
+  _spray() {
+    if (!this.sprays.length || !this.land.u) return; const at = [], how = []; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (const o of this.sprays) for (let k = 0, n = Math.min(22, 6 + Math.round(o.wide / 22)); k < n; k++) { const life = 7 + 6 * r(); at.push(o.x + (r() - 0.5) * o.wide, o.y + 0.06 * o.high, o.z + (r() - 0.5) * 40, life * k / n + r()); how.push(o.high * (1.1 + 0.8 * r()), life, r(), 0); }
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex(new THREE.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1)); g.setAttribute('aPuff', new THREE.InstancedBufferAttribute(new Float32Array(at), 4)); g.setAttribute('aHow', new THREE.InstancedBufferAttribute(new Float32Array(how), 4)); g.instanceCount = at.length / 4;
+    const m = new THREE.Mesh(g, this.use(new THREE.ShaderMaterial({ name: 'spray', uniforms: { ...this.land.u, uWindOf: { value: new THREE.Vector3(2.5, 0.42, 3.5) }, uDust: { value: new THREE.Vector3(0.90, 0.93, 0.95) }, uBack: { value: new THREE.Vector4() } }, vertexShader: SPRAY_VERT, fragmentShader: DUST_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })));
+    m.name = 'spray'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 6; this.group.add(m);
+  }
   solid(x, z, r, top) { this.solids.push({ x, z, r, top }); }
-  *finish() { yield* this.shading(); if (this.lampList.length && this.lend.lampMesh) { const m = this.lend.lampMesh(this.lampList); this.group.add(m); this.lit = m; } yield; }
+  // Each mesh of a builder is put in order, place by place, stout things before thin ones: of a railway forty kilometres long, or a town, only what is in the picture is drawn, and of what is far off no rail and no wire (src/in-sight.js)
+  *sights() {
+    for (const q of this.list) if (q.own && !q.still) q.raw = null;      // (a material of one's own may move its corners: only if whoever made it says `kit.list.at(-1).still = true`)
+    for (const q of this.list) if (q.raw) {
+      const { pos, nor, tint, idx } = q.raw; q.raw = null; const places = yield* tidying(pos, idx, 0, idx.length, { cell: Math.max(120, Math.min(500, q.r / 8)), nor, tint, clear: c => tint[c * 4 + 3] < -1.25 && tint[c * 4 + 3] > -1.9, glows: c => { const a = tint[c * 4 + 3]; return a > 0.02 && a <= 1 || a >= 4 && a < 6; } });
+      const g = q.shade; yield; g.setIndex(new THREE.BufferAttribute(g.attributes.position.count > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1)); q.sight = new InSight(q.o, places); yield;
+    }
+  }
+  *finish() { this._spray(); yield; yield* this.sights(); yield* this.shading(); if (this.lampList.length && this.lend.lampMesh) { const m = this.lend.lampMesh(this.lampList); this.group.add(m); this.lit = m; } yield; }
   // the hills' shadow on what stands there is the shadow on the ground it stands on
   *shading() {
     for (const q of this.list) if (q.shade) {
@@ -46,9 +66,9 @@ export class Kit {
   }
   see(camera, time) {
     const c = camera.position, dt = Math.min(0.1, Math.max(0, time - (this.time ?? time))); this.time = time; const e = camera.matrixWorld.elements;
-    for (const q of this.list) { const x = wrap(q.x + MID - c.x), z = wrap(q.z + MID - c.z), d = Math.hypot(x, z); q.o.visible = d < q.see + q.r && (d < q.r + 400 || -(x * e[8] + z * e[10]) + q.r + 400 + c.y * Math.abs(e[9]) > 0); }
+    for (const q of this.list) { const x = wrap(q.x + MID - c.x), z = wrap(q.z + MID - c.z), d = Math.hypot(x, z); q.o.visible = d < q.see + q.r && (d < q.r + 400 || -(x * e[8] + z * e[10]) + q.r + 400 + c.y * Math.abs(e[9]) > 0); if (q.o.visible && q.sight) q.sight.see(); }
     if (this.lit) this.lit.visible = this.lamps.value > 0.001;
     for (const f of this.every) f(camera, time, dt);
   }
-  gone() { for (const f of this.bye) try { f(); } catch (e) { console.warn(e); } for (const t of this.own) t.dispose?.(); this.list.length = this.own.length = this.bye.length = this.every.length = this.lampList.length = this.solids.length = 0; this._mat = this.lit = null; }
+  gone() { for (const f of this.bye) try { f(); } catch (e) { console.warn(e); } for (const t of this.own) t.dispose?.(); this.list.length = this.own.length = this.bye.length = this.every.length = this.lampList.length = this.solids.length = this.sprays.length = 0; this._mat = this.lit = null; }
 }

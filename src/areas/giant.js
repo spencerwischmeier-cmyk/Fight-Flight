@@ -54,6 +54,8 @@ void main() {
   vCol = vec4(back > 0.5 ? mix(air, lit, 0.30) * 1.15 : mix(air, lit, left), thick);
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999995);
 }`;
+// (the spray at the foot of a fall, kit.js: the same cards, their clock going round)
+export const SPRAY_VERT = DUST_VERT.replace('uTime - aPuff.w', 'mod(uTime + aPuff.w, aHow.y)');
 export const DUST_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec2 vUv; varying vec4 vCol; varying vec3 vHow;
 void main() {

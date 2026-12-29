@@ -1181,7 +1181,7 @@ function start(id, back = null) {
   const there = game.areas?.want?.(byId(id)?.area); if (there) { there.then(() => start(id, back), () => game.toast?.('Could not get there. Try once more.', 'bad')); return true; }      // (another country, not made yet: src/areas/bring.js. Asked for as the briefing opened)
   ui.panel.hidden = true;
   hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (a briefing still being read out stops here: it went on over the film of the take-off)
-  game.scenery?.setSky?.(skyAt(byId(id), back));      // each mission has its own time of day (when the scenery can do it)
+  game.scenery?.light?.(byId(id)); game.scenery?.setSky?.(skyAt(byId(id), back));      // each mission has its own time of day (when the scenery can do it)
   game.begin({ mode: 'mission', mission: id, from: back ?? undefined });
   return true;
 }
@@ -1334,7 +1334,7 @@ function about(id) {
   const it = id === DAILY ? null : rowOf(id), isles = islesOf(m), isle = isles.find(i => i.name === (m.goal?.island ?? m.place)) ?? isles.find(i => m.place?.startsWith(i.name));
   // (in the world's metres: the place it is about, or the ship that is; `start` and the like are counted from there, and put the pin in the wrong sea)
   const g = m.goal?.town ?? isle, off = m.fort ?? m.cruiser ?? m.boat, lap = v => ((v % WORLD) + WORLD) % WORLD, at = g ? { x: lap(g.x + (off?.x ?? 0)), z: lap(g.z + (off?.z ?? 0)) } : null;
-  return { id: m.id, act: it?.act ?? null, number: it?.number ?? null, area: m.area ?? 'home', name: id === DAILY ? 'Daily sortie' : m.name, place: m.place, sky: m.sky, kind: m.rival ? 'Duel' : bossOf(m.id) ? `Boss: ${bossOf(m.id)}` : KINDS[m.kind] ?? m.kind, blurb: m.daily ? m.expect : m.rival ? `${m.rival.who[0]} Flies the ${airframeById(m.rival.aircraft)?.name ?? 'same aircraft as you'}.` : m.blurb,
+  return { id: m.id, act: it?.act ?? null, number: it?.number ?? null, area: m.area ?? 'home', name: id === DAILY ? 'Daily sortie' : m.name, place: m.place, sky: m.sky, hour: m.hour, kind: m.rival ? 'Duel' : bossOf(m.id) ? `Boss: ${bossOf(m.id)}` : KINDS[m.kind] ?? m.kind, blurb: m.daily ? m.expect : m.rival ? `${m.rival.who[0]} Flies the ${airframeById(m.rival.aircraft)?.name ?? 'same aircraft as you'}.` : m.blurb,
     rank: m.rival ? null : it?.rank ?? null, time: it?.time ? clock(it.time) : null, beaten: m.rival && it?.cleared ? clock(it.time) : null, at, takes: level => (m.rival || !m.ranks ? null : ranksAt(m, level)) };      // (takes(level): what each rank takes)
 }
 
@@ -1391,7 +1391,7 @@ function showBrief(id, again = false) {
   }
   if (ui.change) ui.change.hidden = !game.hangar?.open;
   open('brief', $('br-next')?.hidden === false ? $('br-next') : ui.launch);
-  game.scenery?.prepareSky?.(m.sky);          // the sky is worked out while the briefing is read, so the start does not stutter
+  game.scenery?.light?.(m); game.scenery?.prepareSky?.(m.sky);          // the sky is worked out while the briefing is read, so the start does not stutter
   for (const p of m.phases) if (p.turn) game.scenery?.prepareSky?.(p.turn[0], true);          // (and any it will turn to)
   // the ship he starts from and the station are built now, a step a frame, not in the first moment of the flight
   if (m.ship && game.ahead) { const S = game.combat?.station; if (game.carrier?.ahead) game.ahead.want('ship', () => game.carrier.ahead(), true); if (S?.ahead) game.ahead.want('station', () => S.ahead(), true); }

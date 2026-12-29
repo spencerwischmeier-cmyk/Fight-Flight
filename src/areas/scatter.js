@@ -14,22 +14,26 @@ export const SHAPES = {
   tuft: { form: 'pic', pics: [6, 6.5], high: 0.75, colour: [0.24, 0.19, 0.085], reach: 380 },
   stone: { form: 'stone', high: 0.62, colour: null, reach: 620 },      // (no colour of its own: the bare rock's)
   // (trees: `size` is how wide the crown is. The pictures are the islands' own, art/trees-4.webp: 0 fir, 1 pine, 2 oak, 4 birch, 5 thorn, 8 a stand of firs, 8.5 of leaf trees, 11 and 11.5 the same with ground between them)
+  // (a tree of a closed forest: its head stands half out of the roof of trees that the land itself is there, crowns.js; `size` is how wide it is)
+  crown: { form: 'crown', pics: [0, 1, 2, 3], high: 1, colour: null, reach: 1150 },
   palm: { form: 'palm', pics: [0, 1, 2, 3], high: 1.5, colour: [0.060, 0.082, 0.026], reach: 1500 },
   tree: { form: 'pic', pics: [2, 2, 5], high: 1.15, colour: [0.041, 0.047, 0.016], reach: 1500 }, fir: { form: 'pic', pics: [0, 0, 1], high: 1.7, colour: [0.028, 0.040, 0.017], reach: 1500 },
   birch: { form: 'pic', pics: [4], high: 1.65, colour: [0.050, 0.052, 0.018], reach: 1500 }, wood: { form: 'pic', pics: [8.5, 11.5, 10.5], high: 0.55, colour: [0.030, 0.036, 0.013], reach: 3000 }, firwood: { form: 'pic', pics: [8, 11, 10], high: 0.55, colour: [0.021, 0.030, 0.013], reach: 3000 },
 };
 
-const TILES = 120, SIDE = 6;                 // patches in the picture at most; cells a side of one
-const HEAD = `#define TILES ${TILES}
-` + /* glsl */`
+const TILES = 120, MANY = 240, SIDE = 6;                 // patches in the picture at most (of crowns MANY: a forest is made of them); cells a side of one
+const HEAD = /* glsl */`
+#ifndef TILES
+#define TILES 120
+#endif
 precision highp float; precision highp int;
 uniform vec3 uEye; uniform vec4 uCells, uTiles[TILES / 2];      // (uCells.z: metres to a cell. uTiles: the first cells, east and south, of the patches of 6 by 6 that are in the picture, two to each)
-uniform vec4 uSize; uniform float uWhich, uHalf, uHigh, uReachOut;
+uniform float uMistK; uniform vec4 uSize; uniform float uWhich, uHalf, uHigh, uReachOut;
 uniform sampler2D uGrows, uShade, uOpen, uWeather, uSkyLut, uNoise;
 uniform vec3 uDrift, uSunDir, uSunLow, uSunHigh, uAmbSky; uniform vec2 uSunAz; uniform float uShadeLow, uSunK, uHazeB, uTime, uAmbK, uFill; uniform vec4 uDayK;
 #define DAY_K uDayK.z
 #define SHADE_GREY 0.58
-
+uniform vec3 uBounce;      // (the colour of the open ground, if the country says it among its uniforms: in the sun it lights what stands on it from below)
 ${CLOUD_SUN}${DAY_SHADE}${HEIGHTS_GLSL}${AIR_GLSL}${BIG_PARS}
 vec3 skyLow(vec2 d, float e) { float u = acos(clamp(dot(d / max(length(d), 1e-4), uSunAz), -1.0, 1.0)) * 0.31830989; return textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb; }
 uvec3 dice(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
@@ -47,6 +51,8 @@ export const BODY_VERT = HEAD + /* glsl */`
 #ifdef STONE
 #define LOWLY 1.0
 #define LOWER false
+#elif defined(CROWN)
+#define LOWLY 1.0
 #elif defined(PALM)
 #define LOWLY 1.1
 #define LOWER false
@@ -54,13 +60,17 @@ export const BODY_VERT = HEAD + /* glsl */`
 #define LOWER kind == 3.0 || kind > 5.5
 #define LOWLY 1.35      // (low things have the bright ground all round them)
 #endif
-uniform float uPicOf[4]; varying vec3 vFrom, vLit, vAmb, vLeft, vAir, vOwn, vSun; varying vec4 vPic; varying vec2 vUv; varying float vTone;
+uniform float uPicOf[4]; varying vec3 vFrom, vLit, vAmb, vLeft, vAir, vOwn, vSun, vTop; varying vec4 vPic; varying vec2 vUv; varying float vTone;
 void main() {
   vec2 at; float wide; vec3 own; if (!stands(at, wide, own)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   float ground = landAt(at), high = wide * uHigh * (0.8 + 0.4 * own.y); vec3 foot = vec3(at.x - uEye.x, ground - cameraPosition.y, at.y - uEye.z), from;
 #ifdef STONE
   float turn = own.z * 6.2832, c = cos(turn), s = sin(turn); vec3 q = position * (0.78 + 0.44 * fract(own.yzx * 7.3 + position.zxy * 3.1)); q.xz *= vec2(1.0, 0.62 + 0.5 * own.y);
   from = foot + vec3((c * q.x - s * q.z) * wide * 0.5, (q.y * 0.5 + 0.30) * high, (s * q.x + c * q.z) * wide * 0.5); vUv = q.xz;
+#elif defined(CROWN)
+  // (a round head: from wherever it is seen it turns to the eye, and lies a little nearer than its place, or the roof it stands in would cut it)
+  vec3 in1 = normalize(foot), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = cross(right, in1); from = foot + vec3(0.0, (0.02 + 0.24 * own.y) * wide, 0.0) - in1 * wide * 0.36 + (right * position.x + up * position.y) * wide * 0.5;
+  vUv = position.xy; vPic = vec4(floor(own.x * 3.999), 1.0, 0.0, own.y < 0.5 ? 1.0 : -1.0); vSun = vec3(dot(uSunDir, right), dot(uSunDir, up), -dot(uSunDir, in1)); vTop = vec3(0.0, up.y, -in1.y);
 #else
   // (a card that faces the eye, and leans back for whoever looks down on it)
   vec3 in1 = normalize(foot), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.75 * smoothstep(0.10, 0.80, -in1.y)));
@@ -70,8 +80,12 @@ void main() {
   vFrom = from; vOwn = own; vec3 w = cameraPosition + from; float dist = length(from); vec2 uv = at / (2.0 * uHalf) + 0.5; float open = textureLod(uOpen, uv, 0.0).r, sun = clamp((textureLod(uShade, uv, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0) * cloudSun(w.xz); if (uBigAt.w > 0.0) sun *= bigShade(w, uSunDir).x;
   // (lit as the islands' trees are, trees.js: the last red of the sun softened, and with a low sun more of the sky, for the eye gets used to the dark)
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(ground / 1400.0, 0.0, 1.0)) * uSunK; float late = uDayK.w; sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * late);
-  vLit = sunE * (sun * 0.3183); vAmb = (uAmbSky * 1.61 + vec3(0.8, 0.95, 1.15) * (uFill * 0.72)) * (uAmbK * mix(0.45, 1.0, open) * (1.0 + 1.5 * late)); vAmb = dayShade(vAmb, sunE, 0.75, open, sun) * LOWLY; vTone = 0.72 + 0.56 * own.z;
+  vLit = sunE * (sun * 0.3183); vAmb = (uAmbSky * 1.61 + vec3(0.8, 0.95, 1.15) * (uFill * 0.72)) * (uAmbK * mix(0.45, 1.0, open) * (1.0 + 1.5 * late)); vAmb = dayShade(vAmb, sunE, 0.75, open, sun) * LOWLY; vAmb += uBounce * sunE * (max(uSunDir.y, 0.0) * sun * 0.22); vTone = 0.72 + 0.56 * own.z;
   float haze = uHazeB * airShare(cameraPosition.y, ground); vLeft = airLeft(haze * dist, thinAir(dist, cameraPosition.y)); vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y);
+#ifdef MISTY
+  // (the mist in the valleys, as the land has it: land-shader.js; what stands in it stands half out of it)
+  { vec4 at4 = textureLod(uOpen, uv, 0.0); float lies = at4.b * mix(0.6, 1.0, smoothstep(10.0, 40.0, abs(at4.g - 0.502) * 255.0)), wisp = 0.55 * textureLod(uNoise, w.xz / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, w.xz / 390.0 - uTime * vec2(0.0019, -0.0008), 1.0).g; vLeft *= exp(-min(45.0 / max(abs(from.y) / dist, 0.02), min(dist, 380.0)) * smoothstep(0.34, 0.80, lies * 0.62 + wisp * 0.72) * lies * uMistK * 0.0030); }
+#endif
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
 }`;
 export const BODY_FRAG = /* glsl */`
@@ -81,12 +95,17 @@ export const BODY_FRAG = /* glsl */`
 #define ACROSS 12.0
 #endif
 precision highp float; uniform sampler2D uNoise, uCloudTex, uPics; uniform vec3 uSunDir, uColour; uniform vec2 uVeilRes; uniform float uCloudLow;
-varying vec3 vFrom, vLit, vAmb, vLeft, vAir, vOwn, vSun; varying vec4 vPic; varying vec2 vUv; varying float vTone;
+varying vec3 vFrom, vLit, vAmb, vLeft, vAir, vOwn, vSun, vTop; varying vec4 vPic; varying vec2 vUv; varying float vTone;
 void main() {
   vec3 alb = uColour * vTone, col;
 #ifdef STONE
   vec3 N = normalize(cross(dFdx(vFrom), dFdy(vFrom))); if (dot(N, vFrom) > 0.0) N = -N; float n = texture2D(uNoise, vUv * 0.21 + vOwn.xy).g; alb *= 0.72 + 0.56 * n;
   col = alb * (vLit * max(dot(N, uSunDir), 0.0) + vAmb * (0.62 + 0.38 * N.y));
+#elif defined(CROWN)
+  vec4 t = texture2D(uPics, vec2((vPic.x + 0.5 + vUv.x * 0.497 * vPic.w) / 4.0, vUv.y * 0.497 + 0.5)); if (t.a < 0.42) discard;
+  vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.0))) + vTop * 0.45); float tone = vOwn.z, up1 = dot(n, vTop), tall1 = vUv.y * vTop.y + 0.7 * vTop.z;
+  alb = uColour * mix(vec3(0.72, 0.84, 0.86), vec3(1.42, 1.18, 0.88), tone); if (tone > 0.994) alb = mix(vec3(0.34, 0.20, 0.05), vec3(0.30, 0.13, 0.15), step(0.5, vOwn.y)); alb *= 0.16 + 1.10 * t.b;
+  col = alb * (vLit * (max(dot(n, vSun), 0.0) + 0.20 * max(-vSun.z, 0.0)) * smoothstep(-1.0, 0.1, tall1) + vAmb * (0.55 + 0.45 * up1) * (0.40 + 0.60 * smoothstep(-0.9, 0.5, tall1)));
 #else
   float l; vec3 c = vec3(1.0);
   vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.485 * vPic.w) / ACROSS, vUv.y * vPic.y + vPic.z); vec4 t = texture2D(uPics, at1); if (t.a < 0.36) discard;
@@ -119,15 +138,15 @@ void main() { float d = 1.0 - smoothstep(0.35, 1.0, length(vUv)); if (d <= 0.0) 
 export class Scatter {
   gone() { this.palms?.dispose(); this.palms = null; }
   constructor(land) {
-    this.land = land; this.kinds = []; const A = land.A, list = (A.scatter ?? []).slice(0, 4), stone = A.grounds.find(g => g.picture === 'rock' || g.picture === 'crag')?.colour ?? [0.2, 0.18, 0.16];
+    this.land = land; this.kinds = []; this.palms = land.palms ?? null; const A = land.A, list = (A.scatter ?? []).slice(0, 4), leafy = A.grounds.find(g => g.picture === 'crowns')?.colour, stone = A.grounds.find(g => g.picture === 'rock' || g.picture === 'crag')?.colour ?? [0.2, 0.18, 0.16];
     // (and between those the country speaks of, near the eye, half as many metres apart, the small ones: of every bush there are three little ones, of every stone a handful of cobbles)
     const lay = (s, k, S, per, size, reach0, near) => {
-      const colour = s.colour ?? S.colour ?? stone.map(v => v * 0.92 + 0.01), n = Math.min(66, Math.ceil(2 * reach0 / per)), reach = n * per / 2 - per;
-      const cells = { value: new THREE.Vector4(0, 0, per, n) }, tiles = { value: Array.from({ length: TILES / 2 }, () => new THREE.Vector4()) }, u = { ...land.u, uGrows: { value: land.T.grows }, uCells: cells, uTiles: tiles, uSize: { value: new THREE.Vector4(size[0], size[1], near ? 1 : 0, 0) }, uWhich: { value: k }, uHigh: { value: S.high }, uReachOut: { value: reach }, uColour: { value: new THREE.Vector3(...colour) }, uPics: S.form === 'palm' ? { value: this.palms ??= palmPicture() } : land.lend.leaves ?? { value: null }, uPicOf: { value: [0, 1, 2, 3].map(i => (S.pics ?? [0])[i % (S.pics?.length ?? 1)]) } };
+      const crown = S.form === 'crown', most = crown ? MANY : TILES, colour = s.colour ?? S.colour ?? (crown ? leafy : null) ?? stone.map(v => v * 0.92 + 0.01), n = Math.min(crown ? 200 : 66, Math.ceil(2 * reach0 / per)), reach = n * per / 2 - per;
+      const cells = { value: new THREE.Vector4(0, 0, per, n) }, tiles = { value: Array.from({ length: most / 2 }, () => new THREE.Vector4()) }, u = { ...land.u, uGrows: { value: land.T.grows }, uCells: cells, uTiles: tiles, uSize: { value: new THREE.Vector4(size[0], size[1], near ? 1 : 0, 0) }, uWhich: { value: k }, uHigh: { value: S.high }, uReachOut: { value: reach }, uColour: { value: new THREE.Vector3(...colour) }, uPics: crown ? { value: land.T.heads ?? null } : S.form === 'palm' ? { value: this.palms } : land.lend.leaves ?? { value: null }, uPicOf: { value: [0, 1, 2, 3].map(i => (S.pics ?? [0])[i % (S.pics?.length ?? 1)]) } };
       const look = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader, ...more }), stony = S.form === 'stone', tag = near ? ' small' : '';
-      const body = this._mesh(stony ? stoneShape() : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: stony ? { STONE: 1 } : S.form === 'palm' ? { PALM: 1 } : {}, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
-      const dark = this._mesh(card(), 0, look(DARK_VERT, DARK_FRAG, { name: 'their dark', depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
-      this.kinds.push({ body, dark, tiles: tiles.value, per, reach, near, level: 1 + Math.max(0, Math.ceil(Math.log2(per * SIDE / 160))) });
+      const body = this._mesh(stony ? stoneShape(near) : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: { ...(A.mist ? { MISTY: 1 } : {}), ...(stony ? { STONE: 1 } : crown ? { CROWN: 1, TILES: MANY } : S.form === 'palm' ? { PALM: 1 } : {}) }, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
+      const dark = crown ? null : this._mesh(card(), 0, look(DARK_VERT, DARK_FRAG, { name: 'their dark', depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
+      this.kinds.push({ body, dark, most, out: u.uReachOut, tiles: tiles.value, per, reach, near, level: 1 + Math.max(0, Math.ceil(Math.log2(per * SIDE / 160))) });
     };
     list.forEach((s, k) => {
       const S = { ...(SHAPES[s.kind] ?? SHAPES.bush), ...(s.reach ? { reach: s.reach } : {}) }, size = s.size ?? [1, 2]; lay(s, k, S, s.per, size, S.reach, false);
@@ -137,36 +156,38 @@ export class Scatter {
   _mesh(g, count, material, name, order) { g.instanceCount = count; const m = new THREE.Mesh(g, material); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = order; m.visible = false; this.land.group.add(m); return m; }
   see(ex, ez, up, thrift) {
     for (const k of this.kinds) {
-      let n = 0; const s = k.per * SIDE, far = k.reach + s * 0.5, m = Math.ceil(far / s), i0 = Math.floor(ex / s), j0 = Math.floor(ez / s);
+      // (a phone that has to save lays the heads of a forest to two thirds of the way: the roof beyond is painted anyway)
+      let n = 0; const reach = thrift && !k.dark ? k.reach * 0.62 : k.reach, s = k.per * SIDE, far = reach + s * 0.5, m = Math.ceil(far / s), i0 = Math.floor(ex / s), j0 = Math.floor(ez / s);
       // (the patches of cells that lie in the picture, the nearest rings first)
-      if (up < k.reach * (thrift ? 0.5 : 0.92) && !(thrift && k.near)) for (let r = 0; r <= m && n < TILES; r++) for (let j = -r; j <= r && n < TILES; j++) for (let i = -r; i <= r && n < TILES; i += Math.abs(j) === r ? 1 : Math.max(1, 2 * r)) {
-        const x = (i0 + i) * s, z = (j0 + j) * s, dx = Math.max(x - ex, ex - x - s, 0), dz = Math.max(z - ez, ez - z - s, 0); if (dx * dx + dz * dz > k.reach * k.reach || !this.land._seen(x, z, s, k.level)) continue;
+      if (up < k.reach * (thrift && k.dark ? 0.5 : 0.92) && !(thrift && k.near)) for (let r = 0; r <= m && n < k.most; r++) for (let j = -r; j <= r && n < k.most; j++) for (let i = -r; i <= r && n < k.most; i += Math.abs(j) === r ? 1 : Math.max(1, 2 * r)) {
+        const x = (i0 + i) * s, z = (j0 + j) * s, dx = Math.max(x - ex, ex - x - s, 0), dz = Math.max(z - ez, ez - z - s, 0); if (dx * dx + dz * dz > reach * reach || !this.land._seen(x, z, s, k.level)) continue;
         const t = k.tiles[n >> 1]; if (n++ & 1) { t.z = (i0 + i) * SIDE; t.w = (j0 + j) * SIDE; } else { t.x = (i0 + i) * SIDE; t.y = (j0 + j) * SIDE; }
       }
-      k.body.visible = n > 0; k.dark.visible = n > 0 && !thrift; k.body.geometry.instanceCount = k.dark.geometry.instanceCount = n * SIDE * SIDE;
+      k.body.visible = n > 0; k.out.value = reach; k.body.geometry.instanceCount = n * SIDE * SIDE; if (k.dark) { k.dark.visible = n > 0 && !thrift; k.dark.geometry.instanceCount = n * SIDE * SIDE; }
     }
   }
 }
 // Four palms, drawn here once for whoever has any: a stem in rings that leans, and fronds that bow under their own weight, each with its leaflets hanging to both sides, the far ones darker. Above clear, light and dark in the colours
 // (the root of a colour whose mean is 0.10, as the islands' sheet has it), row 0 the foot
-function palmPicture() {
+export function* palmPicture() {
   const W = 256, H = 384, n = 4; if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = W * n; c.height = H; const g = c.getContext?.('2d'); if (!g?.getImageData) return null;
   let seed = 11; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647, tone = (l, warm = 0) => `rgb(${Math.min(255, l * (1.0 + 0.55 * warm)) | 0},${Math.min(255, l) | 0},${Math.min(255, l * (0.72 + 0.1 * warm)) | 0})`; g.lineCap = 'round';
   for (let k = 0; k < n; k++) {
     const x0 = W * (k + 0.5), lean = (dice() - 0.5) * 90, cx = x0 + lean, cy = 128 + 14 * dice(), at = t => [x0 + lean * t * t, H - 2 + (cy - H) * t];
     for (let t = 0; t < 1; t += 0.006) { const [x, y] = at(t), w = 7.5 - 3.2 * t + 5 * Math.max(0, 0.06 - t) * 16; g.fillStyle = tone(70 + 26 * dice() + (Math.floor(t * 44) & 1) * 20, 0.9); g.fillRect(x - w, y - 2, w * 2, 3.4); }
     const fronds = 22 + (k & 1) * 4, list = Array.from({ length: fronds }, (_, i) => ({ a: -Math.PI * 0.5 + (i / (fronds - 1) - 0.5) * 5.1 + (dice() - 0.5) * 0.24, l: 86 + 34 * dice(), z: dice() })).sort((a, b) => a.z - b.z);
-    for (const f of list) {
+    let at1 = 0; for (const f of list) { if (++at1 % 5 === 0) yield;
       const dx = Math.cos(f.a), dy = Math.sin(f.a), sag = 46 + 46 * Math.abs(dx) + 14 * dice(), rib = t => [cx + dx * f.l * t, cy + dy * f.l * t * (1 - 0.18 * t) + sag * t * t], light = (46 + 74 * f.z) * (dy < 0.2 ? 1.12 : 0.74);
       for (let t = 0.06; t < 1; t += 0.021) { const [x, y] = rib(t), [u, v] = rib(t + 0.02), q = Math.hypot(u - x, v - y) || 1, ex = (u - x) / q, ey = (v - y) / q, long = (30 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.92)) + 4) * (0.8 + 0.4 * dice());
         for (const s of [-1, 1]) { const px = x + (ex * 0.62 - ey * s * 0.62) * long, py = y + (ey * 0.62 + ex * s * 0.62) * long + long * 0.42; g.strokeStyle = tone(light * (0.72 + 0.6 * dice()) * (s * ex > 0 ? 0.86 : 1.14)); g.lineWidth = 2.1 - 1.1 * t; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + px) / 2, (y + py) / 2 - long * 0.10, px, py); g.stroke(); } }
       g.strokeStyle = tone(light * 1.35, 0.4); g.lineWidth = 1.7; g.beginPath(); for (let t = 0; t <= 1; t += 0.1) { const [x, y] = rib(t); if (t) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
     }
   }
-  const im = g.getImageData(0, 0, W * n, H).data, out = new Uint8Array(im.length); let sum = 0, many = 0; for (let o = 0; o < im.length; o += 4) if (im[o + 3] > 128) { sum += (im[o + 1] / 255) ** 2; many++; } const k = Math.sqrt(0.10 / (sum / Math.max(1, many)));
-  for (let y = 0; y < H; y++) for (let x = 0; x < W * n; x++) { const a = ((H - 1 - y) * W * n + x) * 4, o = (y * W * n + x) * 4, clear = im[a + 3] < 20; for (let q = 0; q < 3; q++) out[o + q] = clear ? 80 : Math.min(255, im[a + q] * k); out[o + 3] = im[a + 3]; }
+  yield; const im = g.getImageData(0, 0, W * n, H).data; yield; const out = new Uint8Array(im.length); let sum = 0, many = 0; for (let o = 0; o < im.length; o += 4) if (im[o + 3] > 128) { sum += (im[o + 1] / 255) ** 2; many++; } const k = Math.sqrt(0.10 / (sum / Math.max(1, many)));
+  yield; for (let y = 0; y < H; y++) { if (y % 96 === 95) yield; for (let x = 0; x < W * n; x++) { const a = ((H - 1 - y) * W * n + x) * 4, o = (y * W * n + x) * 4, clear = im[a + 3] < 20; for (let q = 0; q < 3; q++) out[o + q] = clear ? 80 : Math.min(255, im[a + q] * k); out[o + 3] = im[a + 3]; } }
   c.width = c.height = 1; const t = new THREE.DataTexture(out, W * n, H, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 const stony1 = S => S.form === 'stone';
 const card = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex(new THREE.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1)); return g; };
-const stoneShape = () => { const s = new THREE.IcosahedronGeometry(1, 0), g = new THREE.InstancedBufferGeometry(), P = s.attributes.position, pos = [], at = new Map(), idx = []; for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => v.toFixed(3)).join(); let o = at.get(k); if (o === undefined) { at.set(k, o = pos.length / 3); pos.push(P.getX(i), P.getY(i), P.getZ(i)); } idx.push(o); } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(idx), 1)); s.dispose(); return g; };
+// (the cobbles are half as round as the stones: eight faces for twenty)
+const stoneShape = small => { const s = small ? new THREE.OctahedronGeometry(1.1, 0) : new THREE.IcosahedronGeometry(1, 0), g = new THREE.InstancedBufferGeometry(), P = s.attributes.position, pos = [], at = new Map(), idx = []; for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => v.toFixed(3)).join(); let o = at.get(k); if (o === undefined) { at.set(k, o = pos.length / 3); pos.push(P.getX(i), P.getY(i), P.getZ(i)); } idx.push(o); } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(idx), 1)); s.dispose(); return g; };

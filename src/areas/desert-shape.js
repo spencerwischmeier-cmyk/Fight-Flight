@@ -6,6 +6,7 @@
 // for all of it. On top of that, asked for point by point: beds of hard and soft rock (steps in every wall), the canyon's own walls, the
 // dunes, the pillars, the salt. Metres from the country's middle, x to the east, z to the south.
 import { whole } from '../in-steps.js';
+import { rounded } from './worn.js';
 
 export const SIZE = 40960, HALF = SIZE / 2, SALT = 40;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -209,9 +210,9 @@ function stepped(h, off) { const t = clamp(h + off + 100, 0, 1200), i = t | 0; r
 const N = 1024, CELL = SIZE / N, N2 = 512, C2 = SIZE / N2;
 let foot = null, land = null, rock = null, hills = null, flow = null, side = null, along = null, ways = null;
 const FAR = 9999;
-function lineInto(pts, reach, sideA, alongA, way = 1) {             // lays a line's measures into the 80 m grid
+function* lineInto(pts, reach, sideA, alongA, way = 1) {             // lays a line's measures into the 80 m grid
   for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l;
+    if (i % 64 === 63) yield; const a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l;
     const x0 = clamp(Math.floor((Math.min(a[0], b[0]) - reach + HALF) / C2), 0, N2 - 1), x1 = clamp(Math.ceil((Math.max(a[0], b[0]) + reach + HALF) / C2), 0, N2 - 1), z0 = clamp(Math.floor((Math.min(a[1], b[1]) - reach + HALF) / C2), 0, N2 - 1), z1 = clamp(Math.ceil((Math.max(a[1], b[1]) + reach + HALF) / C2), 0, N2 - 1);
     for (let j = z0; j <= z1; j++) for (let k = x0; k <= x1; k++) {
       const px = k * C2 - HALF - a[0], pz = j * C2 - HALF - a[1], t = px * ux + pz * uz, tc = clamp(t, 0, l), ex = px - ux * tc, ez = pz - uz * tc, d = Math.sqrt(ex * ex + ez * ez), c = j * N2 + k;
@@ -281,7 +282,7 @@ function* making() {
   const warpX = new Float32Array(N3 * N3), warpZ = new Float32Array(N3 * N3); for (let j = 0; j < N3; j++) for (let i = 0; i < N3; i++) { const x = i * C3 - HALF, z = j * C3 - HALF; warpX[j * N3 + i] = wx(x, z); warpZ[j * N3 + i] = wz(x, z); }
   yield;
   side = new Float32Array(N2 * N2).fill(FAR); along = new Float32Array(N2 * N2);
-  lineInto(LINE, 1500, side, along); yield; lineInto(RIVER, 900, side, along, -1);      // (it runs the other way: its left is the canyon's right)
+  yield* lineInto(LINE, 1500, side, along); yield; yield* lineInto(RIVER, 900, side, along, -1);      // (it runs the other way: its left is the canyon's right)
   yield;
   let L = null;
   for (const [n, times, twice, force] of [[256, 14, 2, 0.05], [512, 4, 2, 0.045], [1024, 1, 2, 0.04]]) {
@@ -309,16 +310,22 @@ function* making() {
   // (how near the foot of bare rock a place lies: 160 m squares, spread by a few passes of its neighbours')
   { let a = new Float32Array(N3 * N3), b = new Float32Array(N3 * N3); for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) { let s = 0; for (let k = 0; k < 16; k++) s += rock[(j * 4 + (k >> 2)) * N + i * 4 + (k & 3)]; a[j * N3 + i] = s / 4080; } yield;
     for (let r = 0; r < 26; r++) { for (let j = 1; j < 256; j++) for (let c = j * N3 + 1, e = c + 255; c < e; c++) b[c] = (a[c] * 2 + a[c - 1] + a[c + 1] + a[c - N3] + a[c + N3]) / 6; const t = a; a = b; b = t; if (r & 1) yield; } foot = a; }
-  land = L.h; L = null; yield;
-  layRoads();
+  land = L.h; L = null; yield; rounded(lists()); yield;
+  yield* layRoads();
+}
+// what the rain has left, as it is kept in a file (worn.js: after any change to what `making` does: node tools/wornland.mjs desert). The canyon's own measure is quickly laid again
+const lists = empty => { const f = (was, n, lo, step) => ({ a: empty ? new Float32Array(n * n) : was, lo, step }), b = (was, step) => ({ a: empty ? new Uint8Array(N * N) : was, step }); return [f(land, N, -200, 1 / 16), f(bendX, N3, -1000, 1 / 8), f(bendZ, N3, -1000, 1 / 8), f(foot, N3, 0, 1 / 8192), b(rock, 3), b(hills, 3), b(flow, 5)]; };
+function* take(l) {
+  side = new Float32Array(N2 * N2).fill(FAR); along = new Float32Array(N2 * N2); yield; yield* lineInto(LINE, 1500, side, along); yield; yield* lineInto(RIVER, 900, side, along, -1); yield;
+  [land, bendX, bendZ, foot, rock, hills, flow] = l.map(q => q.a); yield* layRoads();
 }
 
 // The lorries' ways: each has a level of its own, the ground's with the humps taken out (never steeper than 1 in 9), and the ground comes to meet it. A table of which stretches matter to which square of 320 m
 const WAY = 320;
-function layRoads() {
+function* layRoads() {
   const all = new Map(); ways = null;
   for (const road of ROADS) {
-    const p = straight(road.pts), h = p.map(q => height(q[0], q[1], true)), m = h.length;
+    const p = straight(road.pts), h = [], m = p.length; for (const q of p) { if (h.push(height(q[0], q[1], true)) % 400 === 0) yield; } yield;
     for (let r = 0; r < 60; r++) for (let i = 1; i < m - 1; i++) h[i] = (h[i - 1] + h[i] * 2 + h[i + 1]) / 4;
     for (let i = 1; i < m; i++) h[i] = clamp(h[i], h[i - 1] - 4.4, h[i - 1] + 4.4); for (let i = m - 2; i >= 0; i--) h[i] = clamp(h[i], h[i + 1] - 4.4, h[i + 1] + 4.4);
     for (let i = 1; i < m; i++) { const a = p[i - 1], b = p[i], seg = [a[0], a[1], b[0] - a[0], b[1] - a[1], 1 / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2), h[i - 1], h[i] - h[i - 1]];
@@ -341,6 +348,7 @@ export const Shape = {                                     // (LAND carries it i
   get ready() { return !!ways; },
   making: () => ways ? [][Symbol.iterator]() : (work ??= making()),
   build() { if (!ways) { whole(work ??= making()); work = null; } },
+  lists, take,
   gone() { foot = land = rock = hills = bendX = bendZ = flow = side = along = ways = work = null; },        // everything given back; it is made again when asked for
 };
 
@@ -373,9 +381,11 @@ function pillars(x, z, h) {
   for (let i = 0; i < list.length; i++) {
     const p = list[i], dx = x - p[0], dz = z - p[1]; if (dx * dx + dz * dz > (p[2] + 40) * (p[2] + 40)) continue;
     const c = Math.cos(p[6]), s = Math.sin(p[6]), u = dx * c + dz * s, v = (dz * c - dx * s) / p[5], r = Math.sqrt(u * u + v * v), rad = p[4];
-    const e = r - rad * (1 + 0.38 * noise(x / 120 + p[7], z / 120)) - 7 * noise(x / 52, z / 52 + p[7]);       // metres outside its wall
+    // its wall: in and out by buttresses and alcoves, and fluted all the way round, as sandstone parts along its joints
+    const e = r - rad * (1 + 0.38 * noise(x / 120 + p[7], z / 120)) - 7 * noise(x / 52, z / 52 + p[7]) + 9 * Math.abs(noise(x / 47 + p[7], z / 47 + 5)) - 2;       // metres outside it
     const wide = rad * 0.45 + 34, foot = clamp((wide - e) / wide, 0, 1), skirt = foot * (0.45 + 0.55 * foot) * Math.min(wide * 0.95, p[3] * 0.42);         // what has fallen from it leans against it
-    const k = clamp(-e / 27 + 0.35, 0, 1), top = p[3] * (0.95 + 0.07 * noise(x / 110 + 3, z / 110)) - 14 * smooth(-10, -40, -e - 30) , body = k <= 0 ? 0 : skirt + (top - skirt) * Math.min(1, 1.12 * k);
+    // (every third has a shoulder: a lower storey on one side, where the rest has come down; and no top is a table: broken steps, and a cap that stands back)
+    const k = clamp(-e / 23 + 0.35, 0, 1), own = p[7] * 7.13 % 1, side = own < 0.38 ? smooth(-0.15, 0.30, (u * Math.cos(own * 40) + v * Math.sin(own * 40)) / rad + 0.35 * noise(x / 60, z / 60 + own)) : 0, step = noise(x / 74 + p[7], z / 74), top = p[3] * (0.95 + 0.05 * noise(x / 110 + 3, z / 110) + 0.05 * smooth(0.02, 0.10, step) - 0.36 * side) - 12 * smooth(-10, -40, -e - 30), body = k <= 0 ? 0 : skirt + (top - skirt) * Math.min(1, 1.12 * k);
     up = Math.max(up, skirt, body);
   }
   return h + up;

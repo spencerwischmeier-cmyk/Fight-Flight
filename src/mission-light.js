@@ -189,7 +189,7 @@ export class SmallLight {
     const f = this.drover; if (this.helped && f?.alive && f.hp < f.maxHp / 3) f.hp += 14;          // (what is left of him takes half as much from each hit: he is nursed home, not finished off by the first stray one)
     if (this.stage === 'sat' && this.sat > this.R.load - 5) return;          // (they are about to go: that is the better thing to hear)
     const up = this.stage === 'up' || this.stage === 'gone', key = up ? 'd22Behind' : 'd22Fire', n = this.told ??= { d22Behind: 0, d22Fire: 0 };
-    if (n[key] < (up ? 1 : 2) && this.tell.say(key, 4, 0.3, 4, 25)) n[key]++;
+    if (n[key] < (up ? 1 : 2) && this.tell.say(key, 5, 0.3, 7, 25)) n[key]++;
   }
   driven() {} kill(e, how) { if (how !== 'friend' && this.phase >= 1) this.helped = true; }          // (he has covered him: what makes it easier is for whoever tries)
   owns() { return false; }

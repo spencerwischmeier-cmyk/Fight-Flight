@@ -4,7 +4,7 @@
 // Two grids: the country itself (2048 x 2048 points, 20 m apart) and the whole world round it, coarse (512 x 512, 128 m apart, going on where it began: the world repeats after 65,536 m). Past the country's
 // edge only the coarse one counts. A height is kept as a whole number of thirty-seconds of a metre (two bytes), counted from `lo`.
 // No page, no three.js. Points nobody has asked for are worked out as they are asked (Node, a table before the country is made); `making` in making.js fills all of them, beside the game where it can.
-export const WORLD = 65536, MID = 32768, RIM_N = 512, RIM_CELL = 128;
+export const WORLD = 65536, MID = 32768, RIM_N = 512, RIM_CELL = 128, RIM_STEP = 8;      // (RIM_STEP: the coarse one is told in eights of its steps: some ten centimetres)
 export const wrap = d => d - WORLD * Math.round(d / WORLD);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // Between two points of a grid: a curve through both that never swings past them (its slope at a point is the harmonic middle of the slopes to either side, none at a top or a bottom). A cliff keeps its lip
@@ -84,7 +84,7 @@ export class Heights {
       yield; const M = N - 1; for (let r = 0; r < 160; r++) { if (r % 8 === 7) yield; for (let j = 0; j < N; j++) for (let i = (j + r) & 1; i < N; i += 2) { const o = j * N + i; if (!fixed[o]) g[o] += 1.72 * ((g[j * N + ((i + 1) & M)] + g[j * N + ((i - 1) & M)] + g[((j + 1) & M) * N + i] + g[((j - 1) & M) * N + i]) / 4 - g[o]); } }
     }
     const lie = (x, z) => { const u = (x + MID) / C, v = (z + MID) / C, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, M = N - 1, q = (p, r) => g[(r & M) * N + (p & M)]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
-    const far = new Uint16Array(RIM_N * RIM_N), inside = this.code(0);
+    const far = new Uint16Array(RIM_N * RIM_N), round8 = v => Math.min(65528, Math.round(v / RIM_STEP) * RIM_STEP), inside = round8(this.code(0));
     for (let j = 0; j < RIM_N; j++) { if (j % 4 === 3) yield; for (let i = 0; i < RIM_N; i++) {
       const x = i * RIM_CELL - MID, z = j * RIM_CELL - MID, side = Math.max(Math.abs(x), Math.abs(z)); let h;      // (g: water counts twelve times as deep as it is, so that open sea at the edge goes on as open sea and is not a bay)
       if (side < H - 1400) { far[j * RIM_N + i] = inside; continue; }      // (nobody asks there)
@@ -95,7 +95,7 @@ export class Heights {
         h = (l < 0 ? Math.max(l * 0.4, -70) : l) + smooth(8, 60, l) * (0.35 + 0.65 * smooth(0, 6000, e)) * ((n1 - 0.5) * (60 + high * 0.5) + flat * (30 + high * 0.55) + (n2 - 0.5) * 34 + (n3 - 0.5) * 26);
         if (k < 1) h = f(clamp(x, -H, H), clamp(z, -H, H)) * (1 - k) + h * k;
       }
-      far[j * RIM_N + i] = this.code(h);
+      far[j * RIM_N + i] = round8(this.code(h));
     } }
     this.far = far;
   }
