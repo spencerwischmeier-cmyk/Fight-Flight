@@ -24,7 +24,7 @@ export const UNDER = {
   bar: 'Seen', barOnly: true, finds: { easy: 5, normal: 4, hard: 3 },
   goal: { island: GOAL, reach: 1600 },
   start: { at: { ...G(5550, 19300), y: 95, toward: G(5000, 16800) } },
-  camera: { near: 330, far: { easy: 1700, normal: 1350, hard: 1150 }, cone: { easy: 11, normal: 8.5, hard: 7 }, hold: { easy: 0.75, normal: 0.95, hard: 1.15 }, down: 0.055, wind: 3.2 }          // (wind: seconds until the next picture can be taken),
+  camera: { near: 330, far: { easy: 1700, normal: 1350, hard: 1150 }, cone: { easy: 11, normal: 8.5, hard: 7 }, hold: { easy: 0.75, normal: 0.95, hard: 1.15 }, down: 0.055, wind: 3.2 },          // (wind: seconds until the next picture can be taken)
   // metres up the river from the sea; side: which bank (over 0: the right one going up). Ropes hang `high` metres over the water, a footbridge higher
   towers: [[2300, 1, 260], [6000, -1, 230], [16100, -1, 210], [18900, 1, 200]], birds: [[4300, -1], [15000, 1], [20300, -1]], ropes: [[7300, 26], [14200, 26], [17500, 35, true]], away: { towers: [[3300, 1, 220]], ropes: [[2400, 26], [6300, 35, true]], birds: [[4700, -1]] },
   calls: { win: 'a42Win' },
