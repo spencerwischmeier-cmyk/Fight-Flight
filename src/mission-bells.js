@@ -18,7 +18,7 @@ export const BELLS = {
   brief: ['a57Brief1', 'v57Brief2', 'b57Brief3'],
   expect: 'Nothing locks on a glider. Go to where the bell rings and look for a shadow on the snow. Then get behind it, slow down, and use the gun. Later the line stops: show it the way, low over the dark posts.',
   suits: { by: 'turn', text: 'One that turns well, and is steady when it is slow.' },
-  lives: 4, leaks: 4, par: 270, ranks: { S: 12500, A: 10500, B: 7500, easy: { S: 9600, A: 8200, B: 6000 }, hard: { S: 15000, A: 12500, B: 9000 } },
+  lives: 4, leaks: 5, par: 290, ranks: { S: 12500, A: 10500, B: 7500, easy: { S: 9600, A: 8200, B: 6000 }, hard: { S: 15000, A: 12500, B: 9000 } },
   through: { one: 'A glider', many: 'gliders', row: 'Gliders landed', why: 'The line has turned back' },
   hints: { leak: 'When the bell rings, turn to it at once: a glider needs forty seconds to come down.', down: 'Slow down behind a glider. They cannot hurt you, but the mountain can.' },
   goal: { island: 'Nine Bells', reach: 5200 },
@@ -29,7 +29,7 @@ export const BELLS = {
     see: { easy: 2300, normal: 1750, hard: 1350 },          // metres from which he makes one out: from there it has a box, and the gun finds it
     v: { easy: 42, normal: 47, hard: 55 },                  // metres a second
     wash: { easy: 95, normal: 75, hard: 50 },               // so close past one, at speed, and the air behind him tears its canvas
-    waves: { easy: [[0], [2], [6, 5], [1, 3]], normal: [[0], [2, 1], [6, 4], [0, 7, 3]], hard: [[0], [2, 6], [4, 1, 0], [7, 3, 5]] },          // which winds they come from, one flight after another
+    waves: { easy: [[0], [2], [6, 5], [1, 3]], normal: [[0], [2, 1], [6, 4], [7, 3]], hard: [[0], [2, 6], [4, 1, 0], [7, 3]] },          // which winds they come from, one flight after another
     next: { easy: 44, normal: 36, hard: 28 },               // seconds at most from one flight to the next (sooner when nothing is in the air)
     near: { easy: 230, normal: 175, hard: 135 }, low: { easy: 280, normal: 210, hard: 160 },          // a post is seen by them when he goes by so near and so low
     tugs: { easy: [[2, 2], [6, 2]], normal: [[1, 3], [6, 3]], hard: [[1, 3], [6, 2], [3, 3]] },          // [the wind it comes from, how many it pulls]
@@ -108,7 +108,7 @@ export class Bells extends High {
   }
   _height(x, z) { this.world(x, z, 0, _v); return this.land(_v.x, _v.z); }
   _air(g, dt) {
-    const was = _w.copy(g.pos), dx = (g.tx - g.x0) / g.len, dz = (g.tz - g.z0) / g.len; g.u = Math.min(1, g.u + g.v * dt / g.len); const u = g.u, off = g.sway * Math.sin(u * Math.PI * g.turns) * Math.min(1, (1 - u) * 4), x = g.x0 + dx * g.len * u - dz * off, z = g.z0 + dz * g.len * u + dx * off, y = Math.max(g.y0 + (g.ty - g.y0) * u, this._height(x, z) + 55 * smooth(0, 0.16, 1 - u) + 2.4);
+    const was = _w.copy(g.pos), dx = (g.tx - g.x0) / g.len, dz = (g.tz - g.z0) / g.len; g.u = Math.min(1, g.u + g.v * dt / g.len); const u = g.u, off = g.sway * Math.sin(u * Math.PI * g.turns) * Math.min(1, (1 - u) * 4), x = g.x0 + dx * g.len * u - dz * off, z = g.z0 + dz * g.len * u + dx * off, y = Math.max(g.y0 + (g.ty - g.y0) * u ** 1.7, this._height(x, z) + 105 * smooth(0, 0.24, 1 - u) + 2.4);          // (high for as long as it can, and then down: over the ridges, and room under it for whoever comes from behind)
     this.world(x, z, y, g.pos); if (dt > 0) { const vx = (g.pos.x - was.x) / dt, vz = (g.pos.z - was.z) / dt; if (Math.abs(vx) + Math.abs(vz) < 400) { const h = Math.atan2(-vx, -vz), turn = turned(h - g.h); g.h += turn * Math.min(1, dt * 3); g.bank += (clamp(-turn * 4.5, -0.6, 0.6) - g.bank) * Math.min(1, dt * 2); g.pitch += (clamp(Math.atan2(g.pos.y - was.y, g.v * dt), -0.4, 0.15) - g.pitch) * Math.min(1, dt * 2); } } else { g.h = Math.atan2(-dx, -dz); g.bank = 0; g.pitch = -0.1; }
   }
   // what the fight knows of it: its place, and whether he can make it out at all
