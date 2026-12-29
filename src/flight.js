@@ -361,7 +361,7 @@ export class Flight {
 
     // ---- attitude
     const jets = tune.vector * (0.6 + 0.4 * this.spool);      // (what its pipes give, on an aircraft they steer: more with the throttle open)
-    const rate = PITCH_RATE * agility(this.speed, tune.stall, jets) * (1 + 0.45 * this.highG) * (this.stalled ? 0.3 + 0.5 * jets : 1) * tune.turn * (this.air ? this.air.turn : 1);
+    const rate = PITCH_RATE * agility(this.speed, tune.stall, jets) * (1 + 0.45 * this.highG) * (this.stalled ? 0.3 + 0.5 * jets : 1) * tune.turn * (this.air ? this.air.turn : 1) * (this.swing ?? 1);          // (swing: a boss that has gone by behind him lends him a tighter turn, src/boss.js)
     const f = this.forward, l = this._level, flat = this.flat;
     const horizon = smooth(0.12, 0.45, flat);      // how far the horizon can be trusted to say which way is level
     const p = this.path;
