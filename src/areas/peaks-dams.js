@@ -16,6 +16,9 @@ const WALL = 30, BLOCK = 16;          // (the kind of face the paint below knows
 // the lake's side the pale band between high water and low, and slime under it
 const PAINT = /* glsl */`
   if (hk == 30.0) {
+#ifdef CRACKS
+    float crack3 = 0.0; if (uCrack > 0.0) { vec2 q3 = hp + 9.0 * (textureLod(uNoise, hp / 47.0, 1.0).rg - 0.5); float l1 = abs(textureLod(uNoise, q3 / 173.0 + 0.21, max(0.0, log2(hw.x * 0.7))).r - 0.5), l2 = abs(textureLod(uNoise, q3 / 91.0 + 0.63, max(0.0, log2(hw.x * 1.4))).g - 0.5), mid3a = length((hp - vec2(-12.0, 104.0)) / vec2(120.0, 96.0)); crack3 = (1.0 - smoothstep(0.004, 0.010 + 0.0006 * hw.x, l1 + 0.030 * max(mid3a - 1.35 * uCrack, 0.0) * 4.0)) + 0.8 * (1.0 - smoothstep(0.003, 0.009 + 0.0006 * hw.x, l2 + 0.030 * max(mid3a - 0.95 * uCrack, 0.0) * 5.0)); crack3 = clamp(crack3, 0.0, 1.0); }
+#endif
     float down = hp.y, wet3 = smoothstep(0.62, 0.95, hs), px = max(hw.x, hw.y), k1 = 1.0 - smoothstep(0.5, 2.4, hw.y), k2 = 1.0 - smoothstep(0.35, 3.0, hw.x);
     vec2 block = floor(vec2(hp.x / 16.0, down / 2.5)); float own = TH(block + hz), lift = abs(fract(down / 2.5) - 0.5) * 2.5, joint = abs(fract(hp.x / 16.0) - 0.5) * 16.0;
     float big3 = textureLod(uNoise, hp / 210.0 + hz * 0.3, log2(px * 0.61)).r, mid3 = textureLod(uNoise, hp / 43.0 + hz * 0.7, log2(px * 3.0)).g, small3 = textureLod(uNoise, hp / 7.0, log2(px * 18.0)).b;
@@ -26,6 +29,9 @@ const PAINT = /* glsl */`
     alb = mix(alb, vec3(0.20, 0.105, 0.055), 0.40 * smoothstep(0.64, 0.74, s3) * smoothstep(0.55, 0.62, mid3) * long3);
     alb = mix(alb, vec3(0.050, 0.062, 0.032) * (0.7 + 0.6 * small3), 0.70 * smoothstep(0.42, 0.62, 0.5 * mid3 + 0.5 * s1) * smoothstep(0.55, 1.0, down / vShineHigh(hz)));
     alb *= 1.0 - 0.32 * k1 * clamp((0.10 - lift) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 0.25 / hw.y) - 0.45 * k2 * clamp((0.12 - (8.0 - joint)) / hw.x + 0.5, 0.0, 1.0) * min(1.0, 0.3 / hw.x);
+#ifdef CRACKS
+    alb = mix(alb, vec3(0.018), 0.92 * crack3); alb = mix(alb, vec3(0.050, 0.055, 0.056), 0.7 * uCrack * smoothstep(0.55, 0.75, s2) * smoothstep(-20.0, 40.0, down - 60.0));
+#endif
     if (hs > 0.9) { alb = vTint.rgb * (0.55 + 0.9 * small3) * (0.6 + 0.8 * mid3); }      // (broken concrete, inside a block)
     else if (hs > 0.45) { float high3 = smoothstep(7.0, 9.0, down) , low3 = smoothstep(26.0, 34.0, down + 6.0 * (mid3 - 0.5)); alb = mix(alb, vec3(0.50, 0.49, 0.45) * (0.8 + 0.4 * s2), 0.7 * high3 * (1.0 - low3)); alb = mix(alb, vec3(0.052, 0.054, 0.040) * (0.6 + 0.8 * s2), 0.85 * low3); gloss = 0.35 * low3; }
     glow = 0.0;
@@ -36,7 +42,7 @@ function look(kit, more = {}) {
   if (f && !f.includes(was)) console.warn('The dams stand unpainted: the towns\' paint has changed.'); if (v && !v.includes(at)) console.warn('The dams\' weights hang still: the land\'s shader has changed.');
   f = f.replace(was, PAINT).replace('void main() {', 'float vShineHigh(float n) { return n > 2.5 ? 225.0 : n > 1.5 ? 165.0 : 130.0; }\nvoid main() {');
   if (more.vertex) v = v.replace('void main() {', `${more.pars}\nvoid main() {`).replace(at, `${at}\n${more.vertex}`);
-  L.fragmentShader = f; L.vertexShader = v; if (more.uniforms) L.uniforms = { ...L.uniforms, ...more.uniforms }; return kit.use(new kit.THREE.ShaderMaterial(L));
+  L.fragmentShader = f; L.vertexShader = v; if (more.uniforms) L.uniforms = { ...L.uniforms, ...more.uniforms }; if (more.defines) { L.defines = { ...L.defines, ...more.defines }; L.fragmentShader = `uniform float uCrack;\n${L.fragmentShader}`; } return kit.use(new kit.THREE.ShaderMaterial(L));
 }
 
 // ---- one wall. Its columns are `BLOCK` metres long; where the Third Step will break, the wall ends lower and blocks of the moving mesh stand on it (blocksOf)
@@ -91,7 +97,7 @@ vertex: /* glsl */`
     float ease = smoothstep(0.0, 0.8, t); mat3 R = tumble(normalize(r1 - vec3(0.5, 0.2, 0.5)), t * ease * (0.5 + 1.5 * r1.y)); mid1.xz = cameraPosition.xz + mod(mid1.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
     wp.xyz = mid1 + R * (wp.xyz - mid1) + way * t * ease - vec3(0.0, 4.9 * t * t, 0.0); facing = R * facing; if (t > 7.0) wp.y = -9000.0;
   }` };
-function* moving(kit, gone, drop, box, boat) {
+function* moving(kit, gone, drop, box, boat, crack) {
   const T = shapes(kit), D = damOf(GAP.dam), aMove = [], mark = (x, y, z, w) => { while (aMove.length < T.B.pos.length / 3 * 4) aMove.push(kit.X(x), y, kit.Z(z), w); }, C = [0.27, 0.262, 0.24], r = dice(5); let n = 0;
   for (const [a, b, gap] of columns(D)) {
     if (!gap) continue; const m = (a + b) / 2, P = (u, v, d) => [u, -d, arc(D, u) + v], mid = (GAP.u0 + GAP.u1) / 2;
@@ -115,7 +121,7 @@ function* moving(kit, gone, drop, box, boat) {
   // the launch on the lake: grey, a wheelhouse, a mast with a lamp, an awning over whoever sits at the box
   T.put(0, 0, 0, 0, 0).face([[-2.2, 1.5, 7], [2.2, 1.5, 7], [2.5, 1.7, -3], [-2.5, 1.7, -3]], [0.22, 0.17, 0.11], 0, [[0, 0], [4, 0], [4, 10], [0, 10]], 0, 1); for (const s of [-1, 1]) T.solid(0, 1, 0).face([[s * 2.2, 1.9, 7], [s * 1.9, -0.6, 7], [s * 2.0, -0.6, -4], [s * 2.6, 2.1, -4]], [0.16, 0.18, 0.18], 0, [[0, 0], [2, 0], [2, 11], [0, 11]], 0, 1).face([[s * 2.6, 2.1, -4], [s * 2.0, -0.6, -4], [0, -0.4, -9.5], [0, 2.7, -10]], [0.16, 0.18, 0.18], 0, [[0, 0], [2, 0], [2, 6], [0, 6]], 0, 1); T.solid(0, 1, 0).face([[-2.2, 1.9, 7], [2.2, 1.9, 7], [1.9, -0.6, 7], [-1.9, -0.6, 7]], [0.14, 0.15, 0.15], 0, [[0, 0], [4, 0], [4, 2], [0, 2]], 0, 1).face([[-2.6, 2.1, -4], [2.6, 2.1, -4], [0, 2.7, -10]], [0.24, 0.22, 0.17], 0, [[0, 0], [5, 0], [2, 6]], 0, 1);
   T.box(0, -1.5, 1.6, 4.3, 3.2, 3.4, [0.42, 0.42, 0.39], 1).box(0, -1.5, 4.3, 4.6, 3.8, 4.2, [0.20, 0.21, 0.20], 1).box(0, -3.25, 2.8, 3.9, 2.8, 0.12, DARK, 14.4, 0, null).box(0, 4, 3.4, 3.6, 4, 5, [0.23, 0.24, 0.17], 1); for (const s of [-1, 1]) T.bar([s * 1.8, 1.7, 6.2], [s * 1.8, 3.5, 6.2], 0.1, IRON); T.bar([0, 4.6, -1], [0, 9.4, -1], 0.13, IRON); mark(0, 0, 0, 300);
-  T.pad(); const m = T.done('dams: what moves', 14000, look(kit, { ...MOVE, uniforms: { uGone: gone, uDrop: drop, uBox: box, uBoat: boat } })); if (m?.geometry) m.geometry.setAttribute('aMove', new kit.THREE.BufferAttribute(new Float32Array(aMove), 4)); yield;
+  T.pad(); const m = T.done('dams: what moves', 14000, look(kit, { ...MOVE, uniforms: { uGone: gone, uDrop: drop, uBox: box, uBoat: boat, uCrack: crack }, defines: { CRACKS: 1 } })); if (m?.geometry) m.geometry.setAttribute('aMove', new kit.THREE.BufferAttribute(new Float32Array(aMove), 4)); yield;
 }
 // ---- the sluices' towers: two legs of lattice astride the crest road, a house of tin across their heads with the winch in it, and an arm out over the valley for the weight
 function* towers(kit) {
@@ -187,7 +193,7 @@ void main() {
   vec3 col = mix(body, sky, clamp(f, 0.0, 1.0)); float glint = pow(max(dot(r, uSunDir), 0.0), mix(900.0, 160.0, paw)) * (1.0 - hit); col += sunW * glint * mix(3.0, 1.3, paw) * smoothstep(0.0, 0.05, uSunDir.y) * f * 6.0;
   float foam = uStir * smoothstep(0.56, 0.72, textureLod(uNoise, p / 61.0 + uTime * vec2(0.01, 0.03), max(l1, 0.0)).g + 0.25 * (big - 0.5)); col = mix(col, vec3(0.42, 0.40, 0.35) * (amb * 2.2 + sunW * 0.3), 0.6 * foam);
   // (mist that lies on it on a cold morning: in banks, with holes between them)
-  if (uMistK > 0.6) { float bank = smoothstep(0.40, 0.66, 0.55 * textureLod(uNoise, p / 830.0 + uTime * vec2(0.0022, 0.0011), 0.0).r + 0.45 * textureLod(uNoise, p / 260.0 - uTime * vec2(0.0031, 0.0019), 0.0).g), thick = smoothstep(0.6, 1.0, uMistK) * (0.012 + 0.10 * bank) / max(-rd.y, 0.045); col = mix(col, (amb * 1.25 + sunW * 0.10) * vec3(0.90, 0.95, 1.0), 1.0 - exp(-thick)); }
+  if (uMistK > 0.6) { float bank = smoothstep(0.40, 0.66, 0.55 * textureLod(uNoise, p / 830.0 + uTime * vec2(0.0022, 0.0011), 0.0).r + 0.45 * textureLod(uNoise, p / 260.0 - uTime * vec2(0.0031, 0.0019), 0.0).g), thick = smoothstep(0.6, 1.0, uMistK) * (0.004 + 0.052 * bank) / max(-rd.y, 0.05); vec3 pale = skyLow(rd.xz, 0.10); pale = mix(pale, vec3(dot(pale, vec3(0.25, 0.60, 0.15))) * vec3(0.94, 1.0, 1.08), 0.72) * (0.86 + 0.22 * bank); col = mix(col, pale, (1.0 - exp(-thick)) * 0.92); }
   vec3 air = airColor(skyLow(rd.xz, 0.004), uAmbSky, dist, uSunDir.y); col = mix(air, col, airLeft(uHazeB * dist * airShare(cameraPosition.y, vP.y), thinAir(dist, cameraPosition.y)));
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -210,11 +216,11 @@ precision highp float; uniform sampler2D uNoise; uniform float uTime; uniform ve
 void main() {
   float kind = floor(vRun.z + 0.5), v = vRun.y, x = vRun.x, down = vRun.w, lod = log2(max(vDist * 0.0011, 0.05) * 128.0 / 14.0), t = uTime; bool gap = kind > 8.5 && kind < 9.5;
   float a = textureLod(uNoise, vec2(x / 31.0, down / 130.0 - t * 0.30), max(lod - 1.0, 0.0)).r, b = textureLod(uNoise, vec2(x / 11.0 + 0.4, down / 71.0 - t * 0.55), max(lod, 0.0)).g, c = textureLod(uNoise, vec2(x / 4.1, down / 33.0 - t * 1.1), max(lod + 1.2, 0.0)).b, n = 0.45 * a + 0.35 * b + 0.20 * c;
-  float thick = gap ? 1.0 : smoothstep(0.72 - 0.62 * vMuch, 0.90 - 0.62 * vMuch, n + 0.10 * (1.0 - v)), edge = kind > 2.5 && kind < 8.5 ? smoothstep(1.0, 0.55, abs(fract(vRun.x / 100.0 + 0.5) - 0.5) * 2.0 + 0.6 * (n - 0.5)) : kind > 9.5 ? smoothstep(17.0, 9.0, abs(x + 160.0) + 16.0 * (n - 0.45) + 3.0 * v) * (0.35 + 0.65 * smoothstep(0.36, 0.56, c)) : 1.0;
+  float thick = gap ? 1.0 : smoothstep(0.72 - 0.62 * vMuch, 0.90 - 0.62 * vMuch, n + 0.10 * (1.0 - v)), edge = kind > 2.5 && kind < 8.5 || kind > 10.5 ? smoothstep(1.0, 0.55, abs(fract(vRun.x / 100.0 + 0.5) - 0.5) * 2.0 + 0.6 * (n - 0.5)) : kind > 9.5 ? smoothstep(17.0, 9.0, abs(x + 160.0) + 16.0 * (n - 0.45) + 3.0 * v) * (0.35 + 0.65 * smoothstep(0.36, 0.56, c)) : 1.0;
   float white = smoothstep(0.40, 0.66, n + (gap ? 0.30 * v - 0.09 : 0.22 * v + 0.05)); vec3 col = mix(uBrown * (0.30 + 1.2 * b), vec3(0.56, 0.545, 0.50) * (0.55 + 0.75 * c), white) * vLit * (gap ? 0.72 : 0.85); float al = clamp(thick * edge * (gap ? 1.0 : 0.55 + 0.45 * white), 0.0, 0.97) * smoothstep(0.0, 0.03, v) * (gap ? 1.0 : smoothstep(1.0, 0.93, v)) * smoothstep(0.0, 0.06, vMuch);
   if (al < 0.012) discard; gl_FragColor = vec4(mix(vAir1, col, vLeft), al);
 }`;
-// which of the twelve: 0 1 2 over the crest of the Third, Second, First; 3 4 5 the Second's gates, 6 7 8 the First's; 9 the gap; 10 what always runs over the Third
+// which of the twelve: 0 1 2 over the crest of the Third, Second, First; 3 4 5 the Second's gates, 6 7 8 the First's; 9 the gap; 10 what always runs over the Third; 11 jets out of its cracks
 function falls(kit) {
   const T = kit.THREE, P = [], R = [], I = [], sheet = (rows, cols, f) => { const o = P.length / 3; for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { const q = f(i / rows, j / cols); P.push(q[0], q[1], q[2]); R.push(q[3], i / rows, q[4], q[5]); } for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = o + i * (cols + 1) + j; I.push(a, a + cols + 1, a + 1, a + 1, a + cols + 1, a + cols + 2); } };
   const at = (D, u, y, w, ...more) => { const [x, z] = outOf(D, u, w); return [x, y, z, ...more]; };
@@ -223,6 +229,8 @@ function falls(kit) {
     sheet(9, 26, (v, w) => face((w * 2 - 1) * (D.half - 8), v, k)); if (D.n === 3) sheet(9, 6, (v, w) => { const q = face(-160 + (w - 0.5) * 34, v, 10); q[1] -= v < 0.08 ? 4.6 : 0; return q; });
     D.gates.forEach((u, i) => { const d0 = D.high * 0.60, v0 = 40, drop = D.high - d0 + 2, tt = Math.sqrt(drop / 4.9); for (const turn of [0, 1]) sheet(9, 3, (v, w) => { const s = v * tt, r = 5 + 9 * v, q = (w - 0.5) * 2 * r; return at(D, u + (turn ? 0 : q), D.crest - d0 - 4.9 * s * s + (turn ? q * 0.7 : 0), arcOf(D, u) + thickAt(D, d0) - 2 + v0 * s, (w - 0.5) * 99, 3 + (k - 1) * 3 + i, s * 45); }); });
   });
+  // jets out of the cracks of the Third Step, before it goes
+  { const D = damOf(3); for (const [u, d0, v0] of [[-86, 118, 24], [-44, 76, 19], [-6, 128, 30], [34, 92, 22], [71, 134, 26]]) { const tt = Math.sqrt((D.high - d0) / 4.9); for (const turn of [0, 1]) sheet(8, 2, (v, w) => { const t = v * tt, r = 0.9 + 7 * v, q = (w - 0.5) * 2 * r; return at(D, u + (turn ? 0 : q), D.crest - d0 - 4.9 * t * t + (turn ? q * 0.7 : 0), arcOf(D, u) + thickAt(D, d0) - 1 + v0 * t, (w - 0.5) * 99, 11, t * 40); }); } }
   // the gap: the lake draws down toward it, goes over what is left of the wall, and falls
   { const D = damOf(3), m = (GAP.u0 + GAP.u1) / 2, h = (GAP.u1 - GAP.u0) / 2; sheet(16, 14, (v, w) => { const q = w * 2 - 1, wide = h * (v < 0.3 ? 2.4 - 4.75 * v : 0.975 + 0.35 * (v - 0.3)), u = m + q * wide, dip = 1 - q * q * 0.85, sill = D.crest - 40 - 84 * dip; let y, z; if (v < 0.3) { const e = v / 0.3; y = sill; z = -330 + 330 * e; } else { const e = (v - 0.3) / 0.7; y = sill - (sill - D.foot + 4) * e * e; z = 150 * e; } return at(D, u, y, arcOf(D, Math.max(-D.half, Math.min(D.half, u))) + z, q * h, 9, v * 260); }); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('aRun', new T.BufferAttribute(new Float32Array(R), 4)); g.setIndex(I);
@@ -245,7 +253,7 @@ ${LIT}
 void main() {
   float t = uTime / iHow.z + iHow.y * 9.0, k = fract(t); vec3 at = iAt.xyz; at.xz += vec2(0.6, 1.0) * (k - 0.5) * 420.0; float wide = iAt.w, high = iHow.x, thick = smoothstep(0.0, 0.2, k) * smoothstep(1.0, 0.8, k) * smoothstep(0.6, 1.0, uMistK); vec3 from = at - vec3(uEye.x, cameraPosition.y, uEye.z); float dist = length(from);
   thick *= smoothstep(0.30, 1.0, dist / wide) * smoothstep(9000.0, 6000.0, dist); if (thick < 0.004) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } vec3 in1 = normalize(vec3(from.x, 0.0, from.z)), right = vec3(-in1.z, 0.0, in1.x), up = normalize(mix(vec3(0.0, 1.0, 0.0), in1, 0.75 * smoothstep(0.15, 0.7, -from.y / dist))), p = from + right * position.x * wide * 0.5 + up * (position.y * 0.5 + 0.34) * high * (1.0 + 2.2 * smoothstep(0.15, 0.7, -from.y / dist));
-  vUv = position.xy; vHow = vec3(iHow.y, 0.0, 1.0); vWay = p; vec3 lit = vec3(0.86, 0.90, 0.95) * lightOf(from, 0.26) * 0.72, air = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); vCol = vec4(mix(air, lit, airLeft(uHazeB * dist * airShare(cameraPosition.y, at.y), thinAir(dist, cameraPosition.y))), thick * 0.80); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
+  vUv = position.xy; vHow = vec3(iHow.y, 0.0, 1.0); vWay = p; vec3 lit = skyLow(from.xz, 0.12); lit = mix(lit, vec3(dot(lit, vec3(0.25, 0.60, 0.15))) * vec3(0.95, 1.0, 1.07), 0.65) * 1.12; vec3 air = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); vCol = vec4(mix(air, lit, airLeft(uHazeB * dist * airShare(cameraPosition.y, at.y), thinAir(dist, cameraPosition.y))), thick * 1.35); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
 }`;
 function banks(kit) {
   const T = kit.THREE, at = [], how = []; let s = 19; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -262,7 +270,7 @@ function banks(kit) {
 //   flooded        how far the water has come: 2 it is in the second lake, 3 in the first as well (they are brown and rough)
 //   breach()       the Third Step breaks (GAP.k, .since: seconds)     reset()      all of it whole and full again
 export class Dams {
-  constructor(kit) { this.kit = kit; this.gone = { value: -1 }; this.drop = { value: new Float32Array(6) }; this.box = { value: new Float32Array(18) }; this.at = { value: new kit.THREE.Vector4(0, -5000, 0, 0) }; this.speed = new Float32Array(6); this.open = new Float32Array(6); this.want = new Float32Array(6); this.overs = { 1: 0, 2: 0, 3: 0 }; this.sinks = {}; this.since = -1; this.cracks = 0; this.flooded = 0; this.landed = null; full(); }
+  constructor(kit) { this.kit = kit; this.gone = { value: -1 }; this.drop = { value: new Float32Array(6) }; this.box = { value: new Float32Array(18) }; this.cracked = { value: 0 }; this.at = { value: new kit.THREE.Vector4(0, -5000, 0, 0) }; this.speed = new Float32Array(6); this.open = new Float32Array(6); this.want = new Float32Array(6); this.overs = { 1: 0, 2: 0, 3: 0 }; this.sinks = {}; this.since = -1; this.cracks = 0; this.flooded = 0; this.landed = null; full(); }
   weight(i) { if (this.speed[i] || this.drop.value[i]) return; this.speed[i] = 0.01; this.want[i] = 1; }
   gate(i, k) { this.want[i] = k; }
   charge(n, k, on = true) { this.box.value[(3 - n) * 6 + k] = on ? 1 : 0; }
@@ -270,23 +278,23 @@ export class Dams {
   over(n, k) { this.overs[n] = k; }
   sink(n, m, s) { const L = lakeOf(n); this.sinks[n] = { from: L.y, to: L.level - m, t: 0, s }; }
   crack(k) { this.cracks = k; }
-  breach() { if (this.since >= 0) return; this.since = 0; this.gone.value = 0; this.cracks = 0; this.sink(3, 46, 9); }
+  breach() { if (this.since >= 0) return; this.since = 0; this.gone.value = 0; this.cracks = 1; this.sink(3, 46, 9); }
   // how far the front of a flood has come (metres along its line; null: none): the land behind it is mud, and in the lakes before it it stands upside down
   wetTo(F) { if (this.drownK) this.drownK.value = F ? Math.max(0.004, F.s / F.L.long * 250 / 255) : 0; const w = this.water; if (!w) return; if (!F) { w.uFront.value.w = 0; return; } const q = F.at(F.s, this._f ??= {}); w.uFront.value.set(q.x, q.y + F.high * F.much, q.z, 1); w.uFrontWay.value.set(q.dx, q.dz); }
-  reset() { this.wetTo(null); this.water?.uStirs.value.set(0, 0, 0); this.flood?.show(null); this.flooded = 0; full(); this.gone.value = -1; this.since = -1; this.cracks = 0; this.drop.value.fill(0); this.box.value.fill(0); this.boat(); this.speed.fill(0); this.open.fill(0); this.want.fill(0); this.sinks = {}; this.overs[1] = this.overs[2] = this.overs[3] = 0; }
+  reset() { this.wetTo(null); this.water?.uStirs.value.set(0, 0, 0); this.cracked.value = 0; this.flood?.show(null); this.flooded = 0; full(); this.gone.value = -1; this.since = -1; this.cracks = 0; this.drop.value.fill(0); this.box.value.fill(0); this.boat(); this.speed.fill(0); this.open.fill(0); this.want.fill(0); this.sinks = {}; this.overs[1] = this.overs[2] = this.overs[3] = 0; }
   update(camera, time, dt) {
     if (this.since >= 0) { if (this.since < 9 && this.since + dt >= 9) this.sink(3, 118, 110); this.since += dt; this.gone.value = this.since; GAP.k = Math.min(1, this.since / 2.4); }
     for (let i = 0; i < 6; i++) { if (this.speed[i] && this.drop.value[i] < 200) { this.speed[i] += 9.8 * dt; this.drop.value[i] += this.speed[i] * dt; if (this.drop.value[i] >= 165) { this.drop.value[i] = 200; this.landed?.(i); } } this.open[i] += Math.max(-dt / 3, Math.min(dt / 3, this.want[i] - this.open[i])); }
     for (const n in this.sinks) { const q = this.sinks[n], L = lakeOf(+n); q.t += dt; const k = Math.min(1, q.t / q.s), e = 1 - (1 - k) * (1 - k); L.y = q.from + (q.to - q.from) * e; if (k >= 1) delete this.sinks[n]; }
-    const p = this.falls?.uPour.value; if (p) { p[0] = this.overs[3]; p[1] = this.overs[2]; p[2] = this.overs[1]; for (let i = 0; i < 6; i++) p[3 + i] = this.open[i] * 0.95; p[9] = this.since < 0 ? 0 : Math.min(1, Math.max(0, (this.since - 0.7) / 1.2)); p[10] = this.since < 0 ? 0.55 : 0; this.falls.uLake.value = LAKES[0].y; }
+    this.cracked.value += Math.max(-dt, Math.min(dt * 0.9, this.cracks - this.cracked.value)); const p = this.falls?.uPour.value; if (p) { p[11] = this.since < 0 && this.cracks > 0.3 ? Math.min(1, this.cracks) : this.since < 0.9 && this.since >= 0 ? 1 : 0; p[0] = this.overs[3]; p[1] = this.overs[2]; p[2] = this.overs[1]; for (let i = 0; i < 6; i++) p[3 + i] = this.open[i] * 0.95; p[9] = this.since < 0 ? 0 : Math.min(1, Math.max(0, (this.since - 0.7) / 1.2)); p[10] = this.since < 0 ? 0.55 : 0; this.falls.uLake.value = LAKES[0].y; }
     const w = this.water?.uLevel.value; if (w) { w.set(LAKES[0].y, LAKES[1].y, LAKES[2].y); const G = this.water.uGap.value; if (this.since < 0) G.w = 0; else if (!G.w) { const D = damOf(3), [x, z] = outOf(D, (GAP.u0 + GAP.u1) / 2, -90); G.set(x, z, 300, 1); } const q = this.water.uStirs.value, k = Math.min(1, dt * 0.4), F = this.flooded; q.x += ((this.since >= 0 ? 1 : 0) - q.x) * k; q.y += ((F > 1 ? 1 : 0) - q.y) * k; q.z += ((F > 2 ? 1 : 0) - q.z) * k; }
     if (this.mist) this.mist.visible = (this.water.uMistK?.value ?? 0) > 0.6;
-    const s = this.spray; if (s) { const g = (a) => Math.max(this.open[a], this.open[a + 1], this.open[a + 2]); s.much[0] = this.since < 0 ? 0.35 * this.cracks : Math.min(1, this.since / 2) * 1.5; s.much[1] = Math.max(0.75 * g(0), 1.3 * this.overs[2]); s.much[2] = Math.max(0.75 * g(3), 1.3 * this.overs[1]); const d = Math.abs(((camera.position.x - kitMid - 9000 + 32768) % 65536 + 65536) % 65536 - 32768); s.m.visible = d < 14000 && s.much[0] + s.much[1] + s.much[2] > 0.01; }
+    const s = this.spray; if (s) { const g = (a) => Math.max(this.open[a], this.open[a + 1], this.open[a + 2]); s.much[0] = this.since < 0 ? 0.30 * this.cracks : 0.3 + 1.1 * Math.min(1, Math.max(0, this.since - 1.6) / 7); s.much[1] = Math.max(0.75 * g(0), 1.3 * this.overs[2]); s.much[2] = Math.max(0.75 * g(3), 1.3 * this.overs[1]); const d = Math.abs(((camera.position.x - kitMid - 9000 + 32768) % 65536 + 65536) % 65536 - 32768); s.m.visible = d < 14000 && s.much[0] + s.much[1] + s.much[2] > 0.01; }
   }
 }
 const kitMid = 32768;
 export function* build(kit) {
-  const D = kit.scenery.dams = new Dams(kit), paint = look(kit), self = { paint }; for (const d of DAMS) { yield* wall.call(self, kit, d); yield; } yield* moving(kit, D.gone, D.drop, D.box, D.at); yield* towers(kit); yield* houses(kit); yield* wires(kit);
+  const D = kit.scenery.dams = new Dams(kit), paint = look(kit), self = { paint }; for (const d of DAMS) { yield* wall.call(self, kit, d); yield; } yield* moving(kit, D.gone, D.drop, D.box, D.at, D.cracked); yield* towers(kit); yield* houses(kit); yield* wires(kit);
   if (kit.land.u) { D.water = lakes(kit); yield; D.falls = falls(kit); yield; D.spray = plumes(kit); yield; D.mist = banks(kit); yield; D.line = yield* floodSteps(kit.heightAt); yield; { const { out, torn } = yield* drownSteps(kit.heightAt, D.line), T = kit.THREE, t = kit.use(new T.DataTexture(out, DROWN.nx, DROWN.nz, T.RedFormat)); t.minFilter = t.magFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; if (kit.land.u.uDrown) { kit.land.u.uDrown.value = t; kit.later(() => { kit.land.u && (kit.land.u.uDrown.value = null); }); } D.drownK = kit.land.u.uDrownK ?? null; yield; D.flood = new FloodLook(kit, D.line, landLight(kit), torn); } yield; } kit.each((c, t, dt) => D.update(c, t, dt)); kit.later(() => D.reset());
 }
 export const SHADERS = [['mist on the lakes', BANK_VERT, SPRAY_FRAG], ['lakes', LAKE_VERT, LAKE_FRAG], ['falling water', FALL_VERT, FALL_FRAG], ...FLOOD];
