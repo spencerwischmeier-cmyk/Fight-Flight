@@ -43,7 +43,7 @@ export const WATER_GLSL = /* glsl */`
     alb = mix(alb, vec3(0.170, 0.128, 0.074) * (1.0 - 0.80 * night9), river * off8 * 0.75 * smoothstep(-0.34, 0.0, high8));
     float sand8 = off8 * river * smoothstep(0.0, 0.03 + 0.01 * metres, high8); if (sand8 > 0.0) { alb = mix(alb, mix(vec3(0.120, 0.086, 0.052), vec3(0.262, 0.208, 0.134), smoothstep(0.05, 0.22, high8)) * ((0.84 + 0.32 * fine) * (1.0 - 0.72 * night9)), sand8);      // (by night the land is lit far more than a night lights it: sand would be snow)
       river *= 1.0 - sand8; N = normalize(mix(N, vec3(0.0, 1.0, 0.0), sand8)); gloss = max(gloss, sand8 * 0.5 * smoothstep(0.16, 0.0, high8)); }
-    float wind8 = smoothstep(-0.10, 0.12, 0.6 * (textureLod(uNoise, p / 1300.0 + 0.7, 0.0).r - 0.5) + 0.35 * (mid - 0.5) + 0.25 * a8); rN = normalize(rN - vec3(rd.x, 0.0, rd.z) * 0.13 * wind8);
+    float wind8 = smoothstep(-0.10, 0.12, 0.6 * (textureLod(uNoise, p / 1300.0 + 0.7, 0.0).r - 0.5) + 0.35 * (mid - 0.5) + 0.25 * a8); rN = normalize(rN - vec3(rd.x, 0.0, rd.z) * (0.13 + 0.10 * smoothstep(0.30, 0.10, -rd.y)) * wind8);
   }
 `;
 // The wall of the tableland and the teeth: lying beds, some hard and some eaten out from under them, so that ledges throw a shadow and carry green; great faces that came down lately, pale and rusty, beside old black ones; cracks where they will come down next;
