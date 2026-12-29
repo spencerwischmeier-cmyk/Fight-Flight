@@ -129,7 +129,7 @@ export class Bells extends High {
   }
   _fall(g, dt) {
     g.t += dt; g.vy = Math.max(-46, g.vy - 7 * dt); const k = 1 - 0.18 * dt; g.fx *= k; g.fz *= k; g.x += g.fx * dt; g.z += g.fz * dt; g.y += g.vy * dt; g.h += g.roll * 0.35 * dt; g.bank += (g.roll * 0.9 - g.bank) * dt; g.pitch += (-0.45 - g.pitch) * dt; const y = this._height(g.x, g.z); this.world(g.x, g.z, g.y, g.pos);
-    if (g.y > y + 3) return; g.y = y + 1.4; g.pos.y = g.y; g.state = 'lies'; g.t = 0; g.pitch = -0.08; g.bank *= 0.35; g.tint = 0.8; this._puff(g.pos, 1.5); this._sound('snowSlide', g.pos, 0.5, 900);
+    if (g.y > y + 3) return; g.y = y + 1.4; g.pos.y = g.y; g.state = 'lies'; g.t = 0; g.pitch = -0.08; g.bank *= 0.35; g.tint = 0.8; this._puff(g.pos, 1.5); this._sound('snowFall', g.pos, 0.45, 900);
   }
   _puff(p, k = 1) { const A = this.air; if (A?.puff) { for (let i = 0; i < 8; i++) { const a = i * 0.785 + Math.random(), v = (9 + 8 * Math.random()) * k; A.puff(p.x, p.y + 3, p.z, Math.cos(a) * v, 5 + 7 * Math.random(), Math.sin(a) * v, 3.4 + 1.6 * Math.random(), 7 * k, 26 * k, 0.8, 1); } } else for (let i = 0; i < 6; i++) this.C._spawn?.('smoke', p, (Math.random() - 0.5) * 24, 6 + 5 * Math.random(), (Math.random() - 0.5) * 24, 2.8, 6 * k, 22 * k); }
   // Down beside the path: forty of them run into the snow with their lamps out, and the line stands for a while

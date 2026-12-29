@@ -1,31 +1,15 @@
-# Missions 47 and 50, and the way into the fifth act (BELLS, round 36)
+# The missions of act 5, the Highstair (41 to 50): the frame, and 41 to 43 (CLIMB, round 36)
 
-Reach them while the act is shut: `?rough=5&area=peaks` in the address, then `game.begin({ mode: 'mission', mission: 'nine-bells' })`. The act's frame, its map as numbers and the class `Crag` are CLIMB's (`src/mission-act5.js`, `src/mission-peaks.js`); the radio: packs 57 and 60 in `src/mission-lines-5.js`.
-`src/peak-kit.js`: `High` (from `Crag`): targets that stand or fly exactly where they are told, a word beside a mark, the clouds of snow: what `Veil` is to the fourth act, without the delta's rivers.
+**The frame.** `src/mission-act5.js` has the list (`ACT_FIVE`, `JOBS_FIVE`, `CLOSING5`): one import line a mission. It is fetched with the first briefing of the act (`whole(5)`, src/acts.js); what the lists know before that is `src/act5-cards.js`, written by `node tools/act5cards.mjs` (`check`: is it old?). Radio: `src/mission-lines-5.js`, packs 51 to 60, a block a mission; `b` Box Nine, `t` the Stationmaster, `r` Rime. `?rough=5` lets one in while the act is `ready: false`. A mission without a file of its own is a stub of `src/mission-stubs5.js`.
+**What they share.** `src/mission-peaks.js`: the map as numbers (`PEAKS`, `STAIR`, `LADDER`, `GLEN`, `at('The Harp')(x, z, y)`) and `Crag` (from `Sand`); `src/peak-kit.js`: `High`, with targets that stand where they are told, white clouds (`air`), a word beside a mark. Trains: `src/train.js`.
+**Flying them.** `node tools/act5test.node.mjs [easy|normal|hard] [flights] [climb|bore|steps|bells|a mission]` (`points`: broken off in every part; `DICE=7 BY=slow HOW=thumb show`: one flight told). Pilots: tools/act5pilots.mjs, each bot's own beside it. `node tools/act5talk.mjs <mission>`: is there room for what the radio says. The real page, flown by the same stand-ins: `ONLY=w41 STEP=13 TAG=a node tools/act5real.chrome.mjs` (steps: tools/climbshots.mjs).
 
-## 47 Nine Bells (`src/mission-bells.js`, drawn by `src/bells-show.js`)
+| | Name, place, sky | What is new in his hands |
+| --- | --- | --- |
+| 41 | **Above the Weather**, `firstlight` | He cannot hunt them: he reads the cloud, and is there when one comes up |
+| 42 | **The Timetable**, `clear` | To be somewhere at a second; and at the end to shut a door behind one train and before the next |
+| 43 | **Thin Air**, `thin` | Height is ammunition: the lower one loses, and the wind carries him up |
 
-What is new in his hands: nothing locks (`k.shy` is 0: canvas has no heat), so he goes by the bells and has the gun alone; slow behind something slower; then low along seven dark posts with his landing light; then tugs, which do lock, and everything they pull goes down with them.
-All numbers are in `m.night`, one for each level.
-- *A glider* is one of eight ground targets of the class's own whose place moves (`_air`: from the wind it comes on down to a place on the line, high as long as it can, weaving). Out of `see` metres it is `hide`: no box, no gun; it is drawn all the same. `state`: air, tow, fall, lies. Who passes one within `wash` metres at speed tears it with the air behind him.
-- *A bell*: `_tolls` rings the bell of the wind it comes from (`game.scenery.bells.ring(i)`, sound `monkBell` at eight pitches) every few seconds until he has seen it; the mark BELL stands where it was as it rang.
-- *The line* is `game.scenery.lanterns` (src/peaks-lanterns.js; in Node the class steps one of its own): `dark` while something is nearly on it, `halt` at the first dark post, `out` forty of them where a glider came down, `lift` at the end. Nine rounds of his among them: they throw themselves down, nobody is hurt, the row on the debrief is gone.
-- *Help*: after the first glider that lands Ember Two takes up to three in the last moment (`saves`); after a minute the walkers find the posts themselves, one every eleven seconds.
-- *The last look* (`_back`): `game.boss.glimpse` from the saddle down the whole line while the ninth bell rings.
-Shadows on the snow: a net of 48 corners for each of the five nearest, thrown along the light on to the ground as it lies; one draw.
-
-## 50 The Stairkeeper (`src/mission-keeper.js`; the boss himself: `src/keeper*.js`, docs/BOSSES.md)
-
-`Keeper50` is the mission's side only: 21 seconds of omen (`K.omen`, the rails, the snow, the lamps), who says what as the boss's news come (`keeper:bore`, `:harp`, `:shell`, `:down`), the shells that go down the valley (`leaks`), what is gone and where it stands for a checkpoint (`keep`), and the morning at signal box nine (`_look`).
-Who is slow is helped as in "The Ferryman": what is left of a step wears thin after 34 to 42 seconds (Normal), Whistler and Ember Two come after 52 and take two guns and two engines.
-
-## Flying and looking
-
-`node tools/act5test.node.mjs normal 1 bells [points]`, stand-ins in `tools/bellspilots.mjs`; `node tools/bellsmany.mjs 6 nine-bells,the-stairkeeper easy,normal,hard`: many flights, a line for each hand; `node tools/act5words.node.mjs nine-bells normal 7 fair`: how the radio falls, for any mission of the act.
-`ONLY=47 node tools/bellsreal.chrome.mjs`: its moments on the real page (`w47`, `w50`: whole, a picture every fourteen seconds; steps in `tools/bellsshots.mjs`).
-Flown on Normal, six flights a hand (22:24): 47: quick 4:10 to 6:28, fair 4:56 to 6:19, slow five of six; 50: quick 5:17 to 6:31, fair 5:59 to 8:08, slow five of six. On Hard the slow one hardly wins.
-
-## The way in
-
-`src/act5-cards.js` is written by `node tools/act5cards.mjs` (`check` says whether it is old): the lists know the ten by it before anybody has fetched the act. The film: `peaks` in `src/act-film.js` (the sea of cloud, signal box nine on the pass, the Elder). The last page: `CLOSING_FIVE`.
-`node tools/act5wayin.chrome.mjs [844 390]` walks it as a player does with the act open (it serves `ready: true` itself): title, acts, list, briefing, aircraft, film, flight, debrief, next, closing; shut before the Ferryman is won. To open it for everybody: `ready: true` for `peaks` in `src/acts.js` and in `src/areas/areas.js`.
+- **41** (`mission-weather.js`). A leap is thrown: the cloud swells for 2.6 s along a line (`_swell`, `_top`: the cloud's true top, `world.cloudAt`), then up at 212 m/s and down again after ten seconds (`_leap`); it is drawn and hit as any fighter and hidden while it is under. Never where he looks for it with his nose down: 1,150 to 2,400 m before him, by how high he flies. Who has leapt four times (three, five) stays up and is easy. In the yard the guns sleep (`_look`) until he is seen: over 420 m above the ground within 6.8 km, or near; from below they wake late. One hit on the ammunition train takes the two missile sites beside it.
+- **42** (`mission-timetable.js`). The trains hide in the tunnels and run through four gaps (`GAPS`); `_next` reckons when one is out again, to the second, and the board (`src/climb-show.js`, `job.table`) and the marks say the same. The last part: `doors`, a rock over the upper mouth of tunnels four, three and two; `state3` is `wait` until the last coach is in, then `now`. Too early is not lost: the noon train stands before it, its people walk for 24 s, and it costs points. Too late: the next tunnel, with more time (`gap` + 170 m a door). A rock on the noon train loses.
+- **43** (`mission-thinair.js`). All five fly themselves (`_own`): `high` (a circle in the sun, 720 m over him), `fall`, `spent` (below him, slow), `climb`; the leader `fall`, `zoom`, `hang`. How well a lock holds is `_shy`: badly uphill, at once on one who is spent. A missile sent more than 380 m uphill is out of breath after 1.7 s. `LADDERS`: three places on the western sides where it goes up at 62 m/s, over the wind of src/high-air.js. `Trails`: their long trails, plain numbers, drawn by src/climb-show.js in one draw (the fight's ribbons curl by themselves and were lightning after ten seconds). The leader is never shot down here: at 130 points of armour he goes home (he comes back in 48).

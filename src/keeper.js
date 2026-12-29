@@ -48,7 +48,7 @@ export const KEEPER_LINES = {
 };
 const GUNS = ['turret', 'launcher', 'radar'], HOT = [1.0, 0.46, 0.16], own = (z0, z1, y, x, n, c) => [[x, y, z0], [x, y, z1], n, c];
 const STAGE = {
-  name: NAME, line: 'Twelve hundred metres. On time', music: 'stairkeeper', half: [38, 106, HALF * SCALE], mid: 46, tint: [1.45, 1.30, 1.32], shape: 'box', walls: true, swing: 1.75, loop: 'tracksLoop', hatch: [0, 34, 150], leash: 2600, lens: [1.5, 2.2], guard: true, guide: true, quiet: 11, beam: 1500, beamK: 0.5, lamp: [1.1, 0.92, 0.66],
+  name: NAME, line: 'Twelve hundred metres. On time', music: 'stairkeeper', half: [38, 106, HALF * SCALE], mid: 46, tint: [1.45, 1.30, 1.32], shape: 'box', walls: true, swing: 1.75, loop: 'tracksLoop', horn: SFX.keeperHorn ? 'keeperHorn' : undefined, hatch: [0, 34, 150], leash: 2600, lens: [1.5, 2.2], guard: true, guide: true, quiet: 11, beam: 1500, beamK: 0.5, lamp: [1.1, 0.92, 0.66],
   tips: [[0, 0, -HALF], [0, 44, -209], [0, 0, 236], [0, 28, 200], [0, 40, -136], [14, 0, 0], [-14, 0, 0], [0, 33, 80]],
   steps: [{ kinds: GUNS, need: 6 }, { kinds: ['engine'], need: 4 }, { heart: true }], says: [['skCapt1', 'stationmaster', KEEPER_LINES.skCapt1[1]]],
   film: [{ s: 5.6, own: 'mouth', fov: 58 }, { s: 3.0, own: 'whole', fov: 58 }, { s: 3.7, his: true, back: 260, fill: 0.98 }], short: [{ s: 3.4, his: true, back: 260, fill: 0.98 }], station: { bow: 50, up: 90, fills: 0.62 },
@@ -109,7 +109,7 @@ export class Stairkeeper extends Fortress {
   show(film = true) { this._sings(0, 0.6); this.singT = 0; this.S.stage = STAGE; this.tagUp = null; if (film) { this.s = FROM.film; this.speed = 128; this._place(); } game.boss?.raise?.({ id: 'keeper', F: this, film }); if (film) { if (!game.boss?.film) { this.s = FROM.north; this.speed = this.top; this._place(); } this._say('fwCapt0', 5.2, 7); this._say('fwWing', 3.0, 6); } this.told = 0; return this; }
   // The half minute before it (0 to 1, asked every frame): snow comes off the walls, near him and nearer the mouth it will come out of; every lamp of the line goes red; steam and a low light stand in the tunnel
   omen(k) {
-    game.boss?.omen?.(k); const C = this.C, now = C.now ?? 0; if (k > 0.05 && !(this.redT > now - 2 && this.redT <= now)) { this.redT = now; warmAll(); try { game.scenery?.line?.lamps?.('red'); } catch (e) { /* only lamps */ } } if (now < this.omenT && this.omenT - now < 3) return; this.omenT = now + 1.5 - 1.05 * k; if (!this.busy) this._origin();
+    game.boss?.omen?.(k, STAGE.horn); const C = this.C, now = C.now ?? 0; if (k > 0.05 && !(this.redT > now - 2 && this.redT <= now)) { this.redT = now; warmAll(); try { game.scenery?.line?.lamps?.('red'); } catch (e) { /* only lamps */ } } if (now < this.omenT && this.omenT - now < 3) return; this.omenT = now + 1.5 - 1.05 * k; if (!this.busy) this._origin();
     if (k > 0.1) {          // (the rails: one long sound that rises with it, and is gone as it comes out)
       if (now > (this.singT ?? 0) || now < (this.singT ?? 0) - 30) { this.singT = now + 18.5; this.sing = hear('railsSing', null, 1, 4000, NOW); this.singG = this.sing?.gain?.gain?.value ?? 0; try { this.sing.gain.gain.value = this.singG * 0.1; } catch (e) { /* only a sound */ } }
       this._sings(0.12 + 1.0 * k * k, 0.5);
@@ -245,7 +245,7 @@ export class Stairkeeper extends Fortress {
   burns(b, dt, St) {
     const P = this.C.player; if (b.B.id === 'mountain') { const f = b.fall; if (!f) return false; if (f.struck || f.done) return b.t < 1.5; const q = f.along(P.pos.x, P.pos.z); return b.t < 8 && f.front < Math.min(q.s + 500, f.long + 150); }
     // the plough: a wall of steam and snow that goes out before it along the line, some fourteen hundred metres
-    const out = 520 * b.t, h = this.turn[0], C = this.C; b.front = out; if ((b.puffT = (b.puffT ?? 0) - dt) <= 0 && b.t < 2.4) { b.puffT = 0.045; for (let i = 0; i < 3; i++) { this.world([rnd(12), 6 + 12 * Math.random(), -HALF - 1], _c); const a = h + rnd(0.34), v = 330 + 260 * Math.random(); C._spawn('puff', _c, -Math.sin(a) * v, 26 + rnd(30), -Math.cos(a) * v, 2.6 + Math.random(), 30, 210); } if (Math.random() < 0.5) { const a = h + rnd(0.3); this.world([0, 12, -HALF - 6], _c); cloud(_c.x - Math.sin(a) * out * 0.4, _c.y + 20, _c.z - Math.cos(a) * out * 0.4, -Math.sin(a) * 260, 16, -Math.cos(a) * 260, 5, 60, 190, 0.9, 1.0); } }
+    const out = 520 * b.t, h = this.turn[0], C = this.C; b.front = out; if ((b.puffT = (b.puffT ?? 0) - dt) <= 0 && b.t < 2.4) { b.puffT = 0.045; { this.world([rnd(8), 6 + 8 * Math.random(), -HALF - 1], _c); const a = h + rnd(0.2), v = 380 + 240 * Math.random(); C._spawn('puff', _c, -Math.sin(a) * v, 26 + rnd(24), -Math.cos(a) * v, 1.7 + 0.5 * Math.random(), 24, 110); } const a = h + rnd(0.36), v = 340 + 330 * Math.random(); this.world([rnd(10), 14 + 10 * Math.random(), -HALF - 6], _c); cloud(_c.x, _c.y, _c.z, -Math.sin(a) * v, 34 + 26 * Math.random(), -Math.cos(a) * v, 3.4 + 1.6 * Math.random(), 34, 150 + 60 * Math.random(), 1, 0.55); }
     const q = this._rel(), a = (-HALF - q.z) * SCALE; if (a < out && b.t < 3.2 && this._before(q)) St._hit(b.B.share); return b.t < 3.3;
   }
   // on the display: only the way out. (Where it comes down lies on the land: _warns). true: he is in it

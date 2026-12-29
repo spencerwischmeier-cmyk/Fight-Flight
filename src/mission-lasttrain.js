@@ -29,7 +29,7 @@ export const LASTTRAIN = {
   words: { 'Red lamp': 'RED LAMP', 'Tank wagons': 'ON THE RAILS', 'Searchlight': 'LIGHT', 'The train': 'TRAIN', 'Fly past the windows': 'WINDOWS' },
   goal: { island: 'The Harp', reach: 12000 },
   start: { at: { ...over(start, 520), toward: look0 } },
-  train: { hp: { easy: 1900, normal: 1600, hard: 1350 }, v: 66, dark: 82, coaches: 8, see: { easy: 3900, normal: 3500, hard: 3100 } },
+  train: { hp: { easy: 2300, normal: 1900, hard: 1500 }, climbs: { easy: 14, normal: 18, hard: 24 }, v: 66, dark: 82, coaches: 8, see: { easy: 3900, normal: 3500, hard: 3100 } },
   calls: { win: 'b59Win' },
   phases: [
     {
@@ -79,7 +79,7 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3
 class Last {
   constructor(J, { s, v, coaches, hp }) { trains(J.C); this.R = J.C.spawnTrain({ cars: ['loco', 'tender', ...Array(coaches).fill('coach')], s, speed: v, dir: -1, ours: true, name: 'The last train', hp: 1000 }); this.C = J.C; this.hp = this.maxHp = hp; this.want = v; this.cars = this.R.cars; this.dir = -1; this.aims = [0, 5, 9].map(i => this.cars[Math.min(i, this.cars.length - 1)].own); this.mid = this.cars[5]; }
   get s() { return this.R.s; } get v() { return this.R.speed; } get tail() { return this.R.s + this.R.long; } get pos() { return this.cars[0].pos; } get hid() { return !!this.cars[1].inside && !!this.cars.at(-1).inside; }
-  update(dt) { const R = this.R; R.want = this.want; if (!R.held && R.speed < this.want) R.speed = Math.min(this.want, R.speed + 3.2 * dt); let lost = 0; for (const q of this.cars) { const l = q.maxHp - q.own.hp; if (l > 0) { lost += l; q.own.hp = q.maxHp; } } if (lost > 0) this.hurt(lost); }
+  update(dt) { const R = this.R; R.want = this.want; if (!R.held && R.speed < this.want) R.speed = Math.min(this.want, R.speed + 3.2 * dt); let lost = 0; for (const q of this.cars) { const l = q.maxHp - q.own.hp; if (l > 0) { lost += l; q.own.hp = q.maxHp; } } if (lost > 0) this.hurt(this.v < 8 ? lost * 0.5 : lost); }
   hurt(n) { if (this.hp <= 0) return; this.hp = Math.max(0, this.hp - n); this.onHurt?.(n); }
   remove() { this.R.remove(); }
 }
@@ -99,8 +99,8 @@ export class LastTrain extends Deep {
     this.todo = []; this.sure = null; const lv = this.level;
     if (n === 0) { this.T.want = this.B.v; this.after3(2.5, () => this.tell.boom?.(this.T.pos, 0.9, 'trainFar')); this.todo.push({ t: 26, f: () => this._helis(HALT - 2600, 900, lv === 'easy' ? 1 : 2) }); }
     if (n === 1) this._block();
-    if (n === 2) { this.todo.push({ t: 5, f: () => this._jets(lv === 'hard' ? 3 : 2, 'fighter', LOWER - 2600, 5200) }, { t: 34, f: () => this._helis(TURN + 1500, -900, 2) }); }
-    if (n === 3) { this._searchlights(); this.todo.push({ t: 24, f: () => this._jets(2, lv === 'easy' ? 'drone' : 'fighter', NORTH - 300, 5600) }); }
+    if (n === 2) { this.todo.push({ t: 5, f: () => this._jets(lv === 'hard' ? 3 : 2, 'fighter', LOWER - 2600, 5200) }, { t: 34, f: () => { if (this.jets(this._js ??= []).length < 2) this._helis(TURN + 1500, -900, lv === 'hard' ? 2 : 1); } }); }
+    if (n === 3) { this._searchlights(); this.todo.push({ t: 24, f: () => this._jets(lv === 'easy' ? 1 : 2, lv === 'easy' ? 'drone' : 'fighter', NORTH - 300, 5600) }); }
     if (n === 4) { this._wash(); }
     if (n === 5) { this._wash(); this.T.want = 24; this.great = null; this.tell.scenery?.()?.changeSky?.('greymorning', 30); }
   }
@@ -124,9 +124,9 @@ export class LastTrain extends Deep {
   _lamps(dt, n) {
     const T = this.T, see = this.pick(this.B.see); for (const l of this.lampS) if (!l.red && !l.out && l.part <= n && T.s > l.s && T.s - l.s < see) { l.red = true; l.block = line.block(l.s, null, 4); line.signal(l.s, 'red'); if (this.t > 12) { this.tell.beep?.(620, 0.2, 0.12); this.tell.toast('The next lamp goes red', 'bad'); } }          // (the Stationmaster's people throw them before it, one after another)
     for (const l of this.lampS) { if (!l.red) continue; if (!l.r) { const q = spot(l.s, 24); l.r = this.raise({ kind: 'fuel', as: 'lamp', x: q.x, z: q.z, y: q.y, even: true, k: RED }); if (!l.r) continue; } const e = l.r.e; l.up ??= Math.max(0, this.land(e.pos.x, e.pos.z) - LINE.at(l.s, Q).y); e.pos.y = LINE.at(l.s, Q).y + 11 + l.up; e.base = e.pos.y - 11; if (e.hp < 985) this._clear(l); }
-    const stands = T.R.held && T.v < 5 && T.want > 0 && this.t > 8; if (stands && !this.stood) { this.tell.toast(n === 1 ? 'The train waits in the mountain' : 'Red lamp: the train stands still', 'bad'); this.once(n < 2 ? 'b59Stands' : 'w59Stands', 6, 0, 6); } this.stood = stands; if (T.want > 0 && n < 4) this.late += Math.max(0, 1 - T.v / this.B.v) * dt;
+    const stands = T.R.held && T.v < 5 && T.want > 0 && this.t > 8; if (stands && !this.stood) { this.tell.toast(n === 1 ? 'The train waits in the mountain' : 'Red lamp: the train stands still', 'bad'); this.once(n < 2 ? 'b59Stands' : 'w59Stands', 6, 0, 6); } this.stood = stands; this.standT = stands ? (this.standT ?? 0) + dt : 0; if (this.standT > this.pick(this.B.climbs) && !this.shut) { const l = this.lampS.find(l => l.red && Math.abs(T.s - l.s) < 120); if (l) { this._clear(l, true); this.standT = 0; } }  /* (nobody stands for ever: the fireman climbs the mast) */ if (T.want > 0 && n < 4) this.late += Math.max(0, 1 - T.v / this.B.v) * dt;
   }
-  _clear(l) { const r = l.r; l.red = false; l.out = true; if (l.block) { line.unblock(l.block); l.block = null; } line.signal(l.s, 'out'); this.out++; if ((this.T.s - l.s) > 600) this.early++; _v.copy(r.e.pos); for (let i = 0; i < 12; i++) this.C._spawn?.('spark', _v, rnd(26), 6 + 20 * Math.random(), rnd(26), 0.7, 0.8, 0.2); this.tell.boom?.(_v, 0.8, 'lampStrike'); this.tell.beep?.(1180, 0.12, 0.12); l.r = null; this.lower(r); this.tell.toast('The lamp is out: line clear', 'good'); if (this.out === 1) this.once('b59First', 6, 0.4, 7); }
+  _clear(l, fireman = false) { const r = l.r ?? { e: { pos: this.T.pos } }; l.red = false; l.out = true; if (l.block) { line.unblock(l.block); l.block = null; } line.signal(l.s, 'out'); if (!fireman) this.out++; if (!fireman && (this.T.s - l.s) > 600) this.early++; _v.copy(r.e.pos); for (let i = 0; i < 12; i++) this.C._spawn?.('spark', _v, rnd(26), 6 + 20 * Math.random(), rnd(26), 0.7, 0.8, 0.2); this.tell.boom?.(_v, 0.8, 'lampStrike'); this.tell.beep?.(1180, 0.12, 0.12); if (l.r) this.lower(l.r); l.r = null; this.tell.toast(fireman ? 'The fireman has put it out himself' : 'The lamp is out: line clear', 'good'); if (this.out === 1) this.once('b59First', 6, 0.4, 7); }
 
   // ---- what comes behind it: three lamps in the snow, and a gun that shoots at whatever is lit
   _behind(dt, n) {

@@ -24,7 +24,7 @@ export const ROPEWAY = {
   bar: 'To the yard', barOnly: true, look: 'snow',
   words: { 'A bucket': 'WAIT', 'Now': 'NOW', 'Under concrete': 'GUNS', 'The front grip': 'FRONT GRIP', 'The last grip': 'WAIT', 'Their yard': 'YARD' },
   goal: { island: 'Ironside', reach: 12000 },
-  start: { at: { ...K(-11080, 3130), y: 1400, toward: K(-9400, 2925) } },          // (over the works at Ironside, right behind the rope's lower house and a little higher: it goes up before him to the ridge, a string of beads)
+  start: { at: { ...K(-10960, 3310), y: 1330, toward: K(-9400, 3130) } },          // (over the works at Ironside, right behind the rope's lower house and a little higher, the rope on his left hand: it goes up before him to the ridge, a string of beads)
   calls: { win: 'a58Win' },
   phases: [
     {
@@ -77,7 +77,7 @@ export class Ropeway48 extends Deep {
     this.pt0 = 0; this._laid(); this.todo = [];
     if (n === 0) this._wake([0]);
     if (n === 1) { this.up2 = false; this.todo = [{ t: 7, f: () => { this._near(2, 'Two helicopters, at the rope'); } }]; }
-    if (n === 2) { this._wake([0, 1, 2]); this.long = null; this._send(); }
+    if (n === 2) { for (const r of this.bunkers) this.hide(r, true); this.long = null; this._send(); }
     if (n === 3) this._snap();
   }
   _helis(a, b) { const p = this.here(a.x, a.z, 0, _w), q = this.here(b.x, b.z, 0, _v); return this.C.spawnHelis?.({ n: 2, x: p.x, z: p.z, path: [{ x: p.x, z: p.z }, { x: q.x, z: q.z }], high: 160, hold: 8 }) ?? []; }
@@ -95,8 +95,8 @@ export class Ropeway48 extends Deep {
   _under(s) { const more = Math.min(70, Math.max(0, this.pt - 45) * 0.8); for (const h of this.huts) if (!h.dead && Math.abs(this.sAt(h.sx) - s) < SPARE + 25) return 'hut'; for (const r of this.bunkers) if (!r.dead && !r.sleeps && Math.abs(this.sAt(r.sx) - s) < this.wide + more - 25) return 'guns'; return null; }
   // the next bucket on its way to each battery that is awake: it gets a place in the fight, and a mark
   _hang() {
-    const R = this.R, want = [], one = this._next(); for (const r of this.bunkers) if (!r.dead && r === one) this.sleep(r, false); for (const r of this.bunkers) { if (r.dead || r !== one) continue; const at1 = this.sAt(r.sx); let best = null, bd = 1e9; for (const b of R.buckets) { if (!b.on || b.side || b.falling) continue; const d = at1 + this.wide - this._drop(b.s, R.speed); if (d > 0 && d < 1300 && d < bd) { bd = d; best = b; } } if (best) want.push({ b: best, r }); }
-    for (const g of this.grips) if (g.b && !want.some(w => w.b === g.b)) { this.hide(g); g.b = null; } for (const w of want) { let g = this.grips.find(g => g.b === w.b); if (!g) { g = this.grips.find(g => !g.b); if (!g) continue; g.b = w.b; this.hide(g, false); g.e.hp = g.e.maxHp = 1000; } g.r = w.r; }
+    const R = this.R, want = [], one = this._next(); for (const r of this.bunkers) if (!r.dead) { this.hide(r, r !== one); if (r === one) this.sleep(r, false); } for (const r of this.bunkers) { if (r.dead || r !== one) continue; const at1 = this.sAt(r.sx); let best = null, bd = 1e9; for (const b of R.buckets) { if (!b.on || b.side || b.falling) continue; const d = at1 + this.wide - this._drop(b.s, R.speed); if (d > (this.grips.some(g => g.b === b) ? -110 : 0) && d < 1300 && d < bd) { bd = d; best = b; } }  /* (the one he has chosen stays his a while longer: what he has sent after it does not turn to the next) */ if (best) want.push({ b: best, r }); }
+    for (const g of this.grips) if (g.b && !want.some(w => w.b === g.b)) { this.hide(g); g.b = null; } for (const w of want) { let g = this.grips.find(g => g.b === w.b); if (!g) { g = this.grips.find(g => !g.b); if (!g) continue; g.b = w.b; this.hide(g, false); for (const m of this.C.missiles ?? []) if (m.alive && m.target === g.e) m.target = null; g.e.hp = g.e.maxHp = 1000; } g.r = w.r; }
     for (const g of this.grips) { const b = g.b; if (!b) continue; const e = g.e, p = this.world(b.x, b.z, b.y, _v); e.vel.set((p.x - e.pos.x) * 0, 0, 0); e.pos.set(p.x, b.y + 3, p.z); e.base = b.y - 14; e.size = 1; const was = g.now; if ((g.fallT = (g.fallT ?? 0) - 1 / 60) <= 0 || g.fb !== b) { g.fallT = 0.12; g.fb = b; g.fall = this.sAt0(R.fallAt(b.i, this._qf ??= {}).x) - b.s; } g.what = this._under(b.s + g.fall + R.now * LEAD); g.now = g.what === 'guns'; e.truce = !g.now; e.k = g.now ? READY : WAITS; if (g.now && !was) { this.tell.beep?.(880, 0.16, 0.13); this.once('a58Now', 7, 0, 4); } if (e.hp < 980) this._cut(g); }
   }
   _cut(g) { const b = g.b, R = this.R; this.used++; b.aim = g.r; const good = g.r && this._under(this.sAt0(R.fallAt(b.i, this._qf ??= {}).x)) === 'guns'; g.b = null; this.hide(g); R.cut(b.i); if (good) this._show(b, b.aim); this.tell.boom?.(this.world(b.x, b.z, b.y, _v), 0.5, 'debris'); }
