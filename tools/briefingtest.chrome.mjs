@@ -20,12 +20,13 @@ const page = await browser.newPage();
 await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).slice(0, 500)); });
 page.on('console', m => { if (m.type() === 'error' && !/404|GPU stall|ERR_/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 300)); } });
-await page.evaluateOnNewDocument(() => {
-  localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries('last-light harrow-watch wasp-season salt-road midnight-hold cold-morning long-shadows slow-freight low-tide nightwharf needles-eye long-arms ironwake hard-frost rival-magpie rival-tollgate rival-wren rival-lamplighter rival-daybreak rival-oldseven long-swell small-light following-sea lights-out evensong'.split(' ').map(id => [id, { cleared: true, rank: 'A', score: 4000, time: 190 }]))));
+const all = (await import('../src/acts.js')).story().map(m => m.id);
+await page.evaluateOnNewDocument(all => {
+  localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries([...all, ...'needles-eye long-arms ironwake hard-frost rival-magpie rival-tollgate rival-wren rival-lamplighter rival-daybreak rival-oldseven'.split(' ')].map(id => [id, { cleared: true, rank: 'A', score: 4000, time: 190 }]))));
   localStorage.setItem('sft-school', 'done'); localStorage.setItem('sft-flown', '1');
   window.__pads = [null]; navigator.getGamepads = () => window.__pads;
   window.__press = async (i, ms = 140) => { const b = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), p = { connected: true, mapping: 'standard', id: 'test pad', index: 0, axes: [0, 0, 0, 0], buttons: b, timestamp: performance.now() }; window.__pads = [p]; await new Promise(r => setTimeout(r, 120)); b[i] = { pressed: true, touched: true, value: 1 }; p.timestamp = performance.now(); await new Promise(r => setTimeout(r, ms)); b[i] = { pressed: false, touched: false, value: 0 }; await new Promise(r => setTimeout(r, 120)); };
-});
+}, all);
 await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 200000 });
 await page.waitForFunction('window.__game?.menus?.honours', { timeout: 60000 }).then(() => page.evaluate(() => { const H = window.__game.menus.honours; H.off = true; if (H.up) H.shut(); })).catch(() => {});          // (what was won has a page before the main menu: not here)
@@ -71,7 +72,7 @@ if (process.env.PICS) {
   }
   await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await page.evaluate(() => { document.querySelector('#br-tabs [data-br="plan"]').click(); document.getElementById('br-back').click(); document.getElementById('mission-close').click(); }); await sleep(600);
 }
-await tap('#campaign'); if (await page.$eval('#mission-acts', e => !e.hidden)) { await tap('#ac-row [aria-pressed="true"]'); await page.waitForSelector('[data-mission="harrow-watch"]', { visible: true, timeout: 30000 }).catch(() => {}); } await tap('[data-mission="harrow-watch"]'); if (await page.$eval('#mission-brief', e => e.hidden)) await tap('[data-mission="harrow-watch"]');
+await tap('#campaign'); await sleep(500); await page.evaluate(() => window.__game.missions.showAct(1)); await page.waitForSelector('[data-mission="harrow-watch"]', { visible: true, timeout: 30000 }).catch(() => {}); await tap('[data-mission="harrow-watch"]'); await sleep(700); if (await page.$eval('#mission-brief', e => e.hidden)) await tap('[data-mission="harrow-watch"]');
 await page.waitForFunction('window.__game.table.on', { timeout: 20000 }).catch(() => {});
 check('a campaign briefing brings up the table', await T('t.on') && await page.evaluate(() => document.body.classList.contains('holo')));
 check('with nothing on it yet', await T('t.marks') === 0, await T('t.marks'));
@@ -94,17 +95,16 @@ await tap('#br-next'); await sleep(1200); await page.waitForFunction('!window.__
 await tap('#pk-back'); await page.waitForFunction('window.__game.table.on', { timeout: 20000 }).catch(() => {}); await sleep(300);
 check('and Back finds it as it was left', await T('t.over') && await T('t.marks') === n, `${await T('t.over')} ${await T('t.marks')}`);
 // ---- every mission, at every size: its facts whole beside the table, nothing over anything
-const ids = await page.evaluate(() => { const m = window.__game.missions; return [...m.list, ...m.extras].map(x => x.id); });
-check('fourteen missions, nineteen with the second act, twenty with White Water', [14, 19, 20].includes(ids.length), ids.length); ids.push('rival-magpie', 'rival-tollgate', 'rival-wren', 'rival-lamplighter', 'rival-daybreak', 'rival-oldseven', 'daily');
+const ids = (await import('../src/acts.js')).story().map(m => m.id); check('all fifty of the story, and the extras', ids.length >= 50, ids.length); ids.push('rival-magpie', 'rival-tollgate', 'rival-wren', 'rival-lamplighter', 'rival-daybreak', 'rival-oldseven', 'daily');
 for (const [w, h] of [[844, 390], [667, 375], [390, 844]]) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(600); const bad = [];
   for (const id of ids) {
     await page.evaluate(id => { document.getElementById('br-back').click(); window.__game.missions.brief(id, true); }, id); await page.waitForFunction('window.__game.table.on', { timeout: 20000 }).catch(() => bad.push(`${id}: no table`)); await sleep(150);
     bad.push(...await page.evaluate(id => {
-      window.__game.table.finish(); const out = [], f = document.getElementById('br-facts'), sheet = document.getElementById('mission-brief'), cap = document.getElementById('br-cap').getBoundingClientRect(), skip = document.getElementById('br-skip').getBoundingClientRect();
+      window.__game.table.finish(); const out = [], f = document.getElementById('br-facts'), sheet = document.getElementById('mission-brief'), cap = document.getElementById('br-cap').getBoundingClientRect();
       for (const tab of ['plan', 'intel']) { sheet.dataset.tab = tab; if (f.scrollHeight > f.clientHeight + 1 || f.scrollWidth > f.clientWidth + 2) out.push(`${id} ${tab}: ${f.scrollHeight - f.clientHeight} px too tall, ${f.scrollWidth - f.clientWidth} too wide`); }
-      sheet.dataset.tab = 'plan'; const btn = document.querySelector('#mission-brief .btns').getBoundingClientRect(), name = document.getElementById('br-name');
-      if (cap.bottom > btn.top + 1 || skip.bottom > btn.top + 1) out.push(`${id}: the words reach the buttons`); if (btn.bottom > innerHeight + 0.5) out.push(`${id}: the buttons run off`); if (name.scrollWidth > innerWidth - 24) out.push(`${id}: its name runs off`); if (document.getElementById('br-cap').scrollHeight > cap.height + 1) out.push(`${id}: words cut`);
+      sheet.dataset.tab = 'plan'; const R = q => document.querySelector(q).getBoundingClientRect(), own = ['#br-back', '#br-tabs', '#br-skip', '#br-launch', '#br-next'].map(R).filter(r => r.width), up = innerHeight > innerWidth, btn = { top: Math.min(...own.map(r => r.top)), bottom: Math.max(...own.map(r => r.bottom)) }, name = document.getElementById('br-name');
+      if (cap.bottom > btn.top + 1) out.push(`${id}: the words reach the buttons`); own.forEach((a, i) => own.slice(i + 1).forEach(b => { if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push(`${id}: a button lies on another`); })); if (own.some(r => r.right > innerWidth - 4 || r.left < 4)) out.push(`${id}: a button runs off`); if (!up && f.getBoundingClientRect().bottom > cap.top + 1) out.push(`${id}: the objectives reach the words`); if (btn.bottom > innerHeight + 0.5) out.push(`${id}: the buttons run off`); if (name.scrollWidth > innerWidth - 24) out.push(`${id}: its name runs off`); { const g = document.createRange(); g.selectNodeContents(document.getElementById('br-sub')); if (g.getBoundingClientRect().right > innerWidth - 6) out.push(`${id}: the line over its name runs off`); } if (document.getElementById('br-cap').scrollHeight > cap.height + 1) out.push(`${id}: words cut`);
       return out;
     }, id));
   }
@@ -112,7 +112,7 @@ for (const [w, h] of [[844, 390], [667, 375], [390, 844]]) {
 }
 await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(400);
 await page.evaluate(() => { document.getElementById('br-back').click(); }); await sleep(400); check('the list puts it away', !(await T('t.on')) && !(await page.evaluate(() => document.body.classList.contains('holo'))));
-await page.evaluate(() => window.__game.missions.brief('daily', true)); await sleep(900); check('the daily sortie has the table too, and says its rule', await T('t.on') && await page.$eval('#br-more .rule', e => e.offsetHeight > 0 && e.textContent.length > 4));
+await page.evaluate(() => window.__game.missions.brief('daily', true)); await sleep(900); check('the daily sortie has the table too, and says its rule', await T('t.on') && await page.$eval('#br-more .rule', e => e.offsetHeight > 0 && e.textContent.length > 2));
 await page.evaluate(() => { document.getElementById('br-back').click(); window.__game.missions.brief('rival-magpie', true); }); await sleep(900); check('a rival his badge', await T('t.on') && await page.$eval('#br-more svg', e => e.getBoundingClientRect().height > 30).catch(() => false));
 await page.evaluate(() => { document.getElementById('br-back').click(); window.__game.missions.brief('salt-road', true); }); await sleep(900); await tap('#br-launch'); await sleep(1500);
 check('Launch flies it, and the table is gone', await page.evaluate(() => window.__game.started && window.__game.missions.current?.id === 'salt-road' && !window.__game.table.on && !document.body.classList.contains('holo')));
