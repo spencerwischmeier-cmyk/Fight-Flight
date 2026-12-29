@@ -67,13 +67,15 @@ export const BODY_VERT = HEAD + /* glsl */`
 #endif
 uniform float uPicOf[4]; varying vec3 vFrom, vLit, vAmb, vLeft, vAir, vOwn, vSun, vTop; varying vec4 vPic; varying vec2 vUv; varying float vTone;
 void main() {
-  vec2 at; float wide; vec3 own; if (!stands(at, wide, own)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  vec2 at; float wide, hung = -1e4; vec3 own; if (!stands(at, wide, own)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
 #if defined(CROWN) && CROWN == 3
   // (it goes to the water's edge, wherever that is near: the picture of shores says how far and which way. One that finds none is not there)
   { vec2 q = at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w; float d = 24.0 / (2.0 * uHalf), s0 = (textureLod(uOpen, q, 0.0).g - 0.50196) * 255.0; vec2 g = vec2(textureLod(uOpen, q + vec2(d, 0.0), 0.0).g - textureLod(uOpen, q - vec2(d, 0.0), 0.0).g, textureLod(uOpen, q + vec2(0.0, d), 0.0).g - textureLod(uOpen, q - vec2(0.0, d), 0.0).g) * 5.3125;
-    float l = length(g); if (l < 0.25) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } at += g / l * (2.0 + 6.0 * own.z - s0) / max(l, 0.6); }
+    float l = length(g); if (l < 0.25) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } g /= l; at += g * (2.0 + 6.0 * own.z - s0) / max(l, 0.6);
+    // (every other one hangs in the wall behind and above those: curtains of lianas and heads that lean out over the water, or the wall over the first row is a painted slope)
+    if (fract(own.x * 11.7 + own.z * 5.1) < 0.5) { float foot0 = landAt(at + g * 8.0), top0 = landAt(at - g * 40.0); if (top0 - foot0 < 16.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } at -= g * 13.0; hung = mix(foot0, top0, 0.26 + 0.34 * own.y); } }
 #endif
-  float ground = landAt(at), high = wide * uHigh * (0.8 + 0.4 * own.y); vec3 foot = vec3(at.x - uEye.x, ground - cameraPosition.y, at.y - uEye.z), from;
+  float ground = hung > -1e3 ? hung : landAt(at), high = wide * uHigh * (0.8 + 0.4 * own.y); vec3 foot = vec3(at.x - uEye.x, ground - cameraPosition.y, at.y - uEye.z), from;
 #ifdef STONE
   float turn = own.z * 6.2832, c = cos(turn), s = sin(turn); vec3 q = position * (0.78 + 0.44 * fract(own.yzx * 7.3 + position.zxy * 3.1)); q.xz *= vec2(1.0, 0.62 + 0.5 * own.y);
   from = foot + vec3((c * q.x - s * q.z) * wide * 0.5, (q.y * 0.5 + 0.30) * high, (s * q.x + c * q.z) * wide * 0.5); vUv = q.xz;
@@ -89,7 +91,7 @@ void main() {
   row1 = fract(own.x * 3.17 + own.z * 5.3) < 0.74 ? 0.0 : 2.0; if (row1 < 1.0) { col1 = floor(pick1 * 3.999); from.y -= (0.06 + 0.10 * own.z) * wide; }
 #else
   // (what stands in the water at a bank: a card on its foot)
-  up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.55 * smoothstep(0.15, 0.70, -in1.y))); from = foot + up * (position.y * 0.5 + 0.485) * wide - in1 * wide * 0.16 + right * position.x * wide * 0.5; float col1 = ground < 4.5 ? (pick1 < 0.80 ? 0.0 : 3.0) : 1.0 + floor(min(pick1 * 2.25, 1.0 + 0.6 * pick1 + 0.5));
+  up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.55 * smoothstep(0.15, 0.70, -in1.y))); from = foot + up * (position.y * 0.5 + 0.485) * wide - in1 * wide * 0.16 + right * position.x * wide * 0.5; float col1 = ground < 4.5 ? (pick1 < 0.80 ? 0.0 : 3.0) : 1.0 + floor(min(pick1 * 2.25, 1.0 + 0.6 * pick1 + 0.5)); if (hung > -1e3) { row1 = pick1 < 0.45 ? 3.0 : 0.0; col1 = pick1 < 0.45 ? 1.0 : floor(own.y * 3.999); }
 #endif
   vUv = position.xy; vPic = vec4(col1, down1, row1, own.y < 0.5 ? 1.0 : -1.0); vSun = vec3(dot(uSunDir, right), dot(uSunDir, up), dot(uSunDir, cross(right, up))); vTop = vec3(0.0, up.y, cross(right, up).y);
 #else
@@ -134,7 +136,7 @@ void main() {
 #if CROWN == 2
   if (vPic.z > 1.0) { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.24, 0.215, 0.18); thin = 0.2; } else if (vPic.x > 1.5) alb = mix(tone < 0.6 ? vec3(0.40, 0.25, 0.035) : vec3(0.36, 0.085, 0.12), alb, 0.22 + 0.55 * smoothstep(0.62, 0.42, sky1)); alb = mix(alb, vec3(0.155, 0.140, 0.112), bark); thin *= 1.0 - bark; }
 #elif CROWN == 3
-  if (vPic.x < 0.5) alb = mix(alb * vec3(0.92, 0.96, 0.80), vec3(0.115, 0.085, 0.055), smoothstep(-0.12, -0.34, vUv.y)); else if (vPic.x > 2.5) alb *= vec3(1.05, 1.02, 0.85);
+  if (vPic.z > 2.5) { if (vPic.x < 0.5) alb = mix(alb * vec3(0.92, 0.96, 0.80), vec3(0.115, 0.085, 0.055), smoothstep(-0.12, -0.34, vUv.y)); else if (vPic.x > 2.5) alb *= vec3(1.05, 1.02, 0.85); }
 #else
   if (tone > 0.9975) alb = mix(vec3(0.34, 0.20, 0.04), vec3(0.30, 0.10, 0.13), step(0.5, vOwn.y));
 #endif

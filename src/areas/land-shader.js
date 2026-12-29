@@ -41,11 +41,11 @@ uniform sampler2D uOpen; uniform float uHalf;
 float shoreV(vec2 p) { return (textureLod(uOpen, p / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).g - 0.50196) * 255.0; }
 float evenAt(vec2 p) { vec2 q = (p + uGrid.z) / (2.0 * uGrid.z / uGrid.w), f = floor(q), t = q - f; ivec2 i = ivec2(f); return uGrid.y + uGrid.x * mix(mix(near1(i), near1(i + ivec2(1, 0)), t.x), mix(near1(i + ivec2(0, 1)), near1(i + ivec2(1, 1)), t.x), t.y); }
 bool banked(inout vec2 at, float cell, out float h) {
-  float s0 = shoreV(at), reach = clamp(cell, 24.0, 112.0), u = s0 + 9.0; if (abs(u) > reach || max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return false;
+  float s0 = shoreV(at), reach = clamp(cell * 1.5, 24.0, 118.0), u = s0 + 9.0; if (abs(u) > reach || max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return false;
   vec2 g = vec2(shoreV(at + vec2(30.0, 0.0)) - shoreV(at - vec2(30.0, 0.0)), shoreV(at + vec2(0.0, 30.0)) - shoreV(at - vec2(0.0, 30.0))); float l = length(g); if (l < 24.0) return false; g /= l;
   if (textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).a > 0.01) return false;      // (a fall has its own edge)
-  float foot = evenAt(at + g * (14.0 - s0)), top = evenAt(at + g * (-36.0 - s0)), wall = smoothstep(7.0, 15.0, top - foot), near = 1.0 - smoothstep(0.72, 1.0, abs(u) / reach); if (wall <= 0.0) return false;
-  float to = (u < 0.0 ? -16.0 : -2.0) - s0, go = to * near * wall * smoothstep(9.0, 20.0, cell); at += g * go; s0 += go;
+  float foot = evenAt(at + g * (14.0 - s0)), top = evenAt(at + g * (-36.0 - s0)), wall = smoothstep(7.0, 15.0, top - foot), near = 1.0 - smoothstep(0.74, 1.0, abs(u) / reach); if (wall <= 0.0) return false;
+  float to = u < 0.0 ? -16.0 : -2.0, go = near * wall * smoothstep(9.0, 20.0, cell); if (go > 0.0) { vec2 a1 = at + g * (to - s0); a1 += g * clamp(to - shoreV(a1), -20.0, 20.0); at = mix(at, a1, go); s0 = mix(s0, to, go); }
   h = mix(foot, top, smoothstep(-1.5, -16.0, s0)); float k = wall * near; if (k < 1.0) h = mix(landAt(at), h, k); return true;
 }
 #endif
@@ -261,7 +261,7 @@ ${L ? /* glsl */`
     leafy *= mix(0.14 + 1.24 * deep5, 0.60 + 0.9 * (deep5 - 0.45), far5 * 0.6) * max(1.0 + 0.55 * (fine - 0.5) + n5a * (0.35 + 1.45 * far5) + n5b * 1.25 * far5, 0.25) * (0.82 + 0.36 * mid);
     leafy *= 1.0 - 0.52 * smoothstep(0.08, 0.28, 1.0 - flat1.y);      // (the side of a wall of trees: what is behind the leaves of those in front)
     // (how it faces: every crown its own way, and farther off heaps of crowns)
-    float l5h = max(0.0, log2(across5 * 128.0 / 143.0)); vec2 ph5 = mat2(0.94, 0.34, -0.34, 0.94) * p / 143.0; vec2 heap5 = vec2(textureLod(uNoise, ph5 + 0.13, l5h).b, textureLod(uNoise, ph5 + 0.61, l5h).b) - 0.5; lean5 = vec3(n5.x * 0.80 + heap5.x * (0.4 + 1.1 * far5), 0.0, n5.y * 0.80 + heap5.y * (0.4 + 1.1 * far5)) * roof; reach5 = mix(1.0, smoothstep(0.08, 0.55, deep5) * 1.12, roof * (1.0 - 0.6 * far5));
+    float l5h = max(0.0, log2(across5 * 128.0 / 143.0)); vec2 ph5 = mat2(0.94, 0.34, -0.34, 0.94) * p / 143.0; vec2 heap5 = vec2(textureLod(uNoise, ph5 + 0.13, l5h).b, textureLod(uNoise, ph5 + 0.61, l5h).b) - 0.5; lean5 = vec3(n5.x * 0.80 + heap5.x * (0.4 + 1.1 * far5), 0.0, n5.y * 0.80 + heap5.y * (0.4 + 1.1 * far5)) * roof; reach5 = mix(1.0, smoothstep(0.08, 0.55, deep5) * 1.12, roof * (1.0 - 0.6 * far5)); reach5 *= 1.0 - 0.55 * roof * smoothstep(0.15, 0.5, 1.0 - flat1.y);      // (a wall of trees shades itself: with the sun low it stood there like a bank of clay)
   }` : ''}
   alb = ${G.map((g, i) => `w[${i}] * ${i === leaf ? 'leafy' : hasRock && i === rock ? 'stone' : `(${v3(g.colour)} * clamp(1.0 + ${f((g.strong ?? 1) * 1.7)} * tone[${i}] + ${f((g.patchy ?? 1) * 0.36)} * (mid - 0.5) + ${f((g.patchy ?? 1) * 0.30)} * (big - 0.5), 0.3, 1.8))`}`).join('\n    + ')};
   // (the small relief: how much brighter the photograph is a step nearer the sun is not asked for; its own light and dark lean the ground a little instead)
