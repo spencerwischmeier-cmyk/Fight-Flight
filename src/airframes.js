@@ -57,6 +57,7 @@ import sj50 from './airframe-sj50.js';
 import sv21 from './airframe-sv21.js';
 import qm88 from './airframe-qm88.js';
 import hd90 from './airframe-hd90.js';
+import { THIRD } from './airframes-third.js';
 
 export const FIRST_JET = 'sf26';
 
@@ -74,6 +75,7 @@ export const AIRFRAMES = [
   cj3, tb12, aj8, vg31, fs17, bw52,      // (round 4: six more, cheapest first)
   vt70,                                  // (round 11: the prize for the last mission)
   lb09, nf12, cd33, gw34, bx27, pa60, sj50, sv21, qm88, hd90,      // (round 15: ten more, each won with a medal, the easiest first)
+  ...THIRD,                              // (round 42: three an act, each won in its act)
 ];
 
 // An aircraft's age in the player's words (round 7). One that says none, or one not known, counts as modern.
