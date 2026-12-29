@@ -207,6 +207,7 @@ export class Bells extends High {
     } else if (n === 3) {
       const T = this.pick(this.N.tugs), all = T.reduce((s, t) => s + t[1], 0); f.total = all; f.done = this.dealt; f.complete = this.tugs.length >= T.length && !up && !tow && (this.jets().filter(e => !e.tug).length === 0 && this.pt > 26 || this.pt > 110);
     } else { f.left = undefined; L.lift = Math.min(1, this.pt / 3); f.complete = this.pt > 12.5; }
+    L.shine = this.film0 || n === 4 ? 1.9 : 1.25;          // (brighter than a lantern is, for a phone in a lit room; most of all while he is shown the whole line)
     this._ropes(); show?.layBells?.(this); if (!show) want();
   }
   _lit(p) { p.lit = true; this.lit++; this.tell.beep?.(520 + 45 * this.lit, 0.1, 0.09); if (this.lit === 1) this.tell.toast('They see that one', 'good'); }
@@ -233,6 +234,6 @@ export class Bells extends High {
   rows() { const out = []; if (this.down) out.push(['Gliders brought down', String(this.down), this.down * 450]); if (this.lit || this.shown) out.push(['Posts shown', String(Math.max(this.lit, this.shown)), Math.max(this.lit, this.shown) * 150]); if (this._ring8) { out.push(['Lanterns over the saddle', String(400 - 40 * this.landed), (400 - 40 * this.landed) * 5]); if (!this.hurt) out.push(['Nobody on the path fired at', 'Yes', 600]); } return [...out, ...this.mercy()]; }
   keep() { return { ...super.keep(), s: this._L?.s ?? this.s0, down: this.down, landed: this.landed, shown: Math.max(this.lit, this.shown), hurt: this.hurt }; }
   tellTest() { const l = this.gliders.filter(g => g.on).map(g => `${g.state}${g.state === 'air' ? Math.round((1 - g.u) * g.len) : ''}${g.r.hid ? '' : '*'}`).join(' '); return `wave ${this.wave} ${l} landed ${this.landed} posts ${this.lit} s ${Math.round(this._L?.s ?? 0)}`; }
-  release() { for (const g of this.gliders) if (g.on) this._gone(g); for (const T of this.tugs) if (T.e.alive && T.e.tug) this.C.remove?.(T.e); for (const T of this.tugs) T.e.tug = false; super.release(); this.tugs.length = 0; this.gliders.length = 0; const L = this._L; if (L) { L.dark = 0; L.halt = false; L.out?.fill?.(0); L.gone?.(); } this._L = null; show?.hideBells?.(); }
+  release() { for (const g of this.gliders) if (g.on) this._gone(g); for (const T of this.tugs) if (T.e.alive && T.e.tug) this.C.remove?.(T.e); for (const T of this.tugs) T.e.tug = false; super.release(); this.tugs.length = 0; this.gliders.length = 0; const L = this._L; if (L) { L.dark = 0; L.shine = 1; L.halt = false; L.out?.fill?.(0); L.gone?.(); } this._L = null; show?.hideBells?.(); }
 }
 const EU = new THREE.Euler(0, 0, 0, 'YXZ');
