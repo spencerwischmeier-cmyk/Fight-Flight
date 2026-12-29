@@ -1,7 +1,7 @@
 // The brooks that fall over the great walls of the Highstair (act 5, FIR, round 36): twelve white threads, 480 to 1,270 m high, where the water of a hanging valley comes over the edge (found by letting rain run over the finished heights).
 // One draw, some thousand triangles, nothing in the script while he flies. `build(kit)`: peaks.js asks for it. A thread follows the steepest way down from its lip, stands a little off the rock, tears into veils as it falls, and ends in a breath of spray.
 import { LIT, lightFor } from '../delta-air.js';
-import { SEA_VEILS } from './cloud-sea.js';
+import { SEA_LID, SEA_VEILS } from './cloud-sea.js';
 import { landLight, plain } from './peaks-dams.js';
 // where it goes over the edge (metres from the country's middle), and how much water there is
 export const FALLS = [[-600, 14700, 1.2], [-1980, 9720, 0.9], [-510, 8550, 1.2], [-3750, 9810, 0.8], [-2070, -2670, 1.1], [-2340, -1200, 0.8], [10560, 4800, 1.3], [10440, 3540, 0.9], [8460, 2760, 0.8], [-13080, 9120, 1.2], [-8820, 11460, 1.0], [4620, 540, 1.3]];
@@ -14,11 +14,11 @@ export function wayDown(heightAt, x, z) {
   return P;
 }
 const VERT = /* glsl */`
-precision highp float; attribute vec4 aRun; attribute vec3 aSide; uniform vec3 uEye; uniform sampler2D uShade; uniform vec4 uGrid; varying vec4 vRun; varying vec3 vLit, vAir1, vLeft; varying float vThin, vDist; varying vec3 vAt;
-${LIT}
+precision highp float; attribute vec4 aRun; attribute vec3 aSide; uniform vec3 uEye; uniform sampler2D uShade; uniform vec4 uGrid; uniform sampler2D uWeather; uniform vec3 uDrift; uniform vec4 uCloudSea; varying vec4 vRun; varying vec3 vLit, vAir1, vLeft; varying float vThin, vDist; varying vec3 vAt;
+${LIT}${SEA_LID}
 void main() {      // (aRun: metres down, 0 to 1 of the way, -1 or 1, which one; aSide: half as wide, level, across the way)
   vec3 from = position - vec3(uEye.x, cameraPosition.y, uEye.z); vDist = length(from); float half1 = length(aSide), least = vDist * 0.0012; vThin = min(1.0, half1 / least); from += aSide / max(half1, 1e-3) * max(half1, least) * aRun.z;      // (never thinner than a point of the picture: paler instead)
-  vAt = cameraPosition + from; vRun = aRun; from *= 0.988; { float lit1 = clamp((textureLod(uShade, position.xz / (2.0 * uGrid.z) + 0.5, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0), grey1 = dot(uSunLow, vec3(0.30, 0.60, 0.10)); vLit = mix(uSunLow, vec3(grey1) * vec3(1.12, 1.0, 0.86), 0.6) * (uSunK * 0.42 * lit1 * smoothstep(-0.02, 0.10, uSunDir.y)) + mix(uAmbSky, vec3(dot(uAmbSky, vec3(0.25, 0.60, 0.15))), 0.4) * uAmbK * 2.4 * mix(2.4, 1.0, smoothstep(0.08, 0.45, uSunDir.y)); } vAir1 = airColor(skyLow(from.xz, 0.004), uAmbSky, vDist, uSunDir.y); vLeft = airLeft(uHazeB * airShare(cameraPosition.y, position.y) * vDist, thinAir(vDist, cameraPosition.y)); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
+  vAt = cameraPosition + from; vRun = aRun; from *= 0.988; { float lit1 = clamp((textureLod(uShade, position.xz / (2.0 * uGrid.z) + 0.5, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0), grey1 = dot(uSunLow, vec3(0.30, 0.60, 0.10)); float lid1 = seaLid(vAt); vLit = mix(uSunLow, vec3(grey1) * vec3(1.12, 1.0, 0.86), 0.6) * (uSunK * 0.42 * lit1 * smoothstep(-0.02, 0.10, uSunDir.y) * (1.0 - 0.94 * lid1)) + seaLit(mix(uAmbSky, vec3(dot(uAmbSky, vec3(0.25, 0.60, 0.15))), 0.4) * uAmbK * 2.4 * mix(2.4, 1.0, smoothstep(0.08, 0.45, uSunDir.y)), 1.0 - uCloudSea.z * lid1); } vAir1 = airColor(skyLow(from.xz, 0.004), uAmbSky, vDist, uSunDir.y); vLeft = airLeft(uHazeB * airShare(cameraPosition.y, position.y) * vDist, thinAir(vDist, cameraPosition.y)); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
 }`;
 const FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise, uCloudTex; uniform float uTime, uCloudLow; uniform vec2 uVeilRes; varying vec4 vRun; varying vec3 vLit, vAir1, vLeft, vAt; varying float vThin, vDist;

@@ -4,6 +4,12 @@
 //
 // `uCloudSea`: the slab's foot and its top on the whole (metres), how far it takes the sky's light from what lies under it, and 1 if there is one (World.setClouds). 0: every shader here answers what it answered before there was such a thing.
 
+// The light under it (round 38). A lid of cloud takes the sun away and gives a good part of it back, grey and from everywhere above: under one at noon a valley is brighter than any shade in the open, not darker. uCloudSea.z says by how much of itself the open sky's light is less
+// under it, or, under nought, more (the skies' `shade`: under `thin`, whose sky is nearly black, the valleys were night). amb: the sky's light at a place, y: what seaOver says there
+export const SEA_LIT = /* glsl */`
+vec3 seaLit(vec3 amb, float y) { return y > 1.001 ? mix(amb, vec3(dot(amb, vec3(0.30, 0.55, 0.15))) * vec3(0.94, 1.0, 1.05), min(1.2 * (y - 1.0), 0.88)) * y : amb * y; }
+`;
+
 // in the script of the corners: what is left of the sun (x; `was`: as the sky without a sea has it) and of the open sky (y) at a point
 export const SEA_SUN = /* glsl */`
 uniform vec4 uCloudSea;
@@ -13,6 +19,10 @@ vec2 seaOver(vec3 p, float was) {
   float sun = textureLod(uWeather, (p.xz - uDrift.xy + uSunDir.xz * (low / max(uSunDir.y, 0.09))) / 65536.0, 0.0).r, here = textureLod(uWeather, (p.xz - uDrift.xy) / 65536.0, 0.0).r;
   return mix(vec2(1.0 - 0.94 * smoothstep(0.05, 0.55, sun), 1.0 - uCloudSea.z * smoothstep(0.05, 0.75, here)), vec2(1.0), clear);
 }
+${SEA_LIT}`;
+// ...for whoever asks in the script of the points itself (a lake): how much of a lid is over p (the world's metres)
+export const SEA_LID = /* glsl */`${SEA_LIT}
+float seaLid(vec3 p) { return uCloudSea.w < 0.5 ? 0.0 : smoothstep(0.05, 0.75, textureLod(uWeather, (p.xz - uDrift.xy) / 65536.0, 0.0).r) * smoothstep(uCloudSea.y + 10.0, uCloudSea.y - 130.0, p.y); }
 `;
 // in the script of the points: the cloud before a thing at p, `dist` metres off, laid over its colour
 export const SEA_VEILS = /* glsl */`
