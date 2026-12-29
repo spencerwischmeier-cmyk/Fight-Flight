@@ -47,7 +47,7 @@ export const GROUNDS = [
   { name: 'firs', colour: FIR, picture: 'crowns', scale: WIDE, words: WOODS },
   { name: 'rock', colour: [0.205, 0.205, 0.205], picture: 'rock', scale: 26 },
   { name: 'grass', colour: [0.062, 0.071, 0.027], picture: 'grass', scale: 12, strong: 0.8, patchy: 1.5 },
-  { name: 'scree', colour: [0.225, 0.220, 0.208], picture: 'stone', scale: 15, strong: 0.8, patchy: 0.9 },
+  { name: 'scree', colour: [0.172, 0.169, 0.162], picture: 'stone', scale: 15, strong: 0.8, patchy: 0.9 },
 ];
 export const TREES = [['art/peaks-roof.webp', 768], ['art/peaks-heads.webp', 1024]];
 export const RIM_GROUND = [0.62, 0.22, 0.10, 0.18];
@@ -105,7 +105,7 @@ const GROUND_WORDS = /* glsl */`
   float snow = 0.0, ice = 0.0, hush = 0.0;
   { float south8 = Ng.z, hs8 = h + 300.0 * (big - 0.5) + 190.0 * (mid - 0.5) - 260.0 * south8, lie8 = smoothstep(${(SNOW_LINE - 480).toFixed(1)}, ${(SNOW_LINE + 170).toFixed(1)}, hs8);
     float gully8 = drawn(side8, vec2(wave1, 0.13), 330.0, 2100.0, y8, 1, 0.0) + 0.30 * (fine - 0.5), hollow8 = max(-back, 0.0) * inside, thin8 = drawn(side8, vec2(wave1, 0.4), 47.0, 260.0, y8, 0, 0.0) - 0.5;
-    float ny8 = mix(Ng.y, N.y, 0.60 * rocky), lean8 = 1.0 - ny8, torn8 = 0.55 * (fine - 0.5) + 0.45 * thin8 + 0.35 * (mid - 0.5), soft8 = mix(0.07, 0.34, smoothstep(3.0, 40.0, metres));
+    float ny8 = mix(Ng.y, N.y, 0.60 * rocky), lean8 = 1.0 - ny8, torn8 = 0.55 * (fine - 0.5) + 0.45 * thin8 + 0.35 * (mid - 0.5), soft8 = mix(0.07, 0.22, smoothstep(3.0, 40.0, metres));
     // (over the line it lies wherever it can; between the lines in drifts, in hollows, on every ledge)
     float open8 = lie8 * 1.55 - 0.55 + 0.45 * hollow8 + torn8 * (1.0 - 0.75 * lie8), held8 = 0.255 + 0.115 * lie8 - lean8 + 0.24 * torn8 + 0.12 * hollow8;
     snow = smoothstep(-soft8, soft8, open8) * smoothstep(-0.4 * soft8, 0.6 * soft8, held8);
@@ -116,7 +116,7 @@ const GROUND_WORDS = /* glsl */`
     float blown8 = smoothstep(0.35, 0.90, back) * smoothstep(0.03, 0.12, steep) * smoothstep(-0.2, 0.5, dot(Ng.xz, vec2(-0.80, -0.60)) * 2.0) * inside; snow *= 1.0 - 0.75 * blown8 * smoothstep(0.50, 0.60, 0.6 * fine + 0.4 * mid);
     snow *= 1.0 - RIVER_M;
     // on trees: a dusting that gets thicker as he climbs
-    if (roof > 0.02) snow = mix(snow, smoothstep(1660.0, 2000.0, h + 260.0 * (mid - 0.5) - 120.0 * south8) * 0.55 * smoothstep(0.25, 0.75, reach5 * 0.4 + 0.6 * fine), roof);
+    if (roof > 0.02) snow = mix(snow, smoothstep(1660.0, 2000.0, h + 260.0 * (mid - 0.5) - 120.0 * south8) * mix(0.55, 0.30, smoothstep(2.0, 7.0, metres)) * smoothstep(0.25, 0.75, reach5 * 0.4 + 0.6 * fine), roof);
     snow = clamp(snow, 0.0, 1.0);
     if (snow > 0.004 || (w.z > 0.05 && h > 1950.0)) {
       // (what the wind has cut into it: long low ridges, one way on all the mountains; a drift is lit from one side)
@@ -176,7 +176,7 @@ export function lying(S = {}) {
   const scatter = [
     { kind: 'conifer', per: 9.5, size: [12, 27], reach: 980, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k); return f > 0.02 ? 0.10 + 0.90 * f : 0; } },
     { kind: 'conifer', per: 33, size: [17, 31], reach: 2700, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k); return f > 0.3 ? 0.85 : h < TREE_LINE + 120 && h > 0 && k < 1.6 && shore(x, z) < -34 && bare(x, z) < 0.2 ? 0.35 * smooth(0.0, 0.3, f) + 0.16 * smooth(0.6, 1.1, k) + 0.30 * smooth(0.12, 0.34, noise(x / 240 + 17, z / 240)) : 0; } },
-    { kind: 'stone', per: 13, size: [1.2, 5.2], reach: 640, colour: [0.215, 0.210, 0.200], where: (x, z, h, k) => (h > 3000 || bare(x, z) > 0.3 ? 0 : (k > 0.45 && k < 1.0 ? 0.40 * smooth(900, 1700, h) : 0) + 0.5 * smooth(-60, -10, shore(x, z)) * (shore(x, z) < 6 ? 1 : 0)) },
+    { kind: 'stone', per: 13, size: [1.2, 5.2], reach: 640, colour: [0.170, 0.168, 0.162], where: (x, z, h, k) => (h > 3000 || bare(x, z) > 0.3 ? 0 : (k > 0.45 && k < 1.0 ? 0.40 * smooth(900, 1700, h) : 0) + 0.5 * smooth(-60, -10, shore(x, z)) * (shore(x, z) < -1 ? 1 : 0)) },
     { kind: 'bush', per: 9, size: [1.4, 3.6], reach: 520, colour: [0.034, 0.045, 0.020], where: (x, z, h, k) => (h > TREE_LINE + 330 || k > 1.0 || shore(x, z) > -10 || bare(x, z) > 0.3 ? 0 : (0.12 * smooth(0.10, 0.3, k) + 0.5 * smooth(1500, 1850, h)) * (1 - bare(x, z)) * smooth(-0.1, 0.25, noise(x / 210, z / 210 + 4))) },
   ];
   return { ground, scatter, woods };
