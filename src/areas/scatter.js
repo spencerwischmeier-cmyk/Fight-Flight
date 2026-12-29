@@ -163,7 +163,8 @@ void main() {
   float sun = clamp((textureLod(uShade, at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0) * cloudSun(at + 32768.0) * smoothstep(0.02, 0.12, uSunDir.y);
   vec2 way = -uSunDir.xz / max(length(uSunDir.xz), 1e-3), side = vec2(-way.y, way.x); float run = min(wide * uHigh * length(uSunDir.xz) / max(uSunDir.y, 0.03), wide * 5.0) * sun; vec2 p = side * position.x * wide * 0.62 + way * (position.y * (0.60 * wide + 0.5 * run) + 0.5 * run);
   float h = landAt(at + p); vec3 from = vec3(at.x + p.x - uEye.x, h - cameraPosition.y, at.y + p.y - uEye.z); from *= 0.985; vUv = position.xy; float dist = length(from);
-  vDark = mix(0.40, 0.72, sun) * airLeft(uHazeB * airShare(cameraPosition.y, h) * dist, thinAir(dist, cameraPosition.y)).g;
+  // (on the wall of a river bank it would be a black gash)
+  vDark = (1.0 - smoothstep(2.0, 7.0, abs(h - landAt(at)))) * mix(0.40, 0.72, sun) * airLeft(uHazeB * airShare(cameraPosition.y, h) * dist, thinAir(dist, cameraPosition.y)).g;
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
 }`;
 export const DARK_FRAG = /* glsl */`
