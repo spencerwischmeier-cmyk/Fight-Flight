@@ -81,6 +81,7 @@ measured on a phone.
 - **Small heaps** are ragged and modelled (`solid()`: 4.2 for the bite's swing, `eaten` 1.22). `skycloudtest` wants at least a fifth of a column full: noon stands at 21 of a hundred, do not go on.
 - **Caps** (`capPlaces`): a low flat island has four to eight and not 28: it wore a white pancake.
 - **Night**: without a moon the sea gets nearly twice the lift of other nights (`more` in sea-light.js); in the north the land's mirror image is snow (`snow`), not woods.
+- **Brown water by a low sun** (`low1` in sea-light.js): off the delta it gives up six tenths of its brown for the sky's colour and is nearly twice the mirror, as the rivers beside it are.
 - **A gale at a cliff** (`wild` in shore.js): white water climbs the foot by up to nine metres and falls back.
 - **A pale line round clouds under a grey sky** is the veil of the sun's shafts (`under`: the second number): the rim's sharpening in `BACKGROUND_FRAG` takes a third of its light away in the open sky and nothing at a cloud's edge. Only a sky whose clouds are dark against it can bear shafts. The delta's noon and white haze have none now.
 - **Tried and taken back**: ragged feet for a deck (dark specks, no gain), the wall's broad shading for all other skies (hardly to be seen), a soft end for the land's mirror image (the hard one was seen only from inside a mountain: ask the ground before you put a camera down).
