@@ -47,7 +47,7 @@ export const FERRYMAN = {
     {
       goal: 'Daylight', plan: false, mood: null, turn: ['dawn', 11],
       objective: { type: 'job' }, at: { ...S(-1900, 5400), y: 620, toward: S(0, 6900) },
-      tips: [{ at: 15, say: 's50Stands' }, { at: 23.5, say: 'h50Wet' }],
+      tips: [{ at: 17.4, say: 's50Stands' }, { at: 26, say: 'h50Wet' }],
     },
   ],
   plan: () => ({ centre: [1100, 900], span: 9500, aims: ['One island too many', 'Guns and cranes', 'Paddle houses', 'What it was built round'], lines: [
@@ -59,7 +59,7 @@ export const FERRYMAN = {
   *ahead(C) { wantBehind('ferry'); while (!behind('ferry')) yield 'wait'; if (C?.jet) yield* behind('ferry').ferryman(C).ahead(); },
 };
 
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 export class Ferryman40 extends Veil {
   constructor(...a) { super(...a); wantBehind('ferry')?.catch?.(() => {}); this.F = null; this.shown = false; this.parts = this.was?.parts ?? 0; this.pay = this.was?.pay ?? 0; this.dodged = this.was?.dodged ?? 0; this.short = this.was?.short; this.gone0 = new Set(this.was?.gone ?? []); this.wearT = 0; this.helpT = 0; this._send(); }
   _send() {
@@ -72,28 +72,50 @@ export class Ferryman40 extends Veil {
   count(...kinds) { const F = this.F; let n = 0; for (const e of F.slots) if (kinds.includes(e.fort.kind) && !F.left[e.fortI]) n++; return n; }
   begin(n) {
     this.wearT = 0; const G = this.guards ??= []; if (n === 2) { this.after3(26, () => this._wings()); this.after3(48, () => { const q = S(3400, 9600); G.push(...this.come(this.pick({ easy: 1, normal: 2, hard: 2 }), 'fighter', q.x, q.z, 800, { x: 0, z: 0 }, { hold: 8 })); this.tell.toast('Fighters, up the river', 'bad'); }); }
-    if (n === 3) this.after3(9, () => this._leave()); if (n === 4) { this.after3(9, () => this._morning()); this.after3(6, () => { this.winged = false; for (const f of this.mates ?? []) if (f.alive) { f.home = false; this.winged = true; } if (!this.winged) this._wings(true); }); }
+    if (n === 3) this.after3(9, () => this._leave()); if (n === 4) { this.after3(9, () => this._morning()); this.after3(17.6, () => this._look()); this.after3(6, () => { this.winged = false; for (const f of this.mates ?? []) if (f.alive) { f.home = false; this.winged = true; } if (!this.winged) this._wings(true); }); }
     if (n === 1) this.after3(this.pick({ easy: 45, normal: 70, hard: 95 }), () => this._wings());
   }
   // Whistler and Ember Two come when it has been going on for a while
   _wings(late = false) { if (this.winged) return; this.winged = true; const l = this.C.spawnFriends?.(2, { bearing: 140, distance: 900, hold: 4, quiet: true }) ?? []; l.forEach((f, i) => { f.name = i ? 'Ember Two' : 'Whistler'; f.hp = f.maxHp = 700; f.after = 'jets'; }); if (l.length && !late) { this.tell.toast('Whistler and Ember Two are with you', 'good'); this.once('i50With', 6, 0.3, 9); } this.mates = l; }
   // Its people go, in every boat it has, as the thing they built round begins to stand up. And in the first light the town comes up the river to see him: nothing to do but look on
   _leave() { const D = this.thing('boats'), F = this.F; if (!D?.put || !F?.busy) return; const s = Math.sin(F.heading), c = Math.cos(F.heading); D.own?.(false); this.away = Array.from({ length: 8 }, (_, i) => { const k = i % 2 ? 1 : -1, u = -260 + 170 * (i >> 1), q = this.map(_v.set(F.pos.x - s * u + c * k * 190, 0, F.pos.z - c * u - s * k * 190), {}), h = F.heading - k * 1.25; return { b: D.put('longboat', { x: q.x, z: q.z, h, v: 11, deep: 0.8, lamp: 1, nets: 0, crew: 3 }), h, k }; }).filter(q => q.b); }
-  _morning() { const D = this.thing('boats'), F = this.F, W = this.way; if (!D?.put || !F) return; const q = this.map(F.pos, {}); D.own?.(false); this.town = Array.from({ length: 11 }, (_, i) => { const a = W[W.length - 1], u = 0.30 + 0.055 * i, x = q.x + (a.x - q.x) * u + 34 * ((i * 7) % 5 - 2), z = q.z + (a.z - q.z) * u + 26 * ((i * 3) % 5 - 2), h = Math.atan2(-(q.x - x), -(q.z - z)); return { b: D.put(['fisher', 'longboat', 'dugout', 'ferry'][i % 4], { x, z, h, v: 7, deep: 0.4, lamp: 1, nets: 0, crew: 3 }), h, stop: 330 + 45 * (i % 4) }; }).filter(q => q.b); this.thing('herons')?.rise?.(0); }
+  _morning() {
+    const D = this.thing('boats'), F = this.F; if (!F) return; this._place9(); const V = this.view9; this.thing('herons')?.rise?.(0); if (!D?.put || !V) return; D.own?.(false);
+    // (between the eye and him, on the water, all of them on their way to him)
+    const dx = V.x - V.mx, dz = V.z - V.mz, l = Math.hypot(dx, dz); this.town = []; for (let i = 0; i < 12; i++) for (const s of [((i * 7) % 5 - 2) * 0.17, ((i * 3) % 5 - 2) * 0.10, 0.02]) {
+      const u = 0.36 + 0.049 * i, x = V.mx + dx * u + dz / l * l * s * u, z = V.mz + dz * u - dx / l * l * s * u; if (this.bank(this.world(x, z, 0, _v)) < 14) continue;
+      const h = Math.atan2(-(V.mx - x), -(V.mz - z)); this.town.push({ b: D.put(['fisher', 'longboat', 'dugout', 'ferry'][i % 4], { x, z, h, v: 7, deep: 0.4, lamp: 1, nets: 0, crew: 3 }), h, stop: 118 + 26 * (i % 4) }); break;
+    } this.town = this.town.filter(q => q.b);
+  }
+  // Where he is looked at from in the first light: low over the water, the sunrise behind him, and not along the wreck (metres of the country)
+  _place9() {
+    const F = this.F, m = F.pose?.man?.elements, s = Math.sin(F.heading), c = Math.cos(F.heading), q = this.map(m ? _v.set(m[12], 0, m[14]) : _v.set(F.pos.x + s * 220, 0, F.pos.z + c * 220), {}), mx = q.x, mz = q.z; let best = null, bs = -1e9;
+    for (let i = 0; i < 40; i++) for (const R of [400, 470, 550]) {
+      const a = i * Math.PI / 20, ux = Math.sin(a), uz = Math.cos(a), x = mx + ux * R, z = mz + uz * R, w = this.bank(this.world(x, z, 0, _v)), sun = -(ux * 0.978 - uz * 0.208), along = -(ux * s + uz * c); let dry = 0; for (const u of [0.5, 0.75]) if (this.bank(this.world(mx + ux * R * u, mz + uz * R * u, 0, _v)) < 10) dry++;
+      const k = -Math.abs(sun - 0.8) * 1.4 - Math.max(0, Math.abs(along) - 0.45) * (along > 0 ? 2 : 1) - dry * 0.5 - (w > 24 ? 0 : 0.9 + 0.004 * Math.min(200, -w + 24)) - Math.abs(R - 470) * 0.0006; if (k > bs) { bs = k; best = { x, z, mx, mz, wet: w > 24 }; }
+    }
+    this.view9 = best;
+  }
+  _look() {
+    const V = this.view9, F = this.F, B = game.boss; if (!V || !B?.glimpse || !F) return; const eye = this.world(V.x, V.z, 0, new THREE.Vector3()), at = this.world(V.mx, V.mz, 0, new THREE.Vector3()); eye.y = V.wet ? F.water + 17 : Math.max(F.water, this.land(eye.x, eye.z)) + 60; at.y = F.water + 88;
+    if (B.glimpse({ s: 7.6, eye, at, fov: 46 })) { this.crane = B.film; }
+  }
   _boats(dt, n) {
     for (const q of this.away ?? []) { const b = q.b; if (!b) continue; const p = this.world(b.x, b.z, 0, _v), w = this.bank(p); if (w > 26) { b.x -= Math.sin(q.h) * 11 * dt; b.z -= Math.cos(q.h) * 11 * dt; } else b.v = 0; }
     for (const q of this.town ?? []) { const b = q.b, m = this.map(this.F.pos, this._mm ??= {}), d = Math.hypot(b.x - m.x, b.z - m.z), v = d > q.stop ? 7 : 0; b.v = v; b.x -= Math.sin(q.h) * v * dt; b.z -= Math.cos(q.h) * v * dt; if (!v) b.wave = 1; } void n;
   }
   // who is slow is helped: after a while in one step what is left of it wears thin, down to the one hit that is his
   _wear(dt, n) {
-    const F = this.F, most = n === 2 ? this.pick({ easy: 35, normal: 50, hard: 85 }) : this.pick({ easy: 45, normal: 65, hard: 105 }); if (n < 1 || n > 3 || this.C.player.dead) return; this.wearT += dt; if (this.wearT < most) return; const k = dt * Math.min(3, 1 + (this.wearT - most) / 60);
-    if (n === 1 || n === 2) { for (const e of F.slots) if (e.alive && F.left[e.fortI] && e.hp > 40 && (n === 1 ? ['turret', 'launcher', 'radar'] : ['engine']).includes(e.fort.kind)) e.hp = Math.max(40, e.hp - 2.6 * k); } else { const e = F.slots[F.S.core]; if (e?.alive && e.hp > 90) e.hp = Math.max(90, e.hp - 5 * k); }
+    const F = this.F, most = n === 2 ? this.pick({ easy: 30, normal: 42, hard: 80 }) : n === 3 ? this.pick({ easy: 35, normal: 48, hard: 80 }) : this.pick({ easy: 45, normal: 60, hard: 100 }); if (n < 1 || n > 3 || this.C.player.dead) return; this.wearT += dt; if (this.wearT < most) return; const k = dt * Math.min(3, 1 + (this.wearT - most) / 60);
+    if (n === 1 || n === 2) { for (const e of F.slots) if (e.alive && F.left[e.fortI] && e.hp > 40 && (n === 1 ? ['turret', 'launcher', 'radar'] : ['engine']).includes(e.fort.kind)) e.hp = Math.max(40, e.hp - 2.6 * k); } else { const e = F.slots[F.S.core]; if (e?.alive && e.hp > 90) e.hp = Math.max(90, e.hp - 6.5 * k); }
+    // (and the doors of its paddle houses do not wait for its great blow any more)
+    if (n === 2 && F.phase === 'armoured' && this.wearT > most + 30 && F.gap <= 0 && !game.boss?.b && (this.ventT = (this.ventT ?? 0) - dt) <= 0) { this.ventT = 34; F._breathe?.(); this.tell.toast('Its doors are open: go in now', 'good'); }
     for (const e of F.slots) F.hpWas[e.fortI] = Math.min(F.hpWas[e.fortI], e.hp);
   }
   step(dt, n, run) {
     if (!this.F) { this._send(); if (!this.F) { this.facts.complete = false; return; } } const f = this.facts, F = this.F, P = this.C.player; void run;
     if (!this.shown) {      // the island: it lies too still; then the omen, and it gets up
-      const d = this.far(F.pos); if (this.omen == null && (d < 3300 || this.pt > 24) && this.pt > 5) this.omen = 0; if (this.pt > 6) this.once('v50Still', 5, 0, 9); f.far = Math.max(0, d - 600);
+      const d = this.far(F.pos); if (this.omen == null && (d < 1700 || this.pt > 32) && this.pt > 5) this.omen = 0; if (this.pt > 6) this.once('v50Still', 5, 0, 9); f.far = Math.max(0, d - 600);
       if (this.omen != null) { this.omen += dt; game.boss?.omen?.(Math.min(1, this.omen / SEEN)); if (this.omen > 3) this.once('i50Frogs', 6, 0, 6); if (this.omen >= SEEN && !P.dead) { this.shown = true; F.show(true); f.complete = true; } } if (n === 0) return;
     }
     if (n === 0) { f.complete = true; return; }
@@ -104,7 +126,7 @@ export class Ferryman40 extends Veil {
     if (n === 1) { f.total = 6; f.done = Math.min(6, guns); f.complete = guns >= 6 || houses >= ENGINES || falling; }
     else if (n === 2) { f.total = ENGINES; f.done = houses; f.complete = houses >= ENGINES || F.phase === 'open' || falling; }
     else if (n === 3) { f.total = 0; f.left = undefined; f.complete = falling; if (this.pt > 7) this.once('s50Him', 6, 0, 10); if (this.pt > 17) this.once('v50Leave', 5, 0, 10); }          // (its wheels stand still: no clock any more)
-    else { f.left = undefined; f.complete = this.pt > 31; }
+    else { f.left = undefined; f.complete = this.pt > 35; const c = this.crane; if (c) { if (game.boss?.film !== c) this.crane = null; else { c.eye.y += 2.4 * dt; c.eye.addScaledVector(_w.subVectors(c.at3, c.eye).setY(0).normalize(), 5 * dt); } } }
   }
   points(put, n) {
     const F = this.F; if (!F?.busy && !F?.hulk) return; if (n <= 0) { put(F.pos.x, 95, F.pos.z, this.omen != null ? 'The island' : 'The Sleeping Pool'); return; } if (n >= 4) return;

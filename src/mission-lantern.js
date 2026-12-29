@@ -19,7 +19,7 @@ export const LANTERN = {
   brief: ['a47Brief1', 'x47Brief2', 'd47Brief3'],
   expect: 'Go up the river below the tops of the trees and they do not see you. Missiles for the guns outside the fence. For the towers the gun alone, and fly along the fence: what misses a tower goes on into the huts.',
   suits: { by: 'turn', text: 'One that turns well, and is steady when it is slow.' },
-  lives: 4, leaks: 3, par: 330, ranks: { S: 11500, A: 9800, B: 7200, easy: { S: 9800, A: 8200, B: 6000 }, hard: { S: 13200, A: 11000, B: 8000 } },
+  lives: 4, leaks: 3, par: 330, ranks: { S: 12200, A: 10400, B: 8000, easy: { S: 10800, A: 9000, B: 6800 }, hard: { S: 14000, A: 11600, B: 8800 } },
   through: { one: 'A hut', many: 'huts', row: 'Huts hit', why: 'Too many of our own were hit' }, whys: { drover: 'Drover One was lost on the river' },
   hints: { leak: 'Come at the towers along the fence, never across it, and use the gun. Leave the trigger alone when a hut is behind the tower.', drover: 'The gun boats come up the river first. They can be hit from far off.', down: 'Out over the river and round again: the towers are weak, one by one.' },
   bar: 'Seen', barOnly: true,

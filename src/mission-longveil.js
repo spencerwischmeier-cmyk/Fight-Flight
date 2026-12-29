@@ -18,7 +18,7 @@ export const LONGVEIL = {
   brief: ['a48Brief1', 'i48Brief2', 'v48Brief3'],
   expect: 'Fly into the middle of the falling water, low and not too fast. Behind it is a hall you can fly through. It bends to the right, and you come out of the cliff. Go round and in again until the powder is gone.',
   suits: { by: 'turn', text: 'One that turns well does best in the bend.' },
-  lives: 5, par: 280, ranks: { S: 9000, A: 7800, B: 5600, easy: { S: 7600, A: 6600, B: 4600 }, hard: { S: 10800, A: 9000, B: 6400 } },
+  lives: 5, par: 280, ranks: { S: 8800, A: 7700, B: 6000, easy: { S: 7600, A: 6600, B: 5000 }, hard: { S: 10600, A: 9000, B: 6800 } },
   hints: { down: 'Slow down before the water, and keep to the middle. The brake helps in the bend.' },
   look: 'snow', goal: { island: 'The Long Veil', reach: 2600 },
   start: { at: { x: UP[5][0], y: 72, z: UP[5][1], toward: { x: UP[8][0], z: UP[8][1] } } },

@@ -18,7 +18,7 @@ export const STILTMARKET = {
   brief: ['a46Brief1', 's46Brief2', 'v46Brief3'],
   expect: 'The fat ones carry the fire. Hit them over the forest or over the water: what falls on the roofs sets them alight. One that is over the town already turns away if you fly close past it. The rain puts out what burns, if you give it time.',
   suits: { by: 'turn', text: 'One that turns well, and is at home low down and slow.' },
-  lives: 4, leaks: 10, par: 320, ranks: { S: 11000, A: 9400, B: 6800, easy: { S: 9400, A: 8000, B: 5600 }, hard: { S: 12800, A: 10600, B: 7600 } },
+  lives: 4, leaks: 10, par: 320, ranks: { S: 16500, A: 13500, B: 10000, easy: { S: 14500, A: 11800, B: 8600 }, hard: { S: 18500, A: 15000, B: 11000 } },
   through: { one: 'A row of huts', many: 'rows of huts', row: 'Rows of huts burned', why: 'The market burned down' }, whys: { boats: 'Too many boats were lost' },
   hints: { leak: 'Go out to meet them: they come from far off and they are slow. Over the roofs, fly close past one and it breaks away over the water.', boats: 'The gun boats lie in the ways out. They can be hit from a long way off.', down: 'The slim helicopters shoot, the fat ones do not. Take the slim ones from the side.' },
   bar: 'Fire', barOnly: true,
