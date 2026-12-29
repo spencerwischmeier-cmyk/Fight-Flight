@@ -20,6 +20,7 @@ const Sky = await import('../src/briefing-sky.js'), Dive = await import('../src/
 const firstSky = n => { atmo ??= new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale: 1.6, msStrength: 1.5 }); atmo.use(n, n === 'dusk' ? duskFrom(atmo) : SKIES[n]); return Sky.skyOf(atmo, n); };
 const table = installTable({ renderer, world, post }), done = [];
 for (const [i, v] of views.entries()) {
+  if (v.again) { table.scene.traverse(o => { if (o.isMesh || o.isPoints) { o.layers.enableAll(); if (v.drop?.includes(o.renderOrder)) o.layers.disableAll(); } }); const T0 = table.scene; void T0; renderer.info.reset(); table.draw(0); const own = String(i).padStart(2, '0'); renderer.setRenderTarget(hdr); R.save(path.join(dir, own), w, h); done.push({ ...done.at(-1), own, name: `again, without ${v.drop}` }); continue; }      // (again: 1: the same moment once more, without what `drop` names)
   briefed = null; table.landed(); table.ready(); for (let k = 0; k < 30; k++) { if (!table.ready()) break; table.step(0.05); } const m = missions.find(m => m.id === (v.id ?? 'cold-morning')); if (!m) { console.log('no mission', v.id); continue; } if (!v.rough) landOf(m); briefed = m; if (v.jet) game.progress.selected.jet = v.jet;
   page.els.get('br-plan').children.length = 0; page.els.get('br-plan').append(...stepsOf(m).map(t => { const e = document.createElement('li'); e.textContent = t; return e; }));
   if (v.review) {      // a flight made up: in from the mission's side, round about over the goal, some things falling on the way
@@ -36,6 +37,7 @@ for (const [i, v] of views.entries()) {
   if (v.end) { go(1); table.finish(); } go(t); if (v.pick != null) { table.choose(v.pick); go(v.after ?? 3); } if (v.eye) { const [x, z, d, yaw, pitch] = v.eye; table.eye.at.set(x, v.eye[5] ?? 0, z); Object.assign(table.eye, { d, yaw, pitch }); } Object.assign(table.hand, { yaw: v.yaw ?? 0, pitch: v.pitch ?? 0, zoom: v.zoom ?? 0 });
   if (v.hall) { briefed = null; for (let k = 0; k < 40 && table.ready(); k++) table.step(0.05); }      // (it was put away for choosing the aircraft)
   if (v.fall != null) { const plain = new Float32Array(Dive.W * Dive.H * 4), S = firstSky(m.sky ?? 'dusk'), h = Sky.headingOf(m, S.sun), e = Dive.looks(h, -4.5 * Math.PI / 180, W / H); if (!table.plunge(m, 0.9, { sky: S, heading: h })) console.log('no fall'); v.sky = [...Sky.paintSky(S, e, Dive.W, Dive.H, new Uint8ClampedArray(Dive.W * Dive.H * 4), 0, Dive.H, plain, table.grade)]; table.around(plain); v.veil = Dive.veil(v.fall); v.rim = (0.5 + Math.tan(-4.5 * Math.PI / 180) / e.th / 2); v.size = [Dive.W, Dive.H]; if (v.fall >= 1) console.log('the light over the start of', m.id); for (let k = 0; k < v.fall * 0.9; k += 1 / 60) { table.step(1 / 60); table.aim(); table.label(1 / 60); } }      // (the launch: so much of its fall, 0 to 1)
+  if (v.drop) table.scene.traverse(o => { if (o.isMesh && v.drop.includes(o.renderOrder)) o.layers.disableAll(); });      // (drop: [renderOrder, ...] leaves those drawings out: which of them has a point that is no number?)
   renderer.info.reset(); table.draw(1e-4); const c = renderer.info.render; renderer.setRenderTarget(hdr); const own = String(i).padStart(2, '0'); R.save(path.join(dir, own), w, h);
   if (v.debug) console.log(m.id, t, JSON.stringify(table.names.map(n => [n.el.textContent, +n.k.toFixed(2), n.ok, n.gone, n.m.k, n.on.map(p => p.map(Math.round)), n.least])), JSON.stringify(table.free), 'eye', JSON.stringify(table.eye), 'want', JSON.stringify(table.want));
   const tags = page.els.get('holo-tags').children.filter(e => +e.style.opacity > 0.02).map(e => { const p = /translate\(([-\d.]+)px, ?([-\d.]+)px\)/.exec(e.style.transform) ?? [0, 0, 0]; return { t: e.textContent, x: +p[1], y: +p[2], w: e.offsetWidth, o: +e.style.opacity, c: e.className }; });
@@ -52,6 +54,8 @@ F = lambda n, s: ImageFont.truetype(f'/usr/share/fonts/opentype/inter/{n}.otf', 
 B, S, T = F('Inter-SemiBold', 11), F('Inter-Regular', 13), F('InterDisplay-Medium', 34)
 COL = {'foe': ((255,179,166),(255,92,77)), 'friend': ((191,227,255),(89,180,255)), 'me': ((201,243,255),(95,214,255)), 'goal': ((255,217,163),(255,176,80))}
 for v in J['done']:
+    raw = g.load(${JSON.stringify(dir)}, v['own'])[..., :3]; ill = np.argwhere(~np.isfinite(raw).all(-1))
+    if len(ill): print(v['name'], 'holds', len(ill), 'points that are no numbers (black blocks through the glow), first at', ill[0][1], ill[0][0])
     im = Image.fromarray(g.render(g.load(${JSON.stringify(dir)}, v['own']), J['G'])).convert('RGBA'); W, H = im.size; wide = W > H
     if v.get('sky'):
         w0, h0 = v['size']; p = Image.fromarray(np.array(v['sky'], np.uint8).reshape(h0, w0, 4)[:, :, :3]).resize((W, H), Image.BILINEAR); im = Image.composite(p.convert('RGBA'), im, Image.new('L', (W, H), int(255 * v['veil'][1])))
@@ -85,5 +89,5 @@ for v in J['done']:
 while len(rows) % cols: rows.append(np.zeros_like(rows[0]))
 Image.fromarray(np.vstack([np.hstack(rows[i:i + cols]) for i in range(0, len(rows), cols)])).save(sys.argv[2])
 `);
-const r = spawnSync('python3', [path.join(dir, 'sheet.py'), COLS, outFile], { encoding: 'utf8' }); if (r.status) console.log(r.stderr.slice(-1500)); else console.log(outFile, `drawn in ${((Date.now() - n0) / 1000).toFixed(1)} s;`, done.map(d => d.name).join(' | '));
+const r = spawnSync('python3', [path.join(dir, 'sheet.py'), COLS, outFile], { encoding: 'utf8' }); if (r.status) console.log(r.stderr.slice(-1500)); else console.log(r.stdout.trim() ? r.stdout.trim() + '\n' : '', outFile, `drawn in ${((Date.now() - n0) / 1000).toFixed(1)} s;`, done.map(d => d.name).join(' | '));
 process.exit(r.status ?? 0);
