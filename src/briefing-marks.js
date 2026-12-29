@@ -5,7 +5,7 @@ import { game } from './game.js';
 import { OUTLINES } from './hangar-outlines.js';
 import { GLOW, mat } from './briefing-ground.js';
 import { FIGURES } from './briefing-figure-files.js';
-import { want, figure, looks, bodyOf, edgesOf, many } from './briefing-figures.js';
+import { want, figure as figure_, looks, bodyOf, edgesOf, many, BENDS, lampFigure } from './briefing-figures.js';
 
 // Shapes from above, nose along +x, one unit long; half of each, the other half is its mirror.
 export const HALF = {
@@ -31,8 +31,9 @@ function jet(id) {                             // one of the hangar's aircraft, 
   return out.filter((p, i) => !i || Math.hypot(p[0] - out[i - 1][0], p[1] - out[i - 1][1]) > 0.02);
 }
 
+const figure = n => (n === 'lanterns' ? lampFigure() : figure_(n));
 // ---- which real model a cue is shown as (src/briefing-figures.js): the pages of cues say `cargo` of everything that carries. By its name, then by its shape.
-const NAMED = [[/Morrow/, 'morrow'], [/Drover/, 'transport'], [/last train/i, 'coaches'], [/train|Two at once/i, 'train'], [/lorr|column|Without lamps|From behind the ridges/i, 'lorry'], [/Boats full/, 'longboat'], [/^The boats/, 'fisher'], [/No flag|No lamps|barge/i, 'barge'], [/Gun boats/, 'gunboat'], [/Tamarisk/, 'tamarisk'], [/Icebreaker/, 'cargo']];
+const NAMED = [[/Morrow/, 'morrow'], [/lanterns/, 'lanterns'], [/Drover/, 'transport'], [/last train/i, 'coaches'], [/train|Two at once/i, 'train'], [/lorr|column|Without lamps|From behind the ridges/i, 'lorry'], [/Boats full/, 'longboat'], [/^The boats/, 'fisher'], [/No flag|No lamps|barge/i, 'barge'], [/Gun boats/, 'gunboat'], [/Tamarisk/, 'tamarisk'], [/Icebreaker/, 'cargo']];
 const SHAPE = { bomber: 'heavy', warship: 'escort', escort: 'gunboat', cruiser: 'ironwake', sub: 'hollowtide' };
 export function kindOf(c, id) {
   const q = c.units; if (!q) return null; if (q.shape === 'me') return `jet-${game.progress?.selected?.jet ?? 'sf26'}`; if (q.jet) return `jet-${q.jet}`; const n = q.name || c.is || ''; for (const [r, k] of NAMED) if (r.test(n)) return k;
@@ -41,8 +42,9 @@ export function kindOf(c, id) {
 // The one it is all about hangs over its place, large: the great foes, a rival's own aircraft, and else what is named first of theirs (smaller, and only while it is spoken of).
 const GREAT = new Set(['nightwharf', 'stairkeeper', 'patience', 'ferryman', 'ironwake', 'hollowtide', 'longnight']);
 export function greatOf(plan, id) {
-  if (plan.great !== undefined) return plan.great; const all = plan.lines.flat().filter(c => c.units); let c = all.find(c => GREAT.has(kindOf(c, id)) || c.units.shape === 'jet'); if (c) { const k = kindOf(c, id); return plan.great = { name: c.units.jet ? `rival-${c.units.jet}` : k, size: c.units.jet ? 0.44 : k === 'ironwake' || k === 'hollowtide' ? 0.56 : k === 'stairkeeper' ? 0.84 : 0.64, cues: all.filter(o => kindOf(o, id) === k), stays: true }; }
-  c = all.find(c => c.side === 'foe' && c.units.name && !c.units.swarm) ?? all.find(c => c.side === 'foe' && c.units.name) ?? all.find(c => c.units.name && !/^Ember|Morrow/.test(c.units.name) && c.side !== 'me'); if (!c) return plan.great = null; const k = kindOf(c, id), big = `big-${k}`; return plan.great = k && k !== 'morrow' ? { name: big in FIGURES ? big : k, size: 0.32, cues: [c], stays: false } : null;
+  if (plan.great !== undefined) return plan.great; const all = plan.lines.flat().filter(c => c.units); let c = all.find(c => GREAT.has(kindOf(c, id)) || c.units.shape === 'jet'); if (c) { const k = kindOf(c, id); return plan.great = { name: c.units.jet ? `rival-${c.units.jet}` : k, size: c.units.jet ? 0.44 : k === 'ironwake' || k === 'hollowtide' ? 0.56 : k === 'stairkeeper' ? 0.84 : k === 'nightwharf' ? 0.80 : 0.66, cues: all.filter(o => kindOf(o, id) === k), stays: true }; }
+  const rolls = c => /^(train|coaches|lanterns)$/.test(kindOf(c, id) ?? '');      // (a train is large enough on its rails)
+  c = all.find(c => c.side === 'foe' && c.units.name && !c.units.swarm && !rolls(c)) ?? all.find(c => c.side === 'foe' && c.units.name) ?? all.find(c => c.units.name && !/^Ember|Morrow/.test(c.units.name) && c.side !== 'me' && !rolls(c)); if (!c) return plan.great = null; const k = kindOf(c, id), big = `big-${k}`; return plan.great = k && k !== 'morrow' ? { name: big in FIGURES ? big : k, size: 0.32, cues: [c], stays: false } : null;
 }
 export const figuresOf = (plan, id) => { const all = plan.lines.flat(), l = new Set(all.map(c => kindOf(c, id)).filter(Boolean)), g = greatOf(plan, id); for (const c of all) for (const s of c.sites ?? []) l.add(`site-${s[0]}`); if (g) l.add(g.name); return [...l].filter(k => k in FIGURES); };
 // (of these the words speak: each weak place is called out as its name falls)
@@ -137,15 +139,19 @@ function hullOf(out, edge, x, y, z, size, kind) {
 const bare = tri => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tri), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(tri.length), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(tri.length / 3 * 2), 2)); return g; };
 
 // A flight or a convoy: all of it two drawings (its bodies, its edges), and a stem down to the sea. `way(k, out)` gives its place on its way, k 0 to 1.
-const OWN = { lorry: 0.62, train: 1.9, coaches: 1.9, morrow: 1.5, longboat: 0.72, fisher: 0.62, tamarisk: 0.9, patience: 0.7, ferryman: 0.7, nightwharf: 0.5, stairkeeper: 0.5, ironwake: 0.8, hollowtide: 0.8 };      // (against what its plain outline was)
+const OWN = { lorry: 0.62, train: 1.7, coaches: 1.7, lanterns: 0.07, morrow: 1.5, longboat: 0.72, fisher: 0.62, tamarisk: 0.9, patience: 0.7, ferryman: 0.7, nightwharf: 0.5, stairkeeper: 0.5, ironwake: 0.8, hollowtide: 0.8 };      // (against what its plain outline was)
 export function flightOf(q, col, u, unitOf, kind_ = null) {
   const g = new THREE.Group(), unit = unitOf * (SIZE[q.shape] ?? 1) * (OWN[kind_] ?? 1), me = q.shape === 'me', shape = me ? mine() : q.jet ? jet(q.jet) : around(HALF[q.shape] ?? HALF.fighter), ship = /ship|cargo|cruiser|sub|escort/.test(q.shape), tri = [], edges = [], set = [];
   const ends = g.userData.ends = [], add = (edge, size, x, z, y = 0, kind = q.shape, own = kind_) => { ends.push(new V(x * unit, y * unit, z * unit)); set.push([own, x * unit, y * unit, z * unit, size]); if (ship) hullOf(tri, edge, x * unit, y * unit, z * unit, size, kind); else fold(tri, edge, x * unit, y * unit, z * unit, size, 0.075); const up = ship ? (kind === 'cargo' ? 0.06 : 0.045) * size : 0; edges.push(edge.map(p => new V(x * unit + p[0] * size, y * unit + up, z * unit + p[1] * size))); };
-  for (let i = 0; i < q.n; i++) { if (q.swarm) add(shape, unit, Math.cos(i * 2.4) * (0.35 + 0.24 * Math.sqrt(i)) * 3, Math.sin(i * 2.4) * (0.35 + 0.24 * Math.sqrt(i)) * 3, Math.sin(i * 5.1) * 0.8); else if (ship) add(shape, unit, -i * 1.35, 0); else { const s = i - (q.n - 1) / 2; add(shape, unit, -Math.abs(s) * 0.85, s * 1.25); } }
+  for (let i = 0; i < q.n; i++) { if (q.swarm) add(shape, unit, Math.cos(i * 2.4) * (0.35 + 0.24 * Math.sqrt(i)) * 3, Math.sin(i * 2.4) * (0.35 + 0.24 * Math.sqrt(i)) * 3, Math.sin(i * 5.1) * 0.8); else if (kind_ === 'lanterns') break; else if (ship) add(shape, unit, -i * 1.35, 0); else { const s = i - (q.n - 1) / 2; add(shape, unit, -Math.abs(s) * 0.85, s * 1.25); } }
+  if (kind_ === 'lanterns') for (let i = 0; i < 44; i++) add(shape, unit * (0.7 + 0.5 * (i * 0.618 % 1)), -i * 0.62 - 0.3 * (i * 0.37 % 1), 0.5 * Math.sin(i * 2.4), 0.8);
   if (q.lead) add(around(HALF[q.lead]), unit, 1.5, 0, 0, q.lead, SHAPE[q.lead] ?? q.lead); for (let i = 0; i < (q.with ?? 0); i++) add(around(HALF.fighter), unit * 0.85, -1, i ? 1.1 : -1.1, 0, 'fighter', 'fighter');
   g.userData.unit = unit; let body, edge, L = null, last = 0, hue_ = null;
   // (the real ones, as soon as they are here; the folded outline till then)
-  const dress = () => { const F = set.map(([n]) => n && figure(n)); if (!F.every(Boolean)) return false; const M = many(set.map(([, x, y, z, s], i) => [F[i], x, ship ? -(F[i].foot ?? 0) * s : y - F[i].high * s * 0.5, z, s])); if (body) { g.remove(body, edge); for (const m of [body, edge]) { m.geometry.dispose(); m.material.dispose(); } } L = looks(col, u, { w: 0.55, bright: me ? 0.9 : 0.6, solid: 0.95, high: 9 }); if (hue_) L.hue(hue_); body = new THREE.Mesh(M.body, L.body); edge = new THREE.Mesh(M.edges, L.edge); edge.frustumCulled = body.frustumCulled = false; body.renderOrder = 9; edge.renderOrder = 10; g.add(body, edge); return true; };
+  const dress = () => { const F = set.map(([n]) => n && figure(n)); if (!F.every(Boolean)) return false; const M = many(set.map(([, x, y, z, s], i) => [F[i], x, ship ? -(F[i].foot ?? 0) * s : y - F[i].high * s * 0.5, z, s])); if (body) { g.remove(body, edge); for (const m of [body, edge]) { m.geometry.dispose(); m.material.dispose(); } } L = looks(col, u, { w: 0.55, bright: me ? 0.9 : 0.6, solid: 0.95, high: 9 }); if (hue_) L.hue(hue_); if (kind_ === 'lanterns') L.hue([7, 4.2, 1.5]); body = new THREE.Mesh(M.body, L.body); edge = new THREE.Mesh(M.edges, L.edge); edge.frustumCulled = body.frustumCulled = false; body.renderOrder = 9; edge.renderOrder = 10; g.add(body, edge); return true; };
+  // (what runs on a way lies along it, round every bend: lies(at) with at(metres of its own along it, from its middle, on the table) giving the place there)
+  const xs = set.map(q => q[1]), tail = Math.min(...xs) - 0.55 * unit, nose = Math.max(...xs) + 0.55 * unit; g.userData.bends = ship && (set.length > 1 || /train|coaches/.test(kind_ ?? ''));
+  g.userData.lies = (at, size) => { if (!L) return; L.uLie.value.set(tail, 1 / (nose - tail), size, 1); for (let i = 0; i < BENDS; i++) at((tail + (nose - tail) * i / (BENDS - 1)) * size, L.uBend.value[i]); };
   if (!dress()) { body = new THREE.Mesh(bare(tri), flat(HULL, col, u, {}, { depthWrite: true })); edge = ribbons(edges, col, u, { w: me ? 1.5 : 1.25, closed: true }); body.renderOrder = 9; g.add(body, edge); }
   if (!ship && q.h > 60) { const stem = ribbons([[new V(0, 0, 0), new V(0, -1, 0)]], col, u, { w: 0.9 }); g.add(stem); g.userData.stem = stem; }
   g.userData.hue = (c, k) => { const h = col.map((v, i) => v + (c[i] - v) * k); hue_ = h; if (L) L.hue(h); for (const m of L ? [g.userData.stem] : [body, edge, g.userData.stem]) m?.material.uniforms.uCol.value.set(...h); };      // (some of them change sides)
@@ -155,6 +161,7 @@ export function flightOf(q, col, u, unitOf, kind_ = null) {
 // The great one: hangs over its place in a sheaf of light out of the table, swings slowly to and fro so that all of it is seen and never only its end, comes up out of the light from its foot to its head, and its weak places are called out.
 //   at: where its foot stands on the table (x, y, z), low: the ground under it, size: how long, face: the eye's bearing in radians. `set(k, age, said, only)`: said: { line, f, text } what is being read out and how far it is; only: names to be shown now, or null; gives back which weak place is called (or -1)
 const CONE = 'uniform vec3 uCol;uniform float uOn;void main(){float y=vU.y,r=.5+.5*ns(vec2(vU.x*90.,uT*.5)),e=pow(max(1.-y,0.),1.3)*.55+smoothstep(.75,1.,y)*.35;float s=fract(uT*.22-y*.8);gl_FragColor=vec4(uCol*(e*(.25+.75*r*r)+.35*exp(-s*9.))*.085*uOn,0.);}';
+export const facing = face => Math.atan2(-(0.84 * Math.sin(face) + 0.54 * Math.cos(face)), -0.84 * Math.cos(face) + 0.54 * Math.sin(face));      // (its bow to the left and a little toward the eye)
 export function hangs(name, col, u, { at, low = 0, size = 0.6, face = 0 }) {
   const f = figure(name); if (!f) return null; const g = new THREE.Group(), turn = new THREE.Group(), L = looks(col, u, { w: 0.5, bright: 0.42, high: f.high, solid: 0.94 }), body = new THREE.Mesh(bodyOf(f), L.body), edge = new THREE.Mesh(edgesOf(f), L.edge), wide = Math.min(0.5, 0.18 + 0.3 * f.wide) * size;
   body.scale.setScalar(f.k); edge.scale.setScalar(f.k); L.uHigh.value = f.high / f.k; body.renderOrder = 14; edge.renderOrder = 15; body.frustumCulled = edge.frustumCulled = false; turn.add(body, edge); turn.scale.setScalar(size); g.position.set(at.x, 0, at.z); turn.position.y = at.y; g.add(turn);
@@ -162,10 +169,10 @@ export function hangs(name, col, u, { at, low = 0, size = 0.6, face = 0 }) {
   const weak = f.weak.map(([n, P]) => ({ name: n, said: SAID[n], anchors: P.slice(0, 8).map(p => { const o = new THREE.Object3D(); o.position.set(...p); turn.add(o); return o; }), P: P.slice(0, 8), r: 0.05 }));
   const seen = new Map(); let now = -1, since = 0, last = 0, k_ = 0;      // (seen: at what time each was called)
   const call = i => { now = i; since = last; if (i >= 0) { const w = weak[i]; seen.set(i, last); const near = w.P.length > 1 ? Math.min(...w.P.slice(1).map(p => Math.hypot(p[0] - w.P[0][0], p[1] - w.P[0][1], p[2] - w.P[0][2]))) : 1, r = Math.min(0.062, Math.max(0.03, near * 0.62)); L.uWeak.value.forEach((v, j) => { const p = w.P[j]; if (p) v.set(p[0] / f.k, p[1] / f.k, p[2] / f.k, r / f.k); else v.set(9, 9, 9, 0.001); }); } };
-  const theta = Math.atan2(-(0.84 * Math.sin(face) + 0.54 * Math.cos(face)), -0.84 * Math.cos(face) + 0.54 * Math.sin(face));      // (its bow to the left and a little toward the eye)
+  let theta = facing(face);
   const spine = []; for (let i = -4; i <= 4; i++) for (const y of [0.25, 0.7]) spine.push(new V(i * 0.115, f.high * y, 0)); for (const z of [-0.36, 0.36]) spine.push(new V(-0.05, f.high * 0.4, z * f.wide), new V(0.08, f.high * 0.4, z * f.wide));
-  g.userData = { high: f.high * size, turn, weak, spine, get now() { return now; }, ends: [], unit: size, set(k, age, said = null, only = null) {
-    const dt = Math.max(0, age - last); last = age; L.uShow.value = Math.min(1, age / 1.9); L.uOn.value = k; cone.material.uniforms.uOn.value = k * Math.min(1, age * 1.5); turn.rotation.y = theta + 0.62 * Math.sin(age * 0.21 - 0.25); turn.position.y = at.y + 0.004 * Math.sin(age * 0.8); body.visible = edge.visible = cone.visible = k > 0.004;
+  g.userData = { high: f.high * size, turn, weak, spine, get now() { return now; }, ends: [], unit: size, set(k, age, said = null, only = null, eye = null) {
+    const dt = Math.max(0, age - last); last = age; if (eye != null) { const d = facing(eye) - theta; theta += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 0.45); } L.uShow.value = Math.min(1, age / 1.9); L.uOn.value = k; cone.material.uniforms.uOn.value = k * Math.min(1, age * 1.5); turn.rotation.y = theta + 0.62 * Math.sin(age * 0.21 - 0.25); turn.position.y = at.y + 0.004 * Math.sin(age * 0.8); body.visible = edge.visible = cone.visible = k > 0.004;
     if (weak.length && age > 1.6) { let want = -2; if (only) want = weak.findIndex((w, i) => only.test(w.name) && (!seen.has(i) || age - seen.get(i) < 2.2 || i === now)); if (want < 0 && only) want = weak.findIndex(w => only.test(w.name));
       if (want < 0 && said) { let best = -1; weak.forEach((w, i) => { const at = w.said ? said.text.search(w.said) : -1; if (at >= 0 && at / said.text.length <= said.f + 0.02 && at > best) { best = at; if (said.f - at / said.text.length < 0.4) want = i; } }); }
       if (want >= 0) { if (want !== now) call(want); } else if (age - since > 2.6 || now < 0) { let i = weak.findIndex((_, i) => !seen.has(i)); if (i < 0) i = (now + 1) % weak.length; call(i); } }
@@ -188,7 +195,10 @@ export function siteShape(kind) {
   const n = parts.map(g => (g.index ? g.toNonIndexed() : g)), all = new THREE.BufferGeometry(); for (const [k, w] of [['position', 3], ['normal', 3], ['uv', 2]]) { const a = new Float32Array(n.reduce((s, g) => s + g.attributes[k].array.length, 0)); let o = 0; for (const g of n) { a.set(g.attributes[k].array, o); o += g.attributes[k].array.length; } all.setAttribute(k, new THREE.BufferAttribute(a, w)); }
   all.userData.kept = true; kept.set(kind, all); return all;
 }
-// ...and the real ones (src/sites.js), once they are here: { g, set(k, grown), hurt } or null
-export function siteOf(kind, col, u, size) { const f = figure(`site-${kind}`); if (!f) return null; const g = new THREE.Group(), L = looks(col, u, { w: 0.5, bright: 0.55, high: 9, solid: 0.96 }), body = new THREE.Mesh(bodyOf(f), L.body), edge = new THREE.Mesh(edgesOf(f), L.edge); body.scale.setScalar(f.k); edge.scale.setScalar(f.k); body.frustumCulled = edge.frustumCulled = false; body.renderOrder = 4; edge.renderOrder = 5; g.add(body, edge); body.position.y = edge.position.y = -f.foot; g.scale.setScalar(size); g.userData.high = (f.high - f.foot) * size; g.userData.set = (k, hurt = 0) => { L.uOn.value = k * (1 - 0.8 * hurt); }; return g; }
+// ...and the real ones (src/sites.js), once they are here, all of a cue in one body and one set of edges: list: [[kind, place, turned by], ...]. Null while one is missing. set(k, [how dark each is])
+export function sitesOf(list, size, col, u) {
+  const F = list.map(([k]) => figure(`site-${k}`)); if (!F.every(Boolean)) return null; const g = new THREE.Group(), L = looks(col, u, { w: 0.5, bright: 0.55, high: 9, solid: 0.96 }), M = many(list.map(([, p, r], i) => [F[i], p.x, p.y - F[i].foot * size, p.z, size, r])), body = new THREE.Mesh(M.body, L.body), edge = new THREE.Mesh(M.edges, L.edge); body.frustumCulled = edge.frustumCulled = false; body.renderOrder = 4; edge.renderOrder = 5; g.add(body, edge);
+  L.uCall.value = -size * 0.95; list.forEach(([, p], i) => { if (i < 8) L.uWeak.value[i].set(p.x, p.y, p.z, 0); }); g.userData = { tops: F.map(f => (f.high - f.foot) * size), set(k, dark) { L.uOn.value = k; for (let i = 0; i < dark.length && i < 8; i++) L.uWeak.value[i].w = dark[i]; } }; return g;
+}
 export const siteLook = (col, u) => flat(SITE, col, u, { uHurt: { value: 0 } }, { depthWrite: true });
 export { ease, want };
