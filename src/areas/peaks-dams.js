@@ -6,6 +6,8 @@ import { shapes, dice, STEEL, DARK, RUST } from './desert-kit.js';
 import { HEIGHTS_GLSL } from './heights.js';
 import { LIT, lightFor, over } from '../delta-air.js';
 import { SPRAY_VERT, SPRAY_FRAG } from './giant.js';
+import { floodSteps } from './peaks-dams-plan.js';
+import { FloodLook, SHADERS as FLOOD } from '../flood.js';
 
 const GREY = [0.335, 0.325, 0.300], PALE = [0.44, 0.43, 0.40], ROAD = [0.105, 0.105, 0.108], COPPER = [0.12, 0.25, 0.20], IRON = [0.085, 0.092, 0.095], RED = [0.30, 0.055, 0.035], WARM = [1, 0.66, 0.32], COLD = [0.80, 0.92, 1];
 const WALL = 30, BLOCK = 16;          // (the kind of face the paint below knows; and how long one block of a wall is, metres)
@@ -157,7 +159,7 @@ const LAKE_VERT = /* glsl */`
 precision highp float; precision highp int; attribute float aWhich; uniform vec3 uEye, uLevel; varying vec3 vP; varying float vWhich;
 void main() { vP = vec3(position.x, aWhich < 0.5 ? uLevel.x : aWhich < 1.5 ? uLevel.y : uLevel.z, position.z); vWhich = aWhich; vec3 from = vP - vec3(uEye.x, cameraPosition.y, uEye.z); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999995); }`;
 const LAKE_FRAG = /* glsl */`
-precision highp float; precision highp int; precision highp usampler2D; uniform sampler2D uNoise, uShade; uniform vec3 uEye, uMud; uniform float uStir; varying vec3 vP; varying float vWhich;
+precision highp float; precision highp int; uniform sampler2D uNoise, uShade; uniform vec3 uEye, uMud; uniform float uStir; varying vec3 vP; varying float vWhich;
 ${LIT}${HEIGHTS_GLSL}
 vec3 skyAt(vec3 r) { return skyLow(r.xz, asin(clamp(r.y, 0.0, 1.0))); }
 void main() {
@@ -237,7 +239,7 @@ export class Dams {
   sink(n, m, s) { const L = lakeOf(n); this.sinks[n] = { from: L.y, to: L.level - m, t: 0, s }; }
   crack(k) { this.cracks = k; }
   breach() { if (this.since >= 0) return; this.since = 0; this.gone.value = 0; this.cracks = 0; this.sink(3, 118, 75); }
-  reset() { full(); this.gone.value = -1; this.since = -1; this.cracks = 0; this.drop.value.fill(0); this.speed.fill(0); this.open.fill(0); this.want.fill(0); this.sinks = {}; this.overs[1] = this.overs[2] = this.overs[3] = 0; }
+  reset() { this.flood?.show(null); this.flooded = 0; full(); this.gone.value = -1; this.since = -1; this.cracks = 0; this.drop.value.fill(0); this.speed.fill(0); this.open.fill(0); this.want.fill(0); this.sinks = {}; this.overs[1] = this.overs[2] = this.overs[3] = 0; }
   update(camera, time, dt) {
     if (this.since >= 0) { this.since += dt; this.gone.value = this.since; GAP.k = Math.min(1, this.since / 2.4); }
     for (let i = 0; i < 6; i++) { if (this.speed[i] && this.drop.value[i] < 200) { this.speed[i] += 9.8 * dt; this.drop.value[i] += this.speed[i] * dt; if (this.drop.value[i] >= 165) { this.drop.value[i] = 200; this.landed?.(i); } } this.open[i] += Math.max(-dt / 3, Math.min(dt / 3, this.want[i] - this.open[i])); }
@@ -250,6 +252,7 @@ export class Dams {
 const kitMid = 32768;
 export function* build(kit) {
   const D = kit.scenery.dams = new Dams(kit), paint = look(kit), self = { paint }; for (const d of DAMS) { yield* wall.call(self, kit, d); yield; } yield* moving(kit, D.gone, D.drop); yield* towers(kit); yield* houses(kit); yield* wires(kit);
-  if (kit.land.u) { D.water = lakes(kit); yield; D.falls = falls(kit); yield; D.spray = plumes(kit); yield; } kit.each((c, t, dt) => D.update(c, t, dt)); kit.later(() => D.reset());
+  if (kit.land.u) { D.water = lakes(kit); yield; D.falls = falls(kit); yield; D.spray = plumes(kit); yield; D.line = yield* floodSteps(kit.heightAt); yield; D.flood = new FloodLook(kit, D.line, landLight(kit)); yield; } kit.each((c, t, dt) => D.update(c, t, dt)); kit.later(() => D.reset());
 }
+export const SHADERS = [['lakes', LAKE_VERT, LAKE_FRAG], ['falling water', FALL_VERT, FALL_FRAG], ...FLOOD];
 void RUST; void over;
