@@ -14,10 +14,14 @@ export const SKY = {
   mist: { el: 7, az: 80, mie: 1.6, sat: 0.92, dust: 0.6, dustTo: [1.20, 1.02, 0.90], air: 1.5, water: SILT, caps: NONE },
   // the warm rain: grey and green, straight down, heavy; never black under the trees, and the light comes from everywhere
   rain: { el: 48, az: 60, E0: 15.5, mie: 1.1, ms: 1.6, dust: 0, dustTo: [1, 1, 1], sat: 0.34, tint: [0.56, 0.64, 0.585], lift: 1.2, sunTint: [0.085, 0.092, 0.080], disc: 0, discSize: [0.0040, 0.0086], stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.80, 0.88, 0.84],
-    water: SILT, glint: 0.6, sea: [0.6, 0.15], under: [1, 0, 0], damp: 1.5, cloudSun: 1, cloudAmb: 0.75, landSun: 1.2, landAmb: 1.9, env: 2.2, caps: NONE, air: 2.6, rains: 1, lamps: 0.45, trails: 0, ice: 0,
+    water: SILT, glint: 0.6, sea: [0.6, 0.15], under: [1, 0, 0], damp: 1.5, cloudSun: 1, cloudAmb: 0.75, landSun: 1.2, landAmb: 1.9, env: 2.2, caps: NONE, air: 2.6, rains: 1, warm: 1, lamps: 0.45, trails: 0, ice: 0,
     cloud: { kind: 'storm', lift: -520, dense: 1, fill: 0.5, billow: 0.9, ragged: 0.075, clear: 0.05, whole: 0.22, cover: 0.98, thick: [0.09, 0.15], towers: [0.86, 0.97], tall: 0.7 } },
   // the storm of the afternoon: a green-black deck, one torn gap at the horizon, sheets of lightning
   storm: { landAmb: 2.3, landSun: 1.15, sat: 0.42, tint: [0.55, 0.62, 0.58], lift: 1.0, water: [0.045, 0.040, 0.026], sea: [0.9, 0.5], air: 1.5, caps: NONE, rains: 1 },
+  // the same by night: black water, rain in the lamps, and every few seconds the whole of it white (the Ferryman's night)
+  deluge: { el: 30, az: 20, E0: 1.5, mie: 1.0, ms: 1.5, dust: 0, dustTo: [1, 1, 1], sat: 0.55, tint: [1.0, 1.35, 1.6], lift: 0.7, sunTint: [0.16, 0.18, 0.20], disc: 0, discSize: [0.0040, 0.0086], stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.60, 0.72, 0.84],
+    water: [0.020, 0.022, 0.018], glint: 0.6, sea: [0.8, 0.2], under: [1, 0, 0], damp: 1.2, cloudSun: 1.2, cloudAmb: 0.9, landSun: 1, landAmb: 3.0, env: 3.8, caps: NONE, air: 1.6, rains: 1, warm: 0.4, lamps: 1, trails: 0, ice: 0,
+    cloud: { kind: 'storm', lift: -500, dense: 1, fill: 0.5, billow: 1, ragged: 0.07, clear: 0.08, whole: 0.26, cover: 0.98, thick: [0.10, 0.17], towers: [0.80, 0.95], tall: 0.8 } },
   // (warm, thick night: few stars, a moon with a ring round it)
   night: { landAmb: 2.7, mie: 0.9, sat: 0.8, tint: [1.15, 1.6, 2.0], stars: 0.8, veilK: 0.20, caps: NONE, air: 1.6, water: [0.020, 0.022, 0.018], under: [0, 0, 0], sea: [0.5, 0] },
 };

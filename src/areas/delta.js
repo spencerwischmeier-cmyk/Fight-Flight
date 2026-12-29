@@ -12,7 +12,7 @@ export const AREA = {
   water, river: { colour: [0.118, 0.083, 0.044], foam: [0.50, 0.46, 0.38], trees: 38, lip: 302,
     // (the Black Water and what feeds it is clear and dark as tea; where it comes into the Amber the two run side by side for a mile)
     dark: [0.016, 0.0115, 0.0060], darkAt: 'smoothstep(180.0, -180.0, land.x + 5200.0 - (land.y + 8800.0) * 0.175 + 700.0 * (mid - 0.5) + 260.0 * r2.x) * smoothstep(3400.0, 1500.0, land.y + 500.0 * (mid - 0.5)) * smoothstep(-9300.0, -8800.0, land.y + 30000.0 * step(land.x, -9500.0))' },
-  mist, mistHigh: 50, mistBy: { dawn: 0.95, dusk: 0.55, noon: 0.12, overcast: 0.40, mist: 0.8, rain: 0.75, storm: 0.5, night: 0.7, rainbow: 0.6, front: 0.4 },
+  mist, mistHigh: 50, mistBy: { dawn: 0.95, dusk: 0.55, noon: 0.12, overcast: 0.40, mist: 0.8, rain: 0.75, storm: 0.5, deluge: 0.5, night: 0.7, rainbow: 0.6, front: 0.4 },
   grounds: [
     { name: 'forest', colour: [0.040, 0.061, 0.020], picture: 'crowns', scale: 240 },
     { name: 'rock', colour: [0.26, 0.24, 0.20], picture: 'rock', scale: 26 },
@@ -23,7 +23,7 @@ export const AREA = {
   strata: null, sky: SKY, rim: 'land', rimGround: [1, 0, 0.10, 0],
   places: PLACES, tall: TEETH.map(t => [t[0], t[1], t[2] + 40]),
   ways: COURSES.map(c => ({ kind: 'river', line: c.points.map(p => [p[0], p[1]]) })),
-  things: function* (kit) { let made = null; yield import('./delta-things.js').then(m => { made = m; }); yield* made.build(kit); },
+  things: function* (kit) { let made = null, air = null; yield Promise.all([import('./delta-things.js').then(m => { made = m; }), import('./delta-air.js').then(m => { air = m; })]); yield* made.build(kit); yield* air.build(kit); },      // (what stands there: RIVER's; what steams there)
   scatter: [
     { kind: 'crown', per: 12.5, size: [11, 24], reach: 1250, where: (x, z) => { const s = bankAt(x, z); return s > -9 ? 0 : roofAt(x, z) * 1.02; } },
     { kind: 'giant', per: 64, size: [30, 46], reach: 2600, where: (x, z) => { const s = bankAt(x, z); return s > -24 ? 0 : 0.5 * smooth(0.8, 1, roofAt(x, z)) * smooth(60, 700, inAt(x, z)) * (0.35 + 0.65 * smooth(-0.1, 0.3, noise(x / 420, z / 420 + 7))); } },

@@ -179,7 +179,7 @@ def head(L, deg, mid=(0.0, 0.0), gain=1.15):
 
 def heads():
     rows = []; trees = [roof_tree(k) for k in range(4)]; rows.append([head(L, 14, (0, -0.6)) for L in trees]); rows.append([head(roof_tree(k, False), 68, (0, 0.6)) for k in range(4)])
-    rows.append([head(giant(k), 8, (0, -0.9)) for k in range(4)]); rows.append([head(bank(k), 5, (0, -0.4)) for k in range(4)])
+    rows.append([head(giant(k), 8, (0, -0.30)) for k in range(4)]); rows.append([head(bank(k), 5, (0, -0.4)) for k in range(4)])
     return np.vstack([np.hstack(r) for r in rows]), trees      # (row 0 of the numbers is the foot of the lowest tree: the page reads it from below, as here)
 def palm():
     t = Tree()
