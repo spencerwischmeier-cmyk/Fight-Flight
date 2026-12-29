@@ -1,0 +1,88 @@
+// The three dams of the Ladder, their lakes and the way the flood takes: plain numbers, for whoever flies among them (missions, tests, the land, the table) and for what builds them (peaks-dams.js, src/flood.js). No page, no three.js.
+// Metres from the country's middle, x to the east, z to the south, y over the sea. A dam's own frame: u along its crest (0 its middle, minus the west bank), v downstream (0: the lake's side at both ends), d metres down from its crest.
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// half: half its length; sag: how far its middle stands out into the lake; top: how thick its crest is; lean: how much thicker it grows for each metre down; gates: where its sluice towers stand on the crest (u)
+export const DAMS = [
+  { n: 3, name: 'The Third Step', x: 9200, z: -1800, half: 310, high: 220, crest: 1530, foot: 1310, level: 1520, sag: 78, top: 14, lean: 0.25, gates: [] },
+  { n: 2, name: 'The Second Step', x: 9600, z: 4600, half: 230, high: 160, crest: 1248, foot: 1088, level: 1240, sag: 58, top: 13, lean: 0.25, gates: [-116, 0, 116] },
+  { n: 1, name: 'The First Step', x: 8400, z: 10200, half: 200, high: 126, crest: 1038, foot: 912, level: 1030, sag: 48, top: 12, lean: 0.26, gates: [-104, 0, 104] },
+];
+export const damOf = n => DAMS.find(d => d.n === n);
+// where the lake's side of the crest runs, and how thick the wall is so many metres down
+export const arcOf = (D, u) => -D.sag * (1 - (u / D.half) ** 2);
+export const thickAt = (D, d) => D.top + D.lean * Math.max(0, d - 6) + 14 * smooth(D.high * 0.82, D.high * 1.02, d);
+// a place of its own frame in the country: [x, y, z]
+export const onDam = (D, u, v = 0, d = 0) => [D.x + u, D.crest - d, D.z + arcOf(D, u) + v];
+// ---- the towers of the sluices: a frame of iron over the crest, and in it, on a chain over the valley's side, the counterweight that holds the gate down. `at`: the middle of the weight
+export const TOWER = { high: 46, wide: 20, out: 30, weight: [15, 13, 11], hang: 25 };
+export const weightAt = (D, i) => { const [x, y, z] = onDam(D, D.gates[i], D.top + 16, 0); return { x, y: y + TOWER.hang, z, dam: D.n, i }; };
+// ---- the gap the Third Step breaks to: from u0 to u1, down to `to` metres under its crest; `k` 0 (whole) to 1
+export const GAP = { dam: 3, u0: -128, u1: 104, to: 168, k: 0 };
+export const gapAt = (D, u) => { if (D.n !== GAP.dam || GAP.k <= 0) return 0; const m = (GAP.u0 + GAP.u1) / 2, w = (GAP.u1 - GAP.u0) / 2, q = Math.abs(u - m) / w; return q >= 1 ? 0 : GAP.to * GAP.k * Math.min(1, (1 - q) * 2.6); };
+// How high the wall stands there: metres over the sea of its stone, 0 beside it (AREA.over: whoever asks with a height). With y: only if that point is in it
+export function damTop(x, z) {
+  for (const D of DAMS) {
+    const u = x - D.x, w = z - D.z; if (u < -D.half - 24 || u > D.half + 24 || w < -D.sag - 4 || w > 90) continue; const v = w - arcOf(D, clamp(u, -D.half, D.half)); if (v < 0) return 0; if (v <= D.top) return D.crest + 1 - gapAt(D, u);
+    let lo = 0, hi = D.high; if (v >= thickAt(D, hi)) return 0; for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (thickAt(D, m) < v) lo = m; else hi = m; } return Math.min(D.crest - hi, D.crest - gapAt(D, u));
+  }
+  return 0;
+}
+export const damOver = (x, z, y) => { const t = damTop(x, z); return t && t > y ? t : 0; };
+
+// ---- the lakes. mid: the middle of the water from the dam to its head [x, z, half its width at its full level]; level: how high it lies when it is full; y: how high it lies now (what sinks)
+const LAKE = [
+  { n: 3, mid: [[9200, -1878, 330], [9260, -2500, 380], [9420, -3400, 420], [9680, -4600, 400], [9860, -5500, 330], [9900, -6100, 200], [9890, -6450, 90]] },
+  { n: 2, mid: [[9600, 4542, 250], [9560, 4000, 330], [9400, 3200, 360], [9180, 2300, 330], [9040, 1600, 250], [9000, 1200, 160], [8980, 950, 80]] },
+  { n: 1, mid: [[8400, 10152, 220], [8480, 9500, 300], [8800, 8500, 350], [9300, 7500, 330], [9640, 6700, 260], [9800, 6100, 170], [9790, 5800, 80]] },
+];
+const WIDER = 190;          // (the surface that is drawn goes so much farther, into the rock: where the ground stands higher it is hidden, and the shore is where they meet)
+export const LAKES = LAKE.map(L => {
+  const D = damOf(L.n), n = L.mid.length, side = s => L.mid.map(([x, z, w], i) => { const a = L.mid[Math.max(0, i - 1)], b = L.mid[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, m = i ? w + WIDER * Math.min(1, i * 0.7) : D.half + 14; return i ? [x - (b[1] - a[1]) / l * m * s, z + (b[0] - a[0]) / l * m * s] : [D.x - m * s, D.z]; });
+  // (its edge: up the one side, down the other, and along the dam's own face)
+  const west = side(-1), east = side(1), far = L.mid[n - 1], b = L.mid[n - 2], l = Math.hypot(far[0] - b[0], far[1] - b[1]), tip = [far[0] + (far[0] - b[0]) / l * WIDER, far[1] + (far[1] - b[1]) / l * WIDER], face = []; for (let k = 1; k < 12; k++) { const u = D.half * (1 - k / 6); face.push([D.x + u, D.z + arcOf(D, u) + 1.5]); }
+  const flip = west[0][0] > east[0][0], W = flip ? east : west, E = flip ? west : east, ring = [...W, tip, ...[...E].reverse(), ...face]; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  const inside = (x, z) => { if (x < x0 || x > x1 || z < z0 || z > z1) return false; let on = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xa, za] = ring[i], [xb, zb] = ring[j]; if ((za > z) !== (zb > z) && x < (xb - xa) * (z - za) / (zb - za) + xa) on = !on; } return on; };
+  return { n: L.n, name: D.name, level: D.level, y: D.level, mid: L.mid, ring, box: [x0, z0, x1, z1], west: W, east: E, tip, inside };
+});
+export const lakeOf = n => LAKES.find(l => l.n === n);
+export const full = () => { for (const L of LAKES) L.y = L.level; GAP.k = 0; };
+// how high the water of a lake lies there, 0 beside them
+export const lakeAt = (x, z) => { for (const L of LAKES) if (L.inside(x, z)) return L.y; return 0; };
+
+// ---- the power houses: at the foot of each wall, and Dynamo Hall. a: the way its long side lies (0: along x)
+export const HOUSES = [{ dam: 3, x: 9290, z: -1690, w: 110, d: 26, high: 20 }, { dam: 2, x: 9670, z: 4705, w: 96, d: 24, high: 19 }, { dam: 1, x: 8330, z: 10300, w: 84, d: 22, high: 18 }];
+export const HALL = { x: 8200, z: 10900, y: 905, w: 172, d: 46, eaves: 21, rise: 19, a: 0.18 };
+// ---- the great wires, pylon to pylon: from Dynamo Hall over the ridge to Stairfoot, and up the Ladder and over the pass to the Charter's side
+export const LINES = [
+  { from: [8090, 10960], to: [-1500, 15150], via: [[6500, 11800], [4200, 12700], [1700, 13900]], every: 390 },
+  { from: [8310, 10800], to: [5200, -18500], via: [[9000, 9400], [8850, 7000], [8650, 3500], [8000, 200], [7900, -3500], [8100, -7200], [5600, -12500], [4700, -15500]], every: 430 },
+];
+
+// ---- the way of the flood: from the Third Step down the Ladder and out into the Stair, as the valley is meant to lie; `floodLine` finds the lowest ground beside it
+export const FLOOD_WAY = [[9200, -1840], [9170, -1500], [8960, -700], [8900, -200], [8940, 500], [9000, 1200], [9180, 2300], [9400, 3200], [9560, 4000], [9600, 4570], [9620, 4900], [9720, 5400], [9800, 6000], [9640, 6700], [9300, 7500], [8800, 8500], [8480, 9500], [8400, 10170], [8360, 10500], [8260, 11000], [7700, 12000], [6800, 13300], [6000, 14500], [4600, 15500], [2900, 16300], [1200, 16800], [-200, 18000], [-1000, 19300]];
+export const FLOOD_STEP = 40;
+let line = null, lineOf = null;
+// { n, step, x, z, y (the ground, or the crest of a wall it has to go over), left, right (metres to where the ground stands `room` over it), dam: { 3: metres along, 2:, 1: }, long }
+export function floodLine(heightAt) {
+  if (line && lineOf === heightAt) return line; const it = floodSteps(heightAt); let r; do r = it.next(); while (!r.done); return r.value;
+}
+export function* floodSteps(heightAt) {
+  if (line && lineOf === heightAt) return line;
+  const P = []; let long = 0; for (let i = 1; i < FLOOD_WAY.length; i++) { const [ax, az] = FLOOD_WAY[i - 1], [bx, bz] = FLOOD_WAY[i], l = Math.hypot(bx - ax, bz - az), m = Math.max(1, Math.round(l / FLOOD_STEP)); for (let k = i === 1 ? 0 : 1; k <= m; k++) P.push([ax + (bx - ax) * k / m, az + (bz - az) * k / m]); long += l; }
+  void long; const n = P.length, dam = (x, z) => DAMS.find(D => Math.abs(x - D.x) < 60 && Math.abs(z - D.z + D.sag) < 130), lake = (x, z) => LAKES.find(L => L.inside(x, z)), across = i => { const a = P[Math.max(0, i - 3)], b = P[Math.min(n - 1, i + 3)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
+  // (to the middle of the lowest ground on either side; in a lake and at a wall it keeps to the middle it was given)
+  const off = new Float32Array(n); for (let i = 0; i < n; i++) { const [x, z] = P[i]; if (dam(x, z) || lake(x, z)) continue; const [nx, nz] = across(i); let lo = 1e9; const H = []; for (let o = -360; o <= 360; o += 40) { const h = heightAt(x + nx * o, z + nz * o); H.push([o, h]); lo = Math.min(lo, h + Math.abs(o) * 0.01); } let s = 0, k = 0; for (const [o, h] of H) if (h < lo + 14) { s += o; k++; } off[i] = k ? s / k : 0; if (i % 40 === 39) yield; }
+  for (let r = 0; r < 14; r++) for (let i = 1; i < n - 1; i++) off[i] = (off[i - 1] + 2 * off[i] + off[i + 1]) / 4;
+  for (let i = 0; i < n; i++) { const [nx, nz] = across(i); P[i] = [P[i][0] + nx * off[i], P[i][1] + nz * off[i]]; }
+  for (let r = 0; r < 4; r++) for (let i = 1; i < n - 1; i++) { P[i] = [(P[i - 1][0] + 2 * P[i][0] + P[i + 1][0]) / 4, (P[i - 1][1] + 2 * P[i][1] + P[i + 1][1]) / 4]; } yield;
+  const L = { n, step: FLOOD_STEP, x: new Float32Array(n), z: new Float32Array(n), y: new Float32Array(n), left: new Float32Array(n), right: new Float32Array(n), s: new Float32Array(n), lake: new Uint8Array(n), dam: {}, long: 0 };
+  for (let i = 0; i < n; i++) { const [x, z] = P[i]; L.x[i] = x; L.z[i] = z; if (i) L.s[i] = L.s[i - 1] + Math.hypot(x - P[i - 1][0], z - P[i - 1][1]); const w = lake(x, z); L.lake[i] = w ? w.n : 0; let h = 1e9; const [nx, nz] = across(i); for (let o = -60; o <= 60; o += 30) h = Math.min(h, heightAt(x + nx * o, z + nz * o)); L.y[i] = h; }
+  L.long = L.s[n - 1]; yield;
+  // (never uphill: a flood fills what lies before it. Behind a wall it stands as high as the lake)
+  let low = 1e9; for (let i = 0; i < n; i++) { low = Math.min(low, L.y[i]); L.y[i] = low; } for (let r = 0; r < 3; r++) for (let i = 1; i < n - 1; i++) L.y[i] = (L.y[i - 1] + 2 * L.y[i] + L.y[i + 1]) / 4;
+  for (const D of DAMS) { let b = 0, bd = 1e9; for (let i = 0; i < n; i++) { const d = Math.hypot(L.x[i] - D.x, L.z[i] - (D.z - D.sag + D.top / 2)); if (d < bd) { bd = d; b = i; } } L.dam[D.n] = L.s[b]; }
+  for (let i = 0; i < n; i++) { const [nx, nz] = across(i), base = L.lake[i] ? lakeOf(L.lake[i]).level : L.y[i], room = 26 + 34 * (1 - L.s[i] / L.long); for (const s of [-1, 1]) { let o = 60; for (; o < 760; o += 24) if (heightAt(L.x[i] + nx * o * s, L.z[i] + nz * o * s) > base + room) break; (s < 0 ? L.left : L.right)[i] = Math.min(o, 700) + 26; } if (i % 30 === 29) yield; }
+  for (const a of [L.left, L.right]) for (let r = 0; r < 2; r++) for (let i = 1; i < n - 1; i++) a[i] = Math.max(a[i], (a[i - 1] + 2 * a[i] + a[i + 1]) / 4);
+  line = L; lineOf = heightAt; return L;
+}

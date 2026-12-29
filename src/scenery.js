@@ -49,6 +49,7 @@ import { Around, AROUND_PARS, AROUND_LEAN, AROUND_GROUND, AROUND_OPEN, AROUND_WE
 import { installCrew, yardLook } from './base-crew-mesh.js';
 import { FIELD, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps } from './base.js';
 import { bringAreas } from './areas/bring.js';
+import { SEA_SUN, SEA_VEILS } from './areas/cloud-sea.js';
 
 export const LAND_VERT = /* glsl */`
 attribute vec2 aShade;       // sunlight that gets past the hills, and how open the spot is to the sky (worked out once)
@@ -56,7 +57,7 @@ uniform sampler2D uWeather;
 uniform vec3 uDrift;
 uniform vec3 uSunDir;
 uniform float uShadeLow;         // how high the clouds are that throw shadows here, in metres
-${CLOUD_SUN}varying vec3 vWorld, vNormal, vShade;
+${CLOUD_SUN}${SEA_SUN}varying vec3 vWorld, vNormal, vShade;
 #ifdef STRUCT
 uniform float uTime;
 attribute vec4 aTint;        // a built thing: its colour, and how much the face glows after dark
@@ -189,7 +190,7 @@ ${WEAR_SOCK}  if (aTint.a < -2.5 && aTint.a > -4.5) { float k = -3.0 - aTint.a; 
   vNormal = normal;
 #endif
   // cloud banks toward the sun dim the land the same way they dim the sea (see ocean() in shaders.js)
-  vShade = vec3(aShade, cloudSun(wp.xz));
+  vec2 sea1 = seaOver(wp.xyz, cloudSun(wp.xz)); vShade = vec3(aShade.x, aShade.y * sea1.y, sea1.x);
 #ifdef STRUCT
 #ifdef MANY
   if (aFrom.y > 0.5) vShade.xy = vec2(0.0, 0.16);
@@ -311,6 +312,8 @@ varying vec3 vLeft, vSunE;
 #endif
 ${AIR_GLSL}
 uniform float uCloudLow;                            // the bottom of this sky's clouds, in metres
+#ifdef STRUCT
+${SEA_VEILS}#endif
 
 vec3 skyLut(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
@@ -966,6 +969,9 @@ ${SURF}  // haze: thick near the sea, thin up high
   // (and a summit that stands up into a low cloud goes into it)
   // (and in the storm, whose deck hangs at 950 m, the rain on the way to an island far off: the sea and the sky beside it are dark with it, and Hoarfell lay on the horizon as a pale plate, round 28)
   float rain1 = 0.0; if (uCloudLow > 700.0 && uCloudLow < 1000.0) rain1 = smoothstep(9000.0, 24000.0, dist);
+#ifdef STRUCT
+  if (uCloudSea.w > 0.5) col = throughSea(col, vWorld, dist); else
+#endif
   if (cameraPosition.y > uCloudLow || vWorld.y > uCloudLow - 40.0 || rain1 > 0.0) {
     float above = max(smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y), smoothstep(uCloudLow - 40.0, uCloudLow + 160.0, vWorld.y));
     above *= 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, vWorld.y);      // (a hilltop stands clear out of a mist that lies on the sea)
@@ -1052,6 +1058,7 @@ export const LAMP_VERT = /* glsl */`
 attribute vec3 aCol, aLamp;      // colour; size in metres, seconds between flashes (0 is steady), where in the cycle it starts
 uniform float uTime, uLamps, uHazeB;
 uniform vec2 uVeilRes, uAlong;  // (uAlong: which way the airfield's runway lies)
+uniform vec4 uCloudSea; varying float vOver;
 varying vec3 vCol;
 varying vec4 vGlass;             // the glass: its radius in the point, the point's size in pixels, which way its glow leans
 varying float vClose;
@@ -1084,7 +1091,7 @@ ${LAMP_SOFT}  vec4 mv = viewMatrix * vec4(p, 1.0);
   // (by day all are out but those that lead whoever lands: the bars before the runway, its green end, the four boxes of the way down)
   float lit1 = aLamp.z >= 20.0 || aLamp.y < 0.0 ? max(uLamps, 0.62) : uLamps; if (aLamp.y == 0.0 && aLamp.z > 0.0 && aLamp.z < 1.0) lit1 *= smoothstep(0.0, 0.05, uLamps - 0.42 - 0.42 * aLamp.z);      // (lamps that people light, one after the other as it gets dark: kit.lamp with a phase and no blink)
   if (lit1 < 0.002) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
-  vCol = aCol * (lit1 * on * far * (0.6 + 0.4 * min(aLamp.x / 3.0, 3.0)));
+  vCol = aCol * (lit1 * on * far * (0.6 + 0.4 * min(aLamp.x / 3.0, 3.0))); vOver = uCloudSea.w > 0.5 ? 1.0 - smoothstep(uCloudSea.y - 60.0, uCloudSea.y + 40.0, p.y) : 1.0;      // (a lamp on a mountain that stands out of a sea of cloud has that cloud behind it)
   // (some have been wiped this week and some have not: dimmer, and yellower with it)
   vCol *= mix(vec3(0.50, 0.44, 0.33), vec3(1.1), smoothstep(0.0, 0.75, n));
 ${LAMP_FAR}  // a runway's lamps look along it, and dazzle who stands in their way; the four boxes of the way down are white from above their own angle and red from below it (base.js)
@@ -1096,7 +1103,7 @@ export const LAMP_FRAG = /* glsl */`
 uniform sampler2D uCloudTex;
 uniform vec2 uVeilRes;
 uniform float uCloudLow;
-varying vec3 vCol;
+varying vec3 vCol; varying float vOver;
 varying vec4 vGlass;
 varying float vClose;
 varying vec2 vSoft;
@@ -1111,7 +1118,7 @@ void main() {
   float pure = 1.0 - min(vCol.r, min(vCol.g, vCol.b)) / max(max(vCol.r, max(vCol.g, vCol.b)), 1e-4);      // (a coloured glass lets less through, and must not burn out to white)
   // cloud between the camera and the ground hides a lamp as it hides the land
   vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
-  float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
+  float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y) * vOver;
 ${LAMP_SOFT_FRAG}  gl_FragColor = vec4(vCol * mix(a * a, (1.5 * core + 0.16 * halo) * mix(1.0, 0.42, smoothstep(0.5, 0.9, pure)), vClose) * mix(1.0, cl.a, above), 1.0);
 }`;
 // a sky's `lamps` (0 to 1) as the brightness the lamps are drawn with
@@ -1158,7 +1165,7 @@ export function install() {
   const low = atmo.sunIrradiance(0.03), high = atmo.sunIrradiance(1.4), a = atmo.ambSky;
   const shared = {
     uSkyLut: world.shared.uSkyLut, uSunDir: world.shared.uSunDir, uSunAz: world.shared.uSunAz,
-    uWeather: world.field.uWeather, uDrift: world.field.uDrift, uNoise: { value: world.noise }, uCover: { value: makeGround() },
+    uWeather: world.field.uWeather, uDrift: world.field.uDrift, uCloudSea: world.field.uCloudSea ?? { value: new THREE.Vector4() }, uNoise: { value: world.noise }, uCover: { value: makeGround() },
     uCloudTex: jet.far.uCloudTex, uVeilRes: jet.far.uVeilRes, uCloudDist: jet.far.uCloudDist,
     uSunLow: { value: new THREE.Vector3(low[0], low[1], low[2]) }, uSunHigh: { value: new THREE.Vector3(high[0], high[1], high[2]) },
     uAmbSky: { value: new THREE.Vector3(a[0], a[1], a[2]) },
@@ -1595,7 +1602,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     g.setAttribute('aCol', new THREE.BufferAttribute(lc, 3));
     g.setAttribute('aLamp', new THREE.BufferAttribute(ll, 3));
     lights = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: { uTime: shared.uTime, uHazeB: shared.uHazeB, uLamps: lamps, uVeilRes: shared.uVeilRes, uCloudTex: shared.uCloudTex, uCloudLow: shared.uCloudLow, uAlong: { value: new THREE.Vector2(field?.ax ?? 1, field?.az ?? 0) } },
+      uniforms: { uTime: shared.uTime, uHazeB: shared.uHazeB, uLamps: lamps, uVeilRes: shared.uVeilRes, uCloudTex: shared.uCloudTex, uCloudLow: shared.uCloudLow, uCloudSea: shared.uCloudSea, uAlong: { value: new THREE.Vector2(field?.ax ?? 1, field?.az ?? 0) } },
       vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
       blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
@@ -1846,7 +1853,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (items.length) setDetail(detail);
     shadeBuilt(sh); shadeTowns(sh); shadeClose(sh[islands.indexOf(big)]);
   };
-  const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm' || !!skies[name].wall, overSky ? null : cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], overSky ? {} : { night: name === 'night', grey: name === 'overcast', lamps: skies[name].lamps, wall: skies[name].wall });
+  const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm' || !!skies[name].wall, overSky ? null : cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], overSky ? { snows: skies[name].snows } : { night: name === 'night', grey: name === 'overcast', lamps: skies[name].lamps, wall: skies[name].wall });
   const setSky = (name, again, later) => {      // (`later`: the shadows on the land can follow a piece a frame, if a page lies over the world by the next one: layAhead)
     hourly = null;
     const p = skies[name];
@@ -1872,7 +1879,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     melt.end();                                           // (the blend of two reflections a slow change was using)
     freeMirrors(name);
     shared.uCloudLow.value = shared.uShadeLow.value = lowOf(name); wake(name);
-    if (overSky && (name === 'storm' || p.rains)) storm.set(true, cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { lamps: p.lamps, warm: p.warm });      // (it rains over other countries too: the delta)
+    if (overSky && (name === 'storm' || p.rains)) storm.set(true, cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { lamps: p.lamps, warm: p.warm, calm: p.calm, snows: p.snows });      // (it rains over other countries too: the delta)
     lit = 0; if (!storm.on) world.setFlash?.(0, 0, 0, 0);
     const was = sky;
     sky = name; skyMs = Math.round(performance.now() - t);
