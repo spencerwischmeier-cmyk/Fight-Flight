@@ -1,7 +1,7 @@
 // The three dams of the Ladder as they are seen: curved walls of old concrete, crest roads with lamps, lifts, power houses, the sluices' iron towers with their counterweights, Dynamo Hall, its pipes, the great wires over the ridge; the lakes behind them; and
 // the water that comes over, out of and through the walls. Where everything stands: peaks-dams-plan.js. What the missions ask for stands on `game.scenery.dams` (class Dams, below); src/flood.js is what runs down the valley.
 // Built with the country's kit (kit.js): `yield* dams(kit)`.
-import { DAMS, LAKES, GAP, HOUSES, HALL, LINES, TOWER, arcOf, thickAt, onDam, outOf, damOf, lakeOf, full } from './peaks-dams-plan.js';
+import { DAMS, LAKES, GAP, HOUSES, HALL, LINES, TOWER, arcOf, thickAt, onDam, outOf, damOf, lakeOf, chargeAt, full } from './peaks-dams-plan.js';
 import { shapes, dice, STEEL, DARK, RUST } from './desert-kit.js';
 import { HEIGHTS_GLSL } from './heights.js';
 import { LIT, lightFor, over } from '../delta-air.js';
@@ -65,7 +65,7 @@ function* wall(kit, D) {
   { const u = D.half * (D.n === 3 ? 0.62 : 0.60), z = arc(D, u) + D.top + 4; T.put(D.x, D.z, D.a, 0, D.crest); const v = d => arc(D, u) + thickAt(D, d); for (let i = 0; i < 6; i++) { const d0 = D.high * i / 6, d1 = D.high * (i + 1) / 6, z1 = v(d1) + 5; for (const s of [-1, 1]) T.solid(u, -(d0 + d1) / 2, z1 - 8).face([[u + s * 5, -d0, v(d0) - 3], [u + s * 5, -d0, v(d0) + 5], [u + s * 5, -d1, z1], [u + s * 5, -d1, v(d1) - 3]], PALE, 0, [[0, d0], [8, d0], [8, d1], [0, d1]], D.n, w); T.solid(u, -(d0 + d1) / 2, z1 - 20).face([[u - 5, -d0, v(d0) + 5], [u + 5, -d0, v(d0) + 5], [u + 5, -d1, z1], [u - 5, -d1, z1]], PALE, 0, [[0, d1 - d0], [10, d1 - d0], [10, 0], [0, 0]], 100 + 1000 * Math.round((d1 - d0) * 10), 2.4); }
     T.hall({ w: 16, d: 13, eaves: 11, rise: 4.5, wall: PALE, tone: COPPER, seed: 0.34, roof: 3, windows: 13, ends: 3, hip: true, over: 0.6, x: u, z, low: -4 }); }
   // two towers in the lake that take the water for the turbines, each with a little bridge to the crest
-  for (const s of [-0.34, 0.30]) { const u = D.half * s - (D.n === 3 ? 90 * Math.sign(-s) : 0), z = arc(D, u) - 24; T.put(D.x, D.z, D.a, 0, D.crest).lathe(u, z, [[-90, 8.4], [-1, 8], [0, 9.6], [2.2, 9.6], [2.3, 8], [13, 8]], 18, PALE, up, D.n).lathe(u, z, [[13, 9.4], [13.6, 9.4], [22, 0.01]], 18, COPPER, 19.3, 0).box(u, z + 12, 0.2, 1.4, 4.4, 26, PALE, 12.4); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; T.box(u + Math.cos(a) * 8, z + Math.sin(a) * 8, 5, 10, 1.6, 1.6, DARK, 14.5, 0, null); } { const [lx, lz] = outOf(D, u, z); kit.lamp(lx, D.crest + 23, lz, RED.map(c => c * 3), { size: 1.4, blink: 1, phase: r() }); } }
+  for (const s of [-0.23, 0.23]) { const u = D.half * s - (D.n === 3 ? 90 * Math.sign(-s) : 0), z = arc(D, u) - 24; T.put(D.x, D.z, D.a, 0, D.crest).lathe(u, z, [[-90, 8.4], [-1, 8], [0, 9.6], [2.2, 9.6], [2.3, 8], [13, 8]], 18, PALE, up, D.n).lathe(u, z, [[13, 9.4], [13.6, 9.4], [22, 0.01]], 18, COPPER, 19.3, 0).box(u, z + 12, 0.2, 1.4, 4.4, 26, PALE, 12.4); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; T.box(u + Math.cos(a) * 8, z + Math.sin(a) * 8, 5, 10, 1.6, 1.6, DARK, 14.5, 0, null); } { const [lx, lz] = outOf(D, u, z); kit.lamp(lx, D.crest + 23, lz, RED.map(c => c * 3), { size: 1.4, blink: 1, phase: r() }); } }
   yield;
   // the abutments: where the wall goes into the rock, steps of concrete up the slope, and a keeper's house
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) T.put(D.x, D.z, D.a, 0, D.crest).box(s * (D.half + 22 + i * 15), 9, -30, 3 + i * 7, 18, 30 + 4 * i, GREY, w, D.n, PALE);
@@ -80,16 +80,18 @@ function crest(T, D, a, b, kit, n, y = 0) {
 
 // ---- what of the dams can move: the blocks of the Third Step that will break out, and the six counterweights. aMove: a block's middle (the world's metres) and when it goes (seconds after the first); a weight: which it is, 100 and more
 const MOVE = { pars: /* glsl */`
-attribute vec4 aMove; uniform float uGone, uDrop[6];
+attribute vec4 aMove; uniform float uGone, uDrop[6], uBox[18]; uniform vec4 uBoat;
 mat3 tumble(vec3 a, float t) { float c = cos(t), s = sin(t), q = 1.0 - c; return mat3(q * a.x * a.x + c, q * a.x * a.y + s * a.z, q * a.x * a.z - s * a.y, q * a.x * a.y - s * a.z, q * a.y * a.y + c, q * a.y * a.z + s * a.x, q * a.x * a.z + s * a.y, q * a.y * a.z - s * a.x, q * a.z * a.z + c); }`,
 vertex: /* glsl */`
-  if (aMove.w >= 100.0) { float d = uDrop[int(aMove.w - 99.5)]; wp.y -= d; if (d > 190.0) wp.y = -9000.0; }
+  if (aMove.w >= 300.0) { vec3 q = wp.xyz; q.xz = position.xz - aMove.xz; float c = cos(uBoat.w), s = sin(uBoat.w); wp.xyz = vec3(uBoat.x + c * q.x + s * q.z, uBoat.y + position.y + 0.35 * sin(uTime * 1.1), uBoat.z - s * q.x + c * q.z); facing = vec3(c * facing.x + s * facing.z, facing.y, c * facing.z - s * facing.x); wp.xz = cameraPosition.xz + mod(wp.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0; }
+  else if (aMove.w >= 200.0) { if (uBox[int(aMove.w - 199.5)] < 0.5) wp.y = -9000.0; }
+  else if (aMove.w >= 100.0) { float d = uDrop[int(aMove.w - 99.5)]; wp.y -= d; if (d > 190.0) wp.y = -9000.0; }
   else if (uGone > aMove.w) {
     float t = uGone - aMove.w; vec3 mid1 = aMove.xyz, r1 = fract(sin(vec3(dot(mid1, vec3(1.27, 3.11, 0.74)), dot(mid1, vec3(2.69, 1.83, 2.46)), dot(mid1, vec3(1.13, 2.71, 1.24)))) * 4375.85), way = vec3((r1.x - 0.5) * 16.0, 3.0 + 9.0 * r1.y, 17.0 + 26.0 * r1.z);
     float ease = smoothstep(0.0, 0.8, t); mat3 R = tumble(normalize(r1 - vec3(0.5, 0.2, 0.5)), t * ease * (0.5 + 1.5 * r1.y)); mid1.xz = cameraPosition.xz + mod(mid1.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
     wp.xyz = mid1 + R * (wp.xyz - mid1) + way * t * ease - vec3(0.0, 4.9 * t * t, 0.0); facing = R * facing; if (t > 7.0) wp.y = -9000.0;
   }` };
-function* moving(kit, gone, drop) {
+function* moving(kit, gone, drop, box, boat) {
   const T = shapes(kit), D = damOf(GAP.dam), aMove = [], mark = (x, y, z, w) => { while (aMove.length < T.B.pos.length / 3 * 4) aMove.push(kit.X(x), y, kit.Z(z), w); }, C = [0.27, 0.262, 0.24], r = dice(5); let n = 0;
   for (const [a, b, gap] of columns(D)) {
     if (!gap) continue; const m = (a + b) / 2, P = (u, v, d) => [u, -d, arc(D, u) + v], mid = (GAP.u0 + GAP.u1) / 2;
@@ -107,7 +109,13 @@ function* moving(kit, gone, drop) {
     const u = D2.gates[i], [x, y, z] = onDam(D2, u, D2.top + 16, 0), t = TOWER.high - TOWER.hang; T.put(x, z, D2.a, 0, y + TOWER.hang).box(0, 0, -sy / 2, sy / 2, sx, sz, [0.32, 0.055, 0.035], 19.3, 0);
     for (const h of [-0.28, 0.28]) T.box(0, 0, sy * h - 0.8, sy * h + 0.8, sx + 0.5, sz + 0.5, [0.72, 0.70, 0.64], 19.3, 0); for (const a of [-1, 1]) T.bar([a * 4.5, sy / 2, 0], [a * 4.5, t - 2, 0], 0.45, IRON); mark(x, y + TOWER.hang, z, 100 + w);
   }
-  T.pad(); const m = T.done('dams: what moves', 14000, look(kit, { ...MOVE, uniforms: { uGone: gone, uDrop: drop } })); if (m?.geometry) m.geometry.setAttribute('aMove', new kit.THREE.BufferAttribute(new Float32Array(aMove), 4)); yield;
+  yield;
+  // the charges: a crate as large as a lorry, banded yellow and black, on a trestle astride the road, a red lamp on it (its light is the mission's)
+  for (const D2 of DAMS) for (let i = 0; i < 6; i++) { const q = chargeAt(D2, i), Y = [0.46, 0.33, 0.035], K = [0.028, 0.028, 0.026]; T.put(q.x, q.z, D2.a, 0, q.y); for (const s of [-1, 1]) for (const v of [-1, 1]) T.bar([s * 3, -1.8, v * 1.7], [s * 4.2, -6.2, v * 4.6], 0.26, [0.20, 0.15, 0.10]); for (let j = 0; j < 5; j++) T.box(-3.4 + j * 1.7, 0, -1.9, 1.9, 1.7, 4.2, j & 1 ? K : Y, 1); T.box(0, 0, 1.9, 3.1, 1.2, 1.2, [0.34, 0.03, 0.02], 1).tube([[3.5, -1, 0], [8, -5.5, 1], [16, -5.6, 1.4]], 0.12, K, 3, 1); mark(q.x, q.y, q.z, 200 + (3 - D2.n) * 6 + i); }
+  // the launch on the lake: grey, a wheelhouse, a mast with a lamp, an awning over whoever sits at the box
+  T.put(0, 0, 0, 0, 0).face([[-2.2, 1.5, 7], [2.2, 1.5, 7], [2.5, 1.7, -3], [-2.5, 1.7, -3]], [0.22, 0.17, 0.11], 0, [[0, 0], [4, 0], [4, 10], [0, 10]], 0, 1); for (const s of [-1, 1]) T.solid(0, 1, 0).face([[s * 2.2, 1.9, 7], [s * 1.9, -0.6, 7], [s * 2.0, -0.6, -4], [s * 2.6, 2.1, -4]], [0.16, 0.18, 0.18], 0, [[0, 0], [2, 0], [2, 11], [0, 11]], 0, 1).face([[s * 2.6, 2.1, -4], [s * 2.0, -0.6, -4], [0, -0.4, -9.5], [0, 2.7, -10]], [0.16, 0.18, 0.18], 0, [[0, 0], [2, 0], [2, 6], [0, 6]], 0, 1); T.solid(0, 1, 0).face([[-2.2, 1.9, 7], [2.2, 1.9, 7], [1.9, -0.6, 7], [-1.9, -0.6, 7]], [0.14, 0.15, 0.15], 0, [[0, 0], [4, 0], [4, 2], [0, 2]], 0, 1).face([[-2.6, 2.1, -4], [2.6, 2.1, -4], [0, 2.7, -10]], [0.24, 0.22, 0.17], 0, [[0, 0], [5, 0], [2, 6]], 0, 1);
+  T.box(0, -1.5, 1.6, 4.3, 3.2, 3.4, [0.42, 0.42, 0.39], 1).box(0, -1.5, 4.3, 4.6, 3.8, 4.2, [0.20, 0.21, 0.20], 1).box(0, -3.25, 2.8, 3.9, 2.8, 0.12, DARK, 14.4, 0, null).box(0, 4, 3.4, 3.6, 4, 5, [0.23, 0.24, 0.17], 1); for (const s of [-1, 1]) T.bar([s * 1.8, 1.7, 6.2], [s * 1.8, 3.5, 6.2], 0.1, IRON); T.bar([0, 4.6, -1], [0, 9.4, -1], 0.13, IRON); mark(0, 0, 0, 300);
+  T.pad(); const m = T.done('dams: what moves', 14000, look(kit, { ...MOVE, uniforms: { uGone: gone, uDrop: drop, uBox: box, uBoat: boat } })); if (m?.geometry) m.geometry.setAttribute('aMove', new kit.THREE.BufferAttribute(new Float32Array(aMove), 4)); yield;
 }
 // ---- the sluices' towers: two legs of lattice astride the crest road, a house of tin across their heads with the winch in it, and an arm out over the valley for the weight
 function* towers(kit) {
@@ -228,18 +236,21 @@ function plumes(kit) {
 
 // ---- what the missions hold in their hands: game.scenery.dams
 //   weight(i)      the counterweight i (0 to 2 the Second Step's, 3 to 5 the First's) has been shot off: it falls, its gate comes up, water shoots out under it
+//   charge(n, k, on)   the box at the place k (0 to 5) on the crest of dam n     boat(x, y, z, heading)   the launch on a lake; boat(): none
 //   gate(i, k)     how far a gate is open without that (0 to 1)      over(n, k)   how much comes over the crest of dam n
 //   sink(n, m, s)  its lake sinks by m metres in s seconds            crack(k)     the Third Step before it goes: 0 to 1, water in thin jets
 //   breach()       the Third Step breaks (GAP.k, .since: seconds)     reset()      all of it whole and full again
 export class Dams {
-  constructor(kit) { this.kit = kit; this.gone = { value: -1 }; this.drop = { value: new Float32Array(6) }; this.speed = new Float32Array(6); this.open = new Float32Array(6); this.want = new Float32Array(6); this.overs = { 1: 0, 2: 0, 3: 0 }; this.sinks = {}; this.since = -1; this.cracks = 0; this.flooded = 0; this.landed = null; full(); }
+  constructor(kit) { this.kit = kit; this.gone = { value: -1 }; this.drop = { value: new Float32Array(6) }; this.box = { value: new Float32Array(18) }; this.at = { value: new kit.THREE.Vector4(0, -5000, 0, 0) }; this.speed = new Float32Array(6); this.open = new Float32Array(6); this.want = new Float32Array(6); this.overs = { 1: 0, 2: 0, 3: 0 }; this.sinks = {}; this.since = -1; this.cracks = 0; this.flooded = 0; this.landed = null; full(); }
   weight(i) { if (this.speed[i] || this.drop.value[i]) return; this.speed[i] = 0.01; this.want[i] = 1; }
   gate(i, k) { this.want[i] = k; }
+  charge(n, k, on = true) { this.box.value[(3 - n) * 6 + k] = on ? 1 : 0; }
+  boat(x, y, z, h) { if (x == null) this.at.value.set(0, -5000, 0, 0); else this.at.value.set(this.kit.X(x), y, this.kit.Z(z), h); }
   over(n, k) { this.overs[n] = k; }
   sink(n, m, s) { const L = lakeOf(n); this.sinks[n] = { from: L.y, to: L.level - m, t: 0, s }; }
   crack(k) { this.cracks = k; }
   breach() { if (this.since >= 0) return; this.since = 0; this.gone.value = 0; this.cracks = 0; this.sink(3, 46, 9); }
-  reset() { this.flood?.show(null); this.flooded = 0; full(); this.gone.value = -1; this.since = -1; this.cracks = 0; this.drop.value.fill(0); this.speed.fill(0); this.open.fill(0); this.want.fill(0); this.sinks = {}; this.overs[1] = this.overs[2] = this.overs[3] = 0; }
+  reset() { this.flood?.show(null); this.flooded = 0; full(); this.gone.value = -1; this.since = -1; this.cracks = 0; this.drop.value.fill(0); this.box.value.fill(0); this.boat(); this.speed.fill(0); this.open.fill(0); this.want.fill(0); this.sinks = {}; this.overs[1] = this.overs[2] = this.overs[3] = 0; }
   update(camera, time, dt) {
     if (this.since >= 0) { if (this.since < 9 && this.since + dt >= 9) this.sink(3, 118, 110); this.since += dt; this.gone.value = this.since; GAP.k = Math.min(1, this.since / 2.4); }
     for (let i = 0; i < 6; i++) { if (this.speed[i] && this.drop.value[i] < 200) { this.speed[i] += 9.8 * dt; this.drop.value[i] += this.speed[i] * dt; if (this.drop.value[i] >= 165) { this.drop.value[i] = 200; this.landed?.(i); } } this.open[i] += Math.max(-dt / 3, Math.min(dt / 3, this.want[i] - this.open[i])); }
@@ -251,7 +262,7 @@ export class Dams {
 }
 const kitMid = 32768;
 export function* build(kit) {
-  const D = kit.scenery.dams = new Dams(kit), paint = look(kit), self = { paint }; for (const d of DAMS) { yield* wall.call(self, kit, d); yield; } yield* moving(kit, D.gone, D.drop); yield* towers(kit); yield* houses(kit); yield* wires(kit);
+  const D = kit.scenery.dams = new Dams(kit), paint = look(kit), self = { paint }; for (const d of DAMS) { yield* wall.call(self, kit, d); yield; } yield* moving(kit, D.gone, D.drop, D.box, D.at); yield* towers(kit); yield* houses(kit); yield* wires(kit);
   if (kit.land.u) { D.water = lakes(kit); yield; D.falls = falls(kit); yield; D.spray = plumes(kit); yield; D.line = yield* floodSteps(kit.heightAt); yield; D.flood = new FloodLook(kit, D.line, landLight(kit)); yield; } kit.each((c, t, dt) => D.update(c, t, dt)); kit.later(() => D.reset());
 }
 export const SHADERS = [['lakes', LAKE_VERT, LAKE_FRAG], ['falling water', FALL_VERT, FALL_FRAG], ...FLOOD];

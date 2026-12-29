@@ -79,7 +79,7 @@ export function keepRecord() {
     if (!game.started || (tick += dt) < 0.25) return;
     const t = tick, f = game.flight, p = f?.pos; tick = 0;
     if (!p || game.combat?.player?.dead || landing || game.replay?.on || game.photo?.on) { low = 0; return; }
-    const land = p.y < 2500 ? Math.max(0, game.scenery?.heightAt?.(p.x, p.z, p.y) ?? 0) : 0, over = p.y - land;
+    const land = p.y < 4200 ? Math.max(0, game.scenery?.heightAt?.(p.x, p.z, p.y) ?? 0) : 0, over = p.y - land;
     if (over > 60) up = true;                  // (off the ground: a take-off is not a low pass)
     if (!up) return;
     progress.passed(p.y, 0);
