@@ -74,8 +74,8 @@ export class Keeper50 extends High {
   count(...kinds) { const K = this.K; let n = 0; if (K) for (const e of K.slots) if (kinds.includes(e.fort?.kind) && !K.left[e.fortI]) n++; return n; }
   total(...kinds) { const K = this.K; let n = 0; if (K) for (const e of K.slots) if (kinds.includes(e.fort?.kind)) n++; return n; }
   begin(n) {
-    this.wearT = 0; this.helpT = 0; this.helped = 0; if (n === 1) { this.after3(12, () => this.once('w60Street', 6, 0, 5)); this.after3(this.pick({ easy: 38, normal: 52, hard: 78 }), () => this._wings()); } if (n === 2) this.after3(12, () => this._wings()); if (n === 3) { this.after3(25, () => this.once('v60Harp', 4, 0, 14)); this.after3(47, () => this.once('v60Leave', 5, 0, 18)); }
-    if (n === 4) { this.after3(5.5, () => this.once('b60Clocks', 7, 0, 9)); this.after3(17.2, () => this._look()); this.after3(27.5, () => this.once('b60Board', 7, 0, 8)); }
+    this.wearT = 0; this.helpT = 0; this.helped = 0; if (n === 1) { this.after3(12, () => this.once('w60Street', 6, 0, 5)); this.after3(this.pick({ easy: 38, normal: 52, hard: 78 }), () => this._wings()); } if (n === 2) this.after3(12, () => this._wings()); if (n === 3) { this.after3(28, () => this.once('v60Harp', 4, 0, 14)); this.after3(48, () => this.once('v60Leave', 7, 0, 18)); }
+    if (n === 4) { this.after3(7.5, () => this.once('b60Clocks', 7, 0, 9)); this.after3(17.2, () => this._look()); this.after3(27.5, () => this.once('b60Board', 7, 0, 8)); }
   }
   // Whistler and Ember Two come when it has been going on for a while
   _wings(late = false) { if (this.winged) return; this.winged = true; const l = this.C.spawnFriends?.(2, { bearing: 150, distance: 900, hold: 4, quiet: true }) ?? []; l.forEach((f, i) => { f.name = i ? 'Ember Two' : 'Whistler'; f.hp = f.maxHp = 700; f.after = 'jets'; }); if (l.length && !late) { this.tell.toast('Whistler and Ember Two are with you', 'good'); this.once('i60With', 6, 0.3, 9); } this.mates = l; }
