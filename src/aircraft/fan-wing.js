@@ -24,12 +24,14 @@ export function pierced(sheets, { stations: R, across: C, box: [r0, r1, c0, c1],
 
 const ring = (h, r, y, n, from = 0, to = TAU) => Array.from({ length: n + 1 }, (_, i) => { const a = lerp(from, to, i / n), x = h.x + Math.cos(a) * r, z = h.z + Math.sin(a) * r; return [x, typeof y === 'function' ? y(x, z) : y, z]; });
 // `bright`, `black`: two places on the paint's sheet for the ring's stripes; `inside`: one for the slats' backs, seen only when they stand; `slats`: [above, below] how many; `hinge`: where across a slat its axle lies (0 to 1, from the inner edge)
-export function fanShaft({ hole: h, sign, skin, uvs, bright, black, inside = bright, metal = () => [0.855, 0.975], slats: [above, below] = [5, 4], blades = 14, fanY = 0, plain = false, stripes = 20 }) {
+export function fanShaft({ hole: h, sign, skin, uvs, bright, black, inside = bright, metal = () => [0.855, 0.975], slats: [above, below] = [5, 4], blades = 14, fanY = 0, plain = false, stripes = 20, skirt = 0 }) {
   const out = { skin: [], dark: [], fan: null, slats: [] }, n = plain ? 24 : 40, R = h.r, mid = [h.x, 0, h.z];
   for (const side of [1, -1]) {
     const y = d => (x, z) => skin(x, z, side) + side * d;
     // the ring: it stands two fingers proud, rolls over into the shaft; painted in stripes, bright and black, for whoever walks near
     const prof = [[R + 0.13, -0.012], [R + 0.11, 0.02], [R + 0.015, 0.024], [R, -0.004]];
+    // (`skirt`: a broad band of the bright color that slopes up to it, so many metres wide: from behind and a little above, as the player sees it, the two fans are two bright rings)
+    if (skirt) out.skin.push(K.surface([[R + skirt, -0.01], [R + skirt * 0.62, 0.018], [R + 0.1, 0.05], [R + 0.085, 0.01]].map(([r, d]) => ring(h, r, y(d), plain ? 20 : 32)), () => bright, [0, side, 0]));
     if (plain) out.skin.push(K.surface([prof[0], prof[2], prof[3]].map(([r, d]) => ring(h, r, y(d), n)), () => bright, [0, side, 0]));
     else for (let s = 0; s < stripes; s++) out.skin.push(K.surface(prof.map(([r, d]) => ring(h, r, y(d), 2, TAU * s / stripes, TAU * (s + 1) / stripes)), () => (s % 2 ? black : bright), [0, side, 0]));
   }
