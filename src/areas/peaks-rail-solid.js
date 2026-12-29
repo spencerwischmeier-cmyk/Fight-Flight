@@ -6,6 +6,7 @@ export const HALF = BED / 2 + 1, DECK = 9, PARAPET = 2.6;          // half a dec
 // ---- Old Nine: nine round arches
 export const ARCH = { pitch: NINE.span, thick: 9, crown: 7 };          // (thick: a pier at its head; crown: stone over an arch, under the rails)
 ARCH.r = (ARCH.pitch - ARCH.thick) / 2; ARCH.spring = -(ARCH.crown + ARCH.r);          // where the arches begin, metres under the rails
+export const NAVE = 13;          // (each pier is two shafts, open between them: half of that opening)
 // ---- the Harp: five piers of two legs each, that go on over the deck as two horns, bent like a lyre's; strings from the horns to the deck
 export const HORN = 172, PIERS = 5, PITCH = (HARP.to - HARP.from) / (PIERS + 1), pierAt = k => HARP.from + PITCH * (k + 1);
 // a leg at v: out.u its middle to the side, out.a half its thickness along the line, out.c across it
@@ -30,7 +31,7 @@ export function lineOver(x, z, y) {
     const l = leg(v, _l); if (o < l.a + 2 && abs(a - l.u) < l.c + 2) return b.y + HORN; if (o < l.a && a < l.u) for (const t of TIES) if (v < t && v > tieLow(t, a, l.u)) return b.y + t; return 0;
   }
   if (s > NINE.from - 4 && s < NINE.to + 4) {
-    if (a > HALF + 1 || v > PARAPET) return 0; if (v > -ARCH.crown) return b.y + PARAPET; const q = (s - NINE.from) / ARCH.pitch, k = abs(q - floor(q) - 0.5) * ARCH.pitch, r = ARCH.r, up = v - ARCH.spring;          // (k: metres from the middle of the bay)
+    if (a > HALF + 1 || v > PARAPET) return 0; if (v > -ARCH.crown) return b.y + PARAPET; const q = (s - NINE.from) / ARCH.pitch, k = abs(q - floor(q) - 0.5) * ARCH.pitch, r = ARCH.r, up = v - ARCH.spring; if (up < -3 && a < NAVE && hypot(a, max(0, up + 2 + NAVE)) < NAVE) return 0;          // (k: metres from the middle of the bay)
     return k > r - max(0, -up) * 0.03 || up > 0 && hypot(k, up) > r ? b.y + PARAPET : 0;
   }
   for (const t of TUNNELS) { const e = max(t.from - s, s - t.to), rock = heaps[s < (t.from + t.to) / 2 ? `${t.id}:down` : `${t.id}:up`]; if (rock > 0.2 && e > -30 && e < 70) { const top = 40 * rock * (1 - abs(e - 14) / 62) - max(0, a - t.w / 2 + 4) * 0.6; if (v < top) return b.y + top; }
