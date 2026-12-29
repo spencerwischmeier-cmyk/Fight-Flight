@@ -45,7 +45,8 @@ export function townShapes(B, t, own = []) {
         T.face([P(s * W / 2, eaves, -D / 2), P(s * W / 2, eaves, D / 2), P(s * W / 2, eaves + rise, 0)], wall, kind, [[0, eaves], [D, eaves], [D / 2, eaves + rise]], c(D) + 30000, 3 + seed);
       }
       T.solid(x, 0, z);
-      const E = W / 2 + (hip ? over : verge), R = hip ? Math.max(0.2, W / 2 - D * 0.46) : E, y0 = eaves - over * k;      // (half the length of the eaves, and of the ridge)
+      const deep = roof === 4 ? 0.42 : 0, E = W / 2 + (hip ? over : verge), R = hip ? Math.max(0.2, W / 2 - D * 0.46) : E, y0 = eaves - over * k + deep; rise += deep;      // (half the length of the eaves, and of the ridge; deep: how thick snow lies on it, NORTH, round 38)
+      if (deep) { const edge = tone.map(q => q * 0.86); for (const s of [-1, 1]) { T.solid(x, y0, z).face([P(-E, y0 - deep, s * (D / 2 + over)), P(E, y0 - deep, s * (D / 2 + over)), P(E, y0, s * (D / 2 + over)), P(-E, y0, s * (D / 2 + over))], edge, 0, [[0, 0], [2 * E, 0], [2 * E, deep], [0, deep]], 0, 1); if (!hip) for (const e of [-1, 1]) T.face([P(s * E, y0 - deep, e * (D / 2 + over)), P(s * E, y0, e * (D / 2 + over)), P(s * E, eaves + rise, 0), P(s * E, eaves + rise - deep, 0)], edge, 0, [[0, 0], [0, deep], [S, deep], [S, 0]], 0, 1); } T.solid(x, 0, z); }
       for (const s of [-1, 1]) {
         T.face([P(-E, y0, s * (D / 2 + over)), P(E, y0, s * (D / 2 + over)), P(R, eaves + rise, 0), P(-R, eaves + rise, 0)], tone, 0, [[0, S], [2 * E, S], [E + R, 0], [E - R, 0]], roof, 4 + seed);
         if (hip) T.face([P(s * E, y0, -D / 2 - over), P(s * E, y0, D / 2 + over), P(s * R, eaves + rise, 0)], tone, 0, [[0, S], [D + 2 * over, S], [D / 2 + over, 0]], roof, 4 + seed);
@@ -82,7 +83,7 @@ export function oneHouse(T, h, far) {
   const top = eaves + rise, brick = h.kind === 1 ? h.wall : seed < 0.5 ? [0.30, 0.15, 0.10] : clampAdd(h.wall, 0.8);
   for (let k = 0; k < h.chimneys; k++) {
     const s = (k ^ (seed > 0.5 ? 1 : 0)) || h.shut ? 1 : -1, x = gable ? 0 : s * (h.hip ? Math.max(0.2, w / 2 - D * 0.46) : w / 2 - 0.5), z = gable ? s * (d / 2 - 0.5) : 0, y1 = top + 0.75 + 0.5 * ((seed * 7) % 1), a = gable ? 1.15 : 0.62, b = gable ? 0.62 : 1.15;
-    T.box(x, z, top - 1.1, y1, a, b, brick, 12 + seed, h.kind === 1 ? 1 : 2); T.box(x, z, y1, y1 + 0.34, a * 0.34 + 0.05, b * 0.72, POT, 1, 0, null);
+    T.box(x, z, top - 1.1, y1, a, b, brick, 12 + seed, h.kind === 1 ? 1 : 2, roof === 4 ? [0.62, 0.66, 0.72] : undefined); if (roof !== 4) T.box(x, z, y1, y1 + 0.34, a * 0.34 + 0.05, b * 0.72, POT, 1, 0, null);
   }
   if (!gable) for (let k = 0; k < h.dormers; k++) {
     const x = h.dormers === 1 ? (seed - 0.5) * w * 0.4 : (k - (h.dormers - 1) / 2) * w / h.dormers, H = 1.3, p = h.pitch, zf = -d / 2 + 0.35, y0 = eaves + 0.35 * p, yE = Math.min(y0 + H, top - 0.75), yR = Math.min(yE + 0.55, top - 0.1), zE = (yE - eaves) / p - d / 2, zR = (yR - eaves) / p - d / 2, q = 0.78;

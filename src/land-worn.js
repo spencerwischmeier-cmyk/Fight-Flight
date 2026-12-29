@@ -128,8 +128,9 @@ export const BOULDERS = /* glsl */`
 #define CELL9 11.0
 bool stoneIn(vec2 id, vec2 at, vec3 n, float much, out vec3 c, out vec3 s, out float r) {
   vec4 k = fract(sin(vec4(dot(id, vec2(12.71, 31.17)), dot(id, vec2(26.95, 18.33)), dot(id, vec2(41.92, 37.19)), dot(id, vec2(7.31, 57.83)))) * 4375.5453);
-  if (k.x > much) return false;
-  r = 0.55 + 2.1 * k.y * k.y * k.y + 0.7 * k.w; vec2 d = (id + 0.32 + 0.36 * k.zw) * CELL9 - at; s = vec3(0.80 + 0.45 * k.z, 0.95 + 0.55 * k.w, 0.80 + 0.45 * fract(k.y * 7.7));
+  vec2 g = floor((id + 0.5) / 3.0); float kin = fract(sin(dot(g, vec2(15.73, 47.11))) * 4375.5453);      // (they lie in families: many here, none there, a great one among small ones)
+  if (k.x > much * (0.12 + 2.0 * kin * kin)) return false;
+  r = 0.40 + 0.6 * k.w + 2.7 * k.y * k.y * k.y * k.y; vec2 d = (id + 0.32 + 0.36 * k.zw) * CELL9 - at; s = vec3(0.80 + 0.45 * k.z, 0.95 + 0.55 * k.w, 0.80 + 0.45 * fract(k.y * 7.7));
   c = vec3(d.x, -dot(n.xz, d) / max(n.y, 0.3), d.y) - 0.30 * r * n; return true;
 }
 vec4 boulder(vec2 at, vec3 rd, vec3 n, float much, float px) {

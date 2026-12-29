@@ -1,7 +1,8 @@
 // What the wind does over Hoarfell where it can be seen: snow torn off the ridges in long banners, and the smoke of the stoves of Candle Bay and Thole (NORTH, round 37). One draw of some forty cards, laid by the chip; nothing is written or sent
 // from frame to frame. The kin of the plumes of act 5 (areas/peaks-air.js), which has its heights on the chip; here the crests are looked for once, in the grid of heights.
 import { AIR_GLSL } from './air.js';
-import { TOWN, THOLE, townBend } from './north.js';
+import { TOWN, THOLE } from './north.js';
+import { BAY_HOUSES } from './north-built.js';
 
 const WIND = [0.80, 0.60];      // (the way it blows: the ridges in the snow lie along it, north-ground.js)
 // How much snow flies and how many stoves are seen to smoke under each sky (by a grey sky and in a storm nothing of it could be seen against the falling snow; and in "White Silence" smoke means a listening post)
@@ -19,7 +20,7 @@ export function placesOf(isl, most = 30) {
   found.sort((a, b) => b[3] - a[3]); const out = [];
   for (const q of found) { if (out.length >= most) break; if (out.some(p => Math.hypot(p[0] - q[0], p[2] - q[2]) < 420)) continue; const k = (q[0] * 0.0137 + q[2] * 0.0291 + 299) % 1, s = Math.min(1, q[3] / 420) * (0.5 + 0.5 * k); out.push([q[0], q[1], q[2], 260 + 520 * s, 52 + 96 * s, (k * 7.7) % 1, 0]); }
   const at = (t, u, v, y) => { const c = Math.cos(t.inland), s = Math.sin(t.inland), x = t.x + s * u + c * v, z = t.z - c * u + s * v; out.push([x, y ?? Math.max(4, isl.h[Math.round((z + radius) / cell) * n1 + Math.round((x + radius) / cell)] + 8), z, 60 + 34 * ((u * 0.37 + 90) % 1), 7, (u * 0.173 + 90) % 1, 1]); };
-  for (const [u, v] of [[-152, 40], [-96, 74], [-58, 13], [-34, 112], [22, 38], [38, 15], [84, 76], [133, 40], [70, 148]]) at(TOWN, u, v + townBend(u), TOWN.height + 9);
+  for (let k = 2, m = 0; m < 9; k += 5, m++) { const h = BAY_HOUSES[k % BAY_HOUSES.length]; at(TOWN, h.u, h.v, TOWN.height + h.eaves + 4 + (h.v > 180 ? 6 : 0)); }
   for (const [u, v] of [[-58, -98], [4, -92], [66, -90], [98, -62]]) at(THOLE, u, v);
   return out;
 }
