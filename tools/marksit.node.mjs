@@ -1,13 +1,13 @@
 // The numbers and badges of the new aircraft (round 42), measured: each inside its wing or its fin, none on a strip of light, none on another. No browser.   node tools/marksit.node.mjs [ids] (SHOW=1: the figures)
 import { installPage } from './paintsvg.mjs';
 installPage();
-const { buildAircraft } = await import('../src/aircraft/index.js'), { glassPlan } = await import('../src/jet-mount.js'), { outlinesOnSheet } = await import('../src/aircraft/sheet.js'), { FITS } = await import('../src/aircraft/fits.js'), { dressOf, markOf, finMarkOf, fits, sidePlan } = await import('../src/paint-marks.js'), { coatFor } = await import('../src/paint-coats.js'), { PAINTS } = await import('../src/paint.js');
+const { buildAircraft } = await import('../src/aircraft/index.js'), { glassPlan } = await import('../src/jet-mount.js'), { outlinesOnSheet } = await import('../src/aircraft/sheet.js'), { FITS } = await import('../src/aircraft/fits.js'), { DRESS, dressOf, markOf, finMarkOf, fits, sidePlan } = await import('../src/paint-marks.js'), { coatFor } = await import('../src/paint-coats.js'), { PAINTS } = await import('../src/paint.js');
 let good = 0, bad = 0; const check = (what, ok, more = '') => { ok ? good++ : (bad++, console.log('FAIL', what, more)); };
 const NEW = 'ts19 cl29 td28 hl12 or66 lv94 wr35 ft83 br83 eb70 sk62 th92 mw46 ag83 pr87 lf66 jk17 el64 bk61 cg66 sq64 hr61 ms87 qt90'.split(' '), ids = process.argv[2] ? process.argv[2].split(',') : NEW;
 const inside = (P, [x, y]) => { let hit = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])) hit = !hit; } return hit; };
 const box = (x, y, w, h) => ({ x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 }), meet = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, ends = b => [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]], r2 = b => Object.values(b).map(v => +v.toFixed(2)).join(' ');
 for (const id of ids) {
-  const m = buildAircraft(id), P = outlinesOnSheet({ ...m.paint, glass: glassPlan(m) }), d = dressOf(P), M = markOf(P), F = finMarkOf(P), wings = [P.wingFull ?? P.WING, ...(P.wings ?? []).map(w => w.pts)], L = m.parts?.lights ?? m.lights, pos = L?.attributes.position, lamps = [], k = P.k ?? 1;
+  const m = buildAircraft(id), P = outlinesOnSheet({ ...m.paint, glass: glassPlan(m) }), d = dressOf(P), M = markOf(P), F = finMarkOf(P), wings = [P.wingFull ?? P.WING, ...(P.wings ?? []).map(w => w.pts), ...(P.STAB ? [P.STAB] : [])], L = m.parts?.lights ?? m.lights, pos = L?.attributes.position, lamps = [], k = P.k ?? 1;
   if (P.NOSE_Z === undefined) { console.log(id, 'is not built here'); continue; }
   if (process.env.SHOW) console.log(id, JSON.stringify(M), JSON.stringify(F), 'flank', sidePlan(m)?.size?.toFixed(2));
   // the wings' lamps, as points two hands apart
@@ -19,4 +19,5 @@ for (const id of ids) {
     check(`${id}: the fin's number whole`, ends(n).every(p => inside(full, p)), r2(n)); check(`${id}: the fin's badge whole`, ends(g).filter(p => inside(full, p)).length >= 3, r2(g)); check(`${id}: number, badge and serial apart`, !meet(n, g) && !meet(n, t) && !meet(g, t), [n, g, t].map(r2).join(' | ')); }
   const coat = FITS[id]?.coat && coatFor(id, PAINTS.find(p => p.id === 'grey')); if (coat) for (const l of coat.layers ?? []) check(`${id}: the coat's ${l.kind} has its color`, l.kind === 'panels' ? Array.isArray(l.cols) : l.kind === 'burn' ? Array.isArray(l.bands) : ['sheets', 'glare', 'pattern'].includes(l.kind) || /^#[0-9a-f]{6}$/i.test(l.col ?? ''), JSON.stringify(l));      // (one without: the painter stops there, and seams, numbers and wear are missing from the whole aircraft)
 }
+{ const all = Object.values(DRESS), looks = new Set(all.map(d => JSON.stringify([d.num, d.cut, d.wings, d.fin, d.tip, d.badge]))); check('forty-four hands, no two alike', all.length === 44 && looks.size === 44, `${all.length}, ${looks.size}`); }
 console.log(`marks: ${good} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
