@@ -53,12 +53,12 @@ const FILMS = {
       { secs: 3.4, fov: 48, by: 1, way: [w(-4560, 175, -8900), w(-4700, 185, -9250)], see: [w(-5200, 215, -11150), w(-5220, 290, -11250)] },
     ];
   },
-  // the peaks out of their sea of cloud in the first light; under it, up the dim valley to the Harp; and over a ridge toward the Elder
-  peaks() {
-    const w = (x, y, z) => [x + 32768, y, z + 32768];
+  // the peaks out of their sea of cloud in the first light; the highest station and signal box nine on the pass, above it all; and over a ridge toward the Elder
+  peaks(S) {
+    const w = (x, y, z) => [x + 32768, y, z + 32768], b = S?.halt?.box ?? { x: 3180, z: -12258 }, at = [b.x + 32768, b.z + 32768], y = S?.heightAt?.(...at) ?? 2349;
     return [
       { secs: 3.1, fov: 46, way: [w(-3600, 1990, 19400), w(-3300, 1930, 18300)], see: [w(900, 2150, 5200), w(1500, 2250, 3200)] },
-      { secs: 3.1, fov: 60, way: [w(-1270, 1075, -640), w(-1140, 1085, -1000), w(-1010, 1100, -1380)], see: [w(-880, 1230, -3000), w(-890, 1260, -3000), w(-900, 1300, -3000)] },
+      { secs: 3.1, fov: 50, way: [[at[0] - 66, y + 26, at[1] + 84], [at[0] - 50, y + 24, at[1] + 70]], see: [[at[0] + 6, y + 6, at[1] - 4], [at[0] + 12, y + 9, at[1] - 10]] },
       { secs: 3.4, fov: 50, by: 1, way: [w(-3400, 3260, -7000), w(-3230, 3290, -7600)], see: [w(-1500, 3300, -13400), w(-1450, 3440, -13400)] },
     ];
   },
