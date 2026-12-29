@@ -74,6 +74,7 @@ export const PILLARS = (() => {
 // The oil field's nine derricks, the Charter's runway on the salt (from, to, hangars), the harbour's jetties (root on the shore, head in the water), the ways that lorries drive
 export const WELLS = Array.from({ length: 9 }, (_, i) => [-3000 + 900 * Math.sin(i * 40 * Math.PI / 180), 12500 - 900 * Math.cos(i * 40 * Math.PI / 180)]);
 export const FIELD = { x: 11000, z: 3700, from: [9000, 3700], to: [13000, 3700], wide: 60, hangars: Array.from({ length: 6 }, (_, i) => [9600 + i * 560, 3150]) };
+export const WORKS = { x: 6480, z: 8200, turn: 0.175 };      // (the salt works on the lake's west shore: their pans are drawn by the ground's shader, desert.js, the rest is desert-left.js)
 export const PATIENCE = [[14500, 10800], [7600, 5400]];
 export const JETTIES = [{ from: [-13820, 14010], to: [-14400, 14420] }, { from: [-13350, 14560], to: [-13960, 15070] }];
 export const ROADS = [

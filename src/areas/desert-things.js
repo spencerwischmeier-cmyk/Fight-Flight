@@ -7,6 +7,7 @@ import { FLARES } from './desert.js';
 import { buildArch } from './desert-arch.js';
 import { buildRiver } from './desert-river.js';
 import { life } from './desert-life.js';
+import { LEFT } from './desert-left.js';
 const TAU = 6.28319, WARM = [1, 0.62, 0.28], COLD = [0.85, 0.92, 1], BLOOD = [1, 0.10, 0.05];
 // where a mission may want to know that something stands: the flares' tips, the tanks, the masts (metres from the middle; y over the water is added when they are built)
 export const DOME = { x: -1962, z: -9528 };
@@ -251,10 +252,10 @@ void main() { float y = vAt.y, k = vAt.z; vec2 q = vec2(vAt.x * 0.21 + k, y * 0.
   kit.add(m, { see: 16000, x: -2970, z: 12550, r: 900 }); for (const f of FLARES) kit.lamp(f.x + 8, kit.heightAt(f.x, f.z) + f.high + 15, f.z + 4, [1, 0.42, 0.10], { size: 5 });
 }
 
-export const PARTS = { ninewells, yards, moving, lines, harbour, tamar, field, station, arch: buildArch, river: buildRiver, flames, people };
+export const PARTS = { ninewells, yards, moving, lines, harbour, tamar, field, station, ...LEFT, arch: buildArch, river: buildRiver, flames, people };
 export function* build(kit) {
   if (kit.land.u) kit.scenery = { ...kit.scenery, dust: new Dust(kit, kit.land.A.uniforms?.uBlown) };      // (game.scenery.dust while the country is up)
   // (whoever has a lamp in the town, at the wells or in the harbour lights it when he finds it dark enough: at dusk they come on one by one; the Charter's field goes by a switch)
-  const lamp = kit.lamp, own = new Set([ninewells, harbour, tamar]); let nth = 0, now = null; kit.lamp = (x, y, z, c, o = {}) => lamp.call(kit, x, y, z, c, own.has(now) && !o.blink ? { ...o, phase: 0.01 + 0.98 * (++nth * 0.618034 % 1) } : o);
+  const lamp = kit.lamp, own = new Set([ninewells, harbour, tamar, LEFT.tamarsFarms, LEFT.saltWorks]); let nth = 0, now = null; kit.lamp = (x, y, z, c, o = {}) => lamp.call(kit, x, y, z, c, own.has(now) && !o.blink ? { ...o, phase: 0.01 + 0.98 * (++nth * 0.618034 % 1) } : o);
   for (const f of Object.values(PARTS)) { now = f; const it = f(kit, f === buildArch || f === buildRiver || f === flames ? null : shapes(kit)); if (it?.next) yield* it; yield; }
 }
