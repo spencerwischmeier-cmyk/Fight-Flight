@@ -279,7 +279,7 @@ void main() {
     float lane = (1.0 - smoothstep(40.0, 58.0, side)) * (1.0 - smoothstep(20.0, 70.0, along)) * smoothstep(-uShut.x - 160.0, -uShut.x + 60.0, along); want *= 1.0 - 0.97 * lane; }
 #endif
   // (the plates' edges run together from afar: only how much of the water they cover is left)
-  float near = 1.0 - smoothstep(0.8, 2.0, metres); vec4 n1 = texture2D(uNoise, p / 47.0); float rag = 0.20 * (n1.r - 0.5);
+  float near = 1.0 - smoothstep(0.6, 1.4, metres); vec4 n1 = texture2D(uNoise, p / 47.0); float rag = 0.20 * (n1.r - 0.5);
   vec4 big = plates(p / 520.0, want, metres, 520.0, 0.5 * rag), small = plates(vec2(p.y, -p.x) / 118.0 + 0.3, want * 0.85, metres, 118.0, rag), bits = near > 0.0 ? plates(p / 27.0 + 0.7, want * 0.80 * smoothstep(0.34, 0.60, n1.b), metres, 27.0, 0.0) * vec4(near, 1.0, near, 1.0) : vec4(0.0);
   float far = smoothstep(9.0, 42.0, metres), most = big.x > 0.5 ? 0.0 : small.x > 0.5 ? 1.0 : 2.0, own = most < 0.5 ? big.w : most < 1.5 ? small.w : bits.w, lie = most < 0.5 ? big.y : most < 1.5 ? small.y : 0.55 * bits.y;
   float solid = max(big.x, max(small.x * 0.94, bits.x * 0.80)), foot = max(big.z, max(small.z, bits.z)) * (1.0 - far), a = mix(solid, want * 0.72, far);
