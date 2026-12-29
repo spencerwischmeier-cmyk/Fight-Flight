@@ -10,7 +10,7 @@ const BRICK = [0.25, 0.115, 0.075], SOOT = [0.13, 0.115, 0.105];
 
 export function* foot(kit, line = null) {
   const h = kit.heightAt, r = dice(5115), P = (u, v) => { const q = spotAt(FOOT, u, v); return [q.x, q.z]; }, Y = (u, v) => h(...P(u, v)), Q = (T, u, v, a = 0, up = 0, y) => { const [x, z] = P(u, v); return y === undefined ? T.put(x, z, FOOT.a + a, up) : T.put(x, z, FOOT.a + a, up, y); };
-  const lamp = (u, v, up, c, o) => { const [x, z] = P(u, v); kit.lamp(x, h(x, z) + up, z, c, o); }, smoke = (u, v, y, o) => { const [x, z] = P(u, v); kit.fires?.hang({ x, z, y, kind: 0, long: 130, foot: 0.9, wide: 13, thick: 0.9, see: 9000, ...o }); };
+  const lamp = (u, v, up, c, o) => { const [x, z] = P(u, v); kit.lamp(x, h(x, z) + up, z, c, o); }, smoke = (u, v, y, o) => { const [x, z] = P(u, v); kit.fires?.hang({ x, z, y, kind: 0.25, long: 247, foot: 0.9, wide: 13, thick: 0.9, see: 9000, ...o }); };
   let T = shapes(kit), n = 0; const walks = [];
   // the town: streets along the valley, bent a little, houses shoulder to shoulder toward the middle, gardens at the edges; lanes across
   const STREETS = [-520, -468, -418, -370, -322, -274, -226, -178, -130, -82, -34, 14, 62], LANES = [-420, -235, -60, 150, 330], bend = u => 16 * Math.sin(u / 210), CH = FOOT.church, WET = (u, v) => shore(...P(u, v)) > -16;
@@ -19,7 +19,7 @@ export function* foot(kit, line = null) {
     const w = 8.5 + 6.5 * r() ** 1.4, d = 8.5 + 3 * r(), at = u + w / 2, v = v0 + bend(at) + side * (4.6 + d / 2 + (r() < 0.15 ? 2.5 * r() : 0)), q = full(at, v); u += w + (r() < q ? 0.1 : 3 + 14 * r() * (1.3 - Math.min(1, Math.max(0, q)))); if (r() > q + 0.12 || LANES.some(l => Math.abs(l - at) < 4 + w / 2)) continue;
     if (Math.hypot(at - CH.u, v - CH.v) < 40 || Math.abs(at - CH.u + 2) < 58 && v > CH.v + 30 && v < CH.v + 104 || v > 88 && Math.abs(at) < 130 || WET(at, v)) continue;      // (the church's yard, the square before it, the station's)
     const [x, z] = P(at, v), seed = r(), mid = q > 0.75, high = 4.9 + (r() < (mid ? 0.6 : 0.15) ? 2.75 : 0) + (mid && r() < 0.14 ? 2.75 : 0), plain = n % 6 > 0; T.home(x, z, FOOT.a + (side > 0 ? 0 : Math.PI) + Math.cos(at / 210) * 0.076 + 0.03 * (r() - 0.5), { w, d, high, pitch: 0.8 + 0.45 * r(), seed, wood: !plain && seed > 0.7, gable: r() < 0.42, shade: n % 5 === 0, balcony: !plain && seed > 0.75, chimney: n % 3 === 0 }); n++;
-    if (r() < 0.055) smoke(at, v, h(x, z) + high + 6, { long: 80 + 60 * r(), wide: 9, thick: 0.6 }); if (n % 6 === 5) yield;
+    if (r() < 0.055) smoke(at, v, h(x, z) + high + 6, { long: 170 + 130 * r(), wide: 11, thick: 0.62 }); if (n % 6 === 5) yield;
   }
   for (let k = 0; k < 90; k++) { const u = -640 + 1240 * r(), v = -590 + 640 * r(); if (full(u, v) > 0.72 || WET(u, v) || STREETS.some(s => Math.abs(Math.abs(v - s - bend(u)) - 9) < 7) || Math.hypot(u - CH.u, v - CH.v) < 30) continue; const [x, z] = P(u, v); r() < 0.5 ? T.tree(x, z, 6 + 5 * r(), r()) : T.fir(x, z, 9 + 7 * r(), r()); if (k % 16 === 15) yield; }
   yield* T.doneSoft('Stairfoot, houses', 7500); yield; T = shapes(kit);

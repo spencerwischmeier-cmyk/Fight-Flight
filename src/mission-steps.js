@@ -17,11 +17,11 @@ export const STEPS = {
   expect: 'The gun alone. Come in low over the lake, level with the top of the wall, and shoot the box called Next: what misses flies on over the valley. Never aim down at a wall. The numbers count down to the next charge.',
   suits: { by: 'gun', text: 'One with a good gun, and steady when it is slow.' },
   lives: 4, leaks: 6, par: 330, ranks: { S: 11600, A: 9600, B: 6800, easy: { S: 9200, A: 7600, B: 5400 }, hard: { S: 15000, A: 12200, B: 8800 } },
-  through: { one: 'A charge', many: 'charges', row: 'Blows to the walls', why: 'A wall gave way' },
+  through: { one: 'The wall', many: 'blows', did: 'has taken a blow', row: 'Blows to the walls', why: 'A wall gave way' },
   hints: { leak: 'Fly in from the lake side, not from the valley, and level with the crest. One box in each run is enough. At the Second Step look for the lamp on the lake: without him nothing goes off any more.', down: 'Climb out over the valley after each run, and turn above the walls.' },
   goal: { island: 'Third Step', reach: 900 },
   start: { at: { ...T(7050, 13100), y: 1330, toward: T(8330, 10500) } },
-  calls: { lastLeak: 'a55Last', win: 'a55Win' },
+  calls: { leak: [null], lastLeak: 'a55Last', win: 'a55Win' },
   phases: [
     {
       goal: 'First Step: the charges', plan: 'Shoot the charges off the First Step, with the gun', mood: 'low',
@@ -97,7 +97,7 @@ export class Steps extends High {
     for (const w of C.missiles ?? []) { if (!w.alive || !w.mine || w.pos.y > D.crest) continue; const q = this.map(w.pos), top = damTop(q.x, q.z); if (top && w.pos.y < top - 2) { w.alive = false; C.groundBlast?.(w.pos, 1); this._struck(99, w.pos); } }
   }
   _struck(k, p) {
-    if (this.phase > 3) return; this.rounds += k; if ((this.chipT ?? 0) < this.t) { this.chipT = this.t + 0.05; this.C._spawn?.('smoke', p, 0, 3, 0, 1.2, 2, 9); } const most = this.pick({ easy: 26, normal: 18, hard: 12 });
+    if (this.phase > 3) return; this.rounds += k; if ((this.chipT ?? 0) < this.t) { this.chipT = this.t + 0.05; this.C._spawn?.('smoke', p, 0, 3, 0, 1.2, 2, 9); } const most = this.pick({ easy: 36, normal: 24, hard: 15 });
     if (this.rounds >= most * 0.34 && (this.warnT ?? 0) < this.t) { this.warnT = this.t + 9; this.tell.toast('Not at the wall!', 'bad'); this.once('a55Wall', 7, 0, 6); } if (this.rounds >= most) { this.rounds = 0; this.scratch++; this.clean = false; this.tell.leaked(); }
   }
   // ---- the launch on the second lake, in the mist: it lies still, moves on after each charge, and shows a lamp six seconds before the next

@@ -107,7 +107,7 @@ export class LastTrain extends Deep {
   _look() { if (this.tell.scenery?.() && globalThis.document?.body?.classList?.contains) import('./bore-look.js').then(L => { if (!this.over1) this.look = L.lineLook?.(this) ?? null; }, () => {}); }
   _wash() { for (const e of this.C.enemies) if (e.alive && !e.site && !e.ship) this.home(e, e.pos.x - this.T.pos.x || 1, e.pos.z - this.T.pos.z); for (const r of this.lights) if (!r.dead) this.hide(r); this.beams?.hide?.(); }
   _helis(s, side, n) { const q = spot(s, side), p = this.here(q.x, q.z, 0, _w), list = this.C.spawnHelis?.({ n, x: p.x, z: p.z, around: this.T.aims[1], ring: 330, hold: 6, high: 70 }) ?? []; for (const e of list) this.helis.push({ e, bite: 2 }); this.tell.toast(n > 1 ? 'Helicopters, for the train' : 'A helicopter, for the train', 'bad'); this.once('w59Heli', 5, 0.3, 6); }
-  _jets(n, kind, s, far) { const q = spot(s, 0), h = LINE.at(s, Q).heading; const x = q.x - Math.sin(h + Math.PI) * far, z = q.z - Math.cos(h + Math.PI) * far; const l = this.come(n, kind, x, z, 900, { x: q.x, z: q.z }, { hold: 6, prey: this.T.aims[(Math.random() * 3) | 0] }); this.tell.toast(kind === 'drone' ? 'Drones, for the train' : 'Fighters, up the valley', 'bad'); this.once('v59Jets', 5, 0.4, 7); return l; }
+  _jets(n, kind, s, far) { const q = spot(s, 0), h = LINE.at(s, Q).heading; const x = q.x - Math.sin(h + Math.PI) * far, z = q.z - Math.cos(h + Math.PI) * far; const l = this.come(n, kind, x, z, 600, { x: q.x, z: q.z }, { hold: 6, prey: this.T.aims[(Math.random() * 3) | 0] }); for (const e of l) e.low = 80; this.tell.toast(kind === 'drone' ? 'Drones, for the train' : 'Fighters, up the valley', 'bad'); this.once('v59Jets', 5, 0.4, 7); return l; }
   // the lower mouth: two tank wagons on the rails, a gun on each side
   _block() {
     const g = spot(LOWER - 330, 110), h = spot(LOWER - 420, -110), G = { armour: 80, gunHit: this.pick({ easy: 1.6, normal: 2.2, hard: 2.8 }), flakHit: 5, flakEvery: 2.4 }; this.guns = this.stand([{ kind: 'gun', x: g.x, z: g.z, k: G }, { kind: 'gun', x: h.x, z: h.z, k: G }]);
@@ -154,7 +154,7 @@ export class LastTrain extends Deep {
     for (let i = this.todo.length - 1; i >= 0; i--) if (this.pt > this.todo[i].t) this.todo.splice(i, 1)[0].f();
     this._lamps(dt, n); if (n < 4) T.want = T.s < UPPER && T.s > LOWER + 700 ? this.B.dark : this.B.v; T.update(dt); this._behind(dt, n); this._shells(dt); if (n === 3) this._beams(dt);
     // the helicopters' guns, at whatever of it they are over
-    for (const h of this.helis) if (h.e.alive && h.e.mood !== 'home' && !T.hid && (h.bite -= dt) <= 0) { h.bite = 1.4; const a = T.aims[(Math.random() * 3) | 0], d = a.pos.distanceTo(h.e.pos); if (d < 900) { T.hurt(this.pick({ easy: 7, normal: 10, hard: 13 }) * (C.player.dead ? 0.3 : 1)); this.shoot(h.e.pos, a, 0, 9); _w.copy(a.pos); _w.x += rnd(14); _w.z += rnd(14); C._spawn?.('spark', _w, rnd(12), 9, rnd(12), 0.5, 0.7, 0.2); } }
+    for (const h of this.helis) if (h.e.alive && h.e.mood !== 'home' && !T.hid && (h.bite -= dt) <= 0) { h.bite = 1.4; const a = T.aims[(Math.random() * 3) | 0], d = a.pos.distanceTo(h.e.pos); if (d < 900) { T.hurt(this.pick({ easy: 7, normal: 10, hard: 13 }) * (C.player.dead ? 0.3 : 1)); _v.subVectors(a.pos, h.e.pos).setLength(60).add(h.e.pos); this.shoot(_v, a, 0, 9); _w.copy(a.pos); _w.x += rnd(14); _w.z += rnd(14); C._spawn?.('spark', _w, rnd(12), 9, rnd(12), 0.5, 0.7, 0.2); } }
     if (T.hp <= 0) { T.R.derail(2); C.groundBlast?.(T.cars[2].pos, 2.2); f.failed = 'train'; return; }
     f.total = this.B.coaches; f.done = this.coaches;
     if (n === 0) { f.far = Math.max(0, T.s - UPPER); f.complete = T.s < UPPER - 120; if (this.pt > 16) this.once('w59People', 4, 0, 8); if (this.pt > 34) this.once('b59Winters', 4, 0, 9); }
@@ -170,7 +170,7 @@ export class LastTrain extends Deep {
   _fall() {
     this.fell = true; const l = spot(NORTH + 130), L = this.here(l.x, l.z, l.y, new THREE.Vector3()), up = this.above?.(this.C, L), w = spot(NORTH + 330, -430), p = up ? new THREE.Vector3(up[0], 0, up[2]) : this.here(w.x, w.z, 0, new THREE.Vector3()), G = LINE.at(this.great?.s ?? NORTH + 3000, {}); p.y = this.land(p.x, p.z); this.tell.boom?.(p, 1, 'keeperGun');
     if (this.mountain) { const o = this.world(G.x, G.z, G.y + 60, new THREE.Vector3()); this.slide = this.mountain(p.x, p.z, { from: [o.x, o.y, o.z], wide: 340, wait: 0.8, hurts: true }); } else { this.C.groundBlast?.(p, 5); this.air?.slide?.(p.x, p.z, L.x, L.z, 260, 5); for (let i = 0; i < 6; i++) this.after3(1 + i * 0.5, () => { _v.set(L.x + rnd(130), 0, L.z + rnd(130)); _v.y = this.land(_v.x, _v.z) + 4; this.C.groundBlast?.(_v, 1.4); }); }
-    const B = this.tell.boss?.(); if (B?.glimpse) { const e = spot(NORTH - 480, 230), eye = this.here(e.x, e.z, e.y + 70, new THREE.Vector3()), m = spot(NORTH + 20), at1 = this.here(m.x, m.z, m.y + 60, new THREE.Vector3()); B.glimpse({ s: 7, eye, at: at1, fov: 54 }); }
+    const B = this.tell.boss?.(); if (B?.glimpse) { const e = spot(NORTH - 1040, 300), eye = this.here(e.x, e.z, e.y + 95, new THREE.Vector3()), m = spot(NORTH - 130), at1 = this.here(m.x, m.z, m.y + 50, new THREE.Vector3()); B.glimpse({ s: 7.5, eye, at: at1, fov: 44 }); }
   }
   glow(S1, cam) {
     const blink = 0.75 + 0.25 * Math.sin(this.t * 7); for (const l of this.lampS) { if (l.s > this.T.s + 400) continue; const q = LINE.at(l.s, Q), c = Math.cos(q.heading), s = Math.sin(q.heading); this.world(q.x + c * 24, q.z - s * 24, q.y + 11 + (l.up ?? 0), _u); const d = _u.distanceTo(cam); if (d > 9000 || !l.red) continue; const z = Math.max(7, d * 0.015); S1.add(_u, z * 1.7, 3.2 * blink, 0.10, 0.05, 0, 0, 0); S1.add(_u, z * 0.55, 20 * blink, 1.1, 0.5, 0, 0, 0); S1.add(_u, z * 0.16, 34, 12, 8, 0, 0, 0); }
@@ -178,9 +178,12 @@ export class LastTrain extends Deep {
     for (const q of this.shells) if (q.x != null) { this.world(q.x, q.z, q.y, _u); const d = _u.distanceTo(cam); const z = Math.max(8, d * 0.008); S1.add(_u, z * 1.8, 4, 1.4, 0.3, 0, 0, 0); S1.add(_u, z * 0.5, 34, 19, 7, 0, 0, 0); }
     for (const r of this.lights) if (!r.dead && !r.hid) { _u.copy(r.e.pos).y += 3; const d = _u.distanceTo(cam); const z = Math.max(6, d * 0.008); S1.add(_u, z * 1.6, 2.4, 2.6, 3.0, 0, 0, 0); S1.add(_u, z * 0.5, 30, 31, 34, 0, 0, 0); }
   }
+  // Two at the most: what comes next, and the train
   points(put, n) {
-    for (const l of this.lampS) if (l.red && l.r && !this.boxed(l.r.e)) put(l.r.e.pos.x, l.r.e.pos.y, l.r.e.pos.z, 'Red lamp'); if (n === 1) for (const W of [this.wagons, this.push]) if (W && !this.clear1(W)) { const q = W.cars.find(q => q.alive && q.kind === 'tank'); if (q) put(q.pos.x, q.pos.y, q.pos.z, 'Tank wagons'); } if (n === 3) for (const r of this.lights) if (!r.dead && !this.boxed(r.e)) put(r.e.pos.x, r.e.pos.y, r.e.pos.z, 'Searchlight');
-    const p = this.T.pos; if (!this.T.hid) put(p.x, p.y + 16, p.z, n === 5 && !this.waved ? 'Fly past the windows' : 'The train');
+    let one = null, name = ''; const T = this.T, l = this.lampS.reduce((a, l) => (l.red && l.r && l.s < T.s && (!a || l.s > a.s) ? l : a), null); if (l && (n !== 3 || T.s - l.s < 1500)) { one = l.r.e; name = 'Red lamp'; }
+    if (n === 1) for (const W of [this.wagons, this.push]) if (!one && W && !this.clear1(W)) { const q = W.cars.find(q => q.alive && q.kind === 'tank'); if (q) { one = q.e; name = 'Tank wagons'; } }
+    if (n === 3 && !one) { let d = 1e9; for (const r of this.lights) if (!r.dead) { const e = this.far(r.e.pos); if (e < d) { d = e; one = r.e; name = 'Searchlight'; } } if (l && !one) { one = l.r.e; name = 'Red lamp'; } }
+    if (one && !this.boxed(one)) put(one.pos.x, one.pos.y, one.pos.z, name); const p = T.pos; if (!T.hid && n !== 1) put(p.x, p.y + 16, p.z, n === 5 && !this.waved ? 'Fly past the windows' : 'The train');
   }
   has(f) { return this.T.aims.includes(f); } shot() { if (this.phase < 4) this.once('w59Fire', 5, 0, 6); }
   mine(e) { return this.own.some(r => r.e === e); }
