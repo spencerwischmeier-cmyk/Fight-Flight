@@ -171,7 +171,8 @@ vec4 rockAt(vec2 at, vec2 ax, vec2 ay, float seen, float big1) {      // ax, ay:
   // (and from far off, where the 61 metres are spent, once 1,540 metres across: the buttresses and gullies of a whole face. Without them a great wall was one flat even weave)
   if (seen > 0.9 && uEase < 0.6) { float k = 0.80 * smoothstep(0.9, 2.1, seen); vec4 u = textureGrad(uCliff, TURN2 * at / 1540.0 + big1 * 0.23, TURN2 * ax / 1540.0, TURN2 * ay / 1540.0) - 0.50196; t += vec4(0.777 * u.x + 0.629 * u.y, 0.777 * u.y - 0.629 * u.x, 0.9 * u.b, 0.45 * (u.a + 0.42)) * k; }
   if (seen < 0.9) { float k = 0.95 * smoothstep(0.9, -0.2, seen); vec4 u = textureGrad(uCliff, NEAR2 * at + big1 * 0.61, NEAR2 * ax, NEAR2 * ay) - 0.50196; t += vec4(0.777 * u.x + 0.629 * u.y, 0.777 * u.y - 0.629 * u.x, u.b, 0.45 * (u.a + 0.42)) * k; }
-  if (seen < -1.6 - uEase && uPlain < 0.5) { float k = 0.9 * smoothstep(-1.6 - uEase, -2.8 - uEase, seen); vec4 u = textureGrad(uCliff, NEAR3 * at + 0.3, NEAR3 * ax, NEAR3 * ay) - 0.50196; t.rgb += vec3(0.423 * u.x - 0.906 * u.y, 0.906 * u.x + 0.423 * u.y, u.b) * k; }
+  if (seen < -0.9 - uEase && uPlain < 0.5) { float k = smoothstep(-0.9 - uEase, -2.4 - uEase, seen); vec4 u = textureGrad(uCliff, NEAR3 * at + 0.3, NEAR3 * ax, NEAR3 * ay) - 0.50196; u.xyz *= 1.35 - 1.4 * abs(u.xyz); t.rgb = t.rgb * (1.0 - 0.25 * k) + vec3(0.423 * u.x - 0.906 * u.y, 0.906 * u.x + 0.423 * u.y, u.b) * k; }
+  // (the smallest size a little stronger and the middle one weaker as one comes close, round 39: drawn far larger than it is fine, the middle one was wisps of smoke on the stone)
   return t;
 }
 `;
