@@ -53,8 +53,33 @@ Object.assign(LINES_FIVE, {
 
 // ======================================================================== 58: The Ropeway (BORE)
 Object.assign(LINES_FIVE, {
-  a58Brief1: a('They send the shells over the mountain in buckets.'),
-  a58Brief2: a('What hangs up there comes down when the rope is cut.'),
+  a58Brief1: a('The great gun\'s shells come over this mountain, one to a bucket. There is no other way across.'),
+  b58Brief2: b('Nine kilometres of rope, and never late. I know the men who run it. They would rather not.'),
+  v58Brief3: v('Their guns sit under concrete, under the rope. Nobody has asked them what happens if something falls.'),
+  a58Go: a('Nothing of yours goes through that roof, Ember One. Look at what hangs over it.'),
+  a58Now: a('Now. Take the bucket.', 'quick, sharp'),
+  w58First: w('One bucket, one battery. I would like to be there when they fill in the form.'),
+  v58Roof: v('They are asking the yard whether you are lost. The yard says you must be.'),
+  b58Next: b('One every nineteen seconds. If you miss one, there is another. That is what a timetable is.'),
+  w58Miss: w('That made a fine hole. In nothing.', 'amused'),
+  b58Huts: b('Two more. Each has a hut beside it. My ropemen are in those. Please.', 'old, slow, asking'),
+  b58Hut: b('That was a hut. Four men. Let the next one go by, if you are not sure.', 'quiet, shaken'),
+  t58Trade: t('Passengers are reminded that goods on the ropeway are not to be touched while in motion.'),
+  v58Count: v('One battery has stopped answering. The other has moved its lunch under the table.'),
+  w58Up: w('Two coming up from the yard. I would keep the ridge between you and them.'),
+  t58Long: t('The through goods for the great gun is now departing. All other traffic will stand aside.'),
+  b58Grips: b('The long one hangs on two grips. Take the front one, and it will hang there like a bell.'),
+  w58Front: w('The front grip, Ember One. Do that early. Then stay with it.'),
+  w58Hangs: w('It hangs by one. Now wait. Not yet. Let it get to the yard.', 'breathless, holding himself back'),
+  w58Short: w('Short. There is a hill less, but there is still a yard.'),
+  t58Again: t('A second long shell is departing. The first is regretted.', 'brisk, stung'),
+  t58In: t('The first long shell has arrived. On time. Thank you for travelling with us.', 'brisk, triumphant'),
+  r58Back: r('There are not many of us left. It is enough snow for one more fall.'),
+  r58Out: r('That was the last of the white ones. Mind the cold.'),
+  a58Yard: a('It is down in their yard. Get away from the rope, Ember One. Get away from all of it.', 'fast, urgent'),
+  b58Quiet: b('The rope has stopped. Eleven winters I have heard it. Listen to that.', 'old, slow, moved'),
+  t58Late: t('The ropeway is closed until further notice. I shall remember this.', 'cold, exact'),
+  a58Win: a('No more shells come over this mountain. The ropemen are walking home.'),
 });
 
 // ======================================================================== 59: The Last Train Down (BORE)
