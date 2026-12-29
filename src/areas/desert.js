@@ -85,9 +85,11 @@ const WORDS = /* glsl */`
       float by5 = max(lies.g * inside - 0.7, 0.0) / 0.3, gone4 = lies.g > 0.69 ? 0.0 : lies.g * inside * 1.515, floor4 = smoothstep(0.445, 0.520, gone4 + 0.055 * (fine - 0.5)) * (1.0 - dune4), pan4 = smoothstep(0.30, 0.66, clay4 + 0.55 * (mid - 0.5) + 0.35 * (fine - 0.5)) * step(0.02, clay4), slow4 = vSlow.y;
       // (level ground is smooth, a slope is gullied; and some country more than other)
       float r4 = 0.0, lit4 = 0.0, shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(16.0, 32.0, metres)) * 1.15 * smoothstep(0.42, 0.59, 0.6 * vSlow.x + 0.4 * mid);
-      if (shown4 > 0.05) { vec2 fall4 = 0.50196 - textureLod(uLean, uv, 3.0).rg, a4 = abs(fall4) + 1e-6; shown4 *= 0.15 + 0.85 * smoothstep(0.005, 0.024, length(fall4));
-        // (which way it falls, in eighths of a turn from the east toward the south; near enough to an arc's tangent)
-        float s4 = min(a4.x, a4.y) / max(a4.x, a4.y), turn4 = s4 * (1.3476 - 0.3476 * s4); if (a4.y > a4.x) turn4 = 2.0 - turn4; if (fall4.x < 0.0) turn4 = 4.0 - turn4; if (fall4.y < 0.0) turn4 = 8.0 - turn4;
+      if (shown4 > 0.05) { float turn4 = vSlow.y * 5.0 + 1.0;      // (the great ones, from high up, run as the country bends)
+        if (metres < 4.4) { vec2 fall4 = 0.50196 - textureLod(uLean, uv, 3.0).rg, a4 = abs(fall4) + 1e-6; shown4 *= 0.15 + 0.85 * smoothstep(0.005, 0.024, length(fall4));
+          // (which way it falls, in eighths of a turn from the east toward the south; near enough to an arc's tangent)
+          float s4 = min(a4.x, a4.y) / max(a4.x, a4.y); turn4 = s4 * (1.3476 - 0.3476 * s4); if (a4.y > a4.x) turn4 = 2.0 - turn4; if (fall4.x < 0.0) turn4 = 4.0 - turn4; if (fall4.y < 0.0) turn4 = 8.0 - turn4; }
+        else shown4 *= 0.8;
         // (one look: where one way of running gives way to the next they fade out and in again, along a torn line; and from high up the great ones take over, that are drawn after the same laws)
         turn4 += 0.5 * (fine - 0.5); float k4 = floor(turn4 + 0.5), low4 = uEase < 0.6 ? 1.0 - smoothstep(1.7, 2.9, metres) : 0.0; shown4 *= 1.0 - 0.85 * smoothstep(0.34, 0.50, abs(turn4 - k4)); shown4 *= metres < 4.4 ? 1.0 - smoothstep(3.6, 4.4, metres) : smoothstep(4.4, 5.3, metres);
         vec2 q4 = rill(k4, metres < 4.4 ? 640.0 : 2700.0); r4 = q4.x; lit4 = q4.y;
