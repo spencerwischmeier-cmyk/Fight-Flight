@@ -222,8 +222,9 @@ def lay(L, S, own, u, v, w, W, H, px, ox, oy, Z, out, wrap):
 def eye(deg):      # looking level (0) or down (90)
     a = np.radians(deg); return np.array([1.0, 0, 0]), np.array([0, np.cos(a), -np.sin(a)]), np.array([0, np.sin(a), np.cos(a)])
 
-N, SS, WIDE = 256, 3, 13.2
-def head(L, deg, mid=(0.0, 0.0), gain=1.15):
+SS, WIDE = 3, 13.2
+MAKES, GREAT = 192, 224      # (points a side of one tree in either picture: 768 and 896 in all. Twice 1024 would hold 11 MB on the chip, these hold 7.4; the one of before held 5.6)
+def head(L, deg, mid=(0.0, 0.0), gain=1.15, N=GREAT):
     S = np.clip(lit(L, 0.4, steps=13), 0, 1) ** 1.45 * 1.5; u, v, w = eye(deg); n = N * SS; Z = np.full((n, n), -1e9, np.float32); out = np.zeros((n, n, 4), np.float32); lay(L, S.astype(np.float32), np.ones(len(L), np.float32), u, v, w, n, n, WIDE / n, mid[0] - WIDE / 2, mid[1] - WIDE / 2, Z, out, False)
     q = out.reshape(N, SS, N, SS, 4); c = q[..., 3:].mean((1, 3)); f = q[..., :3] * q[..., 3:]; f = f.mean((1, 3)) / np.maximum(c, 1e-4); f[..., 2] = np.clip(f[..., 2] * gain, 0, 1); f[..., :2] = f[..., :2] * 0.5 + 0.5
     # (round the outline the nearest leaves' own numbers, so that no smaller picture of it has a rim)
@@ -235,7 +236,7 @@ def heads():
     rows = [[head(great_tree(k), 14, (0, -0.6)) for k in range(4)], [head(great_tree(k, False), 68, (0, 0.45)) for k in range(4)], [head(giant(k), 8, (0, -0.30)) for k in range(4)], [head(bank(k), 5, (0, -0.4)) for k in range(4)]]
     return np.vstack([np.hstack(r) for r in rows])      # (row 0 of the numbers is the foot of the lowest tree: the page reads it from below, as here)
 def crowns():      # eight from the side, the same eight from above
-    side = [head(roof_tree(k), 14, (0, -0.6)) for k in range(8)]; top = [head(roof_tree(k, False), 68, (0, 0.45)) for k in range(8)]
+    side = [head(roof_tree(k), 14, (0, -0.6), N=MAKES) for k in range(8)]; top = [head(roof_tree(k, False), 68, (0, 0.45), N=MAKES) for k in range(8)]
     return np.vstack([np.hstack(side[:4]), np.hstack(side[4:]), np.hstack(top[:4]), np.hstack(top[4:])])
 # 240 m of roof. No net of places: the great ones first, wherever they do not stand in each other, then the middling, then small ones into what is left, and here and there nothing: a dark hole
 #   (what tone a tree is of, its alpha, says its make as well: the page's colours are read off it, delta-roof.js)

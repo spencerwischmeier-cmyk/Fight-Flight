@@ -44,7 +44,7 @@ ${CLIFF_GLSL}  // meadows: reeds, short grass and bare earth in turn, bushes, an
 ${GLITTER_GLSL}  // (a flooded field and the pools of a bog hold the sky, and the sun once it is low before him)
   if (pond9 > 0.01) { vec3 r2 = reflect(rd, vec3(0.0, 1.0, 0.0)); r2 = normalize(vec3(r2.x, abs(r2.y) + 0.01, r2.z)); float g2 = 1.0 - r2.y, f2 = clamp(pond9, 0.0, 1.0) * (0.10 + 0.72 * g2 * g2 * g2); col = mix(col, mix(skyAt(r2), vec3(dot(skyAt(r2), vec3(0.3, 0.5, 0.2))), 0.35) * (0.75 + 0.25 * vCloud) + sunE * sun * (1.6 * pow(max(dot(r2, uSunDir), 0.0), 900.0)), f2 * (1.0 - 0.6 * night9)); }
 ` },
-  trees: [['art/delta-roof-2.webp', 768], ['art/delta-heads-2.webp', 1024], ['art/delta-crowns.webp', 1024]],      // (tools/bakejungle.py)
+  trees: [['art/delta-roof-2.webp', 768], ['art/delta-heads-2.webp', 896], ['art/delta-crowns.webp', 768]],      // (tools/bakejungle.py)
   strata: null, sky: SKY, rim: 'land', rimGround: [1, 0, 0.10, 0],
   places: PLACES, tall: TEETH.map(t => [t[0], t[1], t[2] + 40]),
   ways: COURSES.map(c => ({ kind: 'river', line: c.points.map(p => [p[0], p[1]]) })),
