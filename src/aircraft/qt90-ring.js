@@ -36,7 +36,7 @@ function sheet(ts, cs, f, s) {
 // The moving pieces in its rear edge, three a side: from ta to tb along it, the outer `share` of its width.
 export const FLAPS = [[0.60, 0.6925], [0.6925, 0.7875], [0.7875, 0.885]], SHARE = 0.36;
 export function ring({ far = false } = {}) {
-  const skin = [], movers = [], plain = K.GRADE.plain, fine = far ? [0, 0.17, 0.33, 0.45, 0.55, 0.68, 0.83, 1] : [0, 0.05, 0.1, 0.17, 0.24, 0.31, 0.37, 0.42, 0.46, 0.5, 0.54, 0.58, 0.60, 0.645, 0.6925, 0.74, 0.7875, 0.8375, 0.885, 0.94, 1], cs = far ? [0, 0.3, 0.7, 1] : CS;
+  const skin = [], movers = [], plain = K.GRADE.plain, fine = far ? [0, 0.17, 0.33, 0.45, 0.55, 0.68, 0.83, 1] : [0, 0.05, 0.1, 0.17, 0.24, 0.3, 0.345, 0.385, 0.42, 0.45, 0.475, 0.5, 0.525, 0.55, 0.575, 0.60, 0.6231, 0.6463, 0.6694, 0.6925, 0.7163, 0.74, 0.7638, 0.7875, 0.8119, 0.8363, 0.8606, 0.885, 0.9125, 0.94, 0.97, 1], cs = far ? [0, 0.3, 0.7, 1] : CS;
   for (const s of [1, -1]) {
     if (far) { for (const f of [1, -1]) skin.push(sheet(fine, cs, f, s)); continue; }
     const front = fine.filter(t => t <= 0.6001), rear = fine.filter(t => t >= 0.5999 && t <= 0.8851), last = fine.filter(t => t >= 0.8849);
@@ -45,7 +45,7 @@ export function ring({ far = false } = {}) {
     skin.push(K.surface([1, -1].map(f => rear.map(t => point(t, SHARE, f * 0.99, s))), DARK_UV, [0, 0, 1]));
     for (const [t, d] of [[0.6, 1], [0.885, -1]]) skin.push(K.surface([0, 0.05, 0.2, SHARE].map(c => [1, -1].map(f => point(t, c, f, s))), up, [s * -d, 0, 0]));
     FLAPS.forEach(([ta, tb], i) => {
-      const a = ta + 0.0004, b = tb - 0.0004, ts = [a, lerp(a, b, 0.5), b], own = [0, 0.03, 0.12, 0.24, SHARE - 0.012], A = point(a, SHARE), B = point(b, SHARE), O = A.map((v, k) => (v + B[k]) / 2), g = K.merge([
+      const a = ta + 0.0004, b = tb - 0.0004, ts = [0, 0.25, 0.5, 0.75, 1].map(u => lerp(a, b, u)), own = [0, 0.03, 0.12, 0.24, SHARE - 0.012], A = point(a, SHARE), B = point(b, SHARE), O = A.map((v, k) => (v + B[k]) / 2), g = K.merge([
         ...[1, -1].map(f => sheet(ts, own, f, 1)), K.surface([1, -1].map(f => ts.map(t => point(t, SHARE - 0.012, f))), DARK_UV, [0, 0, -1]), ...[[a, 1], [b, -1]].map(([t, d]) => K.surface(own.map(c => [1, -1].map(f => point(t, c, f))), up, [d, 0, 0]))]);
       if (s < 0) { const P = g.attributes.position, Q = g.attributes.normal, U = g.attributes.uv, I = g.index.array; for (let k = 0; k < P.count; k++) { P.setX(k, -P.getX(k)); Q.setX(k, -Q.getX(k)); const top = U.getX(k) < 0.5 ? 0.25 : 0.75; if (U.getY(k) < 0.9) U.setX(k, 2 * top - U.getX(k)); } for (let k = 0; k < I.length; k += 3) [I[k + 1], I[k + 2]] = [I[k + 2], I[k + 1]]; }
       g.translate(-s * O[0], -O[1], -O[2]);
