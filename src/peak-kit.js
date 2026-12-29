@@ -23,7 +23,7 @@ export class High extends Crag {
   // asleep (no reach) or awake
   sleep(r, on = true) { const e = r.e; if (on === !!r.sleeps) return; r.sleeps = on; if (on) { r.k0 = e.k; e.k = { ...e.k, gunRange: 0, flakRange: 0, mslRange: 0 }; } else if (r.k0) e.k = r.k0; }
   // The clouds of snow that fall, rise and hang (src/north-white.js), if there is a page: `look: 'snow'` in the mission's data. Asked again every second until it has come
-  get air() { if (!this.view && this.t > (this.airT ?? -1)) { this.airT = this.t + 1; this.view = this.tell.north?.(this.m) ?? null; } return this.view?.falls ?? null; }
+  get air() { if (!this.view && this.t > (this.airT ?? -1)) { this.airT = this.t + 1; this.view = this.tell.north?.(this.m) ?? null; } const F = this.view?.falls ?? null; if (F && !F.live) F.live = 1; return F; }          // (live: or a cloud that nothing fell with is never begun, src/north-white.js `busy`)
   // A mark with a word beside its distance, where the diamond alone does not say what is wanted (`words` in the mission's data: { Bell: 'BELL' }); the pool is everybody's, so it is given back without them
   mark(marks, pool, phase) { const r = super.mark(marks, pool, phase), W = this.m.words; this.pool0 = pool; for (const k of marks) k.word = W?.[k.name] ?? null; return r; }
   smoke(p, k = 1, up = 9) { const C = this.C; C._spawn?.(Math.random() < 0.3 ? 'fire' : 'soot', p, 2 * Math.random(), up, 1, 3.2, 4 * k, 17 * k); }
