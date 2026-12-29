@@ -68,11 +68,11 @@ const PUFFS = 220, SMOKE_VERT = /* glsl */`
 precision highp float; attribute vec4 aAt, aHow; varying vec2 vC; varying vec4 vHow; varying vec3 vCol, vAir1, vLeft, vRim;      // aAt: where, how wide; aHow: how thick, how dark, its own throw, how it lies
 ${LIT}
 void main() { vec3 p = aAt.xyz; p.xz = nearest(p.xz); vec3 a = p - cameraPosition; float dist = length(a); vec3 in1 = a / max(dist, 0.1), r1 = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), u1 = cross(r1, in1); float c = cos(aHow.w), s = sin(aHow.w); vec2 q = position.xy; vC = vec2(c * q.x - s * q.y, s * q.x + c * q.y); vHow = aHow;
-  vec3 at = a + (r1 * q.x + u1 * q.y) * aAt.w; vCol = mix(vec3(0.86, 0.87, 0.89), vec3(0.085, 0.080, 0.078), aHow.y); vec3 L = lightOf(a, 0.20 + 0.34 * (0.5 + 0.5 * q.y)); vCol *= L; vRim = vec3(dot(uSunDir, r1), dot(uSunDir, u1), 0.0); vAir1 = airColor(skyLow(a.xz, 0.004), uAmbSky, dist, uSunDir.y); vLeft = airLeft(uHazeB * airShare(cameraPosition.y, max(p.y, 0.0)) * dist, dist); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * at, 1.0); }`;
+  vec3 at = a + (r1 * q.x + u1 * q.y) * aAt.w; vCol = mix(vec3(0.86, 0.87, 0.89), vec3(0.085, 0.080, 0.078), aHow.y); vec3 L = lightOf(a, 0.06 + 0.30 * (0.5 + 0.5 * q.y)); vCol *= L * 0.62; vRim = vec3(dot(uSunDir, r1), dot(uSunDir, u1), 0.0); vAir1 = airColor(skyLow(a.xz, 0.004), uAmbSky, dist, uSunDir.y); vLeft = airLeft(uHazeB * airShare(cameraPosition.y, max(p.y, 0.0)) * dist, dist); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * at, 1.0); }`;
 const SMOKE_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; varying vec2 vC; varying vec4 vHow; varying vec3 vCol, vAir1, vLeft, vRim;
-void main() { float r = length(vC); if (r > 1.0) discard; float n = textureLod(uNoise, vC * 0.17 + vHow.z * 7.0, 1.0).r, m = textureLod(uNoise, vC * 0.42 + vHow.z * 3.0, 1.0).g, e = r + 0.85 * (n - 0.5) + 0.45 * (m - 0.5), a = smoothstep(0.92, 0.25, e) * smoothstep(1.0, 0.75, r) * vHow.x; if (a < 0.006) discard;
-  vec3 c = vCol * (0.66 + 0.62 * m + 0.20 * (n - 0.5)); gl_FragColor = vec4(mix(vAir1, c, vLeft) * a, a); }`;
+void main() { float r = length(vC); if (r > 1.0) discard; float n = textureLod(uNoise, vC * 0.17 + vHow.z * 7.0, 1.0).r, m = textureLod(uNoise, vC * 0.42 + vHow.z * 3.0, 1.0).g, e = r + 1.10 * (n - 0.5) + 0.75 * (m - 0.5), a = smoothstep(0.86, 0.20, e) * smoothstep(1.0, 0.75, r) * vHow.x; if (a < 0.006) discard;
+  vec3 c = vCol * (0.42 + 1.0 * m + 0.35 * (n - 0.5)); gl_FragColor = vec4(mix(vAir1, c, vLeft) * a, a); }`;
 
 export async function show(kit) {
   if (!kit.land.u) return; const T = kit.THREE, kinds = {}; shapeOf.builder = kit.builder; const later = () => new Promise(r => setTimeout(r));
@@ -98,7 +98,7 @@ export async function show(kit) {
         if (q.alive && !q.fall && q.c.power) { const z = -q.c.long / 2 - 0.4, face = clamp01(((camera.position.x - X) * -s + (camera.position.z - Z) * -c) / Math.max(1, d) * 1.5); if (face > 0.05) { w(0, 8.2, z, 3.4, 1, 0.86, 0.62, 5 * face); w(-2.3, 3.4, z, 2.2, 1, 0.86, 0.62, 3 * face); w(2.3, 3.4, z, 2.2, 1, 0.86, 0.62, 3 * face); } }
         if (q.alive && !q.fall && q.i === t.cars.length - 1) for (const x of [-2.4, 2.4]) w(x, 5.4, q.c.long / 2 + 0.3, 2.2, 1, 0.09, 0.03, 3.2);
       }
-      for (const p of t.puffs) { if (np >= PUFFS) break; const u = p.t / p.life, r = (p.dark > 0.5 ? 2.2 + 13 * Math.sqrt(u) : 2.8 + 27 * Math.sqrt(u)) * (0.7 + 0.3 * p.k), y = p.y + p.vy * 2.4 * (1 - Math.exp(-p.t / 2.4)) + p.t * 1.3, dr = 1 - Math.exp(-p.t / 1.6), x = p.x + p.vx * 1.6 * dr + p.t * 3.1, z = p.z + p.vz * 1.6 * dr + p.t * 1.3; const d = see(x, y, z, r, 14000); if (d < 0) continue; order.push([d, x, y, z, r, min(1, p.t * 5) * (1 - u) ** 1.25 * (p.dark > 0.5 ? 0.42 : 0.74) * min(1, p.k), p.dark, p.seed, p.seed * 40 + p.t * 0.05]); np++; }
+      for (const p of t.puffs) { if (np >= PUFFS) break; const u = p.t / p.life, r = (p.dark > 0.5 ? 2.2 + 13 * Math.sqrt(u) : 2.8 + 27 * Math.sqrt(u)) * (0.7 + 0.3 * p.k), y = p.y + p.vy * 2.4 * (1 - Math.exp(-p.t / 2.4)) + p.t * 1.3, dr = 1 - Math.exp(-p.t / 1.6), x = p.x + p.vx * 1.6 * dr + p.t * 3.1, z = p.z + p.vz * 1.6 * dr + p.t * 1.3; const d = see(x, y, z, r, 14000); if (d < 0) continue; order.push([d, x, y, z, r, min(1, p.t * 5) * (1 - u) ** 1.35 * (p.dark > 0.5 ? 0.30 : 0.46) * min(1, p.k), p.dark, p.seed, p.seed * 40 + p.t * 0.05]); np++; }
     }
     order.sort((a, b) => b[0] - a[0]); for (let i = 0; i < order.length; i++) { const o = order[i]; pa.setXYZW(i, o[1] + MID, o[2], o[3] + MID, o[4]); ph.setXYZW(i, o[5], o[6], o[7], o[8]); }
     pg.instanceCount = order.length; smoke.visible = order.length > 0; if (order.length) { sent(pa, order.length); sent(ph, order.length); }
