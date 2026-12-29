@@ -334,7 +334,7 @@ const PANS = [0.232, 0.275];
 // The lorries' ways: each has a level of its own, the ground's with the humps taken out (never steeper than 1 in 9), and the ground comes to meet it. A table of which stretches matter to which square of 320 m
 const WAY = 320;
 function* layRoads() {
-  yield* layPans(); const all = new Map(); ways = null;
+  yield* layPans(); ranX = NaN; const all = new Map(); ways = null;
   for (const road of ROADS) {
     const p = straight(road.pts), h = [], m = p.length; for (const q of p) { if (h.push(height(q[0], q[1], true)) % 400 === 0) yield; } yield;
     for (let r = 0; r < 60; r++) for (let i = 1; i < m - 1; i++) h[i] = (h[i - 1] + h[i] * 2 + h[i + 1]) / 4;
@@ -360,7 +360,7 @@ export const Shape = {                                     // (LAND carries it i
   making: () => ways ? [][Symbol.iterator]() : (work ??= making()),
   build() { if (!ways) { whole(work ??= making()); work = null; } },
   lists, take,
-  gone() { foot = land = rock = hills = bendX = bendZ = flow = side = along = ways = pans = work = null; },        // everything given back; it is made again when asked for
+  gone() { ranX = NaN; foot = land = rock = hills = bendX = bendZ = flow = side = along = ways = pans = work = null; },        // everything given back; it is made again when asked for
 };
 
 const byte2 = (A, n, u, v) => { const i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * n + i; return (A[o] * (1 - a) + A[o + 1] * a) * (1 - b) + (A[o + n] * (1 - a) + A[o + n + 1] * a) * b; };
@@ -403,12 +403,14 @@ function pillars(x, z, h) {
 }
 
 // The stream beds of the open plain. The water's way is known every 40 m; between those it goes crooked, as water does. `ran`: how much has gone by, 0 to about 0.6
-const ran = (x, z) => { const a = 46 * noise(x / 230 + 17, z / 230) + 17 * noise(x / 88, z / 88 + 17), b = 46 * noise(x / 230 + 51, z / 230) + 17 * noise(x / 88 + 51, z / 88); return byte2(flow, N, clamp((x + bent(bendX, x, z) + a + HALF) / CELL, 0, N - 2), clamp((z + bent(bendZ, x, z) + b + HALF) / CELL, 0, N - 2)) / 255; };
+let ranX = NaN, ranZ = NaN, ranIs = 0;      // (the same place is asked for four times running)
+const ranAt = (x, z, u, v) => { ranX = x; ranZ = z; return ranIs = byte2(flow, N, clamp(u + 1.25 * noise(x / 215 + 17, z / 215), 0, N - 2), clamp(v + 1.25 * noise(x / 215 + 51, z / 215), 0, N - 2)) / 255; };      // (u, v: where on the bent grid it lies)
+const ran = (x, z) => x === ranX && z === ranZ ? ranIs : ranAt(x, z, (x + bent(bendX, x, z) + HALF) / CELL, (z + bent(bendZ, x, z) + HALF) / CELL);
 // ...and what it has made of the plain: the ground between two beds is a low back, some metres higher than the beds are; the greater ones have banks a man could not climb and a level floor of sand. Under a sun that stands on the horizon each throws a shadow
 const bankOf = f => smooth(0.255, 0.335, f);      // (1: on the floor of a wadi. The ground's shader reckons the same: desert.js, floor4)
-function worn(x, z) {
-  const f = ran(x, z), bank = bankOf(f);
-  return 7.5 * (1 - smooth(0, 0.27, f)) + 2.6 * noise(x / 310 + 9, z / 310) + 1.1 * noise(x / 118, z / 118 + 9) * (1 - bank) - bank * (1.8 + 11 * clamp(f - 0.28, 0, 0.4)) - 3;
+function worn(x, z, u, v) {
+  const f = ranAt(x, z, u, v), bank = bankOf(f);
+  return 7.5 * (1 - smooth(0, 0.27, f)) + 2.9 * noise(x / 240 + 9, z / 240) * (1 - 0.6 * bank) - bank * (1.8 + 11 * clamp(f - 0.28, 0, 0.4)) - 3;
 }
 
 // ---- the height of the ground at a point
@@ -426,7 +428,7 @@ export function height(x, z) {
   }
   if (h > 3 && crisp < 0.7 && x > -HALF + 900) {             // (the open plain: not in the rock, not on the salt, nor in the sea of sand, and not where the canyon is)
     const ex = x - 13500, ez = z + 9500, gx = x - 11000, gz = z - 7500; let k = (1 - smooth(0.05, 0.7, crisp)) * smooth(3, 16, h);
-    if (ex * ex + ez * ez < 6.4e7) k *= 1 - duneIn(x, z); if (gx * gx + gz * gz < 4e7) k *= smooth(150, 900, saltOut(x, z)); if (k > 0) h += worn(x, z) * k;
+    if (ex * ex + ez * ez < 6.4e7) k *= 1 - duneIn(x, z); if (gx * gx + gz * gz < 4e7) k *= smooth(150, 900, saltOut(x, z)); if (k > 0) h += worn(x, z, u, v) * k;
   }
   // the canyon's own walls
   const u2 = (x + HALF) / C2, v2 = (z + HALF) / C2, o2 = (v2 | 0) * N2 + (u2 | 0), s0 = side[o2];
