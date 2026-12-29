@@ -58,6 +58,11 @@ export const RIM_GROUND = [0.62, 0.22, 0.10, 0.18];
 export const STRATA = { colours: [[0.150, 0.156, 0.166], [0.134, 0.140, 0.150], [0.162, 0.163, 0.166], [0.180, 0.166, 0.142], [0.146, 0.151, 0.161], [0.116, 0.121, 0.131], [0.158, 0.159, 0.163], [0.196, 0.190, 0.178], [0.142, 0.147, 0.156], [0.164, 0.156, 0.140], [0.148, 0.153, 0.162]], thick: 23, tilt: [0.06, -0.09] };
 
 const PARS = /* glsl */`
+// where a bed of the rock lies: folded, another way on every mountain; swollen here to the height of a cathedral and thin as a hand there; and broken by faults, along each of which it has slipped by up to a hundred metres
+float bedsOf(vec2 at, float y, float big, float mid) {
+  float f1 = floor((dot(at, vec2(0.80, 0.60)) + 0.42 * y) / 930.0 + 1.1 * (mid - 0.5) + 1.7 * big), f2 = floor((dot(at, vec2(-0.55, 0.83)) - 0.30 * y) / 1370.0 + 0.8 * (mid - 0.5)), slip = (fract(sin(f1 * 12.9898 + f2 * 78.233) * 43758.5453) - 0.5);
+  return 900.0 * sin(at.x / 2100.0 + 1.3 * sin(at.y / 3700.0)) + 800.0 * sin(at.y / 1750.0 + 2.0 * sin(at.x / 4100.0)) + 70.0 * (mid - 0.5) + 210.0 * slip + 78.0 * sin(y / 170.0 + 5.0 * big + 9.0 * slip) + 34.0 * sin(y / 61.0 + 11.0 * slip);
+}
 float lodAt(float wide) { return max(0.0, lodM + log2(181.0 / wide)); }      // (which size of the noise to ask when one picture of it is so many metres across)
 // what is drawn out down a hill: noise asked with one of two level ways across and the height up, whichever runs along the slope (k: 0 the one, 1 the other, and between them both, or the seam is seen)
 float drawn(float k, vec2 off, float wide, float tall, float up, int c, float soft) {      // (soft: no finer than this size of it)
@@ -74,11 +79,13 @@ const GROUND_WORDS = /* glsl */`
     float j8 = drawn(side8, vec2(wet1 * 2.0, 0.8), 340.0, 1000.0, y8, 0, 2.4), j9 = drawn(side8, vec2(wet1 * 2.0 + 11.0, 0.8), 340.0, 1000.0, y8, 0, 2.4); 
     // (one wall is all pillars, the next one smooth and whole, with nothing on it but what water has drawn; and a few deep chimneys run down all of them, dark to the ground)
     float whole8 = smoothstep(0.42, 0.60, 0.65 * vSlow.y + 0.35 * textureLod(uNoise, p / 1300.0 + 0.4, lodAt(1300.0)).g), c8 = drawn(side8, vec2(0.8 * wave1, 0.45), 510.0, 3100.0, y8, 1, 0.0), deep8 = (1.0 - smoothstep(0.006, 0.030 + 0.0004 * metres, abs(c8 - 0.5))) * wall8;
-    N = normalize(mix(N, Ng, 0.45 * whole8 * wall8) + vec3(side8 < 0.5 ? 1.0 : 0.0, 0.0, side8 < 0.5 ? 0.0 : 1.0) * (j8 - j9) * (8.0 - 6.5 * whole8) * wall8); alb *= 1.0 - 0.50 * deep8; open *= 1.0 - 0.55 * deep8;
-    alb *= mix(vec3(1.0), mix(vec3(0.83, 0.90, 1.01), vec3(1.16, 1.03, 0.84), warm8), rocky);
-    float seep8 = smoothstep(0.44, 0.60, drawn(side8, vec2(20.0 * (mid - 0.5), 0.2), 760.0, 480.0, y8, 0, 0.0) + 0.10 * (mid - 0.5)); alb *= 1.0 - (0.18 + 0.50 * seep8) * wall8 * smoothstep(0.48, 0.64, 0.6 * s8 + 0.4 * t8);      // (it seeps out of some ledges and not out of others)
+    // (most of a wall is one stone from end to end, with no layer in it: only here and there do the beds come through, and then half as strong as the picture of them has it)
+    float solid8 = smoothstep(0.42, 0.60, 0.45 * whole8 + 0.55 * drawn(side8, vec2(90.0 * (mid - 0.5), 0.35), 1700.0, 950.0, y8, 2, 0.0) + 0.10 * (mid - 0.5)); alb = mix(alb, vec3(0.152, 0.156, 0.163) * clamp(1.0 + 1.35 * face, 0.35, 1.7) * (0.80 + 0.40 * mid), (0.38 + 0.62 * solid8) * rocky);
+    N = normalize(mix(N, Ng, 0.55 * max(whole8, solid8) * wall8) + vec3(side8 < 0.5 ? 1.0 : 0.0, 0.0, side8 < 0.5 ? 0.0 : 1.0) * (j8 - j9) * (8.0 - 6.5 * whole8) * wall8); alb *= 1.0 - 0.58 * deep8; open *= 1.0 - 0.55 * deep8;
+    alb *= mix(vec3(1.0), mix(vec3(0.83, 0.90, 1.01), vec3(1.24, 1.05, 0.79), warm8), rocky);
+    float seep8 = smoothstep(0.44, 0.60, drawn(side8, vec2(20.0 * (mid - 0.5), 0.2), 760.0, 480.0, y8, 0, 0.0) + 0.10 * (mid - 0.5)); alb *= 1.0 - (0.10 + 0.52 * seep8) * wall8 * smoothstep(0.49, 0.66, 0.6 * s8 + 0.4 * t8);      // (it seeps out of some ledges and not out of others)
     alb = mix(alb, vec3(0.262, 0.250, 0.226) * (0.70 + 0.6 * t8), 0.55 * wall8 * smoothstep(0.60, 0.72, u8 + 0.16 * (fine - 0.5)));
-    alb *= 1.0 + 0.55 * wall8 * (textureLod(uNoise, vec2(p.x + p.y, y8 * 1.3) / 1100.0 + 0.7, lodAt(1100.0)).r - 0.5);
+    alb *= 1.0 + 0.95 * wall8 * (textureLod(uNoise, vec2(p.x + p.y, y8 * 1.3) / 1100.0 + 0.7, lodAt(1100.0)).r - 0.5);
   }
   // ---- scree: tongues of it down the hill, coarse and dark, fine and pale; and turf that holds on between them below the snow
   if (w.w > 0.02) {
@@ -125,7 +132,7 @@ const GROUND_WORDS = /* glsl */`
     if (snow > 0.004 || (w.z > 0.05 && h > 1950.0)) {
       // (what the wind has cut into it: long low ridges, one way on all the mountains; a drift is lit from one side)
       vec2 v8 = vec2(dot(p, vec2(0.80, 0.60)) / 210.0, dot(p, vec2(-0.60, 0.80)) / 38.0); float lw8 = lodAt(38.0), ridge8 = textureLod(uNoise, v8, lw8).g, ridge9 = textureLod(uNoise, v8 + vec2(0.0, 0.035), lw8).g, wave8 = textureLod(uNoise, p / 510.0, lodAt(510.0)).r, wave9 = textureLod(uNoise, p / 510.0 + uSunAz * 0.016, lodAt(510.0)).r;
-      float comb8 = 1.0 - 0.75 * smoothstep(0.06, 0.24, steep); vec3 white8 = vec3(0.515, 0.540, 0.575) * (0.88 + 0.12 * (1.0 - comb8) + 0.24 * comb8 * ridge8 + 0.12 * (big - 0.5)); hush = 1.9 * comb8 * (ridge8 - ridge9) * (1.0 - smoothstep(3.0, 9.0, metres)) + 3.2 * (wave8 - wave9);
+      float comb8 = (1.0 - 0.75 * smoothstep(0.06, 0.24, steep)) * (1.0 - 0.7 * smoothstep(0.8, 3.0, metres)); vec3 white8 = vec3(0.515, 0.540, 0.575) * (0.88 + 0.12 * (1.0 - comb8) + 0.24 * comb8 * ridge8 + 0.12 * (big - 0.5)); hush = 1.9 * comb8 * (ridge8 - ridge9) * (1.0 - smoothstep(3.0, 9.0, metres)) + 3.2 * (wave8 - wave9);
       // glacier ice: old snow on it, cut across by cracks where it steepens, grey with rubble along its edges and at its end
       ice = smoothstep(0.10, 0.45, w.z) * smoothstep(1940.0, 1990.0, h);
       if (ice > 0.0) {
@@ -145,7 +152,8 @@ const LIGHT_WORDS = /* glsl */`
   // ---- light goes into snow and comes out again a hand's breadth on: no hard dark side, blue where only the sky sees it, warm under a low sun
   if (snow > 0.01) {
     float nl8 = dot(N, uSunDir), soft8 = max((nl8 + 0.16) / 1.16, 0.0), low8 = clamp(1.6 - 2.2 * sunE.b / max(sunE.r, 1e-3), 0.0, 1.0), lit8 = sun * soft8; vec3 blue8 = mix(vec3(1.0), vec3(0.78, 0.97, 1.26), clamp(1.05 - 1.7 * lit8, 0.0, 1.0) * smoothstep(1.0, 5.0, sunE.r) * (1.0 - 0.6 * low8));
-    float carve8 = clamp(1.0 + 1.1 * hush, 0.55, 1.25); vec3 col8 = alb * (sunE * (lit8 * 0.3183 * carve8 * (1.0 + 0.9 * low8)) + amb * blue8 * (0.92 + 0.08 * carve8)); col = mix(col, col8, snow * (1.0 - 0.5 * roof));
+    float carve8 = clamp(1.0 + 1.1 * hush, 0.55, 1.25) * mix(0.72, 1.0, low8) * (0.86 + 0.28 * smoothstep(0.35, 0.65, 0.6 * big + 0.4 * mid));      // (in the full sun there has to be room over it, or a slope is a white sheet)
+    vec3 col8 = alb * (sunE * (lit8 * 0.3183 * carve8 * (1.0 + 0.9 * low8)) + amb * blue8 * (0.90 + 0.10 * clamp(1.0 + hush, 0.5, 1.4))); col = mix(col, col8, snow * (1.0 - 0.5 * roof));
   }
 `;
 export const GLSL = {
@@ -153,7 +161,7 @@ export const GLSL = {
   // (a country without rivers has no shore: `wet` false)
   ground: GROUND_WORDS.replaceAll('SHORE_M', 'shoreM').replaceAll('RIVER_M', 'river'),
   // (the beds of the rock lie in folds: another way on every mountain, and steep in some)
-  beds: '640.0 * sin(land.x / 2100.0 + 1.3 * sin(land.y / 3700.0)) + 560.0 * sin(land.y / 1750.0 + 2.0 * sin(land.x / 4100.0)) + 60.0 * (mid - 0.5)',
+  beds: 'bedsOf(land, vWorld.y, big, mid)',
 };
 export const dry = glsl => ({ ...glsl, ground: GROUND_WORDS.replaceAll('SHORE_M', '-999.0').replaceAll('RIVER_M', '0.0') });
 
