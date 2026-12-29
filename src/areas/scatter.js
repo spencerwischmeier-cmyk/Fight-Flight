@@ -294,7 +294,7 @@ export class Scatter {
   }
   _mesh(g, count, material, name, order) { g.instanceCount = count; const m = new THREE.Mesh(g, material); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = order; m.visible = false; this.land.group.add(m); return m; }
   // (a patch in the middle of a river has no trees, one far from every river nothing that stands at a bank. The picture of shores tells up to 127 metres)
-  _none(wet, x, z, s) { const L = this.land, { half, cell, n } = L.H; if (L.four < 4 || !L.open) return false; const m = n >> 1, i = Math.round((x + half) / cell / 2), j = Math.round((z + half) / cell / 2); if (i < 0 || j < 0 || i >= m || j >= m) return true; const d = L.open[(j * m + i) * 4 + 1] - 128, r = Math.min(120, s * 0.75 + 30); return wet === 1 ? Math.abs(d) > r : d > r; }
+  _none(wet, x, z, s) { const L = this.land, { half, cell, n } = L.H; if (L.four < 4 || !L.open) return false; const m = n >> 1, i = Math.round((x + half) / cell / 2), j = Math.round((z + half) / cell / 2); if (i < 0 || j < 0 || i >= m || j >= m) return true; const d = L.open[(j * m + i) * L.per + 1] - 128, r = Math.min(120, s * 0.75 + 30); return wet === 1 ? Math.abs(d) > r : d > r; }
   _bare(bit, x, z, s) { const G = this.land.sown; if (!G) return false; const { half, n } = this.land.H, w = n >> 3, i0 = Math.max(0, Math.floor((x + half) / 160)), i1 = Math.min(w - 1, Math.floor((x + s + half) / 160)), j0 = Math.max(0, Math.floor((z + half) / 160)), j1 = Math.min(w - 1, Math.floor((z + s + half) / 160)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (G[j * w + i] & bit) return false; return true; }
   see(ex, ez, up, thrift) {
     for (const k of this.kinds) {
