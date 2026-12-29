@@ -30,7 +30,7 @@ export const THINAIR = {
       goal: 'Two of the five', plan: 'The first two fall on you, one at a time', mood: 'low',
       objective: { type: 'job' },
       start: { toast: 'Five white trails, above you', say: 'a53Go' },
-      tips: [{ at: 7, say: 'r53Below' }],
+      tips: [{ at: 5, say: 'r53Below' }],
       done: { toast: 'Two of the five are down' }, rest: 3,
     },
     {
@@ -72,7 +72,7 @@ export class ThinAir extends High {
     if (!this.rime.length) {
       const first = n * 2, P = this.map(this.C.player.pos); const list = this.come(5 - first, 'ace', P.x - this.mid[0] - 2600, P.z - this.mid[1] - 2400, 0, { x: 0, z: 0 }, { hold: 5, gap: 380 }); list.forEach((e, j) => this._make(e, first + j));
     }
-    this.wait = n ? 6 : 9; this.k0 = this.down1; for (const r of this.rime) { r.on = r.i >> 1 === n; if (r.on) { r.state = 'high'; r.t = 0; } }
+    this.wait = n ? 6 : 11; this.k0 = this.down1; for (const r of this.rime) { r.on = r.i >> 1 === n; if (r.on) { r.state = 'high'; r.t = 0; } }
   }
   _make(e, i) {
     const C = this.C, lead = i === 4, r = { e, i, lead, state: 'high', t: 0, on: false, dead: false, shot: false, spent: 0 };
