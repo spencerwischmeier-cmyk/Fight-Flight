@@ -16,7 +16,7 @@ export const UNDER = {
   medal: { name: 'Under the Edge', text: 'Bring home three pictures of Lantern Island.' },
   checkpoints: true,
   brief: ['a42Brief1', 's42Brief2', 'v42Brief3'],
-  expect: 'Stay lower than the trees and nobody sees you. The bar shows how sure they are. At the island come up, point the nose at what is marked and hold it still: the camera does the rest.',
+  expect: 'Stay lower than the trees and nobody sees you. The bar shows how sure they are. At the island come up, point the nose at what\'s marked and hold it still: the camera does the rest.',
   suits: { by: 'turn', text: 'One that turns well: the river has bends, and the trees stand close.' },
   lives: 4, par: 230, ranks: { S: 8300, A: 6000, B: 4200, easy: { S: 6600, A: 4400, B: 3300 }, hard: { S: 10300, A: 7400, B: 5000 } },
   whys: { warned: 'They know. The island has been cleared' },
@@ -44,7 +44,7 @@ export const UNDER = {
     {
       goal: 'Out, up the river', plan: 'Out by the upper river', mood: 'low',
       objective: { type: 'job' }, at: { ...G(1500, -1500), y: 110, toward: G(2500, -2400) },
-      start: { toast: 'They are closing the river' },
+      start: { toast: 'They\'re closing the river' },
       tips: [{ at: 7, say: 'h42Close' }],
     },
   ],

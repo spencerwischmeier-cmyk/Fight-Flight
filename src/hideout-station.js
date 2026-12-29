@@ -24,9 +24,9 @@ export const CRANKED = { ...SITES.gun, gunSpread: SITES.gun.gunSpread * 1.5, fla
 export const STATION_LINES = {
   stArrive: ['awacs', 'Farwatch ahead, on the shelf above the ice. Two domes. Bring them both down.'],
   stGuns: ['awacs', 'Guns under the nets, launchers behind them. Come in low, off the water.'],
-  stDark: ['awacs', 'Power house hit. Every light in the place just went out.'],
-  stDome: ['awacs', 'One dome is in. Go round for the other.'],
-  stDown: ['awacs', 'Both domes are down. Farwatch is blind.'],
+  stDark: ['awacs', 'Got the power house. Every light in the place just went out.'],
+  stDome: ['awacs', 'One dome down. Go around for the other.'],
+  stDown: ['awacs', 'Both domes are down. Farwatch can\'t see a thing.'],
   stEnemy: ['enemy', 'The roof is coming in! Get out! Get out!'],
 };
 const COAT = [1.1, 1.22, 1.65];          // whitewash over sand and olive

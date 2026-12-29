@@ -17,10 +17,10 @@ export const BELLS = {
   checkpoints: true, look: 'snow', words: { Bell: 'BELL', Post: 'POST', 'The lanterns': 'LANTERNS' },
   brief: ['a57Brief1', 'v57Brief2', 'b57Brief3'],
   expect: 'Nothing locks on a glider. Go to where the bell rings and look for a shadow on the snow. Then get behind it, slow down, and use the gun. Later the line stops: show it the way, low over the dark posts.',
-  suits: { by: 'turn', text: 'One that turns well, and is steady when it is slow.' },
+  suits: { by: 'turn', text: 'One that turns well, and is steady when it\'s slow.' },
   lives: 4, leaks: 5, par: 290, ranks: { S: 14000, A: 12000, B: 8800, easy: { S: 10700, A: 9300, B: 7000 }, hard: { S: 16000, A: 13000, B: 9500 } },
   through: { one: 'A glider', many: 'gliders', row: 'Gliders landed', why: 'The line has turned back' },
-  hints: { leak: 'When the bell rings, turn to it at once: a glider needs forty seconds to come down.', down: 'Slow down behind a glider. They cannot hurt you, but the mountain can.' },
+  hints: { leak: 'When the bell rings, turn to it at once: a glider needs forty seconds to come down.', down: 'Slow down behind a glider. They can\'t hurt you, but the mountain can.' },
   goal: { island: 'Nine Bells', reach: 5200 },
   start: { at: { ...B(-11350, -1720), y: 2990, toward: B(-7900, -3250) } },          // (over the ridge west of the monastery, with the whole line before him, up the snow to the saddle)
   calls: { lastLeak: 'b57Last', win: 'b57Win' },
@@ -52,7 +52,7 @@ export const BELLS = {
       goal: 'Show them the path', plan: 'Fly low over the dark posts, and show them the path', mood: 'low',
       objective: { type: 'job' }, at: { ...B(-11200, -1600), y: 2900, toward: B(-7400, -3700) },
       start: { toast: 'The line has stopped' },
-      done: { toast: 'They are walking again', say: 'b57Lit' }, rest: 0,
+      done: { toast: 'They\'re walking again', say: 'b57Lit' }, rest: 0,
     },
     {
       goal: 'Stop the last gliders', plan: 'Shoot down their tugs before they let go, then the gliders', mood: 'boss',
@@ -166,7 +166,7 @@ export class Bells extends High {
   }
   _loose(T) {
     T.loose = true; for (const g of T.list) if (g.on && g.state === 'tow') { const m = this.map(g.pos, _o); g.x0 = m.x; g.z0 = m.z; g.y0 = g.pos.y; g.len = Math.max(300, Math.hypot(g.tx - g.x0, g.tz - g.z0)); g.u = 0; g.state = 'air'; g.tow = null; g.v = this.fast * (0.94 + 0.14 * Math.random()); g.sway *= 0.7; }
-    this.tell.toast('They have let go of the ropes', 'bad');
+    this.tell.toast('They\'ve let go of the ropes', 'bad');
   }
   _towed(g, dt) {
     const T = g.tow.T, b = g.tow.back, c = Math.cos(T.h), s = Math.sin(T.h), sway = Math.sin(this.t * 0.7 + b) * 5, x = T.x + s * b + c * (g.tow.side + sway), z = T.z + c * b - s * (g.tow.side + sway); this.world(x, z, T.y + 11 + Math.sin(this.t * 0.9 + b * 0.1) * 3, g.pos); g.h = T.h; g.bank += (T.bank - Math.cos(this.t * 0.7 + b) * 0.08 - g.bank) * Math.min(1, dt * 2); g.pitch = 0.03;

@@ -16,7 +16,7 @@ export const TOWNS = [
   { island: 'Harrow', name: 'Harrow Quay', x: 34149, z: 30523, inland: 5.306, height: 6, seed: 5, cranes: [-232, 171, 211], tanks: 5,
     roads: [[[34400, 30380], [34700, 30680], [34940, 31160], [35120, 31340], [35360, 31460], [35720, 31460], [36080, 31640], [37220, 31640], [37640, 31460]]],
     lanes: [[[35550, 31460], [35566, 31540]]], hamlet: { road: [35372, 31460, 35712, 31460], jetty: [35566, 31536, 35574, 31618] } },      // (a lane is a road without traffic; the hamlet lies along the road to the airfield)
-  { island: 'Stonewake', mirror: true, name: 'Stonewake Harbour', x: 23411, z: 12886, inland: 5.69, height: 6, seed: 9, cranes: [-232, 198], tanks: 3,
+  { island: 'Stonewake', mirror: true, name: 'Stonewake Harbor', x: 23411, z: 12886, inland: 5.69, height: 6, seed: 9, cranes: [-232, 198], tanks: 3,
     roads: [[[23625, 12713], [24080, 13010]], [[23775, 13013], [23963, 13125], [24225, 13388], [24413, 13500]]] },
 ];
 export const PAD = { along: 310, across: 135, mid: 130, skirt: 170 };      // the ground levelled for a town: half sizes, and how far inland its middle is

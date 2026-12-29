@@ -79,8 +79,8 @@ const NAMES = {
   badge: ['No badge', 'Rings', 'Flame', 'Bolt', 'Peaks', 'Wave', 'Wolf', 'Kestrel', 'Lantern', 'Anchor', 'Crown', 'Spear', 'Comet', 'Stag', 'Ram', 'Owl', 'Compass', 'Hornet', 'Orca'],
 };
 const SAY = {
-  main: 'The colour above.', second: 'The other colour: the pattern, or the underside when it is plain.', trim: 'The number, the badge, thin lines and coloured edges.',
-  pattern: 'How the two colours lie.', finish: 'How the light sits on it.', number: 'On the fin and the wing.', badge: 'On the fin and the wing.', edge: 'Where the trim colour goes.',
+  main: 'The color above.', second: 'The other color: the pattern, or the underside when it\'s plain.', trim: 'The number, the badge, thin lines and colored edges.',
+  pattern: 'How the two colors lie.', finish: 'How the light sits on it.', number: 'On the fin and the wing.', badge: 'On the fin and the wing.', edge: 'Where the trim color goes.',
 };
 // pairs that look well together, for "Mix": main, second, trim
 const PAIRS = [[3, 2, 19], [12, 14, 5], [8, 6, 0], [4, 5, 19], [2, 1, 9], [15, 16, 12], [17, 12, 5], [0, 9, 20], [9, 0, 18], [7, 6, 5], [5, 4, 23], [10, 1, 18], [11, 17, 1], [1, 20, 5], [13, 12, 21], [21, 0, 23], [2, 3, 5], [6, 2, 9]];

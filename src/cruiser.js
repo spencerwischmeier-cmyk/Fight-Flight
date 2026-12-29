@@ -30,16 +30,16 @@ export const KINDS = {
   core: part('core', 'magazine', { name: 'Magazine', many: 'magazines', tag: 'MAGAZINE', armour: 420, score: 1200, radius: 18, blast: 5 }),
 };
 export const CRUISER_LINES = {
-  crArrive: ['awacs', 'Big contact on the water. That is the Ironwake, and she has seen you.'],
-  crHow: ['awacs', 'Come at her from astern. Only one turret can look that way.'],
-  crRadar: ['awacs', 'Her radar is gone. Her gunners are guessing now.'],
-  crEngine: ['awacs', 'Engine room hit. She is losing way.'],
-  crOpen: ['awacs', 'Her magazine is open, between the tower and the funnels. Put one down it.'],
-  crFall: ['awacs', 'She is going over. Stay clear of her.'],
-  crDown: ['awacs', 'The Ironwake is gone. Nothing left but foam.'],
+  crArrive: ['awacs', 'Big ship on the water. That\'s the Ironwake, and she\'s seen you.'],
+  crHow: ['awacs', 'Come at her from behind. Only one turret can aim back there.'],
+  crRadar: ['awacs', 'Her radar\'s gone. Her gunners are just guessing now.'],
+  crEngine: ['awacs', 'Engine room hit. She\'s losing way.'],
+  crOpen: ['awacs', 'Her magazine\'s open, between the tower and the funnels. Put one right in it.'],
+  crFall: ['awacs', 'She\'s going over. Stay clear of her.'],
+  crDown: ['awacs', 'The Ironwake\'s gone. Nothing left but foam.'],
   crCapt1: ['enemy', 'All guns, one target. Make the sea boil under it.'],
   crCapt3: ['enemy', 'Abandon ship. Everyone. Now.'],
-  crWing2: ['wing', 'Three hundred metres of ship. Gone.'],
+  crWing2: ['wing', 'Three hundred meters of ship. Gone.'],
 };
 const LINES = Object.fromEntries(Object.entries(CRUISER_LINES).map(([k, v]) => ['fw' + k.slice(2), v]));          // (the fortress' code asks for its own lines by its own keys)
 

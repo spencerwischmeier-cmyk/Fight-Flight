@@ -40,7 +40,7 @@ export const BROWN = {
       done: { toast: 'Both arms are quiet' }, rest: 2,
     },
     {
-      goal: 'Sink the tug', plan: 'Stop the last barge. It is not alone', mood: 'boss',
+      goal: 'Sink the tug', plan: 'Stop the last barge. It\'s not alone', mood: 'boss',
       objective: { type: 'job' }, at: { ...D(-3400, 15400), y: 320, toward: D(-2900, 13000) },
       start: { toast: 'Fishing boats, tied to a barge', say: 'h41Tie' },
       tips: [{ at: 7, say: 'v41Tied' }],
@@ -77,7 +77,7 @@ export class Brown extends Reed {
     else { b.wave = 1; this.tell.toast(b.name === 'Stilt' ? 'Fishermen. And one of them is angry' : 'Fishermen', 'good'); if (b.name === 'Stilt') this.once('s41Awning', 6, 0.8, 9); }
   }
   innocent(b, how) {
-    this.hurt++; const left = this.limit - this.hurt; this.tell.toast(left > 0 ? `A fishing boat is hit: ${left} more and it is over` : 'Too many fishermen are hurt', 'bad'); this.once(this.hurt === 1 ? 's41Hurt' : 'a41Hurt', 8, 0.5, 6); if (b && !b.known) { b.known = true; } if (left <= 0) this.facts.failed = 'fishers'; void how;
+    this.hurt++; const left = this.limit - this.hurt; this.tell.toast(left > 0 ? `A fishing boat is hit: ${left} more and it's over` : 'Too many fishermen are hurt', 'bad'); this.once(this.hurt === 1 ? 's41Hurt' : 'a41Hurt', 8, 0.5, 6); if (b && !b.known) { b.known = true; } if (left <= 0) this.facts.failed = 'fishers'; void how;
   }
   step(dt, n) {
     const f = this.facts, P = this.C.player, L = this.list ?? []; this.boats.update(dt, b => { this.sunk++; if (b.kind === 'longboat' && this.sunk === 3) this.once('v41Half', 5, 1, 13); if (b === this.tug) this._cut(); if (b === this.barge) this._boom(); }); if (f.failed) return;
@@ -94,7 +94,7 @@ export class Brown extends Reed {
     if (n < 2) { f.total = this.total; f.done = open; f.complete = open >= this.total; if (n === 1 && this.pt > 34 && !this.helis) { this.helis = true; const way = [2600, 3600, 4700, 3600].map(s => { const p = this.roads[1].at(this.roads[1].length - s), q = this.here(p.x, p.z); return { x: q.x, z: q.z }; }); this.C.spawnHelis?.({ n: 2, x: way[2].x, z: way[2].z, path: way, high: 62, hold: 6 }); this.tell.toast('Helicopters, down the river', 'bad'); this.once('v41Heli', 5, 0.4, 8); } return; }
     // ---- the barge
     for (const g of this.guards) if (!g.e && !g.dead && this.far(g.pos) < 5200) this.boats.arm(g); if (!this.tug.e && !this.tug.dead) this.boats.arm(this.tug);
-    if (this.loose >= 0 && !this.armed) { this.loose += dt; let near = 1e9; for (const b of this.tied) if (!b.dead) near = Math.min(near, Math.hypot(b.pos.x - this.barge.pos.x, b.pos.z - this.barge.pos.z)); f.left = Math.max(0, Math.ceil((112 - near) / 6)); if ((near > 105 || this.loose > 32) && this.boats.arm(this.barge)) { this.armed = true; f.left = undefined; this.tell.toast('They are clear: now the barge', 'good'); this.once('v41Clear', 7, 0, 6); } }
+    if (this.loose >= 0 && !this.armed) { this.loose += dt; let near = 1e9; for (const b of this.tied) if (!b.dead) near = Math.min(near, Math.hypot(b.pos.x - this.barge.pos.x, b.pos.z - this.barge.pos.z)); f.left = Math.max(0, Math.ceil((112 - near) / 6)); if ((near > 105 || this.loose > 32) && this.boats.arm(this.barge)) { this.armed = true; f.left = undefined; this.tell.toast('They\'re clear: now the barge', 'good'); this.once('v41Clear', 7, 0, 6); } }
     f.total = 0; f.complete = this.barge.dead && this.bang > 3.4; if (this.barge.dead) this.bang = (this.bang ?? 0) + dt; void P;
   }
   // The tug is gone: the barge loses its way, and two crews find their knives

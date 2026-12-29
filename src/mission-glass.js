@@ -12,10 +12,10 @@ export const SALTGLASS = {
   medal: { name: 'Salt and Glass', text: 'Beat the four Auditors over the salt.' },
   checkpoints: true,
   brief: ['a35Brief1', 'v35Brief2', 't35Brief3'],
-  expect: 'Low over the salt the heat doubles what flies there. The false one gives no tone and pulls no dust, and it is gone when you come close. High up, over the heat, there is only one of each.',
+  expect: 'Low over the salt the heat doubles what flies there. The false one gives no tone and pulls no dust, and it\'s gone when you come close. High up, over the heat, there\'s only one of each.',
   suits: { by: 'turn', text: 'One that turns well: these four are the best the Charter has bought.' },
   lives: 4, par: 240, ranks: { S: 11500, A: 11000, B: 9200, easy: { S: 9200, A: 8700, B: 7300 }, hard: { S: 14000, A: 13400, B: 11300 } },
-  hints: { down: 'Climb over the heat, above 900 metres, and they have to come up to you, one of each.' },
+  hints: { down: 'Climb over the heat, above 900 meters, and they have to come up to you, one of each.' },
   goal: { island: 'The Saltglass', reach: 4000 },
   start: { at: { ...S(3000, 9000), y: 650, toward: S(11000, 7500) } },
   heat: { high: 850, near: 620, off: [260, 380], back: 6 },          // how high over the salt the air shimmers; how near a double is gone; how far beside its original it stands; and seconds until one that was shot at is there again
@@ -45,7 +45,7 @@ export const SALTGLASS = {
   ],
   plan: () => ({ centre: [-600, 300], span: 17000, aims: ['Two of them', 'Two more', 'The one who signs'], lines: [
     [{ t: 0, side: 'goal', ring: { at: [0, 0], r: 4600, name: 'The Saltglass' }, look: { at: [0, 0], d: 1.5, yaw: -25 } }, { t: 0.45, ...foe('ace', 2, 'Two of them', [5200, -2600], [600, -300], 900) }],
-    [{ t: 0.05, ...foe('ace', 2, 'And two that are not', [5600, -1500], [1000, 800], 900), look: { at: [2500, -900], d: 1.2, yaw: 30, pitch: 24 } }, { t: 0.5, ...foe('ace', 2, 'Two more', [1500, -6500], [200, -1200], 1000) }],
+    [{ t: 0.05, ...foe('ace', 2, 'And two that aren\'t', [5600, -1500], [1000, 800], 900), look: { at: [2500, -900], d: 1.2, yaw: 30, pitch: 24 } }, { t: 0.5, ...foe('ace', 2, 'Two more', [1500, -6500], [200, -1200], 1000) }],
     [{ t: 0.1, ...me([p2(S(3000, 9000)), [-3000, 600], [-600, -200]], 1400), look: { at: [-2500, 300], d: 1.6, yaw: 60 } }, { t: 0.55, ...foe('ace', 1, 'The one who signs', [6200, 2600], [1800, 700], 1000) }],
   ] }),
 };

@@ -10,9 +10,9 @@ export const DARK = { id: 'in-the-dark', name: 'In the dark', base: '#252a30', i
 
 // What Sundial says as each is won (the lead's words; the key is 'won' and the aircraft's id). The Wolfsbane has had its own since round 11.
 export const WON = {
-  lb09: 'The Sundew is yours, Ember One. Mind you do not lose it in the grass.', nf12: 'The Lantern is yours. Older than both of us, and it sees in the dark.', cd33: 'The Larkspur is yours. Look at something, and it is already pointing there.',
-  gw34: 'The Riptide is yours, Ember One. The deck crew asked for you by name.', bx27: 'The Halyard is yours. Put it in a turn, and leave it there. It will not mind.', pa60: 'The Nettle is yours. Slow, low, and nobody will enjoy it but you.',
-  sj50: 'The Slipjib is yours. It was built to win, Ember One. Try to keep up.', sv21: 'The Foxglove is yours. I lost it on my own screen twice this morning.', qm88: 'The Palisade is yours. Four engines, Ember One. Do try to be gentle.', hd90: 'The Stormglass is yours. Tell me where you are going, and you will already have been.',
+  lb09: 'The Sundew\'s yours, Ember One. Don\'t lose it in the grass.', nf12: 'The Lantern\'s yours. It\'s older than both of us, and it sees in the dark.', cd33: 'The Larkspur\'s yours. Look at something, and it\'s already pointing there.',
+  gw34: 'The Riptide\'s yours, Ember One. The deck crew asked for you by name.', bx27: 'The Halyard\'s yours. Put it in a turn, and leave it there. It doesn\'t mind.', pa60: 'The Nettle\'s yours. Slow, low, and nobody\'s going to enjoy it but you.',
+  sj50: 'The Slipjib\'s yours. It was built to win, Ember One. Try to keep up.', sv21: 'The Foxglove\'s yours. I lost it on my own screen twice this morning.', qm88: 'The Palisade\'s yours. Four engines, Ember One. Try to be gentle.', hd90: 'The Stormglass is all yours. Tell me where you\'re going, and you\'re already there.',
 };
 for (const a of ALL_THIRD) WON[a.id] = a.won;
 export const wonKey = id => (id === 'vt70' ? 'prizeWolfsbane' : `won${id[0].toUpperCase()}${id.slice(1)}`);

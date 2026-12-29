@@ -31,13 +31,13 @@ export const BORE44 = {
       objective: { type: 'job' },
       start: { toast: 'Low, behind the train', say: 'b54Go' },
       tips: [{ at: 6, toast: 'Stay under 250 m over the rails' }, { at: 25, toast: 'Swing wide to the right, then in' }],
-      done: { toast: 'It is in. After it', say: 'w54In' }, rest: 0,
+      done: { toast: 'It\'s in. After it', say: 'w54In' }, rest: 0,
     },
     {
       goal: 'Into the mountain', plan: 'In after it, and through the mountain', mood: 'low',
       objective: { type: 'job' }, at: { x: DOWN.x, z: DOWN.z, y: 2050, toward: spot(L, 0) },
       start: { toast: 'Into the lower mouth, not too fast' },
-      done: { toast: 'You are in the Bore' }, rest: 0,
+      done: { toast: 'You\'re in the Bore' }, rest: 0,
     },
     {
       goal: 'The cranes', plan: 'Shoot down the cranes in the vault', mood: 'boss',
@@ -58,7 +58,7 @@ export const BORE44 = {
     {
       goal: 'The last chain', plan: 'Once more, and the last chain', mood: 'boss',
       objective: { type: 'job' }, at: { x: DOWN.x, z: DOWN.z, y: 2050, toward: spot(L, 0) },
-      done: { toast: 'It is coming down. Get out' }, rest: 0,
+      done: { toast: 'It\'s coming down. Get out' }, rest: 0,
     },
     {
       goal: 'Out, under the gate', plan: 'Out, before the gate is down', mood: 'boss',

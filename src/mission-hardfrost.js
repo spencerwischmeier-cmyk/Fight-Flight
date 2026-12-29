@@ -14,7 +14,7 @@ export const HARDFROST = {
   blurb: 'Last, the station in the ice that told them all where to look.',
   checkpoints: true,
   brief: ['m14Brief1', 'm14Brief2'],
-  expect: 'From a ship, in the dark. Low between the walls of the Long Sound their radar cannot see you, and the station sleeps: the first pass is free. Two aces wait behind it.',
+  expect: 'From a ship, in the dark. Low between the walls of the Long Sound their radar can\'t see you, and the station sleeps: the first pass is free. Two aces wait behind it.',
   suits: { by: 'turn', text: 'One that turns well does best: two aces who work together are at the end of it.' },
   lives: 5, par: 330, ranks: { S: 11200, A: 9000, B: 5500, easy: { S: 9500, A: 8300, B: 6200 }, hard: { S: 10800, A: 8800, B: 4200 } },       // (one more life than the air fights, for the station's guns)
   worth: { dome: 900, radar: 900, power: 300, mast: 250, fuel: 300, gun: 250, missile: 300 },
@@ -70,7 +70,7 @@ export const HARDFROST = {
       at: { x: -1000, y: 1300, z: -1200, toward: HOME },
       turn: ['dawn', 45],
       start: { toast: 'All clear. Home to the ship', say: 'm14Quiet' },
-      tips: [{ at: 14, toast: 'It is getting light', say: 'm14Home' }],
+      tips: [{ at: 14, toast: 'It\'s getting light', say: 'm14Home' }],
     },
   ],
 };

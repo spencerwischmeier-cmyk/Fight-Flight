@@ -97,7 +97,7 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
 } catch (e) {
-  fail('This needs WebGL 2 graphics, which this browser did not provide.');
+  fail('This needs WebGL 2 graphics, which this browser didn\'t provide.');
   throw e;
 }
 renderer.autoClear = false; firstCorner(renderer.getContext());
@@ -107,7 +107,7 @@ game.words = net.words = words; if (words) words.inTurns = () => [...(world?.acc
 if (PERF) renderer.info.autoReset = false;      // count a whole frame's drawing, not just its last pass
 renderer.toneMapping = THREE.NoToneMapping;
 if (!renderer.extensions.has('EXT_color_buffer_half_float') && !renderer.extensions.has('EXT_color_buffer_float')) {
-  fail('This device cannot draw the bright-range picture this scene needs.');
+  fail('This device can\'t draw the bright-range picture this scene needs.');
 }
 
 
@@ -711,8 +711,8 @@ function startFilm(then = false) {
     ui.film.hidden = false;
     sound.sting('takeoff');                                      // (nothing plays until there is one in src/sounds.js)
     // (a line of its own when it has been recorded; until then the words alone, and only when the radio is free)
-    if (ship) sound.say('catClear', { who: 'awacs', text: 'Ember One, you are on the catapult. Clear ahead.', pri: 1, ttl: 2, every: 30 });      // replay: end replay
-    else if (mode === 'free') sound.say('toClear', { who: 'awacs', text: 'Ember One, runway is yours. Cleared for take-off.', pri: 1, ttl: 2, every: 30 });
+    if (ship) sound.say('catClear', { who: 'awacs', text: 'Ember One, you\'re on the catapult. All clear ahead.', pri: 1, ttl: 2, every: 30 });      // replay: end replay
+    else if (mode === 'free') sound.say('toClear', { who: 'awacs', text: 'Ember One, runway\'s yours. Cleared for takeoff.', pri: 1, ttl: 2, every: 30 });
   } catch (e) { console.error('No take-off:', e); film.finish('error'); }
 }
 film.onCut = () => { world.reset = true; if (film.view) { rig.mode = film.view; rig.started = false; } };      // a camera cut: start the cloud picture afresh (and, on the catapult, the seat or outside)
@@ -1407,4 +1407,4 @@ function installTestHook() {
   window.__ready = true;
 }
 
-boot().catch(e => { console.error(e); if (net?.threw(e, 'start')) return; if (!window.__joined) fail('Could not start: ' + (e?.message || e)); else window.__sources(e).then(going => { if (!going) fail('Could not start: ' + (e?.message || e)); }); });      // (the joined files may be at fault: then it starts again from the sources, once)
+boot().catch(e => { console.error(e); if (net?.threw(e, 'start')) return; if (!window.__joined) fail('Couldn\'t start: ' + (e?.message || e)); else window.__sources(e).then(going => { if (!going) fail('Couldn\'t start: ' + (e?.message || e)); }); });      // (the joined files may be at fault: then it starts again from the sources, once)

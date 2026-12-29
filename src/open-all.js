@@ -32,7 +32,7 @@ function build() {
       if (!await fits(input.value)) { sheet.classList.remove('no'); void sheet.offsetWidth; sheet.classList.add('no'); tell('That code does nothing.'); return; }
       const P = game.progress, on = P.openAll(!P.open, (game.arsenal?.weapons ?? []).map(w => w.id));
       input.value = ''; input.blur(); game.sound?.ui?.('uiStamp');
-      tell(on ? 'Everything is open: every aircraft, paint, weapon, upgrade, mission and rival. Enter the code again to put it back.' : 'Everything is back the way it was.', true);
+      tell(on ? 'Everything\'s open: every aircraft, paint, weapon, upgrade, mission and rival. Enter the code again to put it back.' : 'Everything\'s back the way it was.', true);
     } finally { busy = false; }
   };
   // (the letters are for this box alone: not for the menu's keys nor the flying's)

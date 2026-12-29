@@ -104,7 +104,7 @@ export class Thorn extends Moment {
   _off(shot) {          // he has seen enough: over on his back and away, and in a few seconds he is their leader again
     if (this.state !== 'come' && this.state !== 'beside') return; const took = !shot && this.state === 'beside';
     this.state = 'away'; this.took = took; this.t = 0; this.spin = 0; if (this.e) this.e.truce = false;
-    if (took) { this.tell.toast(`He has seen enough. Guns are free`, 'good'); this.tell.say('e7Bow', 7, 0.2, 6); } else if (shot) { this.tell.toast('So much for that: he breaks away', 'bad'); this.tell.say('e7Shot', 7, 0.2, 6); }
+    if (took) { this.tell.toast(`He's seen enough. Guns are free`, 'good'); this.tell.say('e7Bow', 7, 0.2, 6); } else if (shot) { this.tell.toast('So much for that: he breaks away', 'bad'); this.tell.say('e7Shot', 7, 0.2, 6); }
   }
   // null: nothing white round him nor on his way; or else the height, nearest his own, from which the way on is clear
   _out() {
@@ -175,7 +175,7 @@ export class Rail extends Moment {
   _go() {
     const e = this.e, C = this.C; this.state = 'flown'; this.t = 0; e.k = { ...this.k, name: 'Big missile', tag: 'ROCKET' }; e.wing = { t: 0, to: null, y: 0, near: false, puff: 0, left: 1e9 }; e.speed = 26; e.vel.copy(e.fwd).multiplyScalar(26); e.pos.addScaledVector(e.fwd, 14);
     this._at(...this.spot, _a); _a.y += 5; for (let i = 0; i < 12; i++) { const a = i * 0.524; C._spawn?.('foam', _a, Math.cos(a) * (26 + rnd(8)), 5 + Math.random() * 5, Math.sin(a) * (26 + rnd(8)), 5 + Math.random() * 2, 8, 34); } C._spawn?.('glare', _a, 0, 8, 0, 1.1, 24, 50); this.tell.boom?.(_a, 0.7);
-    this.tell.toast('It is away: catch it', 'bad'); this.tell.say('a6Away', 7, 0.2, 7);
+    this.tell.toast('It\'s away: catch it', 'bad'); this.tell.say('a6Away', 7, 0.2, 7);
   }
   update(dt, run) {
     if (run.over || run.phase < 1) return; this.t += dt; const e = this.e, C = this.C;
@@ -187,7 +187,7 @@ export class Rail extends Moment {
       if (this.left <= 0) this._go();
     } else if (this.state === 'flown') {
       if (!e.alive) { this.state = 'caught'; this.tell.say('a6Caught', 6, 0.6, 7); return; }
-      this._at(...this.spot, _a); if (this.t > 12 && Math.hypot(e.pos.x - _a.x, e.pos.z - _a.z) > RAIL.far) { this.state = 'gone'; C.remove(e); this.e = null; this.tell.toast('It is gone, for Harrow', 'info'); this.tell.say('a6Gone', 6, 0.4, 9); }
+      this._at(...this.spot, _a); if (this.t > 12 && Math.hypot(e.pos.x - _a.x, e.pos.z - _a.z) > RAIL.far) { this.state = 'gone'; C.remove(e); this.e = null; this.tell.toast('It\'s gone, for Harrow', 'info'); this.tell.say('a6Gone', 6, 0.4, 9); }
     }
   }
   // burnt where it stood: a tank full of what it flies on goes up with it, and so does what stands by
@@ -218,7 +218,7 @@ export class Powder extends Moment {
     if (this.state === 'sails') {
       if (!this.told && this.t > POWDER.at) { this.told = true; this.tell.toast('The middle one carries ammunition', 'info'); this.tell.say('a4Powder', 6, 0, 10); }
       if (e.alive) { this.place.copy(e.pos); return; }
-      this.state = 'burns'; this.t = 0; this.pop = 0.3; this.tell.toast('It is burning: get well clear', 'bad'); this.tell.say('a4Clear', 8, 0.1, 3); return;
+      this.state = 'burns'; this.t = 0; this.pop = 0.3; this.tell.toast('It\'s burning: get well clear', 'bad'); this.tell.say('a4Clear', 8, 0.1, 3); return;
     }
     if (e && e.sink > 0) this.place.copy(e.pos);          // (it goes with the world as it is moved along)
     if (this.state === 'burns') {

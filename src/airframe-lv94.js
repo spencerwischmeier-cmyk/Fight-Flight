@@ -8,7 +8,7 @@ export default {
   act: 2, place: 'third',
   soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'It runs ahead of its own thunder.',
-  won: 'The Levanter is yours. Give the windows some warning.',
+  won: 'The Levanter\'s yours. Give the windows some warning.',
   trait: { word: 'CLAP', how: 'press', say: 'A rocket, and thunder behind it: missiles lose you, small ones tumble' },
   fly: { top: 1.22, thrust: 1.24, turn: 0.86, roll: 0.9, mass: 1.08, stall: 1.18, grip: 1.08 }, armour: 1, missiles: 56,
   special: 0.9, gun: 0.95, engines: 2, era: 'modern',

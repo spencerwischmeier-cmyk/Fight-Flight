@@ -17,7 +17,7 @@ export const SWELL = {
   checkpoints: true,
   brief: ['a21Fleet', 'a21Brief2', 'a21Brief3'],
   expect: 'Flights leave the three tenders one after another, and every one makes for the Morrow. Stay and meet them, or go and sink the tenders: Ember Two and Three hold what they can.',
-  suits: { by: 'speed', text: 'A fast one does well: it is a long way to the tenders, and back.' },
+  suits: { by: 'speed', text: 'A fast one does well: it\'s a long way to the tenders, and back.' },
   lives: 5, par: 330, leaks: 6, ranks: { S: 13200, A: 11300, B: 6300, easy: { S: 10800, A: 9200, B: 5800 }, hard: { S: 16500, A: 12500, B: 7500 } },
   through: { one: 'A missile', many: 'missiles', row: 'Hits on the Morrow', why: 'The Morrow was hit too often' },
   hints: { leak: 'With each tender gone the flights come more slowly. A lock or a hit turns an attacker on you, and off the Morrow.' },
@@ -47,10 +47,10 @@ export const SWELL = {
       done: { toast: 'All three gone: they turn back', say: 'a21All' }, rest: 9,
     },
     {
-      goal: 'Shoot down the three', plan: 'Beat whoever does not go home', mood: 'boss',
+      goal: 'Shoot down the three', plan: 'Beat whoever doesn\'t go home', mood: 'boss',
       objective: { type: 'job' },
       at: { x: -900, y: 1300, z: -3500, toward: { x: -600, z: -15000 } },
-      start: { toast: 'Three are not going home', say: 'a21Three' },
+      start: { toast: 'Three aren\'t going home', say: 'a21Three' },
       tips: [{ at: 24, toast: 'Aces break a lock: fire at once' }],
       done: { toast: 'Only the sea is left', say: 'a21Quiet' }, rest: 4,
     },
@@ -200,7 +200,7 @@ export class Swell {
     if (hull < this.hull) this.alone = 0; else this.alone = Math.max(0, this.alone + (C.target?.alive && C.lock > 0.5 ? -8 * dt : dt));
     this.hull = hull; const was = this.worth; this.worth = 1 - (1 - A.decoys) * Math.min(1, Math.max(0, (this.alone - A.after) / A.over));
     if (this.worth !== was) this._screen();
-    if (this.alone > A.after + 15 && !this.asked2) { this.asked2 = true; this.tell.toast('Ember Two: we cannot hold them alone', 'bad'); }
+    if (this.alone > A.after + 15 && !this.asked2) { this.asked2 = true; this.tell.toast('Ember Two: we can\'t hold them alone', 'bad'); }
   }
   _hit() { const C = this.C; this._screen(); if (this.hits === 3) this.tell.toast('The Morrow lays smoke: harder to hit', 'info'); this._at.copy(this.deck.pos).addScaledVector(this.deck.fwd, (this.hits * 37) % 120 - 60); this._at.y = 24; C.groundBlast?.(this._at, 0.9, true); }
   _twoIsHit(two) {

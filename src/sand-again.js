@@ -11,20 +11,20 @@ on('mission:end', r => { if (!r?.won || !AGAIN[r.id]) return; const w = won(); w
 export const AGAIN = {
   landfall: [{ sky: 'overcast', swap: 2, go: 'a31Go2' }, { sky: 'dusk', swap: 5, go: 'a31Go3' }],
   ninewells: [{ sky: 'dusk', spin: 40, swap: 1, go: 'a32Go2' }, { sky: 'dawn', spin: 80, swap: 3, go: 'a32Go2' }],
-  'dust-devil': [{ go: 'a33Go2', start: 'They are inside the storm' }],          // (two halves, a mile apart)
+  'dust-devil': [{ go: 'a33Go2', start: 'They\'re inside the storm' }],          // (two halves, a mile apart)
   'red-stair': [{ sky: 'dusk', go: 'a34Go2', phase: (p, i) => (i ? p : { ...p, groups: p.groups.map(g => (g.job ? { ...g, n: 3 } : g)) }) }],          // (a third helicopter, further down the canyon, and less light)
   'salt-and-glass': [{ go: 'a35Go2' }],          // (from behind him, and the doubles further off)
   caravan: [{ go: 't36Go2' }, { sky: 'dawn', go: 't36Go2' }],          // (from the other side, helicopters first)
   'the-organ': [{ sky: 'overcast', go: 'a37Go2' }, { sky: 'dusk', go: 'a37Go2' }],          // (he goes round the other way)
   'tamar-by-night': [{ go: 'a38Go2', phase: (p, i) => ({ ...p, plan: i ? p.plan : 'Stop the first of them: bombers from the east, helicopters from the north', groups: p.groups.map(g => (g.from ? { ...g, from: [g.from[0], -g.from[1]], toast: g.toast?.replace('from the south', 'from the north') } : g)) }) }],
   'the-quartermaster': [{ swap: 2 }, { swap: 3 }],
-  'old-patience': [{ sky: 'night', go: 'a39Go2', start: 'Those are not the lamps of a town' }, { sky: 'overcast' }],
+  'old-patience': [{ sky: 'night', go: 'a39Go2', start: 'Those aren\'t the lamps of a town' }, { sky: 'overcast' }],
 };
 // What an S asks of him, said on the briefing beside the points it takes
 export const ASKS = {
-  landfall: 'hit the guns while they look up at Tamarisk', ninewells: 'lose no well, and stop every lorry before it stops', 'dust-devil': 'let none through, and mind the gun lorries',
-  'red-stair': 'nobody sees you, and go under the arch', 'salt-and-glass': 'never fire at the heat', caravan: 'all five across, and catch the gun lorries behind their ridge',
-  'the-organ': 'take the bag, not his life', 'tamar-by-night': 'nothing falls on the town', 'the-quartermaster': 'let go whoever turns for home, and keep the books whole', 'old-patience': 'stop her early: every metre she has not walked counts',
+  landfall: 'hit the guns while they look up at Tamarisk', ninewells: 'lose no well, and stop every truck before it stops', 'dust-devil': 'let none through, and mind the gun trucks',
+  'red-stair': 'nobody sees you, and go under the arch', 'salt-and-glass': 'never fire at the heat', caravan: 'all five across, and catch the gun trucks behind their ridge',
+  'the-organ': 'take the bag, not his life', 'tamar-by-night': 'nothing falls on the town', 'the-quartermaster': 'let go whoever turns for home, and keep the books whole', 'old-patience': 'stop her early: every meter she hasn\'t walked counts',
 };
 
 const turn = (s, a) => { const c = Math.cos(a * Math.PI / 180), n = Math.sin(a * Math.PI / 180); return { ...s, x: Math.round(s.x * c - s.z * n), z: Math.round(s.x * n + s.z * c) }; };

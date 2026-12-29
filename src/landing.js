@@ -149,7 +149,7 @@ export function makeLanding(o) {
       cut();
       sound.setMood?.('home');
       if (aboard) sound.say?.('trapClear', { who: 'awacs', text: 'Ember One, Morrow has you in sight. Hook down. The deck is yours.', pri: 1, ttl: 3, every: 20 });
-      else sound.say?.('landClear', { who: 'awacs', text: 'Ember One, the runway is yours. Bring it in.', pri: 1, ttl: 3, every: 20 });
+      else sound.say?.('landClear', { who: 'awacs', text: 'Ember One, runway\'s all yours. Bring it in.', pri: 1, ttl: 3, every: 20 });
       emit('landing:begin', { why, at });
       return true;
     } catch (e) { console.error('No landing:', e); stop('error'); return false; }
@@ -190,7 +190,7 @@ export function makeLanding(o) {
     emit('landing:end', r);
     if (w === 'end') return;                     // (the flight was ended from the pause menu: whoever asked has been told by that)
     if (why === 'free' && ok) { try { fn?.(r); } catch (e) { console.error(e); } game.end?.(); return; }
-    if (why === 'free') { combat.waveTimer = Math.max(combat.waveTimer ?? 0, 4); combat.player.invuln = Math.max(combat.player.invuln, 4); game.toast?.(w === 'crash' ? 'That one does not count. Back in the sky' : 'Back in the sky', 'info'); }
+    if (why === 'free') { combat.waveTimer = Math.max(combat.waveTimer ?? 0, 4); combat.player.invuln = Math.max(combat.player.invuln, 4); game.toast?.(w === 'crash' ? 'That one doesn\'t count. Back in the sky' : 'Back in the sky', 'info'); }
     try { fn?.(r); } catch (e) { console.error(e); }
   }
   L.stop = stop;
@@ -241,7 +241,7 @@ export function makeLanding(o) {
   };
   const smoke = (front, k = 1) => wheelSmoke(combat, flight, wheels, front, k);
   // a word from the tower once the nose is down
-  const home = m => { const fine = m?.total >= 0.6 * LAND.pay; if (L.run.deck) sound.say?.(fine ? 'trapHome' : 'trapDown', { who: 'awacs', text: fine ? 'Good wire. Welcome aboard, Ember One.' : 'You are aboard, Ember One. That will do.', pri: 1, ttl: 2, every: 20 }); else sound.say?.(fine ? 'landHome' : 'landDown', { who: 'awacs', text: fine ? 'Welcome home, Ember One.' : 'You are down, Ember One. That will do.', pri: 1, ttl: 2, every: 20 }); };
+  const home = m => { const fine = m?.total >= 0.6 * LAND.pay; if (L.run.deck) sound.say?.(fine ? 'trapHome' : 'trapDown', { who: 'awacs', text: fine ? 'Good wire. Welcome aboard, Ember One.' : 'You\'re on board, Ember One. That\'ll do.', pri: 1, ttl: 2, every: 20 }); else sound.say?.(fine ? 'landHome' : 'landDown', { who: 'awacs', text: fine ? 'Welcome home, Ember One.' : 'You\'re down, Ember One. That\'ll do.', pri: 1, ttl: 2, every: 20 }); };
   function told(news) {
     const A = L.run;
     if (news === 'ring') { sound.play?.('gate'); rings?.show(L.course, flight.pos, A.ring); }
@@ -254,7 +254,7 @@ export function makeLanding(o) {
       const down = A.touched; tip = '';
       if (down) { tyres(0.8); smoke(false, 0.8); emit('landing:wheels', -0.8, false); o.haptics?.pulse?.(0.6, 0.4, 140); }
       sound.play?.('burner', { gain: 0.9 });
-      sound.say?.('trapMissed', { who: 'awacs', text: 'Missed the wires. Full power, and round again.', pri: 2, ttl: 2, every: 8 });
+      sound.say?.('trapMissed', { who: 'awacs', text: 'Missed the wires. Full power, go around again.', pri: 2, ttl: 2, every: 8 });
     } else if (news === 'nose' && A.deck) { if (!sound.play?.('deckClunk', { pos: flight.pos, gain: 0.7, ref: 300 })) tyres(0.4); smoke(true, 0.6); emit('landing:wheels', 0.6, true); }
     else if (news === 'nose') { home(A.marks); tyres(0.5); smoke(true, 0.7); emit('landing:wheels', 0.7, true); o.haptics?.pulse?.(0.25, 0.2, 90); }
     else if (news === 'stopped') home(A.marks);

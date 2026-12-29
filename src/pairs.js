@@ -105,11 +105,11 @@ export function duoWave(C, wave) {
 
 // ---- what they call to each other: words until they are recorded, and only when neither has a voice of his own
 export const LINES = {
-  prLeft: 'I am coming in on his left. Keep him looking at you.',
-  prRight: 'I am coming in on his right. Keep him looking at you.',
-  prSwap: 'He has turned on me. Your turn.',
-  prFury: 'You will answer for that.',
-  prCold: 'Alone, then. I have all day.',
+  prLeft: 'I\'m coming in on his left. Keep him looking at you.',
+  prRight: 'I\'m coming in on his right. Keep him looking at you.',
+  prSwap: 'He\'s turned on me. Your turn.',
+  prFury: 'You\'ll pay for that.',
+  prCold: 'Alone, then. I\'ve got all day.',
 };
 const say = (e, m, key, o) => { if (!e.ace?.voice && !m?.ace?.voice) game.sound?.say?.(key, { who: 'enemy', text: LINES[key], ...o }); };
 on('pair:hunt', (e, m, side) => say(e, m, side === 'left' ? 'prLeft' : 'prRight', { pri: 3, every: 26, ttl: 2.5 }));

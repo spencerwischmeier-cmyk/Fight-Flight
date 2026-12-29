@@ -125,12 +125,12 @@ on('end', () => { L.f = null; seen.at = -1e9; });
 
 // What he says of it: words until they are recorded (speaker 'wing').
 export const LINES = {
-  wTail: 'One on your tail, Ember One. I have him.',
-  wEngage: 'I am on one of them.',
-  wHurt: 'I am hurt, but I am still with you.',
-  wHelp: 'Ember One, he is right behind me. Get him off!',
-  wThanks: 'He is off me. I owe you one.',
-  wOver: 'Go on in, Ember One. I have the sky.',
+  wTail: 'One on your tail, Ember One. I\'ve got him.',
+  wEngage: 'I\'m on one of them.',
+  wHurt: 'I\'m hurt, but I\'m still with you.',
+  wHelp: 'Ember One, he\'s right behind me. Get him off!',
+  wThanks: 'He\'s off me. I owe you one.',
+  wOver: 'Go on in, Ember One. I\'ve got the sky.',
 };
 on('friend:engage', (f, e, why) => {
   if (e?.ship) return;

@@ -2149,7 +2149,7 @@ export class Combat {
   // Where it came from and how many more like it he can take: the two things he needs to know (round 22; it said "You are hit")
   _hitWords() {
     const h = this.hitFrom, f = this.flight, x = h.dot(f.right), z = h.dot(f.forward), left = Math.ceil((100 - this.player.damage) / Math.max(1, Math.round(HIT * this.level.hit * this.up.hit)));
-    return `Hit from ${Math.abs(z) > Math.abs(x) ? (z > 0 ? 'ahead' : 'behind') : x > 0 ? 'the right' : 'the left'}${left > 2 ? '' : left > 1 ? '. Two more and you are down' : '. One more and you are down'}`;
+    return `Hit from ${Math.abs(z) > Math.abs(x) ? (z > 0 ? 'ahead' : 'behind') : x > 0 ? 'the right' : 'the left'}${left > 2 ? '' : left > 1 ? '. Two more and you\'re down' : '. One more and you\'re down'}`;
   }
   // Armour off the player's jet. why: 'hit' (a missile), 'gun' (a ship's or a bomber's guns), 'flak' or 'crash'.
   _hurt(amount, why = 'hit') {

@@ -16,7 +16,7 @@ export const THINAIR = {
   medal: { name: 'Thin Air', text: 'Beat Rime over the high pass.' },
   checkpoints: true,
   brief: ['a53Brief1', 'v53Brief2', 'a53Brief3'],
-  expect: 'They fall on you out of the sun. Turn in under one, let him go by, and he is below you and slow: now. The wind at the ridges lifts you. Missiles fly badly uphill.',
+  expect: 'They fall on you out of the sun. Turn in under one, let him go by, and he\'s below you and slow: now. The wind at the ridges lifts you. Missiles fly badly uphill.',
   suits: { by: 'climb', text: 'One that climbs well: height is worth more than anything here.' },
   lives: 4, par: 270, ranks: { S: 10400, A: 8800, B: 6600, easy: { S: 8300, A: 7000, B: 5300 }, hard: { S: 12800, A: 10800, B: 8000 } },
   hints: { down: 'Fly into the snow that blows up from the ridges: the wind carries you. When one falls on you turn toward him and down.' },
@@ -127,7 +127,7 @@ export class ThinAir extends High {
       if (r.dead) continue; if (!r.e.alive) { r.dead = true; this.down1++; if (this.down1 === 1) this.once('r53One', 6, 1.2, 8); continue; } if (r.on || r.i >> 1 < n) left += r.i >> 1 === n ? 1 : 0; if (!r.on) continue;
       high = Math.max(high, r.e.pos.y); if (r.state === 'fall' || r.state === 'zoom' || r.state === 'hang' || (r.state === 'spent' && r.t < 4)) busy++; if (r.state === 'home') continue;
       if (r.lead && r.e.hp <= 130) { r.state = 'home'; r.t = 0; r.done = true; r.e.hp = Math.max(r.e.hp, 200); for (const m of C.missiles) if (m.alive && m.target === r.e) { m.target = null; m.life = Math.min(m.life, 0.8); }          // (what is in the air already is nobody's fault)
-         this.home(r.e, ...p2(D(4200, -19500))); r.e.k = { ...r.e.k, shy: () => 0 }; this.once('r53Enough', 8, 0.4, 9); this.tell.toast('He has had enough. Let him go', 'good'); this.after3(5.5, () => { this.over = true; }); }
+         this.home(r.e, ...p2(D(4200, -19500))); r.e.k = { ...r.e.k, shy: () => 0 }; this.once('r53Enough', 8, 0.4, 9); this.tell.toast('He\'s had enough. Let him go', 'good'); this.after3(5.5, () => { this.over = true; }); }
     }
     // (whoever has been up there for a hundred seconds more is tired: one hit is enough)
     if (this.pt > 100) for (const r of this.rime) if (r.on && !r.dead && !r.lead && r.e.hp > 60) r.e.hp = 60;

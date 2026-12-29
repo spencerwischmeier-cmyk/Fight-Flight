@@ -31,7 +31,7 @@ export const pictureOf = (m, small = false) => (!m ? null : hasPic(m.id) ? picOf
 
 // What a mission leans on (its `suits.by`): the bar it is read from, what to say of an aircraft that has it and of one that has not.
 const ASKS = { armour: ['Armour', 'Suits it: tough', 'It can take the hits this one gives.', 'Its armour is thin for this one.'], turn: ['Turn', 'Suits it: agile', 'It turns the way this one asks.', 'It turns too wide for this one.'],
-  speed: ['Speed', 'Suits it: fast', 'It is fast enough for this one.', 'It is slow for this one.'], missiles: ['Load', 'Suits it: big load', 'It carries plenty for this one.', 'It carries few missiles for this one.'] };
+  speed: ['Speed', 'Suits it: fast', 'It\'s fast enough for this one.', 'It\'s slow for this one.'], missiles: ['Load', 'Suits it: big load', 'It carries plenty for this one.', 'It carries few missiles for this one.'] };
 const BEST = { Speed: 'Fast', Power: 'Strong engines', Turn: 'Turns well', Roll: 'Rolls fast', Armour: 'Tough', Load: 'Big load' };
 // The special weapon that suits a mission, by who is in it (what each is best for is said in weapon-data.js), or null. Advice only.
 export function armFor(m) {

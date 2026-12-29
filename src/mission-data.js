@@ -98,7 +98,7 @@ export const MISSIONS = [
     id: 'last-light', name: 'Last Light', place: 'Sable Reach', sky: 'dusk', kind: 'dogfight',
     blurb: 'Raiders are crossing the Reach at sunset. Turn them back.',
     brief: ['m1Brief1', 'm1Brief2'],
-    expect: 'Two drones, six fighters and an ace, in three groups. You are re-armed and patched up after each group.',
+    expect: 'Two drones, six fighters and an ace, in three groups. You\'re re-armed and patched up after each group.',
     suits: { by: 'turn', text: 'Any aircraft will do for a first fight. One that turns well makes it easier.' },
     lives: 3, time: 540, par: 300, ranks: { S: 9100, A: 8700, B: 7600, easy: { S: 7400, A: 7250, B: 6500 }, hard: { S: 11350, A: 10800, B: 9000 } },
     phases: [
@@ -137,8 +137,8 @@ export const MISSIONS = [
     id: 'harrow-watch', name: 'Harrow Watch', place: 'Harrow', sky: 'overcast', kind: 'defence',
     blurb: 'Heavy bombers are making for the island base. Stop them.',
     brief: ['m2Brief1', 'm2Brief2'],
-    expect: 'Eight bombers in three waves, each with an escort. Bombers take a lot of hits, and there is a gun in every tail: come at them from the side, not from behind.',
-    suits: { by: 'speed', text: 'Fast does well here: the bombers have a long start and there is a lot of sky to cross.' },
+    expect: 'Eight bombers in three waves, each with an escort. Bombers take a lot of hits, and there\'s a gun in every tail: come at them from the side, not from behind.',
+    suits: { by: 'speed', text: 'Fast does well here: the bombers have a long start and there\'s a lot of sky to cross.' },
     lives: 4, par: 330, ranks: { S: 12300, A: 10700, B: 8000, easy: { S: 10600, A: 9800, B: 8400 }, hard: { S: 13500, A: 11500, B: 9000 } },
     goal: { island: 'Harrow', reach: 2600 },
     start: { out: 30000 },
@@ -191,7 +191,7 @@ export const MISSIONS = [
         groups: [{ n: 4, bearing: -6, distance: 6000, hold: 10, kind: 'drone' }, { n: 2, at: 6, bearing: 30, distance: 6500, hold: 8, kind: 'drone' }],
         reinforce: { keep: 5, n: 3, every: 5, first: 10, hold: 9, bearings: [45, -45, 120, -120], kind: 'drone' },
         start: { toast: 'Twenty-four kills. Seven minutes', say: 'mDrones' },
-        tips: [{ at: 7, say: 'm3Start' }, { at: 20, toast: 'One missile each. Do not chase' }],
+        tips: [{ at: 7, say: 'm3Start' }, { at: 20, toast: 'One missile each. Don\'t chase' }],
         done: { toast: 'Six down. Eighteen to go' }, rest: 0,
       },
       {
@@ -297,7 +297,7 @@ export const MISSIONS = [
     checkpoints: true,
     brief: ['m6Brief1', 'm6Brief2'],
     expect: 'Eight targets on the island: a radar, three gun sites, two missile sites and two fuel tanks. Missiles lock them; rockets and the gun work from close in. Later a jammer comes with fighters: take it first, they cannot be locked near it.',
-    suits: { by: 'armour', text: 'Tough and well armed does well here: there is flak all the way in.' },
+    suits: { by: 'armour', text: 'Tough and well armed does well here: there\'s flak all the way in.' },
     lives: 5, par: 270, ranks: { S: 11200, A: 9800, B: 7200, easy: { S: 8900, A: 8500, B: 7800 }, hard: { S: 11800, A: 9500, B: 6000 } },       // (ground fire never stops: one more life than the air fights)
     goal: { island: 'Stonewake', reach: 2600 },
     start: { out: 13000 },
@@ -437,7 +437,7 @@ export const MISSIONS = [
     blurb: 'Under the radar to the fuel in the cove behind Kiln Head, and out again.',
     checkpoints: true,
     brief: ['m9Brief3', 'm9Brief2'],
-    expect: 'Over 150 metres every radar sees you. Red rings on your radar show where they see you even down low: go round, or be quick. If one finds you its guns wake and fighters come.',
+    expect: 'Over 150 meters every radar sees you. Red rings on your radar show where they see you even down low: go round, or be quick. If one finds you its guns wake and fighters come.',
     suits: { by: 'speed', text: 'Fast does well here: less time in a beam.' },
     lives: 4, par: 240, ranks: { S: 6250, A: 5400, B: 2100, easy: { S: 5000, A: 4600, B: 2200 }, hard: { S: 7600, A: 6800, B: 2500 } },
     worth: { radar: 200, gun: 200, missile: 200 },       // (little for shooting up what is better left asleep: the fuel is the job)
@@ -447,7 +447,7 @@ export const MISSIONS = [
     calls: { seen: 'm9Seen', beam: 'm9Beam', high: 'm9High', missed: 'e9Where', ghost: 'm9Ghost', win: 'm9Win' },
     phases: [
       {
-        goal: 'Go in low', plan: 'Go in under 150 metres, round the radars',
+        goal: 'Go in low', plan: 'Go in under 150 meters, round the radars',
         objective: { type: 'reach', within: 4000 },
         to: { x: 0, z: 740, name: 'Fuel depot' },
         via: [{ x: 6000, z: -15600, name: 'Way in' }, { x: 0, z: -8700, name: 'Way in', say: 'm9Gap' }, { x: -4400, z: 1500, name: 'Way in', near: 700 }],
@@ -459,7 +459,7 @@ export const MISSIONS = [
             { kind: 'fuel', x: 0, z: 700, post: 'head' }, { kind: 'fuel', x: 62, z: 700, post: 'head', beside: true }, { kind: 'fuel', x: -62, z: 700, post: 'head', beside: true },       // and the fuel in the cove on the south side
           ] },
         ],
-        start: { toast: 'Stay under 150 metres', say: 'm9Start' },
+        start: { toast: 'Stay under 150 meters', say: 'm9Start' },
         tips: [{ at: 6, toast: 'Red rings on the radar: go round' }],
         done: { toast: 'The cove is ahead', say: 'm9Cove' }, rest: 0,
       },
@@ -472,7 +472,7 @@ export const MISSIONS = [
         done: { toast: 'The fuel is burning', say: 'm9Out' }, rest: 0,
       },
       {
-        goal: 'Get out', plan: 'Get out: everything is awake now',
+        goal: 'Get out', plan: 'Get out: everything\'s awake now',
         objective: { type: 'escape', beyond: 13000 },
         to: { x: 13500, z: 1200, name: 'Way out' },
         at: { x: 1800, y: 120, z: 1500, toward: { x: 13500, z: 1200 } },
@@ -481,7 +481,7 @@ export const MISSIONS = [
           { n: 2, at: 2, bearing: 150, distance: 6000, height: 1400, hold: 6, kind: 'fighter', say: 'e9Fuel' },
           { n: 2, at: 9, bearing: -160, distance: 6500, height: 1400, hold: 6, kind: 'fighter', say: 'e9After' },
         ],
-        start: { toast: 'They are all awake: stay low, go' },
+        start: { toast: 'They\'re all awake: stay low, go' },
         done: { toast: 'Clear of the island' },
       },
     ],
@@ -491,11 +491,11 @@ export const MISSIONS = [
   // the cloud by its engines, broken under it; then the way home, into the light.
   {
     id: 'nightwharf', name: 'Nightwharf', place: 'The open sea', sky: 'storm', kind: 'hunt',
-    blurb: 'Something the size of a harbour is flying in that storm. Bring it down.',
+    blurb: 'Something the size of a harbor is flying in that storm. Bring it down.',
     checkpoints: true,
     brief: ['m10Brief1', 'm10Brief2'],
-    expect: 'Its deck guns cannot reach under its wings. Cloud hides you from its missiles, and it from yours. If lightning strikes it, its guns go dark for a while: go in.',
-    suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well: it is a long fight.' },
+    expect: 'Its deck guns can\'t reach under its wings. Cloud hides you from its missiles, and it from yours. If lightning strikes it, its guns go dark for a while: go in.',
+    suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well: it\'s a long fight.' },
     lives: 4, par: 480, ranks: { S: 12300, A: 10900, B: 8000, easy: { S: 9700, A: 9300, B: 8000 }, hard: { S: 14800, A: 10400, B: 7500 } },
     goal: { island: 'Harrow', reach: 2600 },
     start: { at: { x: 12000, y: 2500, z: -33200, toward: { x: 14500, z: -19700 } } },
@@ -528,14 +528,14 @@ export const MISSIONS = [
         groups: [{ n: 2, at: 45, kind: 'fighter', bearing: 150, distance: 7000, height: 2300, hold: 7, toast: 'Two more fighters, out of its hangar' }],
         start: { say: 'm10Engines' },
         tips: [{ at: 8, toast: 'Come at the engines from below' }],
-        done: { toast: 'It cannot hold its height: re-armed', say: 'm10Sink' }, rest: 0,
+        done: { toast: 'It can\'t hold its height: re-armed', say: 'm10Sink' }, rest: 0,
       },
       {
         goal: 'Follow it down', plan: 'Follow it down through the cloud',
         objective: { type: 'drop', below: 880 },
         fort: { sink: true, drones: 0 },
         groups: [{ n: 2, at: 6, kind: 'fighter', bearing: 20, distance: 6500, height: 2200, hold: 6, say: 'e10Down', toast: 'The last of its escort' }],
-        tips: [{ at: 30, toast: 'It is in the cloud: stay with it' }],
+        tips: [{ at: 30, toast: 'It\'s in the cloud: stay with it' }],
         rest: 0,
       },
       {

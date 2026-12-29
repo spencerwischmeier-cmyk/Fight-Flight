@@ -16,11 +16,11 @@ export const SMALLLIGHT = {
   blurb: 'Ember Two is in the water, in the mist, with one small light. Find it first.',
   checkpoints: true,
   brief: ['a22Ice', 'd22Brief2', 'd22Brief3'],
-  expect: 'The beacon beeps faster and higher as you point at it. The mist hides it until you are nearly over it, or right down on the water. Two helicopters are after the same light. Then Drover One lands on the water beside it, and cannot move for a minute: keep everybody off.',
-  suits: { by: 'turn', text: 'One that turns well does best: you will not be far from the raft.' },
+  expect: 'The beacon beeps faster and higher as you point at it. The mist hides it until you\'re nearly over it, or right down on the water. Two helicopters are after the same light. Then Drover One lands on the water beside it, and can\'t move for a minute: keep everybody off.',
+  suits: { by: 'turn', text: 'One that turns well does best: you won\'t be far from the raft.' },
   lives: 4, par: 330, ranks: { S: 12000, A: 10500, B: 7500, easy: { S: 9750, A: 8900, B: 7000 }, hard: { S: 14600, A: 12500, B: 8000 } },
   whys: { taken: 'They found Ember Two first', drover: 'Drover One was shot down' },
-  hints: { taken: 'Turn until the beeps come fastest, then fly straight that way. Or watch the radar: the helicopters are going there too.', drover: 'Meet each flight before it reaches the water. A lock or a hit turns it on you. The helicopters first: they do not stop.' },
+  hints: { taken: 'Turn until the beeps come fastest, then fly straight that way. Or watch the radar: the helicopters are going there too.', drover: 'Meet each flight before it reaches the water. A lock or a hit turns it on you. The helicopters first: they don\'t stop.' },
   bar: 'Beacon',          // (the bar on the readout is how well it is heard)
   goal: { island: 'Hoarfell', reach: 500, town: { x: 55780, z: 12980, name: 'Last seen' } },
   ship: { x: -600, z: 12500, toward: { x: -200, z: 0 }, speed: 7 },
@@ -39,7 +39,7 @@ export const SMALLLIGHT = {
       goal: 'Find the light', plan: 'Find Ember Two by the beacon, before their helicopters do',
       objective: { type: 'job' }, mood: 'mist',          // (quiet: the beacon is to be heard)
       start: { toast: 'Turn until the beeps come faster', say: 'a22Go' },
-      tips: [{ at: 9, toast: 'The mist hides it until you are near' }, { at: 18, toast: 'Two helicopters want that light too', say: 'a22Two' }, { at: 60, toast: 'See where the helicopters are going' }],
+      tips: [{ at: 9, toast: 'The mist hides it until you\'re near' }, { at: 18, toast: 'Two helicopters want that light too', say: 'a22Two' }, { at: 60, toast: 'See where the helicopters are going' }],
       done: { toast: 'There: a raft, and green dye', say: 'w22Found' }, rest: 0,
     },
     {
@@ -48,7 +48,7 @@ export const SMALLLIGHT = {
       groups: [
         { n: 2, at: 14, job: true, kind: 'fighter', from: -95, run: 7600, toast: 'Two fighters, for Drover' },
         { n: 3, at: 62, job: true, kind: 'drone', from: 60, run: 6500, toast: 'Drones, low on the water' },
-        { n: 2, at: 84, job: true, kind: 'heli', from: -70, run: 5200, toast: 'More helicopters: they will not stop' },
+        { n: 2, at: 84, job: true, kind: 'heli', from: -70, run: 5200, toast: 'More helicopters: they won\'t stop' },
         { n: 2, at: 104, job: true, kind: 'fighter', from: 150, run: 7600, toast: 'Two more, from behind him' },
       ],
       start: { say: 'd22In', wait: 6.5 },
@@ -60,11 +60,11 @@ export const SMALLLIGHT = {
       objective: { type: 'job' },
       turn: ['dusk', 40],
       groups: [
-        { n: 1, at: 2, kind: 'ace', bearing: 30, distance: 7500, height: 1500, hold: 7, toast: 'An ace who does not listen' },
+        { n: 1, at: 2, kind: 'ace', bearing: 30, distance: 7500, height: 1500, hold: 7, toast: 'An ace who doesn\'t listen' },
         { n: 2, at: 8, job: true, kind: 'fighter', from: -40, run: 7000 },
       ],
       tips: [{ at: 7.5, say: 'e22Ace' }, { at: 15, say: 'w22Tea' }],
-      done: { toast: 'They are clear' }, rest: 0,
+      done: { toast: 'They\'re clear' }, rest: 0,
     },
     {
       goal: 'Back to the Morrow', plan: 'Back to the Morrow',
@@ -111,7 +111,7 @@ export class SmallLight {
       this.helis = this._helis(R.helis.n, at.x, at.z);
     }
     for (const e of this.helis) { if (e.alive && Math.hypot(wrap(e.pos.x - this.raft.x), wrap(e.pos.z - this.raft.z)) < 170) this.there.add(e); if (!e.alive) this.there.delete(e); }
-    if (this.there.size) { if (!this.over) this.tell.toast('They are over the raft: stop them', 'bad'); this.over += dt; }
+    if (this.there.size) { if (!this.over) this.tell.toast('They\'re over the raft: stop them', 'bad'); this.over += dt; }
     f.failed = this.over > 12 ? 'taken' : undefined;
     // (he hears whoever is really there: Ember One, or the helicopters)
     if (!this.heard && this.t > 12 && (d < 2900 || this.helis.some(e => e.alive && Math.hypot(wrap(e.pos.x - this.raft.x), wrap(e.pos.z - this.raft.z)) < 1500))) { this.heard = true; this.tell.say('w22Near', 5, 0, 7); }

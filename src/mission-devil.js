@@ -13,10 +13,10 @@ export const DUSTDEVIL = {
   medal: { name: 'Dust Devil', text: 'Stop the column in the sandstorm.' },
   checkpoints: true,
   brief: ['a33Brief1', 'v33Brief2', 't33Brief3'],
-  expect: 'In the dust you see a thousand metres at best, and so do they. Look for lamps. The bar shows how much dust the engine has swallowed: when it is nearly full, climb out into clean air and come in again.',
+  expect: 'In the dust you see a thousand meters at best, and so do they. Look for lamps. The bar shows how much dust the engine has swallowed: when it\'s nearly full, climb out into clean air and come in again.',
   suits: { by: 'turn', text: 'One that turns well does best: what you see, you see late.' },
   lives: 4, leaks: 4, par: 270, ranks: { S: 10600, A: 10000, B: 8400, easy: { S: 8500, A: 8000, B: 6400 }, hard: { S: 12800, A: 11500, B: 9300 } },
-  through: { one: 'A lorry', many: 'lorries', row: 'Got through', why: 'Too many lorries reached Fort Tamar' },
+  through: { one: 'A truck', many: 'lorries', row: 'Got through', why: 'Too many trucks reached Fort Tamar' },
   hints: { leak: 'Come in along the column and not across it: one pass can stop two or three.', down: 'When the dust bar is nearly full, climb. Above the storm the engine is clean again in eight seconds.' },
   bar: 'Dust', barOnly: true,
   goal: { island: 'Cairn Ridge', reach: 2600 },
@@ -27,12 +27,12 @@ export const DUSTDEVIL = {
     {
       goal: 'Find the column', plan: 'Find the column in the storm', mood: 'low',
       objective: { type: 'job' },
-      start: { toast: 'They are inside the storm', say: 'a33Go' },
+      start: { toast: 'They\'re inside the storm', say: 'a33Go' },
       tips: [{ at: 7, say: 'v33Ear' }, { at: 15, toast: 'Go in low, and look for lamps' }],
       done: { toast: 'Lamps! There they are', say: 'a33Lamps' }, rest: 0,
     },
     {
-      goal: 'Stop the lorries', plan: 'Stop the lorries before they reach Fort Tamar', mood: 'boss',
+      goal: 'Stop the trucks', plan: 'Stop the trucks before they reach Fort Tamar', mood: 'boss',
       objective: { type: 'job' }, at: { ...R(-12200, -14200), y: 1500, toward: R(-5200, -13400) },
       tips: [{ at: 5, toast: 'Bar nearly full: climb out of it' }, { at: 22, say: 'q33Storm' }],
       done: { toast: 'The column has stopped', say: 'a33Stopped' }, rest: 2,
@@ -48,7 +48,7 @@ export const DUSTDEVIL = {
       goal: 'Clear the sky', plan: 'Meet whoever waits outside the dust', mood: null,
       objective: { type: 'destroyAll' }, at: { ...R(-10500, -13600), y: 1900, toward: R(-4000, -9500) },
       groups: [{ n: 2, at: 1, kind: 'fighter', bearing: 35, distance: 6500, height: 2200, hold: 8 }, { n: 1, at: 9, kind: 'ace', bearing: -50, distance: 7000, height: 2600, hold: 8, toast: 'And an ace' }],
-      start: { toast: 'These did not dare come in', say: 'v33Wait' },
+      start: { toast: 'These didn\'t dare come in', say: 'v33Wait' },
       done: { toast: 'The sky is clear' },
     },
   ],
@@ -120,7 +120,7 @@ export class Devil extends Sand {
     for (const r of this.cars) { if (r.dead || r.out) continue; const d = r.e.pos.distanceTo(cam); if (d > 3000 || d < 320) continue; const n = 150, b = low * k * clamp((3000 - d) / 1200, 0, 1) * clamp((d - 320) / 260, 0, 1) * (0.75 + 0.25 * Math.sin(now * 3.1 + r.n * 1.9)); _w.copy(r.e.pos).setY(r.e.base + 4).sub(cam).multiplyScalar(n / d).add(cam); S.add(_w, 4.2 + 500 / d, 3.4 * b, 2.3 * b, 1.1 * b, 0, 0, 0); S.add(_w, 1.3, 11 * b, 8.6 * b, 4.8 * b, 0, 0, 0); }
   }
   points(put, n) { if (n < 3 && this.has0) put(this.heardAt.x, this.land(this.heardAt.x, this.heardAt.z) + 20, this.heardAt.z, 'Heard here'); }
-  rows() { return [['Lorries stopped', `${this.stopped} of ${MANY + (this.phase >= 2 ? DARK : 0)}`, this.stopped * 450], ...(this.guns ? [['Gun lorries', String(this.guns), this.guns * 300]] : [])]; }
+  rows() { return [['Trucks stopped', `${this.stopped} of ${MANY + (this.phase >= 2 ? DARK : 0)}`, this.stopped * 450], ...(this.guns ? [['Gun trucks', String(this.guns), this.guns * 300]] : [])]; }
   keep() { const left = this.cars.filter(r => !r.dead && !r.out); return { ...super.keep(), stopped: this.stopped, guns: this.guns, left: left.map(r => r.n), s: left.length ? left[0].s + this.gap(left[0].n) : 0 }; }
   release() { super.release(); this.tell.scenery?.()?.dust?.off?.(); this.rides.release(); }
 }

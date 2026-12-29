@@ -8,7 +8,7 @@ export default {
   act: 1, place: 'third',
   soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Its wingtips are two aircraft of their own. Let them go.',
-  won: 'The Thistledown is yours. That makes three of you. Try to agree.',
+  won: 'The Thistledown\'s yours. That makes three of you. Try to get along.',
   trait: { word: 'LET GO', how: 'press', say: 'Its wingtips fly off and shoot what you shoot' },
   fly: { top: 1.06, thrust: 1.04, turn: 0.98, roll: 1, mass: 1.04, stall: 1, grip: 1.02 }, armour: 1.05, missiles: 60,
   special: 1, gun: 0.95, engines: 2, era: 'modern',

@@ -8,7 +8,7 @@ export default {
   act: 8, place: 'third',
   soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Light runs round its ring, faster and faster.',
-  won: 'The Quoit is yours. Do not look into it, Ember One. I did.',
+  won: 'The Quoit\'s yours. Don\'t look into it, Ember One. I did.',
   trait: { word: 'BEAM', how: 'hold', say: 'Hold: light runs round its ring. Let go, and it burns through' },
   fly: { top: 1.1, thrust: 1.1, turn: 1, roll: 0.94, mass: 1.06, stall: 1.02, grip: 1.04 }, armour: 1.05, missiles: 56,
   special: 1, gun: 0.95, engines: 2, era: 'modern',

@@ -36,7 +36,7 @@ const ACES = [
   { name: 'Quill', paint: '#25493a', trick: 'over', last: 'deck' }, { name: 'Tansy', paint: '#a8791c', trick: 'cut', last: 'headon' },
 ];
 const LOW = { high: 75, near: 260, pay: 60 };          // m over the sea, m from a ship, credits
-export const TOWNS = [{ name: 'Harrow Quay', x: 34149, z: 30523 }, { name: 'Stonewake Harbour', x: 23411, z: 12886 }];          // (as in src/town.js, which draws them)
+export const TOWNS = [{ name: 'Harrow Quay', x: 34149, z: 30523 }, { name: 'Stonewake Harbor', x: 23411, z: 12886 }];          // (as in src/town.js, which draws them)
 const LIFT = { speed: 172, armour: { easy: 185, normal: 240, hard: 235 }, whole: 0.44, press: 0.5, more: 0.42, most: 11000 };          // m/s; what it can take whole; how whole it is as it comes (a missile costs it 29: three or four are the end of it, and nobody there to help is four); how much oftener than others those after it fire; how far along the second pair is sent; m
 const REST = 2, TWO = 7.5, TURNED = 0.8, SHIPS_TIME = 95, UP = new THREE.Vector3(0, 1, 0);
 const _a = new THREE.Vector3(), _c = new THREE.Vector3();
@@ -47,26 +47,26 @@ const flat = (x, z) => { const d = Math.hypot(x, z) || 1; return [x / d, z / d];
 // What Sundial says: words until they are recorded.
 export const LINES = {
   cPair: 'Two of ours ahead of you with fighters on their tails. Get them off.',
-  cPairOk: 'They are clear. They will stay with you for a while.',
-  cRaider: 'One bomber, heading for the airfield. Do not let it get there.',
-  cRaiderOff: 'One bomber, turning for home. Do not let it get away.',
-  cRaiderOk: 'The bomber is down. Good work.',
-  cRaiderNo: 'It got through, Ember One. We will patch up what we can.',
+  cPairOk: 'They\'re clear. They\'ll stick with you for a while.',
+  cRaider: 'One bomber, headed for the airfield. Don\'t let it get there.',
+  cRaiderOff: 'One bomber, heading home. Don\'t let it get away.',
+  cRaiderOk: 'The bomber\'s down. Good work.',
+  cRaiderNo: 'It got through, Ember One. We\'ll patch up what we can.',
   cCourier: 'One jet, low, running for home with pictures of our field. Catch him.',
-  cCourierNo: 'He is gone. Let him go.',
-  cDuel: 'One ace ahead of you, all alone. He says he is waiting for you.',
-  cDuelNo: 'He is leaving. Another day, then.',
-  cShips: 'A small convoy, and nobody flying over it. One cargo ship will do.',
-  cLift: 'One of our transports is coming in with fighters behind it. Stay with it.',
-  cLiftOk: 'It is in. Every one of them got home because of you.',
-  cLiftNo: 'We have lost the transport. Get the ones who did it.',
-  cSwarm: 'A swarm of drones, all making for the town. Stop as many as you can.',
-  cSwarmOk: 'That is all of them. The town will not even know.',
-  cSwarmNo: 'Too many got through. The harbour is burning.',
-  cSkim: 'A skimmer, running for home. Get down to the water and stop it.',
-  cCross: 'Nightwharf is crossing ahead of you. What you shoot off it now, it will not have later.',
-  cCrossOff: 'It is leaving. We will see it again.',
-  cTwo: 'I have two calls, Ember One. Take the one you want.',
+  cCourierNo: 'He\'s gone. Let him go.',
+  cDuel: 'One ace up ahead, all alone. He says he\'s waiting for you.',
+  cDuelNo: 'He\'s leaving. Some other day, then.',
+  cShips: 'A small convoy, and nobody flying over it. One cargo ship\'ll do.',
+  cLift: 'One of our transports is coming in with fighters behind it. Stick with it.',
+  cLiftOk: 'It\'s in. Every one of them got home because of you.',
+  cLiftNo: 'We lost the transport. Get the ones who did it.',
+  cSwarm: 'A swarm of drones, all headed for the town. Stop as many as you can.',
+  cSwarmOk: 'That\'s all of them. The town\'ll never even know.',
+  cSwarmNo: 'Too many got through. The harbor\'s burning.',
+  cSkim: 'A skimmer, running for home. Get down on the water and stop it.',
+  cCross: 'Nightwharf\'s crossing right in front of you. Whatever you shoot off it now, it won\'t have later.',
+  cCrossOff: 'It\'s leaving. We\'ll see it again.',
+  cTwo: 'I\'ve got two calls, Ember One. Take whichever one you want.',
 };
 
 export class Calls {
@@ -281,7 +281,7 @@ export class Calls {
       // his to take or leave: he holds his fire till then
       const x = e.pos.x - P.pos.x, y = e.pos.y - P.pos.y, z = e.pos.z - P.pos.z, d = Math.hypot(x, y, z) || 1, c = (x * P.fwd.x + y * P.fwd.y + z * P.fwd.z) / d;
       e.cooldown = Math.max(e.cooldown, 4);
-      if (e.hp < e.maxHp || (this.t > 2 && c > 0.95 && d < 2400)) { this.on = true; e.mood = ''; e.force = 'headon'; e.cooldown = 2 + Math.random() * 2; C.toast(`${this.who}: it is on`, 'bad'); this.o.news?.('call', k, 'met'); return; }
+      if (e.hp < e.maxHp || (this.t > 2 && c > 0.95 && d < 2400)) { this.on = true; e.mood = ''; e.force = 'headon'; e.cooldown = 2 + Math.random() * 2; C.toast(`${this.who}: it's on`, 'bad'); this.o.news?.('call', k, 'met'); return; }
       this.off = !P.dead && this.t > 8 && c < 0.25 ? this.off + dt : 0;
       if (this.off > 5 || this.t > 45) { this.going = e; goHome(e, x, z); e.k = { ...e.k, tag: 'LEAVING' }; this._say('cDuelNo'); this.owed = this.ace; this._done(null, `${this.who} is leaving`); }
       return;
@@ -333,7 +333,7 @@ export class Calls {
   // The sky is clear: what to say of it. null: it was a wave, and combat.js has its own words (and `more` for the end of them)
   over() {
     this.said = null; this.asks = true; if (this.phase === 'on') this._watch(0); this.asks = false;
-    return this.C.wave === 0 || this.C.wave === this.asked ? this.said ?? (this.busy && this.kind === 'lift' ? 'They are down. Stay with the transport' : 'Sky clear') : null;
+    return this.C.wave === 0 || this.C.wave === this.asked ? this.said ?? (this.busy && this.kind === 'lift' ? 'They\'re down. Stay with the transport' : 'Sky clear') : null;
   }
   // a wave is down (after its notice has been made up): it adds to the bonus. Gives the words for the end of the notice.
   cleared(wave) {
@@ -355,7 +355,7 @@ export class Calls {
       const i = --this.bombs, x = this.bombX + Math.cos(this.bombA) * (i - 3) * -130 - Math.sin(this.bombA) * 420, z = this.bombZ + Math.sin(this.bombA) * (i - 3) * -130 + Math.cos(this.bombA) * 420; this.bombT = 0.28;
       _c.set(x, Math.max(0, this.C.ground?.(x, z) ?? 0) + 4, z); if (_c.distanceToSquared(this.C.player.pos) < 14000 * 14000) this.C.groundBlast(_c, 0.9, !(this.C.ground?.(x, z) > 0));
     }
-    if (this.pot && this.tell > 0 && (this.tell -= dt) <= 0) this.C.toast('Land or end the flight and the bonus is yours. Shot down, it is lost', 'info');
+    if (this.pot && this.tell > 0 && (this.tell -= dt) <= 0) this.C.toast('Land or end the flight and the bonus is yours. Shot down, it\'s lost', 'info');
     const g = this.gone1; if (g && (!g.f.alive || g.f.dist > 5200 || g.left < -7000)) { this._free(g); if (g.f.alive) this.C._clearFriend(g.f); this.gone1 = null; }
     const e = this.going; if (e && (!e.alive || e.mood !== 'home' || e.dist > 4600)) { this.going = null; if (e.alive && e.mood === 'home') this.C.remove(e); } }
   // what a landing would make of it, in words, for the landing's own button (made again only when it changes)

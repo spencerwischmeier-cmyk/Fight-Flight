@@ -496,7 +496,7 @@ const hunted = {
 // And what is said while the Ironwake is stalked (src/mission-ironwake.js).
 const stalked = {
   seen() { if (run?.phase === 0) run.spotted(); game.sound?.beep?.(196, 0.4, 0.16, 'sawtooth'); game.toast?.('Her radar has found you', 'bad'); game.combat?.cruiser?._say?.('fwArrive', 0.3, 6); game.combat?.cruiser?._say?.('fwCapt1', 5); },
-  struck() { game.toast?.('She is awake now', 'info'); game.combat?.cruiser?._say?.('fwCapt1', 0.8); },
+  struck() { game.toast?.('She\'s awake now', 'info'); game.combat?.cruiser?._say?.('fwCapt1', 0.8); },
   blind() { if (run?.st?.pending.some(g => g.unless === 'radar')) game.toast?.('Her radar is gone: no more fighters', 'good'); },
 };
 // How sure her radar is, on the same line of the readout as a low run's: the height, and a bar.
@@ -865,7 +865,7 @@ function showProve(kind, done = null) {
   } else {
     ui.pvWords.append(el('p', '', c.blurb), ...asks(c).map(t => el('p', '', t)));
   }
-  ui.pvNote.textContent = !who ? '' : k === mine ? `This is the ${who}'s own course: it is built for it.` : `The ${who}'s own course is the ${COURSES[mine].name}${isBuilt(mine) ? '' : ' (not built yet)'}.`;
+  ui.pvNote.textContent = !who ? '' : k === mine ? `This is the ${who}'s own course: it's built for it.` : `The ${who}'s own course is the ${COURSES[mine].name}${isBuilt(mine) ? '' : ' (not built yet)'}.`;
   // a course that is different at each level says which one these medal times are for
   if (c.levels) ui.pvNote.textContent += `${ui.pvNote.textContent ? ' ' : ''}These are the medal times for ${levelWord(lv)}.`;
   ui.pvNote.hidden = !who;
@@ -1179,7 +1179,7 @@ function skyAt(m, back) { let s = m?.sky; if (back) for (let i = 0; i < back.pha
 function start(id, back = null) {
   const it = id === DAILY ? { unlocked: true } : rowOf(id);
   if (!it || !it.unlocked || game.started) return false; const late = lateOf(id); if (late) { late.then(() => start(id, back), noRest); return true; } if (!back && byId(id)?.act === 3) vary(byId(id));
-  const there = game.areas?.want?.(byId(id)?.area); if (there) { there.then(() => start(id, back), () => game.toast?.('Could not get there. Try once more.', 'bad')); return true; }      // (another country, not made yet: src/areas/bring.js. Asked for as the briefing opened)
+  const there = game.areas?.want?.(byId(id)?.area); if (there) { there.then(() => start(id, back), () => game.toast?.('Couldn\'t get there. Try once more.', 'bad')); return true; }      // (another country, not made yet: src/areas/bring.js. Asked for as the briefing opened)
   ui.panel.hidden = true; if (byId(id)) game.sound?.clips?.land?.(byId(id).area ?? 'home');      // (its country's effects: they are here since the briefing, unless it was skipped)
   hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (a briefing still being read out stops here: it went on over the film of the take-off)
   game.scenery?.light?.(byId(id)); game.scenery?.setSky?.(skyAt(byId(id), back));      // each mission has its own time of day (when the scenery can do it)
@@ -1350,7 +1350,7 @@ function week(key) {
 }
 
 // (a mission of an act that is not here yet, only its card: src/acts.js. It opens as soon as the rest has come)
-const noRest = () => game.toast?.('Could not fetch it. Try once more.', 'bad');
+const noRest = () => game.toast?.('Couldn\'t fetch it. Try once more.', 'bad');
 function showBrief(id, again = false) {
   { const late = rowOf(id)?.unlocked ? lateOf(id) : null; if (late) { late.then(() => { if (!game.started && !run) showBrief(id, again); }, noRest); return; } }
   const m = byId(id), it = m?.daily ? { unlocked: true } : rowOf(id);
@@ -1392,7 +1392,7 @@ function showBrief(id, again = false) {
   if (ui.brSuits) {
     const own = a?.short ?? a?.name;
     ui.brSuits.hidden = !m.suits?.text;
-    ui.brSuits.textContent = `${m.suits?.text ?? ''}${own && suited === 'good' ? ` Your ${own} fits.` : own && suited === 'poor' ? ` Your ${own} is not built for it: fly with care.` : ''}`;
+    ui.brSuits.textContent = `${m.suits?.text ?? ''}${own && suited === 'good' ? ` Your ${own} fits.` : own && suited === 'poor' ? ` Your ${own} isn't built for it: fly with care.` : ''}`;
   }
   if (ui.change) ui.change.hidden = !game.hangar?.open;
   open('brief', $('br-next')?.hidden === false ? $('br-next') : ui.launch);
@@ -1431,16 +1431,16 @@ function showDebrief() {
     : m.daily?.twist === 'fuel' && r.why === 'time' ? 'Boost straight from one group to the next, and fire as soon as the box turns red.'
     : r.why === 'convoy' ? 'Meet each flight before it reaches the transports. A lock or a hit turns it on you and off them.'
       : m.low ? `Stay under ${m.low.beam?.high ?? BEAM.high} m, and out of the red rings on the radar. Land between you and a radar hides you.`
-      : m.cruiser ? 'Her radar first: without it her gunners shoot wide, and no more fighters come. Turn all the time you are near her.'
-      : m.boat && r.why === 'leak' ? 'The missile nearest the town first. Turn in behind it: it is slower than you, and it never turns.'
+      : m.cruiser ? 'Her radar first: without it her gunners shoot wide, and no more fighters come. Turn all the time you\'re near her.'
+      : m.boat && r.why === 'leak' ? 'The missile nearest the town first. Turn in behind it: it\'s slower than you, and it never turns.'
       : r.why === 'time' ? 'Boost between groups, and fire as soon as the box turns red.'
-      : r.why === 'down' && hasSites(m) ? 'Come in low and keep turning: flak is set for where you will be. Fuel tanks first, for what stands beside them.'
+      : r.why === 'down' && hasSites(m) ? 'Come in low and keep turning: flak is set for where you\'ll be. Fuel tanks first, for what stands beside them.'
       : r.why === 'leak' ? (hasShips(m) ? 'Cargo ships first: a full burst of rockets from close in, or four missiles each.' : 'Go for the bombers before their escorts. Rockets and the gun bring them down fastest.')
         : 'Flare when a missile is close, or turn hard across it.';
   if (duel) {       // a duel is flown for the clock, and for the paint
     const was = old?.cleared ? old.fast ?? old.time : null;
     ui.dbBest.textContent = r.won ? `${clock(r.time)}. ${was == null ? 'First time beaten.' : r.time < was ? `Your best time: it was ${clock(was)}.` : `Your best time is ${clock(was)}.`}` : was == null ? '' : `Your best time is ${clock(was)}.`;
-    ui.dbNote.textContent = !r.won ? duel.trait : r.fresh?.cleared ? `${next ? `${next.name} will see you now.` : 'There is nobody left to beat.'}` : next ? `${next.name} is next.` : 'There is nobody left to beat.';
+    ui.dbNote.textContent = !r.won ? duel.trait : r.fresh?.cleared ? `${next ? `${next.name} will see you now.` : 'There\'s nobody left to beat.'}` : next ? `${next.name} is next.` : 'There\'s nobody left to beat.';
   }
   // what the sortie earned: credits from the hangar's record, and any medals it handed out on the way
   const earned = [];
@@ -1505,7 +1505,7 @@ function showEnd(n = 1) {
   ui.endTotal.textContent = `${num(c.score)} points`;
   const letters = ['S', 'A', 'B', 'C'].filter(k => c.ranks[k]).map(k => `${c.ranks[k]} ${k}`).join(', ');
   ui.endBest.textContent = `${letters} · ${c.time < 3600 ? clock(c.time) : `${Math.floor(c.time / 3600)} h ${Math.floor(c.time / 60) % 60} min`} in all`;
-  ui.endNote.textContent = (a.missions.length === PER_ACT ? `${a.boss} is down. ` : '') + (!c.done ? `${c.missions - c.cleared} of its missions ${c.missions - c.cleared === 1 ? 'is' : 'are'} still to fly.` : c.rank === 'S' ? 'An S on every mission. There is nothing left to prove here.'
+  ui.endNote.textContent = (a.missions.length === PER_ACT ? `${a.boss} is down. ` : '') + (!c.done ? `${c.missions - c.cleared} of its missions ${c.missions - c.cleared === 1 ? 'is' : 'are'} still to fly.` : c.rank === 'S' ? 'An S on every mission. There\'s nothing left to prove here.'
     : 'The overall rank is your lowest.');
   // (round 7) a campaign won on Normal is offered again on Hard, where the arsenal lets the level be set
   if (ui.endHard) ui.endHard.hidden = !(c.level === 'normal' && game.arsenal?.setLevel);

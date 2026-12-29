@@ -160,7 +160,7 @@ export const PAINTS = [
     pattern: { kind: 'stripes', a: '#1e1e1d', b: '#333535', c: '#a98a45', seed: 5 }, edge: { col: '#a98a45', tips: true, tail: true }, number: '10', badge: 'anchor',
   },
   // The three designs the player makes (paint-shop.js). What they look like is asked for with paintFor(), below.
-  ...[0, 1, 2].map(i => ({ id: 'own' + (i + 1), own: i, name: 'Your own ' + (i + 1), price: 0, about: 'Your colours, your number, your badge.', swatch: ['#57626c', '#868e94', '#cc6d2b'] })),
+  ...[0, 1, 2].map(i => ({ id: 'own' + (i + 1), own: i, name: 'Your own ' + (i + 1), price: 0, about: 'Your colors, your number, your badge.', swatch: ['#57626c', '#868e94', '#cc6d2b'] })),
 ];
 
 // (the rivals' schemes are won, never sold: `won` says whose each was, and the shop's list above leaves them out)

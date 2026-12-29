@@ -48,18 +48,18 @@ const mood = name => { try { game.sound?.setMood?.(name); } catch (e) { /* as ab
 // What is said about it, and by it: Sundial, the ship's captain (an enemy voice) and the wingman, if one is up. Shown as
 // words until each is recorded under its key. A mission with words of its own sends the ship in with radio: false.
 export const FORTRESS_LINES = {
-  fwArrive: ['awacs', 'Ember One, that is not an aircraft. That is a ship. Nightwharf, dead ahead.'],
-  fwHow: ['awacs', 'It is armoured from end to end. Take it apart: guns, launchers, engines.'],
-  fwUnder: ['awacs', 'The deck guns cannot reach under its wings. Use that.'],
-  fwRadar: ['awacs', 'Its radar is gone. Those gunners are half blind.'],
-  fwEngine: ['awacs', 'Engine out. It is slowing down.'],
-  fwHalf: ['awacs', 'It is burning in five places. Keep at it.'],
-  fwOpen: ['awacs', 'The deck is open. That glow is its core. Hit it from above.'],
-  fwFall: ['awacs', 'Its back is breaking. Get clear, Ember One.'],
-  fwDown: ['awacs', 'Nightwharf is down. I never thought I would say that.'],
+  fwArrive: ['awacs', 'Ember One, that\'s not a plane. That\'s a ship. Nightwharf, dead ahead.'],
+  fwHow: ['awacs', 'It\'s armored from end to end. Take it apart: guns, launchers, engines.'],
+  fwUnder: ['awacs', 'The deck guns can\'t reach under its wings. Use that.'],
+  fwRadar: ['awacs', 'Its radar\'s gone. Those gunners are half blind.'],
+  fwEngine: ['awacs', 'Engine\'s out. It\'s slowing down.'],
+  fwHalf: ['awacs', 'It\'s burning in five places. Keep at it.'],
+  fwOpen: ['awacs', 'The deck\'s open. That glow\'s the core. Hit it from above.'],
+  fwFall: ['awacs', 'Its back is breaking. Get out of there, Ember One.'],
+  fwDown: ['awacs', 'Nightwharf\'s down. Never thought I\'d say that.'],
   fwCapt1: ['enemy', 'One fighter? Burn it out of my sky.'],
   fwCapt2: ['enemy', 'Engine room, answer me. Engine room!'],
-  fwCapt3: ['enemy', 'All hands. Brace.'],
+  fwCapt3: ['enemy', 'Everybody. Brace.'],
   fwWing: ['wing', 'Nothing that big should fly.'],
   fwWing2: ['wing', 'We did that. We actually did that.'],
 };

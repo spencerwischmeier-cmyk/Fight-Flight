@@ -9,14 +9,14 @@ import { sleep, wake } from './mission-low.js';
 const K = at('Kettle Point'), SHIP = K(-20400, 19300), LAND = K(-14300, 14300);
 export const LANDFALL = {
   id: 'landfall', name: 'Landfall', place: 'Kettle Point', sky: 'dawn', kind: 'strike', act: 3, area: 'desert',
-  blurb: 'The Charter\'s oil goes out by this harbour. Open the door.',
+  blurb: 'The Charter\'s oil goes out by this harbor. Open the door.',
   medal: { name: 'Landfall', text: 'Silence the guns of Kettle Point.' },
   checkpoints: true,
   brief: ['a31Brief1', 'v31Brief2', 'a31Brief3'],
-  expect: 'Drones and four fighters over the shore, then nine targets round the harbour. When the old aircraft come, watch the guns: while they fire at Tamarisk they do not fire at you.',
-  suits: { by: 'missiles', text: 'One that carries many missiles does well: there is much to hit and little time to turn.' },
+  expect: 'Drones and four fighters over the shore, then nine targets round the harbor. When the old aircraft come, watch the guns: while they fire at Tamarisk they don\'t fire at you.',
+  suits: { by: 'missiles', text: 'One that carries many missiles does well: there\'s much to hit and little time to turn.' },
   lives: 4, par: 240, ranks: { S: 14800, A: 13600, B: 11500, easy: { S: 11900, A: 11000, B: 9200 }, hard: { S: 18700, A: 16000, B: 13000 } },
-  hints: { down: 'Wait until the guns turn to Tamarisk, then go in. She is over them for a quarter of a minute at a time.' },
+  hints: { down: 'Wait until the guns turn to Tamarisk, then go in. She\'s over them for a quarter of a minute at a time.' },
   goal: { island: 'Kettle Point', reach: 2600 },
   ship: { ...SHIP, toward: LAND, speed: 6 }, from: 'carrier', home: 'carrier',
   start: { at: { ...SHIP, y: 190, toward: LAND } },
@@ -26,12 +26,12 @@ export const LANDFALL = {
       goal: 'Clear the sky', plan: 'Clear the sky over the shore', mood: 'dawn',
       objective: { type: 'destroyAll' },
       groups: [{ n: 3, kind: 'drone', run: 2600, side: 12, height: 900, hold: 9 }, { n: 2, at: 15, kind: 'fighter', run: 5200, side: 150, height: 2000, hold: 8, toast: 'Two fighters, from inland' }, { n: 2, at: 36, kind: 'fighter', run: 6000, side: -140, height: 2300, hold: 8, toast: 'Two more, on the right', say: 'v31Two' }],
-      start: { toast: 'Drones over the harbour', say: 'a31Go' },
+      start: { toast: 'Drones over the harbor', say: 'a31Go' },
       tips: [{ at: 9, say: 'v31Count' }, { at: 24, say: 'q31One' }],
-      done: { toast: 'The sky is clear. The guns are not', say: 'a31Sky' }, rest: 3,
+      done: { toast: 'The sky is clear. The guns aren\'t', say: 'a31Sky' }, rest: 3,
     },
     {
-      goal: 'Silence the harbour guns', plan: 'Silence the guns round the harbour', mood: null,
+      goal: 'Silence the harbor guns', plan: 'Silence the guns round the harbor', mood: null,
       objective: { type: 'targets' }, at: { ...K(-18600, 17800), y: 900, toward: { x: 0, z: 0 } },
       groups: [
         { sites: [{ kind: 'gun', ...K(-14300, 14100) }, { kind: 'gun', ...K(-13500, 14900) }, { kind: 'gun', ...K(-14500, 13000) }, { kind: 'gun', ...K(-12500, 14500) }, { kind: 'missile', ...K(-12600, 13500) }, { kind: 'missile', ...K(-13900, 12500) }, { kind: 'radar', ...K(-12700, 12500) }, { kind: 'fuel', ...K(-13300, 13400) }, { kind: 'fuel', ...K(-13210, 13400), beside: true }] },
@@ -83,7 +83,7 @@ export class Landfall extends Sand {
   // Whose turn it is to be shot at: theirs, while the first of them is over the harbour
   _look(on) {
     if (on === this.drawn) return; this.drawn = on; const T = this.tell.targets?.() ?? [], lead = this.friends.lead; for (const e of T) if (e.alive && e.k.gunRange + e.k.mslRange > 0 || e.k.awake) (on ? sleep : wake)(e);
-    if (on && lead) { this.passes++; if (this.passes <= 3 || this.passes % 2) this.tell.toast('They fire at Tamarisk: go in now', 'good'); if (this.passes === 1) this.once('t31Lamps', 6, 0.6, 7); else if (this.passes === 2) this.once('w31Mad', 5, 0.5, 6); } else if (!on && this.passes) this.tell.toast('She is past: they look for you again', 'info');
+    if (on && lead) { this.passes++; if (this.passes <= 3 || this.passes % 2) this.tell.toast('They fire at Tamarisk: go in now', 'good'); if (this.passes === 1) this.once('t31Lamps', 6, 0.6, 7); else if (this.passes === 2) this.once('w31Mad', 5, 0.5, 6); } else if (!on && this.passes) this.tell.toast('She\'s past: they look for you again', 'info');
   }
   step(dt, n, run) {
     if (n === 2 && this.pt > 75 && !this.joined && this.friends.alive) { this.joined = true; this.friends.fight('jets'); this.tell.toast('Enough: Tamarisk join the fight', 'good'); this.once('t31Join', 6, 0.3, 8); }          // (for who is slow at it: they are no great shots, but they are three)

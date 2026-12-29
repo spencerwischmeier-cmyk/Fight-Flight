@@ -10,12 +10,12 @@ import { Tamarisk } from './tamarisk.js';
 const S = at('The Saltglass'), p2 = q => [q.x, q.z], RUN = [S(9000, 3700), S(13000, 3700)];          // the runway, drawn with tar on the salt
 export const QUARTERMASTER = {
   id: 'the-quartermaster', name: 'The Quartermaster', place: 'The Saltglass', sky: 'dusk', kind: 'last battle', act: 3, area: 'desert',
-  blurb: 'He has counted everything. Now he spends it.',
+  blurb: 'He\'s counted everything. Now he spends it.',
   medal: { name: 'The Quartermaster', text: 'Take the Saltglass, and the books with it.' },
   checkpoints: true,
   brief: ['a40Brief1', 'v40Brief2', 'a40Brief4'],
   expect: 'The guns of the field, then his whole reserve in small flights. Halfway they stop being paid: whoever turns for home, let him go. Last he leaves with the books on board. Shoot down his guards and not his aircraft: the gun goes where you point it.',
-  suits: { by: 'missiles', text: 'One that carries many missiles does well. It is the longest fight of the act.' },
+  suits: { by: 'missiles', text: 'One that carries many missiles does well. It\'s the longest fight of the act.' },
   lives: 5, par: 360, ranks: { S: 21200, A: 19800, B: 16500, easy: { S: 17300, A: 15800, B: 13000 }, hard: { S: 26000, A: 22800, B: 18000 } },
   whys: { books: 'The books burned with him', gone: 'The Quartermaster got away with the books' },
   hints: { books: 'Break off when his aircraft is behind the one you shoot at. Missiles go only where the lock is.', gone: 'The guards first, the ones nearest to him: with nobody left he turns by himself.', down: 'Whoever flies away is no danger. Look for the ones who come.' },
@@ -36,7 +36,7 @@ export const QUARTERMASTER = {
     {
       goal: 'His whole reserve', plan: 'Meet his whole reserve, and let go whoever turns for home', mood: 'boss', turn: ['night', 110],
       objective: { type: 'job' }, at: { ...S(7000, 6200), y: 1200, toward: S(11000, 3700) },
-      tips: [{ at: 7, toast: 'He is counting them for you' }],
+      tips: [{ at: 7, toast: 'He\'s counting them for you' }],
       done: { toast: 'His reserve is spent', say: 'v40Empty' }, rest: 3,
     },
     {
@@ -44,7 +44,7 @@ export const QUARTERMASTER = {
       objective: { type: 'job' }, at: { ...S(8000, 6000), y: 1200, toward: S(12000, 3700) },
       start: { toast: 'He takes off, with the books', say: 'q40Offer' },
       tips: [{ at: 14.5, say: 'v40Books' }, { at: 11, toast: 'Spare the one marked BOOKS' }],
-      done: { toast: 'Nobody is left to sign for him', say: 't40Good' }, rest: 0,
+      done: { toast: 'Nobody\'s left to sign for him', say: 't40Good' }, rest: 0,
     },
     {
       goal: 'See him down', plan: false, mood: 'home',

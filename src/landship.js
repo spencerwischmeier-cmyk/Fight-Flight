@@ -1,7 +1,7 @@
 // Old Patience, the third act's boss (docs/BOSSES.md): a town on sixteen tracks, a kilometre long, that crosses the salt at a walking pace and does not stop for anybody.
 // Everything about her that is a number is in the table below; where her parts stand is `PARTS` in src/landship-shape.js.
 export const OLD = {
-  name: 'Old Patience', line: 'A thousand metres, sixteen tracks, forty years', scale: GROWN, long: 360 * GROWN, high: 95 * GROWN,
+  name: 'Old Patience', line: 'A thousand meters, sixteen tracks, forty years', scale: GROWN, long: 360 * GROWN, high: 95 * GROWN,
   speed: 6.4,                     // m/s, unless whoever sends her says otherwise; with one engine two thirds of it, with none she creeps on
   // the fight, in three steps (numbers of PARTS): what guards her, what drives her, what she is
   steps: [{ id: 'guns', name: 'Her guns and cranes', parts: [0, 1, 2, 3, 6, 7] }, { id: 'engines', name: 'Her engine houses', parts: [12, 13], behind: [8, 9, 10, 11] }, { id: 'furnace', name: 'Her furnace', parts: [14] }],

@@ -9,15 +9,15 @@ import { Tamarisk } from './tamarisk.js';
 const G = at('The Organ'), p2 = q => [q.x, q.z];
 export const THEORGAN = {
   id: 'the-organ', name: 'The Organ', place: 'The Organ', sky: 'dawn', kind: 'chase', act: 3, area: 'desert',
-  blurb: 'A courier who knows the way between the pillars. You do not.',
+  blurb: 'A courier who knows the way between the pillars. You don\'t.',
   medal: { name: 'The Organ', text: 'Catch the courier among the pillars.' },
   checkpoints: true,
   brief: ['a37Brief1', 'v37Brief2', 't37Brief3'],
-  expect: 'He flies low between the pillars and goes round and round. Do not follow every turn: cut across, and meet him as he comes out behind a stone. Hit hard enough he throws the bag out. Then cover Tamarisk while she is on the ground.',
-  suits: { by: 'turn', text: 'One that turns well, and brakes: there is no straight way anywhere.' },
+  expect: 'He flies low between the pillars and goes round and round. Don\'t follow every turn: cut across, and meet him as he comes out behind a stone. Hit hard enough he throws the bag out. Then cover Tamarisk while she\'s on the ground.',
+  suits: { by: 'turn', text: 'One that turns well, and brakes: there\'s no straight way anywhere.' },
   lives: 5, par: 240, ranks: { S: 11400, A: 9500, B: 6500, easy: { S: 9200, A: 8300, B: 6400 }, hard: { S: 14200, A: 11200, B: 7200 } },
   whys: { gone: 'The courier got away', tamarisk: 'Tamarisk Lead was shot down on the ground' },
-  hints: { gone: 'Do not sit behind him. Cut the corner, and be there first: he goes round the same way.', tamarisk: 'Whoever is nearest to her first. A lock on it turns it on you.', down: 'Use the brake among the pillars, and look where the gap is, not where the rock is.' },
+  hints: { gone: 'Don\'t sit behind him. Cut the corner, and be there first: he goes round the same way.', tamarisk: 'Whoever is nearest to her first. A lock on it turns it on you.', down: 'Use the brake among the pillars, and look where the gap is, not where the rock is.' },
   goal: { island: 'The Organ', reach: 3500 },
   start: { at: { ...G(-1700, -14950), y: 560, toward: G(4000, -14500) } },
   courier: { stays: { easy: 270, normal: 225, hard: 180 }, armour: { easy: 480, normal: 620, hard: 760 }, speed: 238, ring: 1500, high: 95, gives: 0.34, sits: 42, hp: { easy: 720, normal: 560, hard: 440 } },
@@ -28,20 +28,20 @@ export const THEORGAN = {
       objective: { type: 'job' },
       groups: [{ n: 2, at: 20, kind: 'fighter', bearing: 60, distance: 6500, height: 1900, hold: 9, toast: 'His two guards, over the pillars' }],
       start: { toast: 'There he goes, between the pillars', say: 'a37Go' },
-      tips: [{ at: 8, say: 't37Left' }, { at: 25, toast: 'Do not follow him round: cut across' }],
+      tips: [{ at: 8, say: 't37Left' }, { at: 25, toast: 'Don\'t follow him round: cut across' }],
       done: { toast: 'The bag is out. Let him go', say: 'v37Bag', wait: 2.6 }, rest: 8,
     },
     {
       goal: 'Cover Tamarisk', plan: 'Cover Tamarisk while she fetches the bag', mood: null,
       objective: { type: 'job' }, at: { ...G(1200, -13800), y: 900, toward: G(4000, -14500) },
       start: { toast: 'Tamarisk is going down for the bag', say: 't37Down' },
-      done: { toast: 'She is up, with the bag', say: 't37Up' }, rest: 1,
+      done: { toast: 'She\'s up, with the bag', say: 't37Up' }, rest: 1,
     },
     {
       goal: 'Clear the sky', plan: 'Clear the sky for her way home',
       objective: { type: 'job' }, at: { ...G(1500, -13500), y: 1300, toward: G(4000, -14500) },
-      groups: [{ n: 1, at: 1, kind: 'ace', bearing: 30, distance: 7000, height: 2200, hold: 7, toast: 'One more, and he is good' }, { n: 2, at: 14, kind: 'fighter', bearing: -70, distance: 7000, height: 1700, hold: 8 }],
-      done: { toast: 'She is on her way home' },
+      groups: [{ n: 1, at: 1, kind: 'ace', bearing: 30, distance: 7000, height: 2200, hold: 7, toast: 'One more, and he\'s good' }, { n: 2, at: 14, kind: 'fighter', bearing: -70, distance: 7000, height: 1700, hold: 8 }],
+      done: { toast: 'She\'s on her way home' },
     },
   ],
   plan: () => ({ centre: [0, 100], span: 13000, aims: ['The courier', 'The bag', 'The bag'], lines: [
@@ -98,7 +98,7 @@ export class Organ extends Sand {
       if (this.bagged) { f.complete = true; return; } if (!e?.alive) { if (e && !this.bagged) { this.bagged = true; this.bag = e.pos.clone(); this.shot0 = true; } f.complete = this.pt > 1; return; }
       const left = this.pick(this.K.stays) - this.pt; f.left = Math.max(0, left); if (left < 45) this.once('v37Soon', 6, 0, 7); if (e.hp < e.maxHp * 0.7) this.once('q37Bill', 5, 0.4, 7);
       if (e.hp <= e.maxHp * this.K.gives) { this.gave = true; this.bagged = true; this.bag = e.pos.clone(); this.tell.toast('The courier: enough! Take it!', 'good'); this.once('c37Take', 7, 0, 5); this._drop(e); this.leaves = true; const O = this.here(0, 0, 0, _w); this.out = { x: e.pos.x - O.x || 1, z: e.pos.z - O.z || 1 }; this.home(e, this.out.x, this.out.z); e.k = { ...e.k, own: null }; f.complete = true; return; }
-      if (left <= 0 && !this.leaves) { this.leaves = true; this.out = { x: 0.6, z: 0.8 }; this.tell.toast('He is leaving the pillars', 'bad'); } if (this.leaves && e.pos.distanceTo(this.C.player.pos) > 5200 || left < -40) f.failed = 'gone';
+      if (left <= 0 && !this.leaves) { this.leaves = true; this.out = { x: 0.6, z: 0.8 }; this.tell.toast('He\'s leaving the pillars', 'bad'); } if (this.leaves && e.pos.distanceTo(this.C.player.pos) > 5200 || left < -40) f.failed = 'gone';
     } else if (n === 1) {
       const L = this.friends.list[0]; if (!L?.alive) { f.failed = 'tamarisk'; return; }
       for (let i = this.flights.length - 1; i >= 0; i--) if (this.pt > this.flights[i][4]) { const [c, kind, x, z] = this.flights.splice(i, 1)[0]; this.came.push(...this.come(c, kind, x, z, 1300, this.spot, { hold: 6, prey: L })); this.tell.toast(kind === 'drone' ? 'Drones, for Tamarisk' : 'Two fighters, for Tamarisk', 'bad'); }

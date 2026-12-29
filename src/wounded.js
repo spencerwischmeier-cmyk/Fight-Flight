@@ -123,10 +123,10 @@ export function flies(C, e, rate, want) {
 
 // ---- what is said of it: words until they are recorded
 export const LINES = {
-  eHome: 'I am hit. I am going home.',
-  eCover: 'Go, go. I will keep him busy.',
-  eSpite: 'Then you are coming with me.',
-  driven: 'He is running for home, Ember One. Let him go or finish him.',
+  eHome: 'I\'m hit. I\'m going home.',
+  eCover: 'Go, go. I\'ll keep him busy.',
+  eSpite: 'Then you\'re coming with me.',
+  driven: 'He\'s running for home, Ember One. Let him go or finish him.',
 };
 const say = (key, who, o) => game.sound?.say?.(key, { who, text: LINES[key], ...o });
 let told = 0;          // (Sundial explains it twice a session, not every time)

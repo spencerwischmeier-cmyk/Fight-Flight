@@ -14,8 +14,8 @@ export const FERRYMAN = {
   medal: { name: 'The Ferryman', text: 'Stop the Ferryman before the Stiltmarket.' },
   checkpoints: true,
   brief: ['a50Brief1', 'h50Brief2', 's50Brief3'],
-  expect: 'It throws the river at whoever is low: climb. It burns the sky over whoever is high: dive to the trees. After each of these its doors stand open for a few seconds, and that is when you go in.',
-  suits: { by: 'missiles', text: 'One that carries many missiles, and is not afraid of the ground.' },
+  expect: 'It throws the river at whoever is low: climb. It burns the sky over whoever is high: dive to the trees. After each of these its doors stand open for a few seconds, and that\'s when you go in.',
+  suits: { by: 'missiles', text: 'One that carries many missiles, and isn\'t afraid of the ground.' },
   lives: 5, par: 420, ranks: { S: 14200, A: 12000, B: 9400, easy: { S: 11600, A: 10300, B: 8000 }, hard: { S: 17200, A: 14000, B: 10500 } }, whys: { town: 'The Ferryman reached the Stiltmarket' },
   hints: { town: 'The cranes push it along: every crane and every paddle house gone makes it slower.', down: 'Watch for the words across the picture: climb for the water, dive for the fire in the sky.' },
   goal: { island: 'The Sleeping Pool', reach: 2600 },
@@ -24,10 +24,10 @@ export const FERRYMAN = {
   calls: { win: 'a50Win' },
   phases: [
     {
-      goal: 'One island too many', plan: 'Look at the island that is on no map', mood: null,
+      goal: 'One island too many', plan: 'Look at the island that\'s on no map', mood: null,
       objective: { type: 'job' },
       start: { toast: 'Down the river, to the Pool', say: 'a50Go' },
-      done: { toast: 'That is no island' }, rest: 0,
+      done: { toast: 'That\'s no island' }, rest: 0,
     },
     {
       goal: 'Guns and cranes', plan: 'Shoot away its guns and its cranes', mood: 'boss', boss: true,

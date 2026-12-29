@@ -15,10 +15,10 @@ export const TAMARNIGHT = {
   checkpoints: true,
   brief: ['a38Brief1', 't38Brief2', 'v38Brief3'],
   expect: 'In the dark nothing locks on from far off. The town sends up flares: go to the light, and what hangs in it can be locked from any distance. They come from two sides at once. The helicopters are slower, the bombers hit harder.',
-  suits: { by: 'missiles', text: 'One that carries many missiles does best: the light does not last long.' },
+  suits: { by: 'missiles', text: 'One that carries many missiles does best: the light doesn\'t last long.' },
   lives: 4, leaks: 5, ranks: { S: 16500, A: 15000, B: 12000, easy: { S: 13500, A: 12700, B: 9400 }, hard: { S: 19400, A: 16800, B: 13500 } },
   through: { one: 'An attacker', many: 'attackers', row: 'Town hit', why: 'Fort Tamar was hit too often' },
-  hints: { leak: 'Go where the flare is. The bombers first when they are nearer than the helicopters.', down: 'Stay out of the light yourself: over it, or beside it.' },
+  hints: { leak: 'Go where the flare is. The bombers first when they\'re nearer than the helicopters.', down: 'Stay out of the light yourself: over it, or beside it.' },
   goal: { island: 'Fort Tamar', reach: 1500 },
   start: { at: { ...F(-13600, -8600), y: 1100, toward: F(-9000, -10200) } },
   night: { dark: 1900, light: 2700, burns: 23, every: { easy: 14, normal: 17, hard: 21 }, town: 12 },          // locked in the dark from so near (m); lit by a flare so near (m); how long one burns, how often one goes up (s); seconds a helicopter may stand over the roofs before it has hit something
@@ -29,7 +29,7 @@ export const TAMARNIGHT = {
       objective: { type: 'job' },
       groups: [heavy(2, 1, 11500, 175), { n: 2, at: 12, job: true, kind: 'heli', from: [2200, 5200], toast: 'Helicopters, low, from the south' }, { n: 2, at: 34, kind: 'fighter', bearing: 60, distance: 7000, height: 1800, hold: 9, toast: 'Two fighters' }],
       start: { toast: 'Bombers from the east, in the dark', say: 'a38Go' },
-      tips: [{ at: 6, say: 't38Flare' }, { at: 15, toast: 'What is in the light can be locked' }],
+      tips: [{ at: 6, say: 't38Flare' }, { at: 15, toast: 'What\'s in the light can be locked' }],
       done: { toast: 'The first of them are gone', say: 'v38First' }, rest: 5,
     },
     {
@@ -46,13 +46,13 @@ export const TAMARNIGHT = {
       groups: [heavy(3, 1, 12500, 165), { n: 2, at: 10, job: true, kind: 'heli', from: [4200, 3600] }, { n: 2, at: 26, kind: 'fighter', bearing: -70, distance: 7000, height: 1800, hold: 8 }, { n: 1, at: 40, kind: 'ace', bearing: 100, distance: 7500, height: 2100, hold: 8, toast: 'An ace, without lamps' }],
       start: { toast: 'The last of them, and the most', say: 'a38Lasts' },
       tips: [{ at: 12, say: 't38Roof' }],
-      done: { toast: 'It is quiet over Tamar' },
+      done: { toast: 'It\'s quiet over Tamar' },
     },
   ],
   plan: m => { const w = (g, k = 1) => { const u = m.start.at, l = Math.hypot(u.x, u.z), a = g.side * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), x = u.x / l, z = u.z / l; return [(x * c - z * s) * g.run * k, (x * s + z * c) * g.run * k]; }, B = m.phases.map(p => p.groups.filter(g => g.kind === 'heavy')), H = m.phases.map(p => p.groups.find(g => g.job).from);
     return { centre: [600, 200], span: 25000, aims: ['Bombers|Helicopters', 'From two sides', 'The last'], lines: [
       [{ t: 0, side: 'goal', ring: { at: [0, 0], r: 1300, name: 'Fort Tamar' }, look: { at: [0, 0], d: 1.1, yaw: -30, pitch: 30 } }, { t: 0.4, ...foe('bomber', 2, 'Bombers', w(B[0][0]), w(B[0][0], 0.2), 1500), look: { at: w(B[0][0], 0.45), d: 2, yaw: 20 } }, { t: 0.6, ...foe('heli', 2, 'Helicopters', H[0], [H[0][0] * 0.2, H[0][1] * 0.2], 120) }],
-      [{ t: 0.1, side: 'goal', beacon: { at: [1500, 200], r: 2300, name: 'A flare: what is in its light can be locked' }, look: { at: [900, 0], d: 1.5, yaw: 50 } }, { t: 0.6, ...me([p2(m.start.at), [-500, -300], [2600, 300]], 1100) }],
+      [{ t: 0.1, side: 'goal', beacon: { at: [1500, 200], r: 2300, name: 'A flare: what\'s in its light can be locked' }, look: { at: [900, 0], d: 1.5, yaw: 50 } }, { t: 0.6, ...me([p2(m.start.at), [-500, -300], [2600, 300]], 1100) }],
       [{ t: 0.05, ...foe('bomber', 2, 'From two sides', w(B[1][0]), w(B[1][0], 0.2), 1500), look: { at: [0, 0], d: 2.4, yaw: -60 } }, { t: 0.2, ...foe('bomber', 1, '', w(B[1][1]), w(B[1][1], 0.2), 1500) }, { t: 0.55, ...foe('bomber', 3, 'The last', w(B[2][0]), w(B[2][0], 0.25), 1500) }],
     ] }; },
 };

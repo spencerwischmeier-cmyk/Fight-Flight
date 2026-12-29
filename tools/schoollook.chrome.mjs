@@ -22,7 +22,7 @@ await page.evaluate(async () => {
   for (const id of ['special', 'swap', 'stat']) document.getElementById(id).hidden = false;
   document.getElementById('special').innerHTML = '<span>Quartet</span><b>4</b>'; document.getElementById('swap').textContent = 'Swap'; document.getElementById('swap').hidden = true;
   const o = document.createElement('button'); o.id = 'order'; o.innerHTML = '<span>Wing</span><b>Attack</b>'; document.getElementById('swap').after(o);
-  const r = document.getElementById('radio'); r.hidden = false; r.firstChild.textContent = 'Sundial'; r.lastChild.textContent = 'Practice drone ahead. Get in close, nose on the ring. The gun fires by itself.';
+  const r = document.getElementById('radio'); r.hidden = false; r.firstChild.textContent = 'Sundial'; r.lastChild.textContent = 'Practice drone ahead. Get in close and put your nose on the ring. The gun fires by itself.';
 });
 const files = [];
 for (const [w, h, who, cue, name, large] of LIST) {

@@ -62,14 +62,14 @@ export class Wasps {
     }
     if (this.blind > 0) {
       for (const e of C.enemies) if (e.alive && e.kind === 'drone' && !this.held.has(e)) { e.lostT = 0; this._take(e, this.drift); }
-      if ((this.blind -= dt) <= 0) { for (const e of [...this.held.keys()]) this._give(e, 2); this.tell.toast('They have found each other again', 'info'); }
+      if ((this.blind -= dt) <= 0) { for (const e of [...this.held.keys()]) this._give(e, 2); this.tell.toast('They\'ve found each other again', 'info'); }
     }
     for (const e of this.held.keys()) if (!e.alive) this.held.delete(e);
   }
   _break() { this.formT = 0; if (this.ace) { this._loose(this.ace); this._give(this.ace, 0.8); } this.wedge.forEach((e, i) => { this._loose(e); this._give(e, 0.6 + i * 0.7); }); this.wedge = []; }
   kill(e) {
     if (this.over || !(e === this.ace || (this.ace == null && e?.kind === 'ace'))) return; this.over = true; this.blind = LOST;
-    this.tell.toast('He was flying them: they are blind', 'good'); this.tell.say('a3Blind', 7, 0.8, 7);
+    this.tell.toast('He was flying them: they\'re blind', 'good'); this.tell.say('a3Blind', 7, 0.8, 7);
   }
   driven() {} ships() { return 0; } down() {} has() { return false; }
   owns() { return false; }
