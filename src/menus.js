@@ -207,7 +207,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     $('ml-open').textContent = id === 'prove' ? 'Open' : 'Briefing'; picture($('ml-pic'), m ? pictureOf(m) : skyPic('noon')); chart($('ml-chart'), m?.at, m?.area);
   }
   // (the line by its name is one line: "Ashwing: 10 of 10 cleared", the campaign's being complete is said by the button of its report)
-  const under = $('list-sub'); if (under && live && typeof MutationObserver === 'function') new MutationObserver(() => { const t = brief(under.textContent); if (t !== under.textContent) under.textContent = t; }).observe(under, { childList: true, characterData: true, subtree: true });
+  const under = $('list-sub'); if (under && live && typeof MutationObserver === 'function') new MutationObserver(() => { const long = ($('list-name')?.textContent.length ?? 0) > 14, t = long ? brief(under.textContent).replace(/^With the .+: /, '') : brief(under.textContent); under.parentElement?.classList?.toggle('long', long); if (t !== under.textContent) under.textContent = t; }).observe(under, { childList: true, characterData: true, subtree: true });
   // (the list of missions keeps the menu's music: the briefing's begins with the briefing)
   const lists = $('mission-list'), panel = $('mission');
   if (lists && live && typeof MutationObserver === 'function') { const o = new MutationObserver(() => { if ((!lists.hidden || $('mission-acts')?.hidden === false) && !panel.hidden && !game.started) game.sound?.setScene?.('title'); }); for (const p of [lists, panel, $('mission-acts')].filter(Boolean)) o.observe(p, { attributes: true, attributeFilter: ['hidden'] }); }
