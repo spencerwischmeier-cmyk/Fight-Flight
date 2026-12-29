@@ -276,7 +276,8 @@ export const AREA = {
   ],
   uniforms: { uBlown: { value: 0 }, uBounce: { value: [0.42, 0.20, 0.095] } },                      // (how hard the sand blows along the ground here: dust.js)
   rimGround: [0.25, 0.12, 0.63, 0],
-  glsl: { seamless: true, beds: 'bedsOf(land, vWorld.y, big, mid)', pars: PARS, ground: WORDS, light: LIGHT },
+  glsl: { seamless: 'dot(land - vec2(4000.0, -14500.0), land - vec2(4000.0, -14500.0)) > 1.7e7',      // (not in the Organ: its pillars are one stone, with joints of their own)
+          beds: 'bedsOf(land, vWorld.y, big, mid)', pars: PARS, ground: WORDS, light: LIGHT },
   // the beds in the walls, over and over: linear colours, about so many metres each; `tilt`: metres they rise for each metre east and south
   strata: { colours: [[0.30, 0.094, 0.040], [0.335, 0.115, 0.050], [0.26, 0.078, 0.036], [0.37, 0.145, 0.066], [0.31, 0.100, 0.043], [0.285, 0.088, 0.041], [0.43, 0.215, 0.115], [0.325, 0.112, 0.050], [0.235, 0.074, 0.040], [0.345, 0.125, 0.056], [0.30, 0.092, 0.042]], thick: 13, tilt: [-TILT[0], -TILT[1]] },
   rim: 'land', sky: SKY,
