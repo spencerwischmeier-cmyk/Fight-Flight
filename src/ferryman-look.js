@@ -96,7 +96,7 @@ class Waters {
     const mat = withFar(new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide }), far), first = mat.onBeforeCompile; mat.onBeforeCompile = sh => {
       first(sh); Object.assign(sh.uniforms, { uPour: this.u, uChurn: this.v, uGrit: far?.uGrit ?? { value: null } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aRun; uniform vec4 uPour, uChurn; varying vec4 vRun; varying float vHigh;').replace('#include <begin_vertex>', `vec3 transformed = position; vRun = aRun; vHigh = position.y;
-        if (aRun.x < 1.5) { float v = aRun.z, fall = max(position.y - uPour.z, 0.0); transformed.y = position.y - fall * v; transformed.x += aRun.w * sqrt(v) * min(1.0, fall / 20.0); vHigh = fall; } else { transformed.y = uPour.z + 0.18 + (aRun.x < 2.5 ? 1.4 * (1.0 - aRun.z) * uChurn.z * (0.5 + smoothstep(-120.0, -200.0, position.z)) : 0.0); }`);
+        if (aRun.x < 1.5) { float v = aRun.z, fall = max(position.y - uPour.z, 0.0); transformed.y = position.y - fall * v; transformed.x += aRun.w * sqrt(v) * min(1.0, fall / 20.0); vHigh = fall; } else { transformed.y = uPour.z + 0.9 + (aRun.x < 2.5 ? 1.4 * (1.0 - aRun.z) * uChurn.z * (0.5 + smoothstep(-120.0, -200.0, position.z)) : 0.0); }`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPour, uChurn; uniform sampler2D uGrit; varying vec4 vRun; varying float vHigh; float warm6 = 0.0;')
         .replace('#include <color_fragment>', `
         float t6 = uPour.x, a6 = 0.0, v6 = vRun.z, shade6 = 1.0; vec2 at6 = vFarWorld.xz;

@@ -30,6 +30,8 @@ export const FERRYMAN_LINES = {
   fwOpen: ['awacs', 'The deck is opening. Something is standing up in there. Ember One, what is that?'], fwFall: ['awacs', 'It is breaking up. Get away from the river!'], fwDown: ['awacs', 'The works are gone. And he is still standing.'],
   fwCapt1: ['harbourmaster', 'I am sorry you had to see it. Nobody was to see it.'], fwCapt2: ['harbourmaster', 'Two of my wheels are gone. Please stop now.'], fwCapt3: ['harbourmaster', 'Let him go, then. He was never ours.'], fwWing: ['wing', 'The trees are falling off it. It just keeps coming up.'], fwWing2: ['wing', 'Look at him. He was there all the time.'],
 };
+// where he lies and the way he goes: metres from the middle of the delta (docs/AREAS.md), from the Sleeping Pool down the Amber to the Stiltmarket's first bridge: 3.4 km
+export const BED = { x: -600, z: 6200, heading: 221 }, WAY = [{ x: 250, z: 7150 }, { x: 900, z: 7900 }, { x: 1420, z: 8650 }];
 const GUNS = ['turret', 'launcher', 'radar'], KM = 1 / SCALE;
 const STAGE = {
   name: NAME, line: 'An island that was on no map', music: 'boss', half: [165, 118, HALF * SCALE], mid: 58, tint: [1.5, 1.42, 1.25], shape: 'box', loop: 'tracksLoop', hatch: [0, 66, 60], leash: 2700,
