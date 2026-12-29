@@ -2194,7 +2194,7 @@ export class Combat {
     // how fast the jet and the surface were closing: its own sink, and the ground rising to meet it
     let closing = Math.max(0, -P.vy);
     if (G && !f.rocky && !f.leafy) closing += Math.max(0, G(f.pos.x + f.forward.x * 60, f.pos.z + f.forward.z * 60) - land) / 60 * f.speed * Math.hypot(f.forward.x, f.forward.z);      // (rocky: between the walls of the gorge, where src/scrape.js is the judge of a wall; leafy: over a river's bank, where what rises to meet him is trees: src/river-run.js)
-    if (f.ski) closing *= 0.3;          // (a ski takes the blow: src/traits/sk62.js)
+    if (f.ski) closing *= 0.2;          // (a ski takes the blow: src/traits/sk62.js)
     const cost = crashDamage(closing);
     if (cost <= 0) { if (!was) this.emit('skim', Math.round(closing), land > 0 ? 'land' : 'sea'); return; }          // a skim: no harm done
     P.crashT = this.now + 1.5;
