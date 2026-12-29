@@ -159,6 +159,7 @@ export function ground(x, z, h) {
 // Where nothing grows and nothing lies about (0 to 1): on the bed and its shoulders, in the wide cuttings before the mouths, on the portals' blocks and under the viaducts
 export function bare(x, z) {
   const b = beside(x, z, 0, _b); if (!b) return 0; const d = abs(b.side), s = b.s, k = LINE.kind(s).kind; let r = k === 'tunnel' ? 0 : k === 'viaduct' ? 52 : k === 'station' ? 60 : k === 'shed' ? 74 : 46;
+  if (s > NINE.from - 90 && s < NINE.to + 90) r = max(r, b.side < 0 ? 190 : 84);          // (Old Nine stands in the open: nine arches are to be seen, and not the tops of firs)
   for (const t of TUNNELS) { const e = max(t.from - s, s - t.to); if (e > -125 && e < 260) r = max(r, t.w / 2 + 40 - max(0, e - 120) * 0.3); }
   return r ? clamp((r + 26 - d) / 26, 0, 1) : 0;
 }
