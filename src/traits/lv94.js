@@ -12,7 +12,7 @@ export default T => {
     for (const m of C.missiles) if (m.alive && !m.mine && m.target === PLAYER_TARGET && m.pos.distanceTo(P.pos) < T.num('shed', 450)) { m.target = null; m.how = ''; m.dir.addScaledVector(_a.subVectors(m.pos, P.pos).normalize(), 0.6).normalize(); m.max = 420; m.life = Math.min(m.life, 1.6); shed++; C.emit('evaded'); }
     for (const e of C.enemies) if (e.alive && !e.ship && !e.fort && e.pos.distanceTo(P.pos) < T.num('throws', 260)) { if (e.kind === 'drone') blow(C, e, T.num('hurt', 45)); if (tumble.add(e, T.num('secs', 2.2))) thrown++; }
     if (C.threat && _a.subVectors(C.threat.by.pos, P.pos).length() < 1200) C.overshot(C.threat.by);
-    if (shed) T.said(shed > 1 ? `${shed} missiles lost you` : 'The missile lost you', 'good'); else if (thrown) T.said(thrown > 1 ? `${thrown} thrown about` : 'Thrown about', 'good');
+    if (shed) T.said(shed > 1 ? `${shed} missiles lost you` : 'The missile lost you', 'good'); else if (thrown) T.said(thrown > 1 ? `${thrown} knocked around` : 'Knocked around', 'good');
     T.play('sonicBoom', { gain: 1, dry: true }); T.play('burnerLight', { gain: 1, rate: 0.8 }); T.play('strikeNear', { gain: 0.5, rate: 1.3 }); T.jolt(1, 380); T.game.rig?.punch?.(1);
     for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, c = Math.cos(a), s = Math.sin(a); _a.copy(u).multiplyScalar(c).addScaledVector(v, s); const p = C._spawn('wake', _b.copy(from).addScaledVector(_a, 9), _a.x * 85 + P.vel.x * 0.55, _a.y * 85 + P.vel.y * 0.55, _a.z * 85 + P.vel.z * 0.55, 1.1, 4, 17); if (p) { p.rx = u.x * -s * 5 + v.x * c * 5; p.ry = u.y * -s * 5 + v.y * c * 5; p.rz = u.z * -s * 5 + v.z * c * 5; } }          // (the ring of mist the shock leaves in damp air)
   }

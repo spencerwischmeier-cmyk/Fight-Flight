@@ -30,7 +30,7 @@ export default T => {
     let ship = false; for (const e of C.enemies) if (e.alive && e.ship && !e.site && !e.fort && farFrom(C, e, p) < full) ship = true;
     let n = strike(C, p, wide, T.num('damage', 1500), { full, how: 'missile', only: e => !e.fort }); for (const e of C.enemies) if (e.alive && e.fort && (e === target || e.pos.distanceTo(p) < 120) && blow(C, e, T.num('damage', 1500), 'missile', e === target ? T.num('most', 0.5) : 0.2)) n++;          // (of a great ship: the part it struck loses half at the most, those round it a fifth) if (ship) T.play('shipBreak', { pos: p, gain: 1, ref: 2200 });
     let thrown = 0; for (const e of C.enemies) if (e.alive && !e.ship && e.pos.distanceTo(p) < T.num('throws', 420) && tumble.add(e, 2.5)) thrown++;
-    C.emit('bomb', p, target ?? null); if (!n) { T.said(thrown ? 'Missed, but it threw them about' : 'Miss'); C.emit('miss'); }
+    C.emit('bomb', p, target ?? null); if (!n) { T.said(thrown ? 'Missed, but it shook them up' : 'Miss'); C.emit('miss'); }
   }
   const sling = () => { aboard = true; T.pose(0); T.lend(null); };
   return {

@@ -330,7 +330,7 @@ export function mountAircraft(model, materials, glow) {
     // poseMovers), so no aircraft needs a wheel well. What hangs from such a piece (`parent`) goes with it.
     const by = Object.keys(mv.by ?? {}), wheels = mv.material === 'gear' || mv.material === 'tyre';
     const only = mv.name === 'hook' || mv.name === 'launchBar' ? by[0] : null, gearOnly = !only && !mv.stays && by.every(k => LEGS.has(k)) && (by.length > 0 || (wheels && !mv.parent));
-    movers.push({ name: mv.name, mesh: m, axis: mv.axis ?? new THREE.Vector3(1, 0, 0), gearOnly, bayOnly: by.length > 0 && by.every(k => k === 'bay'), only, gone: !!mv.gone });
+    movers.push({ name: mv.name, mesh: m, axis: mv.axis ?? new THREE.Vector3(1, 0, 0), gearOnly, bayOnly: by.length > 0 && by.every(k => k === 'bay'), only, gone: mv.gone === true ? 0.5 : mv.gone || 0 });
   }
   // Where each piece of skin is on the aircraft, one triple a piece (an attribute that steps once an instance: a plain
   // drawing sees one instance, so every corner reads the same three numbers). The battle damage asks (src/jet-hurt.js).
@@ -507,7 +507,7 @@ export function poseMovers(model, movers, input, pose, flex = null) {
   if (open) movers.skin.geometry.setDrawRange(0, down ? open.gear : bay ? open.bay : Infinity);          // (the skin over a well is at the end of its list: K.openings)
   for (const m of movers) {
     m.mesh.quaternion.setFromAxisAngle(m.axis, pose[m.name] ?? 0);
-    if (m.gone) { m.mesh.visible = !((input?.trait ?? 0) > 0.5); continue; }      // (it has flown off on its own: src/traits.js)
+    if (m.gone) { m.mesh.visible = !((input?.trait ?? 0) > m.gone); continue; }      // (it has flown off on its own: src/traits.js)
     if (m.only) m.mesh.visible = (input?.[m.only] ?? 0) > 0.001;      // (the hook in its slot, and the catapult's bar, until they are wanted)
     else if (m.gearOnly) m.mesh.visible = down;         // (not drawn, and no shadow, while the gear is fully up)
     else if (m.bayOnly) m.mesh.visible = bay;       // (nor the weapon bay while it is shut; with the wheels down its skin is cut too, so its doors are)

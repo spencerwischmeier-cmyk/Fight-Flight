@@ -26,7 +26,7 @@ export default T => {
       for (const s of out) {
         if (!s.up) continue; s.t += dt; const m = s.m, live = m?.alive && !m.mine; if (!live && s.m) { s.m = null; s.t = Math.max(s.t, 1.6); } s.speed += (980 - s.speed) * Math.min(1, dt * 5);
         if (live) { _a.subVectors(m.pos, s.pos); const d = _a.length(), lead = d / Math.max(s.speed + m.speed * 0.6, 200); _a.addScaledVector(m.dir, m.speed * lead).normalize(); if (s.t > 0.08) C._steer(s.dir, _a, 9 * dt);
-          if (d < Math.max(24, (s.speed + m.speed) * dt * 0.75)) { if (s.sure) { C.explode(m.pos, 0.42, 0.4); C._end(m); struck++; C.emit('evaded'); T.said('Thorn: missile struck', 'good'); T.play('boomFar', { pos: s.pos, gain: 0.9, ref: 700, rate: 1.3 }); s.up = false; continue; } s.m = null; s.t = 1.6; } }
+          if (d < Math.max(24, (s.speed + m.speed) * dt * 0.75)) { if (s.sure) { C.explode(m.pos, 0.42, 0.4); C._end(m); struck++; C.emit('evaded'); T.said('Thorn got a missile', 'good'); T.play('boomFar', { pos: s.pos, gain: 0.9, ref: 700, rate: 1.3 }); s.up = false; continue; } s.m = null; s.t = 1.6; } }
         s.pos.addScaledVector(s.dir, s.speed * dt); if (s.t > 2.6 || s.pos.y < 2) s.up = false;
       }
     },

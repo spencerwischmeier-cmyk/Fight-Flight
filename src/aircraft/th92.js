@@ -110,8 +110,8 @@ export function* steps({ far = false } = {}) {
     const fa = forkAt(s), fk = K.flyingSurface({ at: fa, far, K: far ? 2 : 9, normal: fa.normal, rootWall: true, spans: far ? [0, FORK.h] : [0, 0.5, ...tipSpans(FORK.h, 0.2)], uvUp: forkUV(fa, s), uvDown: forkUV(fa, s) }), sw = K.swing(fk.fixed, [0, 0.135, FORK.pivot], [Math.sin(FORK.cant), s * Math.cos(FORK.cant), 0].map((v, i) => (i === 1 ? v : v)));
     F.mover(out, 'fork' + side, sw.moving, sw.hinge.origin, sw.hinge.axis, { pitch: -17 * DEG, yaw: s * 17 * DEG, max: 27 * DEG });
     if (far) continue;
-    // ---- three thorns a side. Each is a piece of its own and is gone when it has flown
-    if (!plain) THORNS.forEach((p, i) => { const t = thorn(s, p); F.mover(out, `thorn${i + 1}${side}`, t.geo, t.at, [1, 0, 0], { trait: -0.03, gone: true, max: 0.03 }); });
+    // ---- three thorns a side. Each is a piece of its own and is gone when it has flown: the hindmost left one first (`trait` is the share of the six that are away)
+    if (!plain) THORNS.forEach((p, i) => { const t = thorn(s, p); F.mover(out, `thorn${i + 1}${side}`, t.geo, t.at, [1, 0, 0], { trait: -0.03, gone: 0.92 - (i * 2 + (s > 0 ? 0 : 1)) / 6, max: 0.03 }); });
     { const lampRow = x => [0.3, 0.34].map(c => { const st = RAY.at(x), q = K.mix3(st.le, st.te, c); return [s * q[0], q[1] + K.halfThick(st, c), q[2]]; }); lights.push(K.strip(lampRow(5.25), lampRow(5.7), [0, 1, 0])); }
     if (plain) continue;
     // the air brakes: a plate over each engine

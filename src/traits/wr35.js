@@ -17,7 +17,7 @@ export default T => {
   return {
     build() { mesh = flock(T, shape(), N); }, gone() { if (mesh) { mesh.removeFromParent(); mesh.geometry.dispose(); mesh = null; } },
     begin() { for (const s of seeds) s.up = false; due = down = hits = 0; T.pose(0); T.warm('mineDrop', 'bayDoor'); }, end() { for (const s of seeds) s.up = false; if (mesh) { mesh.count = 0; mesh.visible = false; } T.pose(0); },
-    press() { due = 0.12; T.pose(1); T.play('bayDoor', { gain: 0.8, rate: 1.2 }); const h = T.P.pos.y - Math.max(0, T.C.ground?.(T.P.pos.x, T.P.pos.z) ?? 0); if (h > 600 && T.now > told + 20) { told = T.now; T.said('Lower: the row lies close under 400 m'); } }, stop() { T.pose(0); },
+    press() { due = 0.12; T.pose(1); T.play('bayDoor', { gain: 0.8, rate: 1.2 }); const h = T.P.pos.y - Math.max(0, T.C.ground?.(T.P.pos.x, T.P.pos.z) ?? 0); if (h > 600 && T.now > told + 20) { told = T.now; T.said('Lower: get under 400 m'); } }, stop() { T.pose(0); },
     shift(v) { for (const s of seeds) s.pos.add(v); },
     tick(dt, on) {
       if (on) for (due -= dt; due <= 0; due += T.num('every', 0.125)) drop();

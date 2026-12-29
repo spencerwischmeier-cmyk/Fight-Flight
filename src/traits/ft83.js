@@ -27,7 +27,7 @@ export default T => {
       const C = T.C, P = T.P, f = T.f; dress(); side = T.f.stickX > 0.15 ? -1 : T.f.stickX < -0.15 ? 1 : -side; age = 0; ghost.alive = true; ghost.pos.copy(P.pos); fwd.copy(f.forward); way0.copy(f.forward); out0.copy(f.right).setY(0).normalize().multiplyScalar(side); ghost.quat.copy(f.quat); ghost.speed = P.speed; ghost.vel.copy(P.vel); let n = 0;
       for (const m of C.missiles) if (m.alive && !m.mine && m.target === PLAYER_TARGET) { m.target = ghost; m.armAt = -1; m.prev = 1e9; m.spoof = true; n++; C.emit('evaded'); }
       let k = 0; for (const e of C.enemies) { if (!e.alive || e.ship || e.fort || e.ace || e.truce || e.pos.distanceTo(P.pos) > T.num('reach', 5000)) continue; if ((k += T.num('share', 0.5)) >= 1 || (C.threat?.by === e)) { if (k >= 1) k -= 1; e.prey = ghost; e.preyT = T.lasts + 1; taken.add(e); if (C.threat?.by === e) C.overshot(e); e.state = 'attack'; } }
-      T.said(n ? (n > 1 ? `${n} missiles after the ghost` : 'The missile is after the ghost') : taken.size ? `${taken.size} after the ghost` : 'The ghost is away', 'good'); T.play('cloudIn', { gain: 0.9, rate: 1.4 }); T.play('gliderPass', { gain: 0.7, rate: 0.8 }); T.pose(1); T.jolt(0.3, 90);
+      T.said(n ? (n > 1 ? `${n} missiles after the ghost` : 'The missile\u2019s after the ghost') : taken.size ? `${taken.size} after the ghost` : 'The ghost is away', 'good'); T.play('cloudIn', { gain: 0.9, rate: 1.4 }); T.play('gliderPass', { gain: 0.7, rate: 0.8 }); T.pose(1); T.jolt(0.3, 90);
     },
     again() { }, stop() { off(); T.pose(0); },
     shift(v) { ghost.pos.add(v); },

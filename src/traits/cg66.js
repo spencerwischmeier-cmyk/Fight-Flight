@@ -9,18 +9,18 @@ export default T => {
   let e = null, gunT = 0, mslT = 0, puzzled = null, lit = 0; const hunters = new Set();
   const mate = o => o.alive && !o.ship && !o.fort && !o.truce && o !== e;
   const nextFoe = () => { let b = null, d = 9000 * 9000; for (const o of T.C.enemies) if (mate(o) && o.mood !== 'home') { const q = o.pos.distanceToSquared(e.pos); if (q < d) { d = q; b = o; } } return b; };
-  function free(why) { for (const o of hunters) if (o.prey === e) { o.prey = null; o.preyT = 0; } hunters.clear(); if (!e) return; const x = e; e = null; x.truce = false; x.prey = null; x.preyT = 0; if (!x.alive) return; if (why === 'end') return; x.cooldown = Math.max(x.cooldown, 8); if (x.k.burner && !x.route && x.mood !== 'home') { goHome(T.C, x); T.said(`${x.k.name} goes home`); } }
+  function free(why) { for (const o of hunters) if (o.prey === e) { o.prey = null; o.preyT = 0; } hunters.clear(); if (!e) return; const x = e; e = null; x.truce = false; x.prey = null; x.preyT = 0; if (!x.alive) return; if (why === 'end') return; x.cooldown = Math.max(x.cooldown, 8); if (x.k.burner && !x.route && x.mood !== 'home') { goHome(T.C, x); T.said(`${x.k.name} heads home`); } }
   return {
     begin() { e = null; hunters.clear(); lit = 0; puzzled ??= new Tumble(T.C); puzzled.clear(); T.pose(0); T.warm('tableScan', 'markFriend', 'cloudIn'); }, end() { free('end'); puzzled?.clear(); lit = 0; T.pose(0); },
     press() {
-      const C = T.C, t = C.target; if (!t?.alive || t.truce) { T.said('Nobody in your sight'); return false; } _a.subVectors(t.pos, T.P.pos); const d = _a.length(); if (d > T.num('reach', 3500) || _a.dot(T.f.forward) / Math.max(d, 1) < Math.cos(T.num('sight', 24) / 57.3)) { T.said(d > T.num('reach', 3500) ? 'Too far off' : 'Bring him into your sight'); return false; }
+      const C = T.C, t = C.target; if (!t?.alive || t.truce) { T.said('Nobody in your sight'); return false; } _a.subVectors(t.pos, T.P.pos); const d = _a.length(); if (d > T.num('reach', 3500) || _a.dot(T.f.forward) / Math.max(d, 1) < Math.cos(T.num('sight', 24) / 57.3)) { T.said(d > T.num('reach', 3500) ? 'Too far away' : 'Get him in your sight'); return false; }
       lit = 1; T.pose(1); T.play('tableScan', { gain: 1, dry: true }); T.jolt(0.4, 120);
-      if (t.ship || t.site || t.fort || t.ace || (t.size || 1) > 1.9 || t.kind === 'ace') { t.cooldown = Math.max(t.cooldown ?? 0, 5); if (C.threat?.by === t) C.overshot?.(t); C.threat = C.threat?.by === t ? null : C.threat; T.said('He is confused, no more', 'info'); T.left = Math.min(T.left, 3); return; }
-      e = t; e.truce = true; e.state = 'attack'; e.cooldown = 99; gunT = 0.6; mslT = 2.5; if (C.threat?.by === e) C.overshot(e); e.state = 'attack'; e.mood = ''; e.role = ''; C.target = null; C.lock = 0; C.locked = false; C.picked = false; T.play('markFriend', { gain: 1, dry: true }); T.said(`${e.k.name} fights for you`, 'good');
+      if (t.ship || t.site || t.fort || t.ace || (t.size || 1) > 1.9 || t.kind === 'ace') { t.cooldown = Math.max(t.cooldown ?? 0, 5); if (C.threat?.by === t) C.overshot?.(t); C.threat = C.threat?.by === t ? null : C.threat; T.said('He\u2019s just confused', 'info'); T.left = Math.min(T.left, 3); return; }
+      e = t; e.truce = true; e.state = 'attack'; e.cooldown = 99; gunT = 0.6; mslT = 2.5; if (C.threat?.by === e) C.overshot(e); e.state = 'attack'; e.mood = ''; e.role = ''; C.target = null; C.lock = 0; C.locked = false; C.picked = false; T.play('markFriend', { gain: 1, dry: true }); T.said(`${e.k.name} is on your side`, 'good');
     },
     stop(why) { T.pose(0); free(why); },
     tick(dt, on) {
-      puzzled.tick(dt); if (lit > 0) lit -= dt * 1.4; if (!e) return; if (!e.alive) { e = null; for (const o of hunters) { o.prey = null; } hunters.clear(); T.said('He is down, for you'); T.finish(); return; } if (!on) return;
+      puzzled.tick(dt); if (lit > 0) lit -= dt * 1.4; if (!e) return; if (!e.alive) { e = null; for (const o of hunters) { o.prey = null; } hunters.clear(); T.said('He went down for you'); T.finish(); return; } if (!on) return;
       const C = T.C, foe = mate(e.prey ?? {}) ? e.prey : nextFoe(); e.cooldown = 99; e.prey = foe; e.preyT = 2; if (C.target === e) { C.target = null; C.lock = 0; C.locked = false; }
       if (!foe) { if (T.left > 1.5) T.left -= dt * 4; return; }          // (nobody left to fight: he goes sooner)
       let n = 0; for (const o of C.enemies) if (mate(o) && !o.ace && n < 2 && o.pos.distanceTo(e.pos) < 4000) { n++; if (o.prey !== e && Math.random() < dt * 0.8) { hunters.add(o); o.prey = e; } if (o.prey === e) o.preyT = 2; }

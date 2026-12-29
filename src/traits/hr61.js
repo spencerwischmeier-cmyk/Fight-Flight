@@ -14,7 +14,7 @@ export default T => {
     press() {
       const C = T.C; last.alive = true; last.pos.copy(T.P.pos); last.vel.copy(T.P.vel).multiplyScalar(0.3); if (C.threat) C.overshot(C.threat.by); let n = 0; for (const m of C.missiles) if (m.alive && !m.mine && m.target === PLAYER_TARGET) { m.target = null; m.how = ''; m.life = Math.min(m.life, 3); n++; C.emit('evaded'); }
       for (const e of C.enemies) if (e.alive && !e.ship && !e.fort && !e.ace && !e.truce && e.pos.distanceTo(T.P.pos) < T.num('reach', 9000)) { e.prey = last; e.preyT = 2; taken.add(e); }
-      T.said(n ? 'They have lost you, and so has the missile' : 'They have lost you', 'good'); T.pose(1); T.play('cloudIn', { gain: 1, rate: 0.6, dry: true }); T.play('breath', { gain: 0.8, dry: true }); if (T.game.sound?.ctx) T.game.sound._fade?.('cockpit', 0.3);
+      T.said(n ? 'They lost you, and so did the missile' : 'They lost you', 'good'); T.pose(1); T.play('cloudIn', { gain: 1, rate: 0.6, dry: true }); T.play('breath', { gain: 0.8, dry: true }); if (T.game.sound?.ctx) T.game.sound._fade?.('cockpit', 0.3);
     },
     launched(m) { if (T.on && m?.mine && !m.by) { T.said('They see you'); T.finish(); } },
     stop() { back(); T.pose(0); T.play('cloudIn', { gain: 0.6, rate: 1.3, dry: true }); },

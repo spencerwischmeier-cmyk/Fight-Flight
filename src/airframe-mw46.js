@@ -8,7 +8,7 @@ export default {
   act: 5, place: 'first',
   about: 'Fold the wings, and fall on them.',
   won: 'The Moonwort is yours. Go up first, Ember One. The rest is falling.',
-  trait: { word: 'STOOP', how: 'press', say: 'Fold the wings, and it falls on them like a falcon' },
+  trait: { word: 'STOOP', how: 'press', say: 'Fold the wings, and it drops on them like a falcon' },
   fly: { top: 1.05, thrust: 1.06, turn: 1.12, roll: 1.08, mass: 0.92, stall: 0.92, grip: 1 }, armour: 0.88, missiles: 48,
   special: 0.85, gun: 1.15, engines: 1, era: 'modern',
   spec: standIn.spec,

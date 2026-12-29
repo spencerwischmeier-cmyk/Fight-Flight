@@ -11,7 +11,7 @@ export default T => {
     begin() { tumble ??= new Tumble(T.C); tumble.clear(); t = -1; T.warm('thunderNear', 'lampStrike', 'strikeNear'); }, end() { tumble?.clear(); t = -1; T.pose(0); },
     struck(damage) { if (damage < 100) T.gain(0.3); },
     press() {
-      struck.length = 0; T.at(T.places(HOOD)[0], node[0]); let from = node[0], hit = T.num('hit', 150), e = pick(from, T.num('first', 1300)); if (!e) { T.said('Nobody near enough ahead'); return false; } n = 1;
+      struck.length = 0; T.at(T.places(HOOD)[0], node[0]); let from = node[0], hit = T.num('hit', 150), e = pick(from, T.num('first', 1300)); if (!e) { T.said('Nobody close enough ahead'); return false; } n = 1;
       while (e && n <= T.num('most', 5)) { struck.push(e); node[n].copy(e.pos); T.C._spawn('flash', e.pos, 0, 0, 0, 0.09, 6, 18); T.C._spawn('glare', e.pos, 0, 0, 0, 0.2, 22, 34); if (tumble.add(e, 1.6)) { /* he tumbles, if he is still there */ } blow(T.C, e, hit, 'beam', 0.35); hit *= T.num('less', 0.8); from = node[n++]; e = pick(from, T.num('next', 800)); }
       t = 0; seed = Math.random() * 99; T.pose(1); T.play('thunderNear', { gain: 1, dry: true }); T.play('strikeNear', { gain: 1, rate: 1.4, dry: true }); T.play('lampStrike', { gain: 0.8 }); T.jolt(1, 300); T.game.rig?.knock?.(0.03); T.said(struck.length > 1 ? `${struck.length} struck` : 'Struck', 'good'); T.C.emit('bolt', struck.length);
     },
