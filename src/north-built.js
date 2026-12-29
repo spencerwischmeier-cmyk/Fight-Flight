@@ -54,7 +54,7 @@ export function* northSteps(B, ground) {
       if (h.stack) { const [u, v, a] = h.stack; T.at(u, v, on(u, v), Math.cos(a), Math.sin(a)).box(0, 0, -0.5, 1.5, 6.5, 1.3, [0.33, 0.235, 0.14], 9.4, 4, SNOW, 4.7); } }      // (firewood)
     back();
     yield;
-    { const v = 74, g = on(0, v); T.at(0, v, g).hall({ w: 11, d: 24, eaves: 7, rise: 6.6, wall: WHITE, kind: 3, tone: SNOW, roof: 4, seed: 0.37, windows: 13, ends: 13, gable: true, over: 0.4, verge: 0.3 }); back().box(0, v - 15, g - 2, g + 17, 6, 6, WHITE, 0.1).drum(0, v - 15, g + 17, g + 34, 4.6, 0, 4, RED); }
+    { const v = 74, g = on(0, v); T.at(0, v, g).hall({ w: 11, d: 24, eaves: 7, rise: 6.6, wall: WHITE, kind: 3, tone: SNOW, roof: 4, seed: 0.37, windows: 13, ends: 13, gable: true, over: 0.4, verge: 0.3 }); back().box(0, v - 15, g - 2, g + 17, 6, 6, WHITE, 0.1).drum(0, v - 15, g + 17, g + 34, 4.6, 0, 4, [0.27, 0.060, 0.045]); }
     for (const [u, v, c] of [[-58, -52, RED], [-83, -70, YELLOW], [57, -44, WHITE], [58, -72, RED]]) { const seed = (u * 0.317 + 40) % 1; T.at(u, v, 0, 0, 1); boat(T, 15, 4.6, 1.8, 1.4, HULLS[(u + 90) % 6], seed); cabin(T, 2.6, 1.3, 3.2, 2.9, 2.9, seed); T.box(-4, 0, 1.3, 7.6, 0.2, 0.2, STEEL).box(-4, 0, 4.2, 4.5, 0.2, 3.6, STEEL); }
     for (let k = 0; k < 15; k++) { const u = -110 + k * 15.5 + rnd() * 5, v = -19 + rnd() * 8; if (u > -37 && u < -13) continue; T.at(u, v, y + 0.35, 0.9, 0.43); if (k % 3) for (let i = 0; i < 3; i++) T.box(i * 1.3, 0, 0, 0.4 * (1 + Math.floor(rnd() * 4)), 1.1, 0.8, pick([[0.05, 0.16, 0.34], [0.42, 0.33, 0.05], [0.13, 0.10, 0.07]]), 15.4); else T.blob(0, 0.3, 0, 1.6, 0.6, 1.1, [0.30, 0.12, 0.03], 7.4, rnd()); }
     back();

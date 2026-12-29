@@ -71,7 +71,9 @@ export const NORTH_GROUND = /* glsl */`
         float lane9 = abs(fract((w9.x + 41.0 * floor((w9.y - 14.0) / 38.0)) / 88.0) - 0.5) * 88.0, up9 = smoothstep(4.0, 12.0, w9.y) * (1.0 - smoothstep(166.0, 172.0, w9.y)) * ends9;
         trod9 = ends9 * (1.0 - smoothstep(half9 - 0.3, half9 + soft9, way9)); rut9 = ends9 * (1.0 - smoothstep(0.25, 0.45 + metres, abs(abs(way9 - (row9 < 0.0 ? 1.8 : 0.0)) - 0.85))) * min(1.0, 0.5 / metres);
         bank9 = ends9 * smoothstep(half9 - 0.2, half9 + 0.8, way9) * (1.0 - smoothstep(half9 + 1.0, half9 + 2.6 + metres, way9)) * (0.35 + 1.1 * smoothstep(0.35, 0.65, fine)) * min(1.0, 1.6 / metres);
-        float across9 = up9 * (1.0 - smoothstep(1.1, 1.3 + soft9, lane9)); bank9 *= 1.0 - across9; trod9 = max(trod9, across9);
+        float across9 = up9 * (1.0 - smoothstep(1.1, 1.3 + soft9, lane9)); bank9 *= 1.0 - across9;
+        // (the streets higher up are gone over less: half of them the wind has filled again, there only a sledge's way is left)
+        float used9 = row9 < 0.0 ? 1.0 : mix(1.0, 0.18 + 0.62 * smoothstep(0.42, 0.60, mid + 0.5 * (fine - 0.5) + 0.16 * (1.0 - 0.6 * row9)), 0.45 + 0.18 * row9); trod9 *= used9; bank9 *= used9; rut9 *= used9; trod9 = max(trod9, across9 * (0.35 + 0.5 * smoothstep(0.40, 0.60, fine)));
         // (yards and wood piles: gone over by many feet, in patches; and the open ground before the quay)
         trod9 = max(trod9, 0.62 * smoothstep(0.50, 0.60, 0.6 * fine + 0.4 * mid + 0.10 * smoothstep(17.0, 9.0, abs(way9 - 18.0))) * smoothstep(-34.0, -20.0, w9.y) * (1.0 - smoothstep(150.0, 176.0, w9.y)) * ends9);
         if (uLamps > 0.05) { float y0 = t9.y - bend9, r9 = clamp(floor((y0 - 31.0) / 38.0), 0.0, 3.0), k9 = t9.x + 150.0 - 26.0 * r9, e9 = k9 - 58.0 * clamp(floor(k9 / 58.0 + 0.5), 0.0, 5.0 - r9), i9 = y0 - 50.0 - 38.0 * r9, q9 = t9.x - 44.0 * clamp(floor(t9.x / 44.0), -3.0, 2.0) - 22.0, z9 = e9 * e9 + i9 * i9 + 55.0, y9 = q9 * q9 + (t9.y + 24.0) * (t9.y + 24.0) + 48.0;
