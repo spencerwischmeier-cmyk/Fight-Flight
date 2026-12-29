@@ -2,7 +2,7 @@
 
 What Spencer asked for is in `docs/BOSSES.md` (the lead's); this is how it is built. `src/boss.js` is one stage for every great enemy, `game.boss`. The ships stay the fight's.
 Checks: `node tools/bosstest.node.mjs` (the bar, the steps, both blows with who stays and who flees, the film's rules, the Long Night whole). Pictures, on the real page:
-`shot.sh 280 env W=844 H=390 node tools/bossreal.chrome.mjs [names]` (wharf, wharffilm, wharfblow, wharfend, wharflast, m10; ln, lnfilm, lnblow, lnopen, lnend, lnlast, evensong; lesser; seat; cost, costln; and `playwharf`, `playln`, `playop`: the film, what he sees when the stick is his, and twelve moments of a fight as a pilot flies it, each with its share of the picture's width said in words. VIEW=cockpit, W=390 H=844, MANY=3; Old Patience wants AREA=desert).
+`shot.sh 280 env W=844 H=390 node tools/bossreal.chrome.mjs [names]` (fy...: the Ferryman, below; fyagain, lnagain, opagain: the debrief's film of each; wharf, wharffilm, wharfblow, wharfend, wharflast, m10; ln, lnfilm, lnblow, lnopen, lnend, lnlast, evensong; lesser; seat; cost, costln; and `playwharf`, `playln`, `playop`: the film, what he sees when the stick is his, and twelve moments of a fight as a pilot flies it, each with its share of the picture's width said in words. VIEW=cockpit, W=390 H=844, MANY=3; Old Patience wants AREA=desert).
 
 ## Putting a great enemy on it
 
@@ -40,6 +40,7 @@ What counts is not its metres but its share of the picture. `node --import ./too
 | Nightwharf, 730 m | 30 % | 28 % | 56 % | 15 % |
 | The Long Night, 1,150 m | 29 % | 27 % | 59 % | 11 % |
 | Old Patience, 1,000 m (r34-sands) | 32 % | 30 % | 64 % | 17 % |
+| The Ferryman, 1,000 m (a simple pilot, three fights) | 24, 27, 36 % | not measured | not measured | |
 
 Three things make it so: its size; the lens (`lens()`: 1.4 lying and from the seat, 1.16 upright, the camera as much further back, so that his own aircraft stays as large as ever); and the leash (its parts lock from 2,600 m at most: combat.js, `lockFrom`), with the helpers coming out of the ship itself.
 **One frame, one name**: over its body the display draws only the part he is aiming at. `game.boss.over(point)` says whether a point stands before or behind the body as he sees it; hud.js (which knows the stage as `hud.great`) leaves out foes, friends and the mission's marks there, marks.js its small shapes, and close to it BASE is on the radar only.
@@ -52,6 +53,11 @@ Five seconds of gathering (as long as the take of `bossCharge` that was picked: 
 - *side* (the Long Night): goes from bow to stern in four seconds. In it is whoever is within 110 m + 15% of the distance of the height of her keel. The slice of the sky is drawn in red and glows faintly, so that the safe side is seen at once.
 The words say whether he is in it NOW: GET OUT OF ITS LINE turns into CLEAR OF IT: STAY THERE. Not begun while it cannot be brought to bear, in a film, or in the first seconds after a step.
 
+Two more kinds (round 35), for one that lies on the ground, and several blows on one ship: `T.blow.by { name: { kind, wait, ... } }`, `F.nextBlow()` says which, `F.canBlow()` whether now, `F.fired(kind, way)`, `F.blown()`, `F.front(t)`:
+- *flood*: a wall that goes out from it over the ground, `arc` to each side of the way to him, `speed` 330 m/s; in it is who is lower than `safe` metres over `F.water` as it goes by. Climb over it.
+- *sky*: fire in the air between `low` and `high` metres over `F.water`, three seconds long. Get under it, down to the trees.
+Both are drawn as a level all round him, the side that burns red; a word of its own for who is out of it (`clear`). `glimpse({ ..., hold: station })`: a look at something of the ship itself, and he stands before it when it is over (the stone man getting up).
+
 ## The ships
 
 - **Scale.** `S.scale` (Nightwharf 3.4, the Long Night 1.85, Ironwake and Hollowtide 1.6): the shape, `PARTS`, `solid()` and everything the shape is asked stay in the shape's own metres; `body` carries the scale, so `world()` and `inv` do too. Lengths in the code are times `this.scale`.
@@ -59,5 +65,11 @@ The words say whether he is in it NOW: GET OUT OF ITS LINE turns into CLEAR OF I
 - **`rows`** (lamps along its edges, a slow wave of light down each; red when two steps are gone), **`beams`** (searchlights; the first two look for him), **`lamps`** (how many times larger the lamps of a dark ship are drawn), **`slab(i, step)`** (where armour comes off as a step falls), **`falls`** (seconds), **`loop`** (its engines' sound).
 - **It lies where it fell**: `hulk`, until the fight is cleared.
 - **The Long Night** (`airship*.js`): 1,150 m, 18,000 triangles near by and 7,800 more of ribs once she is open. She takes the Nightwharf's place in the fight (`take`, `off`) as Old Patience takes the cruiser's; `combat.spawnLongNight(o)`, news under 'longnight'. Her skin is known to the shader by its glow, 0.003, the ribs by 0.0075;
-  The lights of the north lie on her back and her edges (fortress-look.js), or from above she is a hole in a dark sea. `look.skin` is `[burnt away forward of this z, lit from inside, torn open before the heart, how strongly the seams breathe]`. In the replay she is the fourth of the great ones (`src/great-tape.js`).
-- Cost, measured on the real page: the Nightwharf 8 or 9 draws and 24,000 triangles out to 6 km; the Long Night 6 and 22,000, open 7 and 29,500. The light of the blows and the searchlights is one draw, the pale air one, the eight fighters beside it one.
+  The lights of the north lie on her back and her edges (fortress-look.js), or from above she is a hole in a dark sea. `look.skin` is `[burnt away forward of this z, lit from inside, torn open before the heart, how strongly the seams breathe]`. In the replay (`src/great-tape.js`) the Nightwharf is 0, the cruiser 1, the submarine 2, she 3, Old Patience 4, the Ferryman 5: whoever is new there writes four numbers of its own (`now(G, o)`) and takes them back (`then(G, a, b, v, dt)`).
+- **The Ferryman** (`ferryman*.js`, round 35; act 4, the Sleeping Pool): 1,000 m, scale 2.5, fetched by `behind('ferry')` when somebody wants him (`ferryman(C)`, then `C.ferryman`, `C.spawnFerryman({ film })`). He takes the Nightwharf's place in the fight as she does. In his shape's own units the water is at y = 0
+  when he is up; asleep he lies 40 units (`SLEEP`) lower, his deck just under the river and the trees standing in it. `send({ ..., asleep: true })`: no mark, no name, no music; `show(film)` wakes him. All that moves follows from a few numbers (`rise`, `doors[4]`, `standT`, `wokenT`: `shows()`), so the replay needs four of them
+  (`now`, `then`). His forest (650 trees), his birds and the falling water are worked out by the chip: the script only turns clocks (`go`: when each group of trees goes: 0 all, 1 to 6 over a gun, 7 the last).
+  The old man is a sculpture: `tools/ferrystone.mjs` works him out as a solid and writes `ferryman-stone.js` (CELL=1.86: 14,500 triangles; smaller is finer). `tools/ferryview.mjs` draws ship, doors, man without a browser. His paint is the Nightwharf's with words put in (`paint` in ferryman-look.js): a corner's glow of 0.0125 is
+  hewn stone, 0.0145 earth, 0.0165 iron that was never under water; whatever is redder than nine times its blue burns as a furnace does. `uLampOn`: the lamp lights him and his deck.
+  Checks: `node tools/ferrytest.node.mjs` (FLY=1: a simple pilot flies him three times; SAFE=1: unhurt, how long: 4:40 to 5:50, the middle of the fight at 24, 27 and 36 % of the width). Pictures: `bossreal.chrome.mjs` fysleep, fyfilm, fyup, fydoors, fystand, fystandfilm, fyend, fyblow, fyfar, fycost, fyagain, with AREA=delta and FYSKY=deluge.
+- Cost, measured on the real page: the Ferryman 14 draws and 46,000 triangles, with the stone man up 15 and some 64,000; the Nightwharf 8 or 9 draws and 24,000 triangles out to 6 km; the Long Night 6 and 22,000, open 7 and 29,500. The light of the blows and the searchlights is one draw, the pale air one, the eight fighters beside it one.

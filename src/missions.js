@@ -20,7 +20,7 @@ import { Convoy, Line } from './mission-convoy.js';
 import { EXTRAS } from './mission-needle.js';
 import { JOBS } from './mission-act2.js';
 import { JOBS_THREE } from './mission-act3.js';
-import { ACTS, actOf, bossOf, inWords, keptOpen, lastOf, made, missionOf, nextOf, nth, numberOf, PER_ACT, rowsOf as rowsBy, standingOf, story } from './acts.js';          // (the campaign: which missions, in which act, what opens what)
+import { ACTS, actOf, bossOf, inWords, keptOpen, lastOf, lateOf, made, missionOf, nextOf, nth, numberOf, PER_ACT, rough, rowsOf as rowsBy, standingOf, story } from './acts.js';          // (the campaign: which missions, in which act, what opens what)
 import { areaOf, worldOf } from './areas/areas.js';
 import { behind, wantBehind, lost } from './behind.js';
 import { DUELS, RIVALS, RIVAL_LINES, SPEAKERS, lineOf, talk, badgeOf } from './mission-rivals.js';
@@ -590,17 +590,18 @@ function radarLine(y, sure, above, live) {
 // The rings on the round radar at the foot of the display: how close each radar that is still asleep can see a jet
 // flying low. (Laid out as src/arsenal.js does it for friends; nothing is drawn from the cockpit, which has its own.)
 function drawBeams(hud) {
-  if (!watch || !run || run.over || hud.view === 'cockpit' || hud.mapUp) return;
+  const E = watch ? null : job?.eyes; if ((!watch && (!E || E.off)) || !run || run.over || hud.view === 'cockpit' || hud.mapUp) return;          // (eyes: who looks out over the trees in the fourth act, src/unseen.js)
   const g = hud.g, w = hud.w, h = hud.h, fl = game.flight;
   const rr = Math.min(42, h * 0.11), tall = h > w, rx = tall ? w - rr - 18 : w / 2, ry = tall ? 92 + rr : h - rr - 16;
   const fx = -Math.sin(fl.heading), fz = -Math.cos(fl.heading), reach = hud.radar?.range ?? 9000, s = rr / reach;
   let any = false;
-  for (const r of dishes) {
-    if (!r.live || Math.hypot(r.x, r.z) > reach + (watch?.b.reach ?? BEAM.reach)) continue;
+  for (const r of E?.eyes ?? dishes) {
+    if (E) { r.live = r.on; r.x1 = r.wx - fl.pos.x; r.z1 = r.wz - fl.pos.z; } const rx1 = E ? r.x1 : r.x, rz1 = E ? r.z1 : r.z, sees = E ? r.reach : watch?.b.reach ?? BEAM.reach;
+    if (!r.live || Math.hypot(rx1, rz1) > reach + sees) continue;
     if (!any) { any = true; g.save(); g.beginPath(); g.arc(rx, ry, rr, 0, 7); g.clip(); }
-    const x = rx + (r.x * -fz + r.z * fx) * s, y = ry - (r.x * fx + r.z * fz) * s;
-    g.beginPath(); g.arc(x, y, (watch?.b.reach ?? BEAM.reach) * s, 0, 7);
-    g.fillStyle = watch.in === r ? 'rgba(255,92,70,.5)' : 'rgba(255,92,70,.2)'; g.fill();
+    const x = rx + (rx1 * -fz + rz1 * fx) * s, y = ry - (rx1 * fx + rz1 * fz) * s;
+    g.beginPath(); g.arc(x, y, sees * s, 0, 7);
+    g.fillStyle = (E ? E.by : watch.in) === r ? 'rgba(255,92,70,.5)' : 'rgba(255,92,70,.2)'; g.fill();
     g.strokeStyle = 'rgba(255,120,90,.9)'; g.lineWidth = 1; g.stroke();
   }
   if (any) g.restore();
@@ -917,13 +918,13 @@ function onBegin(opts) {
   run = new MissionRun(m, io, levelNow(), back);
   if (drove && !back) run.wards = drove.total;
   if (back) { say('mAgain', 6, 0.5, 6); for (const p of back.keep?.awake ?? []) awake.add(p); chased = back.keep?.chased ?? 0; if (back.keep?.yard) io.sites({ hideout: m.phases[0].groups[0].hideout, soft: m.phases[0].groups[0].soft, sites: back.keep.sites.map(t => ({ ...t, with: true })) }); else if (back.keep?.post) io.sites(m.phases[0].groups.find(g => g.station)); else if (back.keep?.sites?.length) io.sites({ sites: back.keep.sites }); }
-  shown.goal = shown.count = shown.clock = shown.score = shown.leaks = null; shown.sec = shown.kills = -1; shown.high = shown.above = shown.live = shown.beam = null;
+  shown.goal = shown.count = shown.clock = shown.score = shown.leaks = null; shown.sec = shown.kills = -1; shown.high = shown.above = shown.live = shown.beam = shown.word = null;
   if (m.daily) { spare = null; lent = m.daily.rule === 'guns' ? game.combat.special?.id ?? null : null; }
   put('goal', ui.goal, 'Stand by'); put('count', ui.count, '');
   ui.leakBox.hidden = !run.lim.leaks && !drove; ui.leakBox.classList.remove('late');
   if (ui.leakLabel) ui.leakLabel.textContent = drove ? 'Transports' : leakWords(m).row;
   if (drove) showWards();
-  if (ui.low) ui.low.hidden = !watch && !m.cruiser && !m.bar;
+  if (ui.low) ui.low.hidden = !watch && !m.cruiser && !m.bar; document.body.classList.toggle('thirdrow', !!((ui.low && !ui.low.hidden) || (ui.leakBox && !ui.leakBox.hidden)));          // (a third row at the top: the notices go under it, index.html)
   if (ui.lowWord) ui.lowWord.textContent = `${m.barOnly ? '' : '· '}${m.bar ?? 'Radar'}`;
   if (ui.low?.firstChild && ui.lowHigh) { ui.low.firstChild.data = m.barOnly ? '' : 'Height '; ui.lowHigh.hidden = !!m.barOnly; }          // (how high he is does not matter to every bar: the row lay across the notices)
   if (run.lim.leaks) showLeaks();
@@ -985,7 +986,7 @@ function onTick(dt) {
   if (watch && !run.over) lowTick(dt);
   if (run?.mission.cruiser && !run.over) stalkTick();
   if (!run) return;
-  if (run.mission.bar && !run.over && job) radarLine(game.flight.agl ?? game.flight.pos.y, job.sure ?? 0, false, job.sure != null);
+  if (run.mission.bar && !run.over && job) { radarLine(game.flight.agl ?? game.flight.pos.y, job.sure ?? 0, !!job.high, job.sure != null); if (job.word != null && job.word !== shown.word) { shown.word = job.word; ui.lowWord.textContent = job.word; } }          // (word: the class's own beside the bar: "Under the trees", src/unseen.js)
   if (run.mission.rival) rivalTick(dt);
   // the ships move: keep their marks where they are, and say so again now and then for anyone who took a copy
   if ((cargo.length || targets.length || marks.length || hunt || boat || job) && (mark() || tellT > 2)) tell();
@@ -1177,7 +1178,7 @@ function restart() {
 function skyAt(m, back) { let s = m?.sky; if (back) for (let i = 0; i < back.phase; i++) s = m.phases[i]?.turn?.[0] ?? s; return s; }       // (a mission whose weather had turned by the checkpoint)
 function start(id, back = null) {
   const it = id === DAILY ? { unlocked: true } : rowOf(id);
-  if (!it || !it.unlocked || game.started) return false;
+  if (!it || !it.unlocked || game.started) return false; const late = lateOf(id); if (late) { late.then(() => start(id, back), noRest); return true; }
   const there = game.areas?.want?.(byId(id)?.area); if (there) { there.then(() => start(id, back), () => game.toast?.('Could not get there. Try once more.', 'bad')); return true; }      // (another country, not made yet: src/areas/bring.js. Asked for as the briefing opened)
   ui.panel.hidden = true;
   hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (a briefing still being read out stops here: it went on over the film of the take-off)
@@ -1255,7 +1256,7 @@ function showList(back = null) {          // (`back`: the briefing just left, wh
   const rivals = side === 'rivals' && !!ui.flip, paged = !!(game.menus?.acts && ui.acts);
   if (!paged) part = null; else if (!rivals) { if (back) part = partOf(back) ?? part; part ??= nextOf(rowsOf())?.act ?? 1; }
   const flown = game.progress?.airframe, whole = rowsOf(flown?.id ?? null), list = part && !rivals ? whole.filter(x => x.act === part) : whole, more = part && part !== 'extras' ? [] : extras(flown?.id ?? null);
-  ui.rows.textContent = ''; let over = '';
+  ui.rows.textContent = ''; let over = ''; if (list[0]) lateOf(list[0].id)?.catch(() => { /* asked again as one of them is opened */ });          // (the rest of an act that comes late: on its way while he reads the list)
   const duels = rivals ? rivalRows(flown) : null;
   if (!rivals && !part) {       // the daily sortie stands first (on the page of acts it has a button of its own): today's rule, and today's best or that it is new
     const m = daily(true), rec = diary(), d = dayOf(rec, m.daily.key), n = streakOn(rec, m.daily.key), b = el('button', 'm-row day'), words = el('span'), best = el('span', 'best');
@@ -1348,7 +1349,10 @@ function week(key) {
   return box;
 }
 
+// (a mission of an act that is not here yet, only its card: src/acts.js. It opens as soon as the rest has come)
+const noRest = () => game.toast?.('Could not fetch it. Try once more.', 'bad');
 function showBrief(id, again = false) {
+  { const late = rowOf(id)?.unlocked ? lateOf(id) : null; if (late) { late.then(() => { if (!game.started && !run) showBrief(id, again); }, noRest); return; } }
   const m = byId(id), it = m?.daily ? { unlocked: true } : rowOf(id);
   if (!m || !it?.unlocked) return;
   briefed = m;
@@ -1398,6 +1402,7 @@ function showBrief(id, again = false) {
   if (m.look && game.ahead) { wantBehind('act2'); game.ahead.want('north look', function* () { while (!behind('act2') && !lost('act2')) yield 'wait'; behind('act2')?.readyNorth(m); }); }
   if ((m.rescue || m.raid || m.lamp) && game.ahead) { wantBehind('act2'); game.ahead.want(m.raid ? 'lamps' : 'raft', function* () { while (!behind('act2') && !lost('act2')) yield 'wait'; const s = behind('act2'); s?.readyRaft(); yield; if (m.raid) s?.readyLamps(m.raid.lamps.length); }); }
   if (m.act === 3 && game.ahead) { wantBehind('act3'); game.ahead.want('act3-' + m.id, function* () { while (!behind('act3') && !lost('act3')) yield 'wait'; const s = behind('act3'); if (s) yield* s.readyAct3(game.combat, m); }); }          // (src/act3-show.js)
+  if (m.ahead && game.ahead) game.ahead.want('ahead-' + m.id, () => m.ahead(game.combat));          // (what a mission has to build itself while its briefing is read: a generator. src/mission-ferryman.js)
   game.sound?.expect?.(m);                    // (this mission's radio lines are fetched now)
   // Sundial reads the briefing out, once its lines have been recorded (until then the words above are all there is)
   hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (and stops reading the one before, seen in a browser: it went on over the next)
@@ -1548,6 +1553,7 @@ export function install() {
   saved = readSaved(game.store.get(SAVE, '')); caughtUp = false;
   { const was = game.store.get(KEPT, ''); if (was) try { kept = JSON.parse(was); } catch { kept = []; } else { kept = keptOpen(saved); game.store.set(KEPT, JSON.stringify(kept)); } }
   speed = Math.max(1, parseFloat(game.params?.get('mspeed')) || 1);        // test rig: mission time runs faster
+  if (game.params?.has?.('rough')) rough(4).catch(e => console.warn('The act in the making did not come:', e));          // (?rough in the address: src/acts.js)
   ui = {
     objective: $('objective'), goal: $('ob-goal'), count: $('ob-count'), clock: $('ob-clock'), clockLabel: $('ob-clock-label'), score: $('ob-score'),
     banner: $('mission-banner'), panel: $('mission'), list: $('mission-list'), brief: $('mission-brief'), debrief: $('mission-debrief'), rows: $('mission-rows'),
