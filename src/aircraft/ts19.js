@@ -29,8 +29,8 @@ const LEAF = leaf({
   bottom: (q, x, u, f) => { const y = f + under(q) * (1 - u ** lerp(2, 3.2, ramp(z(4), z(9), q))) ** 1.6, b = q > z(9.5) ? barrel(x, swell(q) * ramp(z(9.5), z(13), q)) : -1; return (b > -1 ? smax(y, b, 0.3) * dies(u) + y * (1 - dies(u)) : y) - f; },
 });
 const BODY = LEAF.body, wingAt = s => tipped(x => { const st = LEAF.at(s * x); return st; }, TIP_X, { run: 0.3, lead: 0.42, trail: 0.12 });
-const CAN = K.hood({ topY: BODY.topY, z0: z(2.75), z1: z(9.0), crown: [z(5.1), 1.06], wide: [z(4.9), 0.46], end: [z(6.7), 0.88, 0.34], lean: 26, bend: 0.9, blunt: 0.62, tail: 0.3 });
-const BOW_Z = z(4.05), EYE_Z = z(4.45), HEAD = [0, 0.795, z(4.8)];
+const CAN = K.hood({ topY: BODY.topY, z0: z(2.75), z1: z(9.0), crown: [z(5.1), 1.085], wide: [z(4.9), 0.46], end: [z(6.7), 0.88, 0.34], lean: 26, bend: 0.9, blunt: 0.62, tail: 0.3 });
+const BOW_Z = z(4.05), EYE_Z = z(4.45), HEAD = [0, 0.815, z(4.8)];
 // ---- the fins: low, leaning well out, on the pipes' shoulders
 const CANT = 40 * DEG, FOOT = [1.0, 0.16], FIN_H = 1.62, FIN = { le0: z(13.1), te0: z(16.5), le1: z(15.75), te1: z(17.15) };
 const finAt = s => tipped(F.finSections(s, FOOT, CANT, [[-0.2, FIN.le0 - 0.32, FIN.te0 - 0.07, 0.036], [0, FIN.le0, FIN.te0, 0.036], [FIN_H, FIN.le1, FIN.te1, 0.034]]), FIN_H, { run: 0.3, lead: 0.5, trail: 0.05 });
