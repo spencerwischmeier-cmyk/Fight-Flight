@@ -74,3 +74,25 @@ export function shelf(L, { sign = 1, mouth, lip, uv, gap = 0.05, ahead = 0.32, d
   if (!plain) for (let i = 0; i < holes; i++) for (const [d, o] of [[0.05, 0], [0.12, 0.05]]) { const u = -0.82 + (i + 0.5) * 1.64 / holes + o, w = 0.05; dark.push(K.surface([d, d + 0.018].map(q => [u - w, u + w].map(v => spot(v, q, -0.004))), K.DARK_UV, [0, -1, 0])); }
   return { skin, dark };
 }
+// The same for an aircraft that is nothing but a V (the Hemlock): no tail behind the middle, the body is only where the two arms meet. `edge` as in leaf(), all the way to the arm's end; `rear`: [x, z] of the arms' inner
+// edge from the notch (x 0) outward; top(z, x) and bottom(z, x): the swelling, which must be nothing on every edge (`fade` sees to that) and at the joint.
+export function vee({ edge, rear, joint, thick, lie, droop = null, soft = 0.5, top, bottom, fade = [0.2, 0.16] }) {
+  const E = line(edge, soft), nose = edge[0][0], last = edge[edge.length - 1], out = E.inverse(nose, last[0]), T = line(thick), Y = line(lie, 0.3), R = line(rear, 0.25), LEs = line(Array.from({ length: 160 }, (_, i) => { const x = last[1] * (i / 159) ** 1.5; return [x, i ? out(x) : nose]; }), 0, 4000);
+  const le = x => LEs(Math.abs(x)), te = x => R(Math.abs(x)), tail = rear[0][1], wide = z => Math.min(joint, E(z)), bend = droop ? line(droop) : () => 0, share = (z, a) => { const l = le(a); return (z - l) / (te(a) - l); };
+  const at = x => { const a = Math.abs(x), y = Y(a); return { le: [x, y, le(a)], te: [x, y, te(a)], t: T(a), s: a }; }, foil = (z, x) => { const a = Math.abs(x), c = share(z, a); return c <= 0 || c >= 1 ? 0 : T(a) * 0.5 * c ** 0.6 * (1 - c) / PEAK; };
+  const mid = (z, x) => Y(Math.abs(x)) + bend(z), rim = (z, a) => { const c = share(z, a); return c <= 0 || c >= 1 ? 0 : ramp(0, fade[0], c) ** 0.6 * ramp(0, fade[1], 1 - c); };
+  const topY = (z, x) => { const a = Math.abs(x); return mid(z, a) + foil(z, a) + top(z, a) * rim(z, a); }, bottomY = (z, x) => { const a = Math.abs(x); return mid(z, a) - foil(z, a) - bottom(z, a) * rim(z, a); }, fus = z => ({ w: Math.max(0.015, wide(z)), yc: Y(wide(z)) + bend(z) });
+  return { le, te, wide, fus, at, foil, mid, joint, share, nose, tail, body: { fus, sec: fus, topY, bottomY, noseZ: nose, tailZ: tail } };
+}
+// Its skin between the two joints, laid across: a row of points along the chord at each of `xs` (metres out, from 0), closest together at both edges. `cs`: more places along the chord
+export function across(L, { xs, K: k = 28, uvTop, uvBottom, Y = null }) {
+  const all = [...xs.filter(x => x > 0).reverse().map(x => -x), ...xs], cs = Array.from({ length: k + 1 }, (_, i) => 0.5 - 0.5 * Math.cos(Math.PI * i / k));
+  return [1, -1].map(side => {
+    const H = side > 0 ? L.body.topY : L.body.bottomY, rows = all.map(x => cs.map(c => { const z = lerp(L.le(x), L.te(x), c); return [x, H(z, x), z]; })), g = K.surface(rows, (x, y, z) => (side > 0 ? uvTop : uvBottom)(x, z), [0, side, 0]), N = g.attributes.normal; let i = 0;
+    for (const r of rows) for (const [x, , z] of r) N.setXYZ(i++, ...lightAcross(L, z, x, side)); return g;
+  });
+}
+export function lightAcross(L, z, x, side, H = side > 0 ? L.body.topY : L.body.bottomY) {
+  const a = Math.abs(x), l = L.le(a), t = L.te(a), q = clamp(z, l + 0.012, t - 0.004), e = 3e-3, gz = -(H(q + e, x) - H(q - e, x)) / (2 * e), hi = L.le(a + e) < q - 1e-3 && L.te(a + e) > q + 1e-3 ? e : 0, lo = (a > e ? L.le(a - e) : l) < q && L.te(Math.abs(a - e)) > q + 1e-3 ? e : 0, s = x < 0 ? -1 : 1, gx = hi + lo ? -(H(q, a + hi) - H(q, a - lo)) / (hi + lo) * s : 0, n = Math.hypot(gx, 1, gz);
+  return [gx / n * side, side / n, gz / n * side];
+}

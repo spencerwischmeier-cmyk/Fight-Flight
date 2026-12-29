@@ -9,7 +9,7 @@ import { Combat } from '../src/combat.js';
 import { Flight } from '../src/flight.js';
 let fails = 0, passed = 0; const show = process.argv[2];
 const check = (name, ok, extra = '') => { if (ok) passed++; else fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
-const run = g => { let r; do r = g.next(); while (!r.done); return r.value; }, FINLESS = ['bw52', 'vt70', 'dl9', 'hd90', 'tb12', 'cd33', 'lb09', 'pa60'];          // (flying wings, winglets, fins that stand on the wing and go with it, ring tails)
+const run = g => { let r; do r = g.next(); while (!r.done); return r.value; }, FINLESS = ['bw52', 'vt70', 'dl9', 'hd90', 'tb12', 'cd33', 'lb09', 'pa60', 'hl12'];          // (flying wings, winglets, fins that stand on the wing and go with it, ring tails)
 const bad = [], rows = []; let slow = 0;
 for (const id of IDS) {
   const model = buildAircraft(id, { plain: true }), g = run(middle(model)), whole = g.attributes.position.count / 3, A = model.anchors, t0 = performance.now(), S = cutCraft(g, A.flames?.length ? A.flames : [new THREE.Vector3(0, 0, 8)], 0.33), ms = performance.now() - t0; slow = Math.max(slow, ms);
