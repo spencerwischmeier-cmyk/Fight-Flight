@@ -93,6 +93,7 @@ export const inland = (x, z) => 15300 + 700 * noise(x / 5200 + 2, 1.7) + 260 * n
 const kept = (x, z) => (z < -10300 ? smooth(-5900, -5650, x) * smooth(-2950, -3250, x) * smooth(-10300, -10600, z) : 0);
 const SHEER = FALLS.map(f => [f.x, f.wide / 2]), high = (x, z) => {
   const e = edgeAt(x) - z; G.wall = 0; if (e > 200) return 1; if (e < -200) return 0; let one = smooth(-6000, -5750, x) * smooth(-2900, -3200, x), w = 82; for (const [a, h] of SHEER) { const d = Math.abs(x - a) - h; if (d < 260) { one = Math.max(one, smooth(260, 60, d)); w = 30 + 52 * smooth(20, 260, d); } }
+  { const q = smooth(17500, 19300, Math.abs(x)); if (q > 0) { one = Math.max(one, q); w = mix(w, 130, q); } }      // (where the world begins again no cliff)
   const n = e + 20 * noise(x / 160, z / 160), t0 = one > 0 ? smooth(-w, w, n) : 0; if (one >= 1) { G.wall = 4 * t0 * (1 - t0); return t0; }
   const m = n + 30 * (0.35 - Math.abs(noise(x / 74, 5.5))), a = 0.34 + 0.55 * noise(x / 620 + 3, 7.7), t1 = smooth(-104, -56, m), t2 = smooth(-14, 34, m), k2 = a * t1 + (1 - a) * t2;
   G.wall = Math.max(4 * t1 * (1 - t1) * Math.min(1, a * 3), 4 * t2 * (1 - t2)) * (1 - one) + 4 * t0 * (1 - t0) * one; return mix(k2, t0, one); };
@@ -145,3 +146,5 @@ export function mist(x, z, h) {
   for (const f of FALLS) { const d = Math.hypot(x - f.x, z - f.z - 160); if (d < 950) m = Math.max(m, smooth(950, 60, d) * (0.4 + 0.45 * Math.min(1, f.wide / 200))); } return m * smooth(300, 1500, inland(x, z));
 }
 export const roofAt = (x, z) => { solve(x, z); return G.roof; }, bankAt = (x, z) => { solve(x, z); return G.sea < 4 ? -999 : G.bare > 0.3 ? -998 : G.shore; }, inAt = (x, z) => { solve(x, z); return G.sea; };
+// (is the last place asked a beach, or somewhere the forest does not come down to the water?)
+export const beachAt = () => G.bar > 0.35 || G.sand > 0 || G.bare > 0.2;
