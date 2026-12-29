@@ -58,7 +58,7 @@ void foe;
 
 const _v = new THREE.Vector3(), tail = q => q.s + q.long;          // (they come down: the end of a train is further up)
 export class Timetable extends High {
-  constructor(...a) { super(...a); this.runs = []; this.table = []; this.v = this.pick(this.m.trains.speed); this.stopped = this.was?.stopped ?? 0; this.quick = this.was?.quick ?? 0; this.M = trains(this.C); this.M.clear(); this.tableT = 0; }
+  constructor(...a) { super(...a); this.runs = []; this.table = []; this.v = this.pick(this.m.trains.speed); this.stopped = this.was?.stopped ?? 0; this.quick = this.was?.quick ?? 0; this.M = trains(this.C); this.M.clear(); this.tableT = 0; if (typeof document !== 'undefined' && !globalThis.process?.versions?.node) import('./climb-show.js').catch(e => console.warn('The timetable did not come:', e)); }
   // One of theirs: waits in the tunnel over gap `g`, and is out at `when` (seconds of this part)
   _send(g, when, cars = AMMO, name = 'Ammunition') { const t = this.C.spawnTrain({ cars, s: GAPS[g].out + DEEP, speed: 0, dir: -1, track: 0, name }); t.hidden = true; this.runs.push({ T: t, g, out: when, state: 'in', name, first: true }); return this.runs.at(-1); }
   at(s) { return spot(s); }
