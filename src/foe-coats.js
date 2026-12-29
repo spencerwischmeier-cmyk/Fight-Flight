@@ -7,7 +7,7 @@
 //   7 pike    slanting bars along the flanks and wings  8 thimble rows of small round dabs
 import * as THREE from 'three';
 export const LIVERY = {
-  Flint: [5, '#a9b6bd'], Tinder: [4, '#1b1816'], Sexton: [2, '#cfc6ae'], Bellwether: [3, '#23211e'], Gannet: [1, '#1c1d20', '#b98a3a'], Pike: [7, '#7d9089'], Mortar: [6, '#b3a994'], Thimble: [8, '#8f919c'],
+  Flint: [5, '#a9b6bd'], Tinder: [4, '#1b1816'], Sexton: [2, '#cfc6ae'], Bellwether: [3, '#23211e'], Gannet: [1, '#1c1d20', '#b98a3a'], Pike: [7, '#7d9089'], Mortar: [6, '#b3a994'], Thimble: [8, '#8f919c'], Rime: [1, '#7fa6bf'],
 };
 const SKIN = [0.265, 0.31, 0.37];          // (what the shapes' friendly paint was: src/duels.js divides by it)
 const PLAIN = [2, '#b8b4a8'], _c = new THREE.Color();

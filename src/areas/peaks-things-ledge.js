@@ -1,18 +1,19 @@
 // Underledge: stone houses on three terraces in the west wall of the Stair, 250 m over its floor, a roof of rock over them, lit windows, a chapel, vines, a zigzag of a path, the cable lift, the yard at its foot; and Overwater: slate roofs, an
 // orchard, a church, two bridges, right under the Third Step's wall. Where: LEDGE and OVER in peaks-things-plan.js.
-import { shapes, dice, mul, WARM, COLD, SLATE, STONE, PALE, LARCH, GREY_WOOD, IRON, STEEL, DARK, CONCRETE, STEELY, PLAIN, PANEL, RUST } from './peaks-kit.js';
+import { shapes, dice, mul, WARM, COLD, SLATE, STONE, PALE, LARCH, GREY_WOOD, IRON, STEEL, DARK, CONCRETE, STEELY, PLAIN, PANEL, RUST, sinking } from './peaks-kit.js';
 import { LEDGE, OVER, ROPE, spotAt } from './peaks-things-plan.js';
 import { bridge } from './peaks-things-foot.js';
 import { solid } from './peaks-solid.js';
 import { people } from '../delta-people.js';
 
-// natural rock that is built and not land (an overhang, the feet of a monastery): sheets of corners, shaded round, in the look the islands' cliffs have by a photograph
-export const stony = kit => (kit._stony ??= kit.use(new kit.THREE.ShaderMaterial({ ...kit.lend.builtLook(), defines: { STRUCT: 1, STONY: 1 } })));
-// rows of corners [[x, y, z], ...] all of one length: a skin over them. In the frame's own metres
-export function skin(T, rows, col, round = false) {
-  T.pad(); const B = T.B, o = B.pos.length / 3, n = rows[0].length, m = rows.length, at = (i, j) => rows[Math.max(0, Math.min(m - 1, i))][round ? (j + n - 1) % (n - 1) : Math.max(0, Math.min(n - 1, j))];
-  for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const a = at(i - 1, j), b = at(i + 1, j), c = round && j === 0 ? at(i, n - 2) : at(i, j - 1), d = round && j === n - 1 ? at(i, 1) : at(i, j + 1), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], q = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...q) || 1, p = rows[i][j], k = 0.85 + 0.3 * (((i * 7 + j * 13) * 0.618) % 1); B.point(p, [q[0] / l, q[1] / l, q[2] / l]); B.tint.push(col[0] * k, col[1] * k, col[2] * k, 0); T.own.push(j * 6, i * 6, 0, 1); }
-  for (let i = 0; i < m - 1; i++) for (let j = 0; j < n - 1; j++) { const p = o + i * n + j; B.idx.push(p, p + n, p + 1, p + 1, p + n, p + n + 1); } return T;
+// natural rock that is built and not land (an overhang): a skin over rows of corners [[x, y, z], ...] (metres from the country's middle, all rows of one length), in the beds and the photograph of rock the walls have: the look of the desert's
+// arch (desert-arch.js), which has the land's own uniforms and so the land's own strata
+export async function rockLook() { return (await import('./desert-arch.js')).SHADERS[0]; }
+export function* rockSkin(kit, rows, look, { name, see = 9000 }) {
+  const T = kit.THREE, m = rows.length, n = rows[0].length, P = new Float32Array(m * n * 3), idx = []; for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const p = rows[i][j], o = (i * n + j) * 3; P[o] = p[0]; P[o + 1] = p[1]; P[o + 2] = p[2]; if (i < m - 1 && j < n - 1) { const q = i * n + j; idx.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); } } yield;
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(idx); g.computeVertexNormals(); yield; let x = 0, z = 0; for (const r of rows) { x += r[0][0] / m; z += r[0][2] / m; } let r = 0; for (let i = 0; i < P.length; i += 3) r = Math.max(r, Math.hypot(P[i] - x, P[i + 2] - z));
+  const u = kit.land.u ?? {}, pick = {}; for (const k of ['uNoise', 'uCliff', 'uBeds', 'uSkyLut', 'uBedAt', 'uSunAz', 'uSunDir', 'uSunLow', 'uAmbSky', 'uSunK', 'uAmbK', 'uHazeB', 'uFill', 'uEase', 'uPlain', 'uMoA', 'uMoB', 'uMoAc', 'uMoBc']) if (u[k]) pick[k] = u[k];
+  const M = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name, vertexShader: look[1], fragmentShader: look[2], side: T.DoubleSide, uniforms: pick }))); M.name = name; M.frustumCulled = false; kit.add(M, { see, x, z, r }); return M;
 }
 const wave = (a, b) => Math.sin(a * 1.7 + b * 0.9) * 0.5 + Math.sin(a * 0.61 - b * 1.9 + 2) * 0.3 + Math.sin(a * 3.9 + b * 2.3) * 0.2;
 
@@ -38,12 +39,19 @@ export function* underledge(kit) {
     T.at(0, 0, 0); const L = [G.lift.a, ...G.lift.mast, G.lift.b]; for (let i = 1; i < L.length; i++) for (const s of [-3.6, 3.6]) { const [p, q] = [L[i - 1], L[i]], ox = -Math.sin(t) * s, oz = Math.cos(t) * s; T.wire([p[0] + ox, p[1], p[2] + oz], [q[0] + ox, q[1], q[2] + oz]); } }
   yield* T.doneSoft('Underledge', 11000); yield;
   // the roof of rock: out of the wall, over the upper terrace and half the middle one, its underside dark, a drip along its lip
-  if (kit.lend.builtLook) { T = shapes(kit); T.put(LEDGE.x, LEDGE.z, LEDGE.a, 0, 0); const O = LEDGE.roof, cut = [[210, -30], [150, -16], [112, -8], [78, -3], [52, 1], [43, 8], [41, 18], [50, 32], [72, 50], [104, 68], [150, 88], [215, 120]], rows = [], N = 46; for (let i = 0; i <= N; i++) { const u = -400 + 800 * i / N, e = Math.min(1, (400 - Math.abs(u)) / 190), k = e * e * (3 - 2 * e); rows.push(cut.map(([v, y], j) => [u + 5 * wave(j, i * 0.7), O + y * (0.6 + 0.4 * k) + (j > 5 ? 9 : 4) * wave(i * 0.6, j) + (j > 6 ? -26 * (1 - k) : 0), v + (1 - k) * (215 - v) * 0.85 + 11 * wave(i * 0.9, j * 0.5)])); if (i % 12 === 11) yield; } skin(T, rows, [0.30, 0.29, 0.265]); yield* T.doneSoft('Underledge, the roof of rock', 13000, stony(kit)); kit.list.at(-1).still = true; } yield;
+  if (kit.land.u?.uBeds || kit.dry) { let look = null; yield rockLook().then(l => { look = l; }); const O = LEDGE.roof, cut = [[214, -34], [160, -14], [120, -9], [88, -3], [62, 1], [46, 5], [38, 12], [37, 22], [44, 36], [60, 54], [84, 72], [116, 92], [160, 118], [220, 150]], rows = [], N = 56; for (let i = 0; i <= N; i++) { const u = -420 + 840 * i / N, e = Math.min(1, (420 - Math.abs(u)) / 210), k = e * e * (3 - 2 * e); rows.push(cut.map(([v, y], j) => { const w = v + (1 - k) * (230 - v) * 0.9 + 13 * wave(i * 0.55, j * 0.5) + 5 * wave(i * 1.7, j * 1.9), t = O + y * (0.55 + 0.45 * k) + (j > 5 ? 8 : 4) * wave(i * 0.4, j) + (j > 6 ? -30 * (1 - k) : 0) + 5 * Math.round(wave(i * 0.23, 3) * 2), q = P(u + 6 * wave(j, i * 0.7), w); return [q[0], t, q[1]]; })); if (i % 12 === 11) yield; } yield* rockSkin(kit, rows, look, { name: 'Underledge, the roof of rock', see: 14000 }); } yield;
   // the yard at its foot, where the ropeway ends: sheds, a loading house on legs, lorries, wagons on a siding
-  T = shapes(kit); { const Y = LEDGE.yard, Q = (u, v, a = 0) => { const q = spotAt({ x: Y.x, z: Y.z, a: 0 }, u, v); return T.put(q.x, q.z, a); }, E = ROPE.to; T.put(E.x, E.z, 0, 0, h(E.x, E.z)); const H = E.y - h(E.x, E.z); for (const u of [-9, 9]) for (const v of [-19, 0, 19]) T.box(u, v, -2, H - 8, 1.6, 1.6, CONCRETE, 12.4); T.box(0, 0, H - 9, H + 9, 26, 52, [0.24, 0.25, 0.25], PANEL, 0, [0.15, 0.15, 0.155], 4.4, 3).box(-13.2, 0, H - 8, H + 5, 0.4, 42, DARK, PLAIN).box(13, 0, H - 6, H - 1, 0.3, 40, [0.05, 0.06, 0.07], 14.5, 1); solid(E.x, E.z, 24, E.y - 12, E.y + 9); G.yard = { x: E.x, z: E.z, y: h(E.x, E.z) };
+  T = shapes(kit); { const Y = LEDGE.yard, Q = (u, v, a = 0) => { const q = spotAt({ x: Y.x, z: Y.z, a: 0 }, u, v); return T.put(q.x, q.z, a); }, E = ROPE.to; ropeHouse(T, kit, E, ROPE.pylons.at(-1), 1); solid(E.x, E.z, 24, E.y - 12, E.y + 9); G.yard = { x: E.x, z: E.z, y: h(E.x, E.z) };
     for (const [u, v, w, d, a] of [[62, -70, 44, 18, 0.1], [70, 40, 36, 16, 0], [40, 96, 30, 14, 0.2], [96, -20, 22, 13, 1.5]]) Q(u, v, a).hall({ w, d, eaves: 6.4, rise: 2.4, wall: u > 65 ? [0.30, 0.30, 0.285] : [0.25, 0.13, 0.085], tone: [0.17, 0.17, 0.17], roof: 3, windows: 15, ends: 15, seed: u / 120 }); for (let k = 0; k < 7; k++) Q(28 + k * 13.6, 66, 0).wagon(0, 0, k % 3 === 1 ? 3 : 0, r()); { const pts = []; for (let k = 0; k <= 9; k++) { const q = Q(0, 0) && spotAt({ x: Y.x, z: Y.z, a: 0 }, 10 + k * 13, 66); pts.push([q.x, q.z]); } T.rails(pts); }
     for (let k = 0; k < 14; k++) Q(26 + (k % 7) * 4, -30 + Math.floor(k / 7) * 5).box(0, 0, 0, 1.5 + 1.2 * r(), 2.8, 3.2, [[0.16, 0.18, 0.12], [0.20, 0.15, 0.09]][k & 1], 9.4); for (const [u, v] of [[24, -44], [24, 44], [80, 10], [110, 70]]) { Q(u, v).box(0, 0, -0.5, 12, 0.3, 0.3, STEEL); const q = spotAt({ x: Y.x, z: Y.z, a: 0 }, u, v); kit.lamp(q.x, h(q.x, q.z) + 12.4, q.z, COLD, { size: 1.4 }); } for (let k = 0; k < 18; k++) { const q = spotAt({ x: Y.x, z: Y.z, a: 0 }, 15 + 95 * r(), -70 + 150 * r()); men.push({ x: q.x, y: h(q.x, q.z) + 0.1, z: q.z, to: r() < 0.5 ? { x: q.x + 14, y: h(q.x + 14, q.z) + 0.1, z: q.z } : null }); } }
   yield; yield* T.doneSoft('Underledge, the yard', 8000); if (kit.land.u) G.crowd = people(kit, 'Underledge', men, { see: 1500 }); void GREY_WOOD; void RUST; void PALE; void LARCH;
+}
+
+// the house at an end of the ropeway: on legs, open toward the ropes, a glass front the other way. `to`: the next pylon
+export function ropeHouse(T, kit, E, to, k) {
+  const h = kit.heightAt, a = Math.atan2(to[1] - E.z, to[0] - E.x), side = k ? 13 : -13, x = E.x - Math.sin(a) * side, z = E.z + Math.cos(a) * side, g = h(x, z), H = E.y - g; T.put(x, z, a, 0, g);      // (its u toward the pylon)
+  for (const u of [-9, 9]) for (const v of [-24, -8, 8, 24]) T.box(u, v, -4, H - 17, 1.8, 1.8, CONCRETE, 12.4); T.box(0, 0, H - 18, H - 16.6, 26, 60, CONCRETE, 12.4).box(0, 0, H + 4, H + 10, 28, 62, [0.24, 0.25, 0.25], PANEL, 0, [0.15, 0.15, 0.155], 4.4, 3); for (const v of [-30, 0, 30]) T.box(0, v, H - 17, H + 4, 25, 1.2, [0.27, 0.27, 0.26], PANEL); T.box(-12.6, 0, H - 17, H + 4, 0.8, 60, [0.25, 0.26, 0.26], 13.4, 60210).box(-13.2, 0, H - 14, H - 9, 0.3, 50, [0.05, 0.06, 0.07], 14.5, 1); for (const v of [-15, 15]) T.lathe(9, v, [[H + 0.6, 4.2], [H + 1.1, 4.4], [H + 1.6, 4.2]], 16, IRON, STEELY); for (const u of [-13, 0, 13]) T.bar([u, 0, 22], [u, H - 17, 8], 0.4, IRON).bar([u, 0, -22], [u, H - 17, -8], 0.4, IRON);
+  for (const v of [-31, 31]) kit.lamp(x + Math.cos(a) * 13 - Math.sin(a) * v, E.y + 3, z + Math.sin(a) * 13 + Math.cos(a) * v, COLD, { size: 1.5 }); return { x, z, a, y: g };
 }
 
 export function* overwater(kit) {
@@ -58,9 +66,11 @@ export function* overwater(kit) {
   T.put(...P(196, -66), OVER.a).hall({ w: 24, d: 12, eaves: 5, rise: 6, wall: LARCH, kind: 3, tone: SLATE, windows: 9, ends: 9, seed: 0.3 }); for (let k = 0; k < 7; k++) T.box(-10 + k * 3.6, 12, 0, 1.5 + r(), 2.6, 6, [0.36, 0.26, 0.15], 9.4); yield;
   for (let i = 0; i < 9; i++) for (let j = 0; j < 8; j++) { if (r() < 0.1) continue; const [x, z] = P(20 + i * 12 + 2 * r(), -136 - j * 9.5 + 2 * r()); if (Math.abs(kit.lie(x, z)[0]) + Math.abs(kit.lie(x, z)[1]) < 0.7) T.tree(x, z, 5 + 1.6 * r(), r()); } yield; for (let k = 0; k < 60; k++) { const [x, z] = P(-270 + 540 * r(), (r() < 0.5 ? -1 : 1) * (118 + 90 * r())); if (r() < 0.6) T.fir(x, z, 9 + 9 * r(), r()); else T.tree(x, z, 7 + 4 * r(), r()); }
   for (let k = 0; k < 16; k++) { const s = k & 1 ? 1 : -1, u = -250 + 34 * k, v = s * (112 + 14 * r()), a = P(u, v), b = P(u + 20 * r(), v + s * (50 + 30 * r())); T.wall(a, b, { up: 1.1, thick: 0.7, down: 1.5, col: mul(STONE, 0.95) }); } yield;
-  yield* T.doneSoft('Overwater', 11000); G.meshes = [kit.list.at(-1)]; G.houses = n;
+  // (its own material, so that the flood can take the houses down: the towns' look leaves a mesh's place out of the sum)
+  const { mat, down } = sinking(kit);
+  yield* T.doneSoft('Overwater', 11000, mat); const own = kit.list.at(-1), see = own.see; own.still = true; G.houses = n;
   for (let k = 0; k < 90; k++) { const side = r() < 0.5 ? -44 : 44, u = -200 + 420 * r(), v = side + 7 * (r() - 0.5), [x, z] = P(u, v), b = P(u + 60 * (r() - 0.5), v); men.push({ x, y: h(x, z) + 0.1, z, to: r() < 0.7 ? { x: b[0], y: h(...b) + 0.1, z: b[1] } : null }); } if (kit.land.u) { G.crowd = people(kit, 'Overwater', men, { see: 1500 }); }
   // the flood goes through it: k 0 to 1; the houses go down into the water, the lamps go out, nobody is there any more (they have gone up the hill: people(0))
-  G.people = k => { if (G.crowd) { G.crowd.share = k; G.crowd.run = k < 1 ? 1 : 0; } }; const see = kit.list.filter(q => G.meshes.includes(q)).map(q => q.see);
-  G.flood = k => { G.water = k; G.k = Math.min(G.k, 1 - k); for (const [i, q] of G.meshes.entries()) { if (!q.o?.position) continue; q.o.position.y = -15 * k * k; q.see = k > 0.98 ? -1e6 : see[i]; } if (k > 0 && G.crowd) G.crowd.share = 0; if (k === 0) { G.k = 1; if (G.crowd) G.crowd.share = 1; } };
+  G.people = k => { if (G.crowd) { G.crowd.share = k; G.crowd.run = k < 1 ? 1 : 0; } };
+  G.flood = k => { G.water = k; down.value = 17 * k * k; own.see = k > 0.98 ? -1e6 : see; if (k > 0) G.k = Math.min(G.k, 1 - k); else G.k = 1; if (G.crowd) G.crowd.share = k > 0 ? 0 : 1; };
 }
