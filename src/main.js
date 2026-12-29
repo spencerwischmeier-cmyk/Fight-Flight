@@ -850,7 +850,7 @@ function tick(now) {
     hudClock = 0; noteMusic();
     if (started) readouts();      // (the readouts are out of sight on the title screen)
     if (started && !paused && !film.on && !landing?.on) {
-      const low = lowOverLand();
+      const low = game.boss?.close > 0 || !(game.boss?.b?.B.kind === 'sky') && lowOverLand();          // (a boss's own side; and not while he is told to get down to the trees)
       if (low) sound.say('bTerrain', { pri: 7, every: 4, ttl: 1 });
       hud.terrain = low;
       hud.base = showBase() ? baseMark() : null;

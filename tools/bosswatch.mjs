@@ -1,0 +1,15 @@
+// What becomes of whoever fights a boss, told in words: put before any check that flies a mission with one. For every flight: what hurt him and when, what took his life, how long each step was, how long he had it out of the picture
+// at a stretch, how long nothing on it could be hit, and what became of every great blow (how high he was, how long he had, whether it took him).
+//   node --import ./tools/bosswatch.mjs --import ./tools/bossshare.mjs tools/mouthstest.node.mjs normal 2 the-ferryman          (FULL=1: every hurt over five)
+import { game, on } from '../src/game.js';
+let W = null, n = 0; const f0 = x => (x ?? 0).toFixed(0), full = !!process.env.FULL;
+const say = () => { if (!W || !W.t) return; const w = W; W = null; const by = Object.entries(w.by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${f0(v)}`).join(', ');
+  console.log(`   WATCH ${++n}: ${f0(w.t)} s with it, steps at ${w.steps.join(' ')}; hurt by ${by || 'nothing'}; lost ${w.deaths.length}: ${w.deaths.join(' | ')}`);
+  console.log(`      out of the picture ${f0(100 * w.outAll / w.t)} % of the time, longest ${w.gaps.sort((a, b) => b - a).slice(0, 5).map(x => x.toFixed(1)).join(' ')} s; nothing to hit: ${w.none.sort((a, b) => b[0] - a[0]).slice(0, 4).map(q => `${q[0].toFixed(0)} s in step ${q[1]}`).join(', ')}`);
+  console.log(`      blows: ${w.blows.join(' ; ')}`); };
+on('begin', () => { say(); W = { t: 0, by: {}, deaths: [], steps: [], gaps: [], out: 0, outAll: 0, none: [], no: 0, blows: [], b: null, now: 0, last: [], hist: [] }; const C = game.combat; if (C && !C.__watched) { C.__watched = true; const h = C._hurt.bind(C); C._hurt = (a, why = 'hit', ...r) => { const P = C.player, d = P.damage, was = P.dead, q = h(a, why, ...r), k = P.damage - d; if (W && k > 0) { const F = game.boss?.F; if (game.boss?.b && why === 'hit' && k > 40) why = 'its ' + game.boss.b.B.kind; W.by[why] = (W.by[why] ?? 0) + k; W.last.push(`${why} ${k}`); if (W.last.length > 5) W.last.shift(); const at = F ? `${f0(F.dist)} m off, ${f0(P.pos.y - (F.water ?? 0))} up` : ''; if (full && k > 5) W.deaths.push(`(${f0(W.t)} s ${why} ${k}, ${at})`); if (P.dead && !was) W.deaths.push(`${f0(W.t)} s: ${W.last.join(', ')}; ${at}; step ${game.boss?.now}`); } return q; }; } });
+on('tick', dt => { const B = game.boss, F = B?.F, w = W, P = game.combat?.player; if (!w) return; if (!B?.on || !F?.up || F.asleep || B.age < 1) return; w.t += dt; if (B.now !== w.now) { w.now = B.now; w.steps.push(f0(w.t)); }
+  if (P.dead) { w.out = w.no = 0; return; } const k = B.shareFrom(game.flight, 844 / 390, false); if (k > 0) { if (w.out > 2) w.gaps.push(w.out); w.out = 0; } else { w.out += dt; w.outAll += dt; }
+  const can = F.slots.some(e => e.alive && B.about(e)); if (can) { if (w.no > 3) w.none.push([w.no, B.now + 1]); w.no = 0; } else w.no += dt;
+  const b = B.b; if (b && !w.b) { w.b = b; w.d0 = P.damage; w.told = `${b.B.kind} at ${f0(w.t)} s (${f0(P.pos.y - (F.water ?? 0))} up, ${f0(F.dist)} off)`; } else if (!b && w.b) { w.blows.push(`${w.told} ${w.b.hit ? 'HIT' : 'missed'}`); w.b = null; } });
+process.on('exit', say);

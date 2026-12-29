@@ -178,7 +178,7 @@ export class FerrymanMeshes {
     for (const m of this.pieces) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
     // the stone man, and the lamp that hangs from his hand and swings
     const seen = st.up > 0.001; this.man.visible = this.lamp.visible = seen; if (seen) { if (st.man) this.manAt.copy(st.man); else this.manAt.multiplyMatrices(body, this.stood(st.up, _m)); this.man.matrixWorld.copy(this.manAt); _p.set((LAMP[0] - STAND[0]) / MAN, (LAMP[1] - STAND[1]) / MAN + CHAIN, (LAMP[2] - STAND[2]) / MAN); const lie = (1 - ease(clamp(st.up))) * -Math.PI / 2; this.lampAt.multiplyMatrices(this.manAt, _m.compose(_p, _q.setFromEuler(_e.set(lie + st.swing[0], 0, st.swing[1])), _one)); this.lamp.matrixWorld.copy(this.lampAt); if (st.dead) this.lamp.visible = false; }
-    this.forest.mesh.visible = !!st.leafy; if (st.leafy) this.forest.mesh.matrixWorld.copy(body); this.waters.mesh.visible = st.water !== false; this.waters.mesh.matrixWorld.copy(st.level ?? body); this.birds.mesh.visible = this.birds.u.value.x >= 0 && this.birds.u.value.x < 28; if (this.birds.mesh.visible) this.birds.mesh.matrixWorld.copy(body);
+    this.forest.mesh.visible = !!st.leafy; if (st.leafy) this.forest.mesh.matrixWorld.copy(body); this.waters.mesh.visible = st.water !== false; this.waters.mesh.matrixWorld.copy(st.level ?? body); this.birds.mesh.visible = this.birds.u.value.x >= 0 && this.birds.u.value.x < 28; if (this.birds.mesh.visible) this.birds.mesh.matrixWorld.copy(st.birds ?? body);
   }
 }
 const _hinge = new THREE.Matrix4();
