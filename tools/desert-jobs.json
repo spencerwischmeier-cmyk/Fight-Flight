@@ -377,5 +377,57 @@
 13000,
 10500
 ]
+},
+{
+"area": "desert",
+"name": "d60-noon-down",
+"sky": "noon",
+"over": 1200,
+"off": 500,
+"down": 62,
+"from": 20,
+"at": [
+-6000,
+9800
+]
+},
+{
+"area": "desert",
+"name": "d61-dawn-down",
+"sky": "dawn",
+"over": 1200,
+"off": 500,
+"down": 62,
+"from": 20,
+"at": [
+-13000,
+-5000
+]
+},
+{
+"area": "desert",
+"name": "d62-noon-down-far",
+"sky": "noon",
+"over": 4500,
+"off": 2500,
+"down": 55,
+"from": 20,
+"at": [
+-14000,
+3000
+]
+},
+{
+"area": "desert",
+"name": "d63-dusk-wadi",
+"sky": "dusk",
+"over": 220,
+"off": 1100,
+"down": 10,
+"from": 40,
+"at": [
+-7600,
+8300
+]
 }
 ]
