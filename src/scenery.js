@@ -355,10 +355,10 @@ void main() {
   // (HUMPS, round 39: the ground stands up. A glance that comes in low meets a hump sooner than the level ground under it, so whatever lies on the ground is asked for where the glance meets it, and the humps
   // have a sunny side: painted on a level, every pattern was drawn out into strokes across the line of sight, and a hillside was combed like a coat. hit9: where the glance meets the ground; way9: how far that
   // moves for a metre of height; up9: how high the hump is; lean9: how it leans)
-  vec3 hit9 = vWorld, lean9 = vec3(0.0); float look9 = 1.0;
+  vec3 hit9 = vWorld, lean9 = vec3(0.0);
 #ifndef NORTH
   float dry9 = clamp(0.1 * vWorld.y - 0.1, 0.0, 1.0), up9 = 14.0 * (mid - 0.5) * dry9; vec3 way9 = vec3(0.0);
-  if (uPlain < 0.5) { float k9 = max(-dot(rd, vNormal), 0.0); look9 = clamp(9.0 * k9 - 0.35, 0.0, 1.0); way9 = (rd + vNormal * k9) / max(k9, 0.14); hit9 -= way9 * up9; p = hit9.xz; q = p + hit9.y * vec2(0.30, 0.20); }
+  if (uPlain < 0.5) { float k9 = max(-dot(rd, vNormal), 0.0); way9 = (rd + vNormal * k9) / max(k9, 0.14); hit9 -= way9 * up9; p = hit9.xz; q = p + hit9.y * vec2(0.30, 0.20); }
 #endif
   float lodM = log2(metres);      // (which copy of a picture to ask is this and a number: a power of two each time was twelve of them)
   vec2 laid = p, sunLaid = uSunAz; float how9 = 0.0; vec3 goX3 = dFdx(vWorld), goY3 = dFdy(vWorld); vec2 goX = goX3.xz, goY = goY3.xz;
@@ -374,8 +374,8 @@ void main() {
   float big = vSlow.x, fine = textureLod(uNoise, laid / 41.0, (lodM + 2.632268)).g;
   vec2 step9 = vec2(0.0);      // (from here to a place 1.7 m nearer the sun, in points of the picture across and up)
 #ifndef NORTH
-  { float up8 = (how9 == 0.0 ? 2.6 : 2.6 + 2.0 * look9) * (fine - 0.5) * dry9, one9 = goX.x * goY.y - goX.y * goY.x; one9 = 1.0 / (abs(one9) < 1e-7 ? 1e-7 : one9); laid -= way9.xz * up8; if (fwidth(how9) == 0.0) up9 += up8;      // (not where it is laid another way next door: a line ran down the hill there)
-    vec2 a9 = vec2(dFdx(up9), dFdy(up9)) * one9, g9 = clamp(vec2(a9.x * goY.y - a9.y * goX.y, a9.y * goX.x - a9.x * goY.x), -0.8, 0.8) * (0.85 * look9);      // (looked along almost level, one point and the next lie so far apart that the lean is noise)
+  { float up8 = (how9 == 0.0 ? 2.6 : 4.2) * (fine - 0.5) * dry9 * min(1.0, 4.5 * metres * metres / max(dot(goX, goX), dot(goY, goY))), one9 = goX.x * goY.y - goX.y * goY.x; one9 = 1.0 / (abs(one9) < 1e-7 ? 1e-7 : one9); laid -= way9.xz * up8; if (fwidth(how9) == 0.0) up9 += up8;      // (not where it is laid another way next door: a line ran down the hill there)
+    vec2 a9 = vec2(dFdx(up9), dFdy(up9)) * one9, g9 = clamp(vec2(a9.x * goY.y - a9.y * goX.y, a9.y * goX.x - a9.x * goY.x), -0.8, 0.8) * 0.85;      // (the small ones not where a point of the picture is long and thin on the ground: one and the next lie so far apart there that their lean is noise, stitches along the edge of a hill)
     lean9 = how9 == 0.0 ? vec3(g9.x, 0.0, g9.y) : how9 == 1.0 ? vec3(0.0, g9.y, g9.x) : vec3(g9, 0.0);
     step9 = 1.7 * one9 * vec2(sunLaid.x * goY.y - sunLaid.y * goY.x, goX.x * sunLaid.y - goX.y * sunLaid.x); }
 #endif

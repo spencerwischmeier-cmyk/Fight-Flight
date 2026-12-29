@@ -119,7 +119,7 @@ void main() {
   // outside the woods a few stand alone on the open hillsides and along the hedges
   // (and more of them along a burn: birch, alder, gorse, up to where it is too high for them)
   float bank = smoothstep(0.050, 0.022, bed) * smoothstep(330.0, 180.0, g.r), alone = (0.020 + 0.10 * max(-spur, 0.0) + 0.26 * bank) * (1.0 - busy) * step(steep, 0.24) * (1.0 - tilled);      // (nor in the middle of a field)
-  if (uReef > 0.5) { if (min(length(p - uField.xy), length(p - uField.zw)) < 85.0) return; alone = 0.85 * smoothstep(0.50, 0.57, textureLod(uNoise, w / 230.0 + 0.2, 0.0).r + 0.06 * (g.r - 4.5)) * smoothstep(0.44, 0.56, textureLod(uNoise, w / 97.0 + 0.7, 0.0).g); }
+  if (uReef > 0.5) { if (min(length(p - uField.xy), length(p - uField.zw)) < 85.0) return; alone = 0.95 * smoothstep(0.49, 0.56, textureLod(uNoise, w / 230.0 + 0.2, 0.0).r + 0.06 * (g.r - 4.5)) * smoothstep(0.40, 0.54, textureLod(uNoise, w / 97.0 + 0.7, 0.0).g); }
   float own = fract(r.z * 91.7 + r.x * 13.0), own2 = fract(own * 57.3 + r.y), top = 0.0;
   // rock that stands out of a rocky hillside: the mesh is a point every 30 metres, and what a crag has of blocks and shelves cannot be painted on a smooth slope (few near by, for each is wide)
   bool outcrop = !low && !hedge && busy < 0.5 && farm < 0.3 && steep > 0.13 && steep < 0.50 && fract(own * 31.7) < (aCell.z < 0.5 ? 0.11 : 0.60) * smoothstep(0.13, 0.26, steep) * smoothstep(20.0, 60.0, g.r) && wood < 0.3 && textureLod(uNoise, w / 330.0, 0.0).r > 0.44;
@@ -132,7 +132,7 @@ void main() {
   float kind = lone && own2 < 0.55 ? 3.0 : own2 < 0.15 + 0.75 * firs ? (own < 0.84 ? 0.0 : 4.0) : own2 < 0.5 + 0.4 * firs ? 1.0 : own < (wood > 0.4 ? 0.50 : 0.28) ? 2.0 : own < 0.97 ? 4.0 : 5.0; if (bank > 0.4 && kind < 1.5 && lone) kind = 4.0; if (lone && kind == 2.0) kind = own < 0.05 ? 5.0 : own < 0.14 ? 2.0 : 4.0;      // (alone on a hill seldom an oak: its round crown is one that is known again)
  
   float tall = (kind == 3.0 ? 1.6 + 1.6 * own : 7.0 + 10.0 * own * (lone ? 0.6 : 1.0) + (kind == 0.0 ? 3.0 : 0.0)) * size, broad = 1.55; vec3 tint = vec3(0.0);
-  if (uReef > 0.5 && !low) { kind = own2 < 0.46 ? 5.0 : own2 < 0.82 ? 3.0 : 7.0; tall = (kind == 5.0 ? 3.0 + 4.6 * own * own : 0.7 + 2.4 * own * own) * size; }
+  if (uReef > 0.5 && !low) { kind = own2 < 0.24 + 0.40 * alone ? 5.0 : own2 < 0.85 ? 3.0 : 7.0; tall = (kind == 5.0 ? 2.6 + 5.0 * own * own + 2.4 * alone : 0.7 + 2.4 * own * own) * size; }      // (in the middle of a thicket they shelter each other and grow into trees; at its rim they are bushes, round 39)
   if (wall) { kind = 9.0; top = own2 < 0.5 ? 0.0 : 1.0; tall = (own < 0.06 ? 0.55 : 1.15 + 0.35 * own2) * size; tint = vec3(0.098, 0.092, 0.080) * (0.8 + 0.4 * own); }
   else if (hedge && g.r > 22.0) { kind = own2 < 0.6 ? 3.0 : 5.0; tall = (kind == 5.0 ? 4.0 + 2.0 * own : 2.4 + 1.2 * own) * size; }      // (a thorn by a dry wall: a bush or a bent tree, not a length of hedge)
   else if (hedge) { kind = own2 < 0.55 ? 3.0 : own2 < 0.86 || low ? 7.0 : own < 0.22 ? 2.0 : own < 0.62 ? 4.0 : 5.0; tall = (kind < 5.5 && kind != 3.0 ? (kind == 5.0 ? 3.6 : 5.6) + 4.0 * fract(own * 9.0) : (low ? 1.7 : 2.3) + 1.1 * own) * size; broad = low ? 2.3 : 2.9; }
