@@ -29,7 +29,7 @@ export const LASTTRAIN = {
   words: { 'Red lamp': 'RED LAMP', 'Tank wagons': 'ON THE RAILS', 'Searchlight': 'LIGHT', 'The train': 'TRAIN', 'Fly past the windows': 'WINDOWS' },
   goal: { island: 'The Harp', reach: 12000 },
   start: { at: { ...over(start, 430), toward: look0 } },
-  train: { hp: { easy: 2300, normal: 1900, hard: 2100 }, climbs: { easy: 14, normal: 18, hard: 24 }, v: 66, dark: 82, coaches: 8, see: { easy: 3900, normal: 3500, hard: 3100 } },
+  train: { hp: { easy: 2300, normal: 1900, hard: 2400 }, climbs: { easy: 14, normal: 18, hard: 21 }, v: 66, dark: 82, coaches: 8, see: { easy: 3900, normal: 3500, hard: 3100 } },
   calls: { win: 'b59Win' },
   phases: [
     {
@@ -146,7 +146,7 @@ export class LastTrain extends Deep {
   _shell(lit) { const T = this.T, G = this.great, hit = lit > 0, from = LINE.at(G.s, Q), c = T.cars[2 + ((Math.random() * this.B.coaches) | 0)], ahead = T.v * 4.2; const p = LINE.at(c.s + T.dir * ahead, {}), w = hit ? 26 + 30 * Math.random() : 210 + 160 * Math.random(), a = Math.random() * 6.28; this.shells.push({ t: 0, long: 4.2, hit, ax: from.x, ay: from.y + 60, az: from.z, bx: p.x + Math.cos(a) * w, by: p.y, bz: p.z + Math.sin(a) * w, id: T.s }); this.tell.boom?.(this.world(from.x, from.z, from.y, _v), 1, 'keeperGun'); if (hit) this.tell.beep?.(300, 0.35, 0.1); }
   _shells(dt) {
     for (let i = this.shells.length - 1; i >= 0; i--) { const q = this.shells[i]; q.t += dt; const u = Math.min(1, q.t / q.long); q.x = q.ax + (q.bx - q.ax) * u; q.z = q.az + (q.bz - q.az) * u; q.y = q.ay + (q.by - q.ay) * u + 900 * 4 * u * (1 - u); if (u < 1) continue; this.shells.splice(i, 1); const p = this.world(q.bx, q.bz, 0, _v); p.y = this.land(p.x, p.z) + 4; if (Math.abs(p.y - q.by) < 60 && q.hit) p.y = q.by; this.C.groundBlast?.(p, 3); this.tell.boom?.(p, 1, 'fuelBlast'); this.air?.breath?.(p.x, p.y, p.z, 90); this.C.hurtNear?.(p, 90);
-      if (this.far(p) < 170 && Math.abs(this.C.player.pos.y - p.y) < 170 && !this.C.player.dead) this.C._hurt?.(18, 'shell'); if (q.hit && this.phase < 4) { this.T.hurt(this.T.maxHp * this.pick({ easy: 0.05, normal: 0.07, hard: 0.075 })); this.once('b59Shell', 6, 0.5, 6); } }
+      if (this.far(p) < 170 && Math.abs(this.C.player.pos.y - p.y) < 170 && !this.C.player.dead) this.C._hurt?.(18, 'shell'); if (q.hit && this.phase < 4) { this.T.hurt(this.T.maxHp * this.pick({ easy: 0.05, normal: 0.07, hard: 0.065 })); this.once('b59Shell', 6, 0.5, 6); } }
   }
   // The searchlights: each looks for the train, and holds it while it can see it
   _beams(dt) {
