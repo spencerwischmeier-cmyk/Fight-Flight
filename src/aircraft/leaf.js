@@ -5,7 +5,7 @@
 //   leaf({...})          { le, te, wide, fus, at, foil, body: { fus, topY, bottomY, noseZ, tailZ } }: the plan and the two heights (see below)
 //   sheets(L, {...})     the body's skin, top and bottom, lit by the curve itself; relit(geo, L): the same light for pieces of the outer wing
 import * as K from '../airframe-kit.js';
-import { ductUV, wallUV } from './duct-look.js';
+import { wallUV } from './duct-look.js';
 
 const { lerp, clamp } = K;
 export const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -105,15 +105,16 @@ export function lidOver(L, { x: X, half, lipF, lipB, rise, deep = 1.35, face = 1
   const { topY } = L.body, lens = u => (u = Math.abs(u), u >= 1 ? 0 : (1 - u ** power[0]) ** power[1]), at = (x, t) => lerp(lipF(x), lipB(x), t), out = u => X + u * half, n = us.length;
   const height = (z, x) => { const a = Math.abs(x), t = clamp((z - lipF(a)) / (lipB(a) - lipF(a)), 0, 1); return topY(z, x) + rise(t) * lens((a - X) / half); };
   // (an inside: the lens again, `d` metres thinner than the lid, over the skin itself for a floor. Walked round: over the roof, back along the floor)
-  const ring = (s, q, d, k = 0.93) => [...us.map(u => { const x = out(u * k), v = q(x); return [s * x, Math.max(topY(v, x) + 0.004, height(v, x) - d), v]; }), ...us.slice().reverse().map(u => { const x = out(u * k), v = q(x); return [s * x, topY(v, x) + 0.004, v]; })];
+  const ring = (s, q, d, k = 0.93, up = 0.004) => [...us.map(u => { const x = out(u * k), v = q(x); return [s * x, Math.max(topY(v, x) + up, height(v, x) - d), v]; }), ...us.slice().reverse().map(u => { const x = out(u * k), v = q(x); return [s * x, topY(v, x) + up, v]; })];
   const burnt = (x, y, q) => [0.06 + 0.38 * Math.abs((x * 0.9) % 1), clamp(0.5 + 0.4 * (q - lipB(Math.abs(x)) + 0.5), 0.02, 0.9)], glow = (x, y, q, v, u) => [u, v];
   const make = (s, plain = false, far = false) => {
     if (far) { const e = ring(s, x => lipB(x) - 0.05, 0.03); return { skin: [K.surface([0, 0.5, 1].map(t => us.filter((_, i) => i % 2 === 0).map(u => { const x = out(u), q = at(x, t); return [s * x, height(q, x), q]; })), uvUp, [0, 1, 0])], metal: [K.surface([e.slice(0, n), e.slice(n).reverse()], () => [0.2, 0.9], [0, 0, 1])], dark: [], bore: K.surface([ring(s, x => lipB(x) - 0.06, 0.03), ring(s, x => lipB(x) - 0.5, 0.05)], () => [0.5, 0.5], null, [s * X, topY(lipB(X), X) + 0.1, lipB(X) - 0.3], true), disc: K.surface([e.slice(0, n), e.slice(n).reverse()], glow, [0, 0, 1]) }; }
     const N = plain ? 8 : rows, sheet = (ts, off, uv) => { const g0 = ts.map(t => us.map(u => { const x = out(u), q = at(x, t); return [s * x, height(q, x) + (Math.abs(u) === 1 ? -0.006 : off), q]; })), g = K.surface(g0, uv, [0, 1, 0]), M = g.attributes.normal; g0.flat().forEach(([x, , q], i) => { const a = Math.abs(x); M.setXYZ(i, ...lightAcross(L, clamp(q, at(a, 0) + 0.01, at(a, 1) - 0.01), x, 1, height)); }); return g; };
     const skin = [sheet(Array.from({ length: N + 1 }, (_, i) => (1 - metal + 0.002) * i / N), 0, uvUp)], shiny = [sheet([1 - metal, 1 - metal * 0.45, 1], 0.003, burnt)], front = d => x => lipF(x) + d, back = d => x => lipB(x) - d, roof = (q, d) => ring(s, q, d, 1).slice(0, n);
+    // (dark from the lip on: one sees only the first hand's breadth of so low a mouth, and white enamel there made a pale lens of it)
     // the front lip: rolled over like the edge of a sheet; then the coat goes on for a hand and the dark begins
     if (!plain) skin.push(K.surface([roof(front(0), 0), roof(front(-0.016), 0.01), roof(front(-0.018), 0.024), roof(front(0.004), 0.036), roof(front(0.14), 0.042)], uvUp, [0, -1, -1.2]));
-    const dark = [K.surface([0.1, 0.42, 0.8, 1].map((q, i) => ring(s, front(q * face), 0.043 + 0.012 * i)), ductUV([0, 0.38, 0.83, 1.0]), null, [s * X, topY(lipF(X), X) + 0.12, lipF(X) + face * 0.5], true)];
+    const deepAt = [0.06, 0.16, 0.3, 0.46, 0.64, 0.82, 1], dark = [K.surface(deepAt.map(q => ring(s, front(q * face), 0.04 + 0.04 * q, 0.93, 0.013 + 0.012 * Math.min(1, q * 5))), wallUV(0.76, 0.99), null, [s * X, topY(lipF(X), X) + 0.12, lipF(X) + face * 0.5], true)];
     { const r = ring(s, front(face - 0.01), 0.08); dark.push(K.surface([r.slice(0, n), r.slice(n).reverse()], () => [2.4, 0.97], [0, 0, -1])); }
     // the rear lip's edge, the pipe behind it, and its glowing end
     shiny.push(K.surface([roof(back(0), -0.003), roof(back(0), 0.024)], () => [0.2, 0.9], [0, 0, 1]), K.surface([roof(back(0), 0.024), roof(back(0.16), 0.03)], () => [0.2, 0.95], [0, -1, 0]));
