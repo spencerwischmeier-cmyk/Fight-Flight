@@ -646,7 +646,7 @@ vec3 mudOf(vec2 P, float far, inout float smooth1) {
   mud += (0.34 * (n.b - 0.42) + 0.13 * (m.b - 0.42)) * smoothstep(0.0, 0.2, mud);
   float brown = smoothstep(0.32, 0.38, mud) * (0.62 + 0.38 * smoothstep(0.36, 0.62, mud)), green = smoothstep(0.0, 0.40, mud);
   smooth1 = 1.0 - uMud * (0.30 + 0.35 * brown);
-  return mix(vec3(1.0), mix(mix(vec3(0.17, 0.80, 1.50), vec3(0.50, 1.02, 1.00), green) * (0.84 + 0.16 * uSeaM.z), vec3(1.02, 1.10, 1.00), brown), uMud);      // (by night the blue is no darker than the brown)
+  return mix(vec3(1.0), mix(mix(vec3(0.17, 0.80, 1.50), vec3(0.50, 1.02, 1.00), green) * (0.84 + 0.16 * uSeaM.z), vec3(1.02, 1.06, 0.98) * (1.0 + 1.7 * smoothstep(0.65, 1.55, mud)), brown), uMud);      // (by night the blue is no darker than the brown; and in the mouths themselves the sea is as pale a brown as the river that comes out there: it ended at a ruled line)
 }
 
 vec3 ocean(vec3 ro, vec3 rd) {
