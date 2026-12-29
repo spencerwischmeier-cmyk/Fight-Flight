@@ -24,7 +24,7 @@ export const KINDS = {
   turret: part('turret', 'turret', { name: 'Gun', many: 'guns', armour: 125, radius: 24, blast: 2.6, gunHit: 2.4, flakHit: 6, gunSpread: 0.045 }), launcher: part('launcher', 'launcher', { armour: 135, radius: 24 }),
   radar: part('radar', 'crane', { name: 'Crane', many: 'cranes', tag: 'CRANE', armour: 120, score: 300, radius: 27, blast: 2.4 }),
   engine: part('engine', 'house', { name: 'Paddle house', many: 'paddle houses', tag: 'PADDLE HOUSE', armour: 175, score: 600, radius: 40, blast: 4.4 }),
-  core: part('core', 'lamp', { name: 'Lamp', many: 'lamps', tag: 'LAMP', armour: 820, score: 2500, radius: 34, blast: 6 }),
+  core: part('core', 'lamp', { name: 'Lamp', many: 'lamps', tag: 'LAMP', armour: 820, score: 2500, radius: 34, blast: 1.2 }),
 };
 export const FERRYMAN_LINES = {
   fwArrive: ['awacs', 'Ember One, that island is moving. That is not an island.'], fwHow: ['awacs', 'Guns under the trees, and four cranes that push it along. Start with those.'], fwUnder: ['awacs', 'Its guns cannot look down its own sides. Stay low along the river.'],
@@ -41,7 +41,7 @@ const STAGE = {
   steps: [{ kinds: GUNS, need: 6 }, { kinds: ['engine'], need: 4 }, { heart: true }], says: [['fySteps1', 'harbourmaster', 'Shut the doors. Shut all of them, and keep her moving.']],
   film: [{ s: 3.9, still: true, from: [-0.46, 0.212, -1.18], look: [0.0, 0.27, -0.1], fov: 60 }, { s: 3.9, still: true, from: [0.60, 0.02, -0.66], look: [0.13, 0.15, 0.02], fov: 66 }, { s: 3.7, his: true, back: 260, fill: 1.0 }], short: [{ s: 3.4, his: true, back: 260, fill: 1.0 }], station: { bow: 50, up: 190, fills: 0.57 },
   // its end, twelve seconds: the lamp goes white in his hand and bursts; the works from end to end, seen from the water; and he, who stands as they go down round him. Then he has him before him
-  end: [{ s: 2.9, man: true, from: [-0.30, 0.42, -0.62], to: [-0.27, 0.45, -0.56], look: [0, 0.40, 0], fov: 50 }, { s: 4.7, still: true, from: [-1.12, 0.13, -1.12], look: [0, 0.15, 0.06], fov: 56 }, { s: 4.6, man: true, from: [-0.34, 0.36, -0.50], to: [-0.86, 0.30, -0.16], look: [0, 0.27, 0], fov: 54 }],
+  end: [{ s: 2.9, man: true, from: [-0.30, 0.42, -0.62], to: [-0.27, 0.45, -0.56], look: [0, 0.40, 0], fov: 50 }, { s: 4.7, still: true, from: [-1.12, 0.13, -1.12], look: [0, 0.15, 0.06], fov: 56 }, { s: 4.6, man: true, from: [-0.40, 0.34, -0.56], to: [-0.94, 0.24, -0.16], look: [0, 0.33, 0], fov: 56 }],
   after: { bow: 84, up: 210, fills: 0.5 },
   blow: { every: 27, first: 20, gap: 9,
     by: {
@@ -192,7 +192,7 @@ export class Ferryman extends Fortress {
   }
   // a shell over the river: a flash, a ball of fire that comes apart and rains down burning
   _bursts(p) {
-    const C = this.C; C._spawn('flash', p, 0, 0, 0, 0.18, 80, 260); hear('bigBoom', p, 0.6, 2600, { rate: 0.9 + 0.3 * Math.random() }); game.rig?.knock?.(0.012 * clamp(1.4 - p.distanceTo(C.player.pos) / 1500, 0.1, 1)); for (let i = 0; i < 7; i++) C._spawn('fire', _b.copy(p).add(_d.set(rnd(46), rnd(34), rnd(46))), rnd(30), -14 - 26 * Math.random(), rnd(30), 1.1 + Math.random() * 0.9, 34, 120);
+    const C = this.C; C._spawn('flash', p, 0, 0, 0, 0.1, 40, 120); hear('bigBoom', p, 0.6, 2600, { rate: 0.9 + 0.3 * Math.random() }); game.rig?.knock?.(0.012 * clamp(1.4 - p.distanceTo(C.player.pos) / 1500, 0.1, 1)); for (let i = 0; i < 7; i++) C._spawn('fire', _b.copy(p).add(_d.set(rnd(46), rnd(34), rnd(46))), rnd(30), -14 - 26 * Math.random(), rnd(30), 1.1 + Math.random() * 0.9, 34, 120);
     for (let i = 0; i < 3; i++) C._spawn('smoke', _b.copy(p).add(_d.set(rnd(50), rnd(20), rnd(50))), rnd(8), -4, rnd(8), 5, 60, 210);
   }
   _shellAt(q, out) { const u = clamp(q.t / 1.6), e = 1 - (1 - u) * (1 - u); return out.set(q.x + (q.hx - q.x) * e, q.y + (q.hy - q.y) * e, q.z + (q.hz - q.z) * e); }
@@ -243,7 +243,7 @@ export class Ferryman extends Fortress {
   // where the old man stands as the ship leaves him: upright, sinking to his knees in the river
   _sunk() {
     const t = this.fallT; if (!this.pose.man) { this.manFrom ??= new THREE.Matrix4(); this.manFrom.multiplyMatrices(this.body, this.look.stood(1, _m)); this.pose.man = this.manAt; this.up2 = this.lids = 1; }
-    this.look.lights.value = t < 1.9 ? (Math.random() < 0.6 ? 1 : 0.15) : 0; this.lit = 0; this.pose.dead = t > 1.9; this.look.lampOn.value = t < 1.9 ? 1.15 + 1.1 * t * t : t < 2.6 ? 3 * (2.6 - t) / 0.7 : -1.7 * smooth(5, 11, t);          // (the sky grows pale behind him: hewn stone takes it first)
+    this.look.lights.value = t < 1.9 ? (Math.random() < 0.6 ? 1 : 0.15) : 0; this.lit = 0; this.pose.dead = t > 1.9; this.look.lampOn.value = t < 1.9 ? 1.15 + 1.1 * t * t : t < 2.6 ? 3 * (2.6 - t) / 0.7 : -1.15 * smooth(5, 11, t);          // (the sky grows pale behind him: hewn stone takes it first)
     this._man(clamp((t - 2) / (FALLS - 4)));
   }
   _man(k) { const e = ease(k), from = this.manFrom, q = _q.setFromRotationMatrix(_m.extractRotation(from)), to = new THREE.Quaternion().setFromEuler(_e.set(0, this.heading, 0)); _a.setFromMatrixPosition(from); _a.y += (this.water - 33 * SCALE - _a.y) * e; q.slerp(to, e); this.manAt.compose(_a, q, _b.setScalar(1.22 * SCALE)); }
