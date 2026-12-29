@@ -186,7 +186,7 @@ void main() {
     float thin9 = 0.6 * textureLod(uNoise, w.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, w.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; thin9 = (CROWN == 4 ? 1.45 : 1.02) * smoothstep(0.46, 0.64, thin9) - 0.24; float tw9 = max(dot(from.xz / max(length(from.xz), 1e-3), uSunAz), 0.0); tw9 *= tw9; vAmb *= (1.0 + vCov * (thin9 + 1.15 * tw9 * tw9 * smoothstep(300.0, 3500.0, dist))) * mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vCov * clamp(thin9 + 0.24, 0.0, 1.0)); }
 #endif
   vAmb += uBounce * sunE * (max(uSunDir.y, 0.0) * sun * 0.22); vTone = 0.72 + 0.56 * own.z;
-  float haze = uHazeB * airShare(cameraPosition.y, ground); vLeft = airLeft(haze * dist, thinAir(dist, cameraPosition.y)); vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); vAmb *= sea1.y; vAir *= sea1.y;
+  float haze = uHazeB * airShare(cameraPosition.y, ground); vLeft = airLeft(haze * dist, thinAir(dist, cameraPosition.y)); vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); vAmb = seaLit(vAmb, sea1.y); vAir = seaLit(vAir, sea1.y);
 #ifdef MISTY
   // (the mist in the valleys, as the land has it: land-shader.js; what stands in it stands half out of it)
   { vec4 at4 = textureLod(uOpen, uv + 0.5 / uGrid.w, 0.0); float lies = at4.b * mix(0.6, 1.0, smoothstep(10.0, 40.0, abs(at4.g - 0.502) * 255.0)), wisp = 0.55 * textureLod(uNoise, w.xz / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, w.xz / 390.0 - uTime * vec2(0.0019, -0.0008), 1.0).g; float clear8 = exp(-min(MISTHIGH / max(abs(from.y) / dist, 0.02), min(dist, 380.0)) * smoothstep(0.34, 0.80, lies * 0.62 + wisp * 0.72) * lies * uMistK * MISTY); vLeft *= clear8;
@@ -351,7 +351,7 @@ export class Scatter {
   }
   _mesh(g, count, material, name, order) { g.instanceCount = count; const m = new THREE.Mesh(g, material); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = order; m.visible = false; this.land.group.add(m); return m; }
   // (a patch in the middle of a river has no trees, one far from every river nothing that stands at a bank. The picture of shores tells up to 127 metres)
-  _none(wet, x, z, s) { const L = this.land, { half, cell, n } = L.H; if (L.four < 4 || !L.open) return false; const m = n >> 1, i = Math.round((x + half) / cell / 2), j = Math.round((z + half) / cell / 2); if (i < 0 || j < 0 || i >= m || j >= m) return true; const d = L.open[(j * m + i) * 4 + 1] - 128, r = Math.min(120, s * 0.75 + 30); return wet === 1 ? Math.abs(d) > r : d > r; }
+  _none(wet, x, z, s) { const L = this.land, { half, cell, n } = L.H; if (L.four < 4 || !L.open) return false; const m = n >> 1, i = Math.round((x + half) / cell / 2), j = Math.round((z + half) / cell / 2); if (i < 0 || j < 0 || i >= m || j >= m) return true; const d = L.open[(j * m + i) * L.per + 1] - 128, r = Math.min(120, s * 0.75 + 30); return wet === 1 ? Math.abs(d) > r : d > r; }
   _bare(bit, x, z, s) { const G = this.land.sown; if (!G) return false; const { half, n } = this.land.H, w = n >> 3, i0 = Math.max(0, Math.floor((x + half) / 160)), i1 = Math.min(w - 1, Math.floor((x + s + half) / 160)), j0 = Math.max(0, Math.floor((z + half) / 160)), j1 = Math.min(w - 1, Math.floor((z + s + half) / 160)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (G[j * w + i] & bit) return false; return true; }
   see(ex, ez, up, thrift) {
     if (this.planted) for (const p of this.planted) p.m.visible = (p.x - ex) ** 2 + (p.z - ez) ** 2 < p.far * p.far;

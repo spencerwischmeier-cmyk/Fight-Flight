@@ -53,10 +53,10 @@ export const SKY = {
     trails: 0.8, ice: 0.5, flakes: 0.5, veil: [0.52, 0.80, 0.44, 0.88], veilK: 0.30, veilTint: [1.05, 0.95, 0.95], cloudSun: 1.2, cloudAmb: 1.15, lamps: 0.75, cloud: sea('holed', { shade: 0.22 }) },
   // 42: noon, hard and blue: every fir and every rail to be seen for miles, short black shadows, one small cloud in the whole sky; behind the last ridges the cloud still lies in the low country
   clear: { el: 41, az: 152, E0: 16.5, mie: 0.35, ms: 1.45, dust: 0, sat: 0.98, tint: [0.92, 0.95, 1.0], sunTint: [1.02, 1, 0.97], air: 0.7, landSun: 0.84, landAmb: 1.05, env: 1.8, caps: NONE, under: [0, 0, 0],
-    trails: 0.9, ice: 0.1, veil: [0.62, 0.86, 0.50, 0.92], veilK: 0.22, cloudSun: 0.86, cloudAmb: 0.85, lamps: 0, cloud: sea('outer') },
+    trails: 0.9, ice: 0.1, veil: [0.62, 0.86, 0.50, 0.92], veilK: 0.22, cloudSun: 0.86, cloudAmb: 0.85, lamps: 0, cloud: sea('outer', { shade: -0.9 }) },
   // 43: high noon in thin air: a zenith nearly black, white over white, trails that stay in the sky for an hour
   thin: { el: 50, az: 168, E0: 17, mie: 0.22, ms: 1.15, dust: 0, sat: 0.98, tint: [0.66, 0.74, 0.90], sunTint: [1.04, 1, 0.95], air: 0.45, landSun: 0.80, landAmb: 0.72, env: 1.7, caps: NONE, under: [0, 0, 0],
-    trails: 1, ice: 0.8, veil: [0.66, 0.90, 0.56, 0.94], veilK: 0.16, cloudSun: 0.95, cloudAmb: 0.52, lamps: 0, cloud: sea('whole', { lift: 1880 - 1400, thick: [0.054, 0.166] }) },      // (it lies higher than elsewhere, to 2,350 m: only summits stand out of it, islands in a white sea)
+    trails: 1, ice: 0.8, veil: [0.66, 0.90, 0.56, 0.94], veilK: 0.16, cloudSun: 0.95, cloudAmb: 0.52, lamps: 0, cloud: sea('whole', { lift: 1880 - 1400, thick: [0.054, 0.166], shade: -2.6 }) },      // (it lies higher than elsewhere, to 2,350 m: only summits stand out of it, islands in a white sea)
   // 44: a lid on the valleys at the height of the pass, wet snow out of it that is rain lower down; every ridge goes up into it and is gone
   sleet: { el: 40, az: 150, E0: 16, mie: 0.9, ms: 1.6, dust: 0, sat: 0.12, tint: [0.60, 0.63, 0.67], lift: 1.7, sunTint: [0.080, 0.083, 0.088], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.78, 0.81, 0.86], air: 1.9, damp: 1.0,
     water: [0.020, 0.036, 0.041], glint: 0.7, sea: [0.5, 0], under: [0, 0.3, 0], cloudSun: 2.6, cloudAmb: 1.25, landSun: 1.1, landAmb: 4.2, env: 2.4, caps: NONE, trails: 0, ice: 0, lamps: 0.6, gap: { dark: 0.94, light: 1.2, over: 0.97, haze: 0.40, top: 8, wide: [30, 90] },
@@ -94,6 +94,6 @@ Object.assign(SKY, { noon: SKY.clear, overcast: SKY.sleet, night: SKY.lantern })
 // How the picture is graded under them (src/grade.js says what each number does): a country of snow is a stop brighter than the sea
 const G = (of, more) => ({ ...GRADES[of], ...more });
 Object.assign(GRADES, {
-  firstlight: G('dawn', { cloudy: 0.3, exposure: 0.80, meter: 0.24, sat: 1.0, others: 0.85, black: 0.045, power: 0.93 }), lakemist: G('dawn', { exposure: 0.90 }), clear: G('noon', { exposure: 0.66, sat: 1.0, black: 0.045, power: 0.96, meter: 0.34 }), thin: G('noon', { exposure: 0.62, sat: 1.02, meter: 0.5 }), haze: G('noon', { exposure: 0.68, sat: 0.92, black: 0.11 }),
+  firstlight: G('dawn', { cloudy: 0.3, exposure: 0.80, meter: 0.24, sat: 1.0, others: 0.85, black: 0.045, power: 0.93 }), lakemist: G('dawn', { exposure: 0.79 }), clear: G('noon', { exposure: 0.66, sat: 1.0, black: 0.045, power: 0.96, meter: 0.34 }), thin: G('noon', { exposure: 0.62, sat: 1.02, meter: 0.5 }), haze: G('noon', { exposure: 0.68, sat: 0.92, black: 0.11 }),
   sleet: G('overcast', { exposure: 0.80, meter: 0.36 }), cloudburst: G('storm', { exposure: 0.70, black: 0.036, power: 0.82 }), lantern: G('night', { exposure: 0.60 }), blizzard: G('night', { exposure: 0.76, sat: 0.62 }), greymorning: G('overcast', { exposure: 0.70, meter: 0.40 }), redsnow: G('dusk', { exposure: 0.72, air: 4.5e-5, sat: 1.04, black: 0.022, power: 0.82, s: [0.9, 0.6] }),
 });

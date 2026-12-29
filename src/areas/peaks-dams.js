@@ -5,6 +5,7 @@ import { DAMS, LAKES, GAP, HOUSES, HALL, LINES, TOWER, arcOf, thickAt, onDam, ou
 import { shapes, dice, STEEL, DARK, RUST } from './desert-kit.js';
 import { HEIGHTS_GLSL } from './heights.js';
 import { LIT, lightFor, over } from '../delta-air.js';
+import { SEA_LID } from './cloud-sea.js';
 import { SPRAY_VERT, SPRAY_FRAG } from './giant.js';
 import { floodSteps, drownSteps, DROWN } from './peaks-dams-plan.js';
 import { FloodLook, SHADERS as FLOOD } from '../flood.js';
@@ -177,8 +178,8 @@ const LAKE_VERT = /* glsl */`
 precision highp float; precision highp int; attribute float aWhich; uniform vec3 uEye, uLevel; varying vec3 vP; varying float vWhich;
 void main() { vP = vec3(position.x, aWhich < 0.5 ? uLevel.x : aWhich < 1.5 ? uLevel.y : uLevel.z, position.z); vWhich = aWhich; vec3 from = vP - vec3(uEye.x, cameraPosition.y, uEye.z); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999995); }`;
 const LAKE_FRAG = /* glsl */`
-precision highp float; precision highp int; uniform sampler2D uNoise, uShade; uniform vec3 uEye, uMud, uStirs; uniform vec4 uGap, uFront; uniform vec2 uFrontWay; uniform float uMistK; varying vec3 vP; varying float vWhich;
-${LIT}${HEIGHTS_GLSL}
+precision highp float; precision highp int; uniform sampler2D uNoise, uShade; uniform vec3 uEye, uMud, uStirs; uniform vec4 uGap, uFront; uniform vec2 uFrontWay; uniform float uMistK; uniform sampler2D uWeather; uniform vec3 uDrift; uniform vec4 uCloudSea; varying vec3 vP; varying float vWhich;
+${LIT}${HEIGHTS_GLSL}${SEA_LID}
 vec3 skyAt(vec3 r) { return skyLow(r.xz, asin(clamp(r.y, 0.0, 1.0))); }
 float evenAt(vec2 p) { vec2 q = (p + uGrid.z) / (2.0 * uGrid.z / uGrid.w), f = floor(q), t = q - f; ivec2 i = ivec2(f); return uGrid.y + uGrid.x * mix(mix(near1(i), near1(i + ivec2(1, 0)), t.x), mix(near1(i + ivec2(0, 1)), near1(i + ivec2(1, 1)), t.x), t.y); }
 void main() {
@@ -186,11 +187,15 @@ void main() {
   vec2 p = vP.xz; float big = textureLod(uNoise, p / 1900.0 + uTime * vec2(0.0016, 0.0009), 0.0).r, paw = smoothstep(0.50, 0.66, 0.65 * big + 0.35 * textureLod(uNoise, p / 520.0 + uTime * vec2(-0.004, 0.006), 0.0).g + 0.10 * uStir), fade = 1.0 / (1.0 + metres * 0.35), l1 = log2(max(metres, 0.05) * 128.0 / 37.0), l2 = log2(max(metres, 0.05) * 128.0 / 9.0);
   vec2 n = (textureLod(uNoise, p / 37.0 + uTime * vec2(0.021, 0.013), max(l1, 0.0)).rg + textureLod(uNoise, vec2(p.y, -p.x) / 31.0 + uTime * vec2(-0.017, 0.024), max(l1, 0.0)).gb - 1.0) * 0.5 + (textureLod(uNoise, p / 9.0 + uTime * vec2(0.05, -0.04), max(l2, 0.0)).rg - 0.5) * 0.35 * fade;
   vec3 N = normalize(vec3(n.x, 0.0, n.y) * (mix(0.012, 0.15, paw) + 0.25 * uStir) + vec3(0.0, 1.0, 0.0)), r = reflect(rd, N); r.y = max(r.y, 0.004); r = normalize(r);
-  float see = max(dot(-rd, N), 0.0), f = 0.021 + 0.979 * pow(1.0 - see, 5.0); f = mix(f, f * 0.72, paw); vec3 sky = skyAt(r), sunW = uSunLow * uSunK, amb = mix(uAmbSky, vec3(dot(uAmbSky, vec3(0.25, 0.60, 0.15))), 0.5) * uAmbK; float hit = 0.0;
-  if (f > 0.03) { float t = 40.0, step1 = 1.42; vec3 q; float h = 0.0, was = 0.0; for (int i = 0; i < 14; i++) { q = vP + r * t; vec2 g = (q.xz + uGrid.z) / (2.0 * uGrid.z / uGrid.w); h = uGrid.y + uGrid.x * near1(ivec2(floor(g + 0.5))); if (h > q.y) { hit = 1.0; break; } was = t; t *= step1; }
-    if (hit > 0.0) { float a = was, b = t; for (int i = 0; i < 5; i++) { float m = 0.5 * (a + b); q = vP + r * m; h = evenAt(q.xz); if (h > q.y) b = m; else a = m; } q = vP + r * b; vec2 uv = (q.xz + uGrid.z) / (2.0 * uGrid.z);
+  float see = max(dot(-rd, N), 0.0), f = 0.021 + 0.979 * pow(1.0 - see, 5.0); f = mix(f, f * 0.72, paw); vec3 sky = skyAt(r), sunW = uSunLow * uSunK, amb = mix(uAmbSky, vec3(dot(uAmbSky, vec3(0.25, 0.60, 0.15))), 0.5) * uAmbK, grey9 = vec3(0.0); float hit = 0.0, lid9 = seaLid(vec3(vP.x + 32768.0, vP.y, vP.z + 32768.0));
+  if (lid9 > 0.0) { sunW *= 1.0 - 0.94 * lid9; amb = seaLit(amb, 1.0 - uCloudSea.z * lid9); grey9 = seaLit(uAmbSky * uAmbK, 2.0) * (2.2 * (1.0 - uCloudSea.z)); sky = mix(sky, grey9, lid9); }      // (under a lid of cloud no sun and no blue sky lie in it, but the lid)
+  if (f > 0.03) { float t = 40.0, step1 = 1.42; vec3 q; float h = 0.0, was = 0.0, a = 0.0, b = 0.0, most9 = -1e4; bool met = false;
+    // (how far the hills rise over the glance at the most, on all its way: hardly at all at a ridge's edge, a great deal behind it. By that the edge is soft. Asked only whether one is met, a point every twenty metres, it was the teeth of a saw. Round 38)
+    for (int i = 0; i < 14; i++) { q = vP + r * t; vec2 g = (q.xz + uGrid.z) / (2.0 * uGrid.z / uGrid.w); h = uGrid.y + uGrid.x * near1(ivec2(floor(g + 0.5))); float c = h - q.y; if (c > most9) { most9 = c; if (!met) { a = b = t; } } if (c > 0.0 && !met) { met = true; a = was; b = t; } was = t; t *= step1; }
+    { float wide1 = 9.0 + 0.011 * b; hit = smoothstep(-wide1, wide1, most9); }
+    if (hit > 0.0) { for (int i = 0; i < 5; i++) { float m = 0.5 * (a + b); q = vP + r * m; h = evenAt(q.xz); if (h > q.y) b = m; else a = m; } q = vP + r * b; vec2 uv = (q.xz + uGrid.z) / (2.0 * uGrid.z);
       float sun1 = texture2D(uShade, uv).r, n1 = textureLod(uNoise, q.xz / 170.0, 2.0).r, n2 = textureLod(uNoise, q.xz / 610.0, 1.0).g; vec3 wood = vec3(0.019, 0.027, 0.018), rock = vec3(0.185, 0.182, 0.172), snow = vec3(0.70, 0.73, 0.78), a1; float lean1 = 0.5; { vec2 s1 = vec2(evenAt(q.xz + vec2(50.0, 0.0)) - evenAt(q.xz - vec2(50.0, 0.0)), evenAt(q.xz + vec2(0.0, 50.0)) - evenAt(q.xz - vec2(0.0, 50.0))) / 100.0; lean1 = max(dot(normalize(vec3(-s1.x, 1.0, -s1.y)), uSunDir), 0.0); a1 = mix(wood, rock * (0.65 + 0.7 * n1), max(smoothstep(0.85, 1.35, length(s1) + 0.5 * (n1 - 0.5)), smoothstep(1720.0, 2050.0, q.y + 500.0 * (n2 - 0.5) + 260.0 * (n1 - 0.5)))); } a1 = mix(a1, snow, smoothstep(2180.0, 2420.0, q.y + 420.0 * (n1 - 0.5)));
-      float d1 = b; vec3 lit = a1 * (sunW * sun1 * 0.55 * lean1 + amb * 1.9) * 0.86; vec3 left = airLeft(uHazeB * d1 * airShare(vP.y, q.y), thinAir(d1, vP.y)); sky = mix(skyAt(normalize(vec3(r.x, 0.03, r.z))), lit, left); }
+      float d1 = b; vec3 lit = a1 * (sunW * sun1 * 0.55 * lean1 + amb * 1.9) * 0.86; vec3 left = airLeft(uHazeB * d1 * airShare(vP.y, q.y), thinAir(d1, vP.y)); sky = mix(sky, mix(mix(skyAt(normalize(vec3(r.x, 0.03, r.z))), grey9, lid9), lit, left), hit); }
   }
   // (the flood that comes down toward this lake lies in it before it is there: its wall, brown and torn, and the spray over it)
   if (uFront.w > 0.0 && f > 0.03) { float den = dot(r.xz, uFrontWay), way = dot(uFront.xz - vP.xz, uFrontWay); if (den < -0.02 && way < -5.0) { float t9 = way / den, y9 = vP.y + r.y * t9, over9 = y9 - uFront.y; vec2 q9 = vP.xz + r.xz * t9 - uFront.xz; float side9 = abs(dot(q9, vec2(-uFrontWay.y, uFrontWay.x))), n9 = textureLod(uNoise, vec2(side9 / 210.0, uTime * 0.05 + y9 / 160.0), 1.0).r; if (t9 < 3600.0 && side9 < 620.0) { float h9 = 40.0; vec3 c9 = mix(vec3(0.085, 0.062, 0.040), vec3(0.50, 0.47, 0.41), smoothstep(-0.45 * h9, 0.1 * h9, over9 + 26.0 * (n9 - 0.5))) * (amb * 2.0); float a9 = (1.0 - smoothstep(-6.0, 1.1 * h9, over9 + 34.0 * (n9 - 0.5))) * smoothstep(620.0, 420.0, side9); sky = mix(sky, mix(skyAt(normalize(vec3(r.x, 0.03, r.z))), c9, airLeft(uHazeB * t9, t9)), a9); } } }
@@ -199,7 +204,7 @@ void main() {
   float foam = uStir * smoothstep(0.56, 0.72, textureLod(uNoise, p / 61.0 + uTime * vec2(0.01, 0.03), max(l1, 0.0)).g + 0.25 * (big - 0.5)); col = mix(col, vec3(0.42, 0.40, 0.35) * (amb * 2.2 + sunW * 0.3), 0.6 * foam);
   // (mist that lies on it on a cold morning: in banks, with holes between them)
   if (uMistK > 0.6) { float bank = smoothstep(0.36, 0.68, 0.68 * textureLod(uNoise, p / 2100.0 + uTime * vec2(0.0009, 0.0005), 1.0).r + 0.32 * textureLod(uNoise, p / 690.0 - uTime * vec2(0.0012, 0.0007), 1.0).g), thick = smoothstep(0.6, 1.0, uMistK) * (0.008 + 0.16 * bank) / max(-rd.y, 0.05); vec3 pale = skyLow(rd.xz, 0.10); pale = mix(pale, vec3(dot(pale, vec3(0.25, 0.60, 0.15))) * vec3(0.94, 1.0, 1.08), 0.72) * (0.86 + 0.22 * bank); pale = mix(pale, vec3(0.56, 0.645, 0.75) * (dot(amb, vec3(0.25, 0.60, 0.15)) * 5.2 + dot(sunW, vec3(0.10, 0.45, 0.45)) * 0.2), 0.8); col = mix(col, pale, (1.0 - exp(-thick)) * 0.92); }
-  vec3 air = airColor(skyLow(rd.xz, 0.004), uAmbSky, dist, uSunDir.y); col = mix(air, col, airLeft(uHazeB * dist * airShare(cameraPosition.y, vP.y), thinAir(dist, cameraPosition.y)));
+  vec3 air = airColor(skyLow(rd.xz, 0.004), uAmbSky, dist, uSunDir.y); if (lid9 > 0.0) air = mix(air, vec3(dot(air, vec3(0.30, 0.55, 0.15))) * vec3(0.80, 0.86, 0.93) * (1.2 * (1.0 - uCloudSea.z)), lid9); col = mix(air, col, airLeft(uHazeB * dist * airShare(cameraPosition.y, vP.y), thinAir(dist, cameraPosition.y)));
   gl_FragColor = vec4(col, 1.0);
 }`;
 export const LAND_U = ['uEye', 'uHeights', 'uFar', 'uGrid', 'uShade', 'uMistK'];
@@ -208,7 +213,7 @@ export const plain = T => ({ side: T.DoubleSide, blending: T.CustomBlending, ble
 function lakes(kit) {
   const T = kit.THREE, P = [], W = [], I = []; LAKES.forEach((L, k) => { const o = P.length / 3; for (const [x, z] of L.ring) { P.push(x, L.level, z); W.push(k); } for (const f of T.ShapeUtils.triangulateShape(L.ring.map(p => new T.Vector2(p[0], p[1])), [])) I.push(o + f[0], o + f[1], o + f[2]); });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('aWhich', new T.BufferAttribute(new Float32Array(W), 1)); g.setIndex(I);
-  const u = { ...landLight(kit), uLevel: { value: new T.Vector3(...LAKES.map(L => L.level)) }, uStirs: { value: new T.Vector3() }, uFront: { value: new T.Vector4(0, 0, 0, 0) }, uFrontWay: { value: new T.Vector2(0, 1) }, uGap: { value: new T.Vector4(0, 0, 0, 0) }, uMud: { value: new T.Vector3(0.060, 0.046, 0.030) } }, m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'lakes', vertexShader: LAKE_VERT, fragmentShader: LAKE_FRAG, uniforms: u, ...plain(T) }))); m.name = 'lakes'; m.frustumCulled = false; m.renderOrder = -1; kit.use(g); kit.add(m, { see: 26000, x: 9200, z: 2000, r: 9000 }); return u;
+  const u = { ...landLight(kit), ...lightFor(kit, ['uWeather', 'uDrift', 'uCloudSea']), uLevel: { value: new T.Vector3(...LAKES.map(L => L.level)) }, uStirs: { value: new T.Vector3() }, uFront: { value: new T.Vector4(0, 0, 0, 0) }, uFrontWay: { value: new T.Vector2(0, 1) }, uGap: { value: new T.Vector4(0, 0, 0, 0) }, uMud: { value: new T.Vector3(0.060, 0.046, 0.030) } }, m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'lakes', vertexShader: LAKE_VERT, fragmentShader: LAKE_FRAG, uniforms: u, ...plain(T) }))); m.name = 'lakes'; m.frustumCulled = false; m.renderOrder = -1; kit.use(g); kit.add(m, { see: 26000, x: 9200, z: 2000, r: 9000 }); return u;
 }
 
 // ---- water that falls: over a crest, out of three gates in an arc, through the gap; and the little that always runs over the Third Step. aRun: metres across, how far down (0 to 1), which, how fast it goes there (metres a second)

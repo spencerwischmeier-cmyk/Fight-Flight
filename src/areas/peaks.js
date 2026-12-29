@@ -23,6 +23,7 @@ export const AREA = {
   // valley fog: over the rivers and in the closed glen (the sea of cloud is SKY's: cloud-sea.js)
   mist: (x, z, h) => { const glen = smooth(-9000, -10200, x) * smooth(-3500, 1500, z) * smooth(13500, 11500, z) * smooth(1050, 720, h); return Math.max(glen, 0.5 * smooth(-420, 20, shore(x, z)) * smooth(1700, 900, h)) * (0.8 + 0.4 * noise(x / 700, z / 700)); },
   mistHigh: 90, mistThick: 0.0045, mistBy: { firstlight: 0.7, clear: 0.05, thin: 0.05, sleet: 0.5, lakemist: 1.0, cloudburst: 0.5, lantern: 0.4, haze: 0.35, blizzard: 0.3, greymorning: 0.5, redsnow: 0.3 },
+  picture: 'art/peaks-rock.webp',      // (tools/bakemassif.py: its rock, slabs and long cracks, in place of the islands': land-shader.js, `massif`)
   sky: SKY, rim: 'land', tall: [[-9800, -2400, 330]],
   // where its rivers run, to the metre (they are narrower than the picture of shores is fine)
   stream,

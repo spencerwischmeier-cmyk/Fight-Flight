@@ -5,12 +5,13 @@
 //   p (vec2, the world's metres), land (vec2, metres from the country's middle: vLand), h (metres up), steep (0 level to 1 a wall), Ng (the way the ground faces), metres (how much of the ground a point of the picture covers),
 //   w (vec4, how much of each of the four grounds), back (-1 in a hollow, 1 on the back of a ridge), open (0 to 1, how much sky it sees), mid, big, fine (noise 330 m, 2,900 m and 41 m across, about 0.5), dist, rd (metres from the eye, the way there)
 // `AREA.glsl.beds`: metres to be added to the height as the beds of the rock read it (land, vWorld, big, mid, fine are there): where they swell, thin out or bend.
+//   (`weigh`: words of its own before any of it is painted, on w, how much there is of each of its four grounds, and how, the picture that says so)
 //   and to change: alb (its colour), N (the way it faces, with its small relief), gloss (0 to 1: how much it shines), rocky, open
 // `AREA.glsl.relief`: see delta-roof.js, BANK_GLSL. `AREA.glsl.mirror`: what a river mirrors (far9: the sky's light, r9: the way there, f9: how much of a mirror it is), before the trees of the bank are laid over it; `AREA.glsl.road`: the sun's road on it, road9.
 // `AREA.glsl.light` comes after the light is laid on and before the haze: there is col as well (the finished colour) and uLamps (how brightly lamps show under this sky).
 import { AIR_GLSL } from '../air.js';
 import { CLOUD_SUN, DAY_SHADE, ROCK_PARS } from '../land-worn.js';
-import { SEA_SUN, SEA_VEILS } from './cloud-sea.js';
+import { SEA_LIT, SEA_SUN, SEA_VEILS } from './cloud-sea.js';
 import { SEA_BED, SEA_VEIL, SURF } from '../shore.js';
 import { MOMENT_PARS } from '../moment.js';
 import { HEIGHTS_GLSL, WORLD } from './heights.js';
@@ -135,11 +136,15 @@ void main() {
   vSkyA = sky1; vSkyB = 0.5 * (sky0 - sky2); vSkyC = 0.5 * (sky0 + sky2) - sky1;
   vHazeK = uHazeB * airShare(cameraPosition.y, h);
   vLeft = airLeft(vHazeK * dist, thinAir(dist, cameraPosition.y));
-  vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); if (uCloudSea.w > 0.5 && vUnder < 1.0) { float k9 = (0.25 + 0.75 * smoothstep(uCloudSea.y + 300.0, uCloudSea.x, cameraPosition.y)) * smoothstep(1.0, 0.7, vUnder); vAir = mix(vAir, vec3(dot(vAir, vec3(0.30, 0.55, 0.15))) * vec3(0.80, 0.86, 0.93) * vUnder * 1.2, k9); }      // (the air under a sea of cloud has no more light than the ground there)
+  vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); if (uCloudSea.w > 0.5 && vUnder != 1.0) { float k9 = (0.25 + 0.75 * smoothstep(uCloudSea.y + 300.0, uCloudSea.x, cameraPosition.y)) * smoothstep(0.0, 0.3, abs(1.0 - vUnder)); vAir = mix(vAir, vec3(dot(vAir, vec3(0.30, 0.55, 0.15))) * vec3(0.80, 0.86, 0.93) * vUnder * 1.2, k9); }      // (the air under a sea of cloud has no more light than the ground there)
   vSunE = mix(uSunLow, uSunHigh, clamp(h / 1400.0, 0.0, 1.0)) * uSunK;
 #ifdef RIVERS
   { vec3 grey = vec3(0.30, 0.60, 0.10); vVeil.x = smoothstep(1.1, 0.35, dot(uSunHigh, grey) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, grey) * uAmbK * 3.0, 1e-5));
     float thin9 = 0.6 * textureLod(uNoise, vWorld.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, vWorld.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; vVeil.y = 1.0 + vVeil.x * (1.45 * smoothstep(0.46, 0.64, thin9) - 0.24); vVeil.z = textureLod(uNoise, vWorld.xz / 790.0 + 0.37, 0.0).g; }
+#ifdef HIGHRIM
+  // (under a closed sky the air between the mountains is not one even veil: squalls go through it, so that one ridge stands dark and near and the one beside it is nearly gone. From two kilometres on: what stands on the ground nearer by is hazed by others, evenly)
+  { float far9 = vVeil.x * smoothstep(1500.0, 4500.0, dist); if (far9 > 0.0) { float squall9 = 0.62 * textureLod(uNoise, vWorld.xz / 7900.0 + uTime * vec2(0.0012, 0.0005), 0.0).g + 0.38 * textureLod(uNoise, vWorld.xz / 2900.0 + uTime * vec2(0.0021, 0.0008) + 0.3, 0.0).r; vHazeK *= mix(1.0, mix(0.34, 1.55, smoothstep(0.38, 0.62, squall9)), far9); vLeft = airLeft(vHazeK * dist, thinAir(dist, cameraPosition.y)); } }
+#endif
 #endif
 }`;
 
@@ -181,12 +186,12 @@ ${R.dark ? `    { float dark9 = ${R.darkAt}; body = mix(body, ${c(R.dark)} * (0.
     alb = mix(alb, body, river); N = normalize(mix(N, mix(rN, normalize(vec3(flat1.x, 0.8, flat1.z)), fallK), river)); rocky *= 1.0 - river; steep *= 1.0 - river; back *= 1.0 - river; open = mix(open, max(open, 0.75), river);${A.grounds.some(g => g.picture === 'crowns') ? ' lean5 *= 1.0 - river; reach5 = mix(reach5, 1.0, river); roof *= 1.0 - river;' : ''}
   }
 `; };
-const RIVER_LIGHT = (A, L, relief = A.glsl?.relief) => /* glsl */`
+const RIVER_LIGHT = (A, L, over, relief = A.glsl?.relief) => /* glsl */`
   if (river > 0.0 && fallK < 0.9) {
     float block9 = 0.0; vec3 r9 = reflect(rd, normalize(mix(rN, vec3(0.0, 1.0, 0.0), 0.5 * night9))); r9.y = abs(r9.y) + 0.002; r9 = normalize(r9); float g9 = 1.0 - clamp(dot(-rd, rN), 0.0, 1.0), f9 = 0.02 + 0.90 * g9 * g9 * g9 * g9 * g9, flat9 = max(length(r9.xz), 1e-3);
     float shine9 = 0.06 + f9; f9 = mix(f9, 0.34 + 0.62 * g9 * g9, night9); vec3 far9 = ${A.glsl?.mirror ? 'vec3(0.0)' : 'skyAt(r9) * (0.75 + 0.25 * vCloud) * mix(1.0, clamp(uAmbK / 8.0, 1.0, 3.2), night9)'};      // (and by night more of the mirror, or whoever looks down on it sees a black hole)
 
-${A.glsl?.mirror ?? ''}    // the trees on the bank the glance is thrown to (none over a bar of sand, nor where they stand back from a beach): how far that is, asked of the picture of shores forty metres on
+${over ? '    if (uCloudSea.w > 0.5) far9 = mix(far9, seaLit(uAmbSky, 2.0) * (0.5 * vUnder * 3.0 * uAmbK), clamp(abs(1.0 - vUnder) / max(abs(uCloudSea.z), 0.01), 0.0, 1.0));      // (under a lid of cloud it is the lid that lies in the water)\n' : ''}${A.glsl?.mirror ?? ''}    // the trees on the bank the glance is thrown to (none over a bar of sand, nor where they stand back from a beach): how far that is, asked of the picture of shores forty metres on
     { float on9 = (texture2D(uOpen, uv2 + r9.xz / flat9 * 40.0 / (2.0 * uHalf)).g - 0.50196) * 255.0, near9 = clamp((shoreM - on9) / 40.0, 0.0, 1.0), way9b = shoreM / max(near9, 0.05), wall9 = ${A.river?.coast ? `mix(${Number(A.river.coast).toFixed(1)}, ${Number(A.river?.trees ?? 26).toFixed(1)}, smoothstep(2.0, 16.0, vWorld.y))` : Number(A.river?.trees ?? 26).toFixed(1)} / max(way9b, 2.0);
       float in9 = smoothstep(1.45, 0.60, r9.y / flat9 / wall9) * step(shoreM, 120.0) * smoothstep(0.05, 0.3, near9);${L ? ` if (in9 > 0.0) in9 *= smoothstep(0.08, 0.55, textureLod(uGround, uv + r9.xz / flat9 * (way9b + 55.0) / (2.0 * uHalf), 2.0)[${A.grounds.indexOf(L)}]);` : ''} block9 = in9; far9 = mix(far9, ${L ? `vec3(${L.colour.map(x => Number(x * 0.55).toFixed(4)).join(', ')})` : 'alb * 0.5'} * (amb * 1.4 + sunE * 0.10 * sun), in9); }
     float spark9 = pow(max(dot(r9, uSunDir), 0.0), 220.0) * 9.0 + pow(max(dot(r9, uSunDir), 0.0), 24.0) * 0.16; vec3 road9 = sunE * sun * spark9 * shine9;${A.glsl?.road ?? ''}
@@ -208,6 +213,21 @@ const MIST_GLSL = A => /* glsl */`
 `;
 
 // `A`: the country (its grounds, its strata, its own words)
+// Rock of a country that has a picture of its own for it (`massif`; tools/bakemassif.py): slabs between long upright cracks. The islands' is laid turned by 39 and 65 degrees over itself, so that nobody sees it come again; a crack that water and frost have opened runs
+// down, though, at every size, and turned it was the veins of marble. So here each size stands upright, leans a few degrees and is laid the other way round (round 39)
+export const MASSIF_PARS = /* glsl */`
+#define TURN2 mat2(0.777, 0.629, -0.629, 0.777)
+#define TURN3 mat2(0.423, -0.906, 0.906, 0.423)
+vec4 rockAt(vec2 at, vec2 ax, vec2 ay, float seen, float big1) {
+  const mat2 l1 = mat2(-0.9976, 0.0698, 0.0698, 0.9976), l2 = mat2(0.9945, 0.1045, -0.1045, 0.9945);
+  ax *= 0.90; ay *= 0.90;      // (as sharp as it can be without glittering)
+  vec4 t = (textureGrad(uOwn, at / 310.0 + big1 * 0.37, ax / 310.0, ay / 310.0) - 0.50196) * vec4(vec3(mix(0.55, 1.0, smoothstep(-2.6, -0.6, seen))), 1.0);
+  if (seen > 1.3 && uEase < 0.6) { float k = 0.80 * smoothstep(1.3, 2.2, seen); vec4 u = textureGrad(uOwn, l1 * at / 1330.0 + big1 * 0.23, l1 * ax / 1330.0, l1 * ay / 1330.0) - 0.50196; t += vec4(u.xy * l1, 0.9 * u.b, 0.45 * (u.a + 0.42)) * k; }
+  if (seen < 0.7) { float k = 0.95 * smoothstep(0.7, -0.2, seen); vec4 u = textureGrad(uOwn, l1 * at / 67.0 + big1 * 0.61, l1 * ax / 67.0, l1 * ay / 67.0) - 0.50196; t += vec4(u.xy * l1, u.b, 0.45 * (u.a + 0.42)) * k; }
+  if (seen < -0.7 - uEase && uPlain < 0.5) { float k = 0.9 * smoothstep(-0.7 - uEase, -2.0 - uEase, seen); vec4 u = textureGrad(uOwn, l2 * at / 14.3 + 0.3, l2 * ax / 14.3, l2 * ay / 14.3) - 0.50196; t.rgb += vec3(u.xy * l2, u.b) * k; }
+  return t;
+}
+`;
 export function greatFrag(A) {
   const G = A.grounds, f = v => { const s = Number(v).toFixed(5); return s; }, names = ['wood', 'grass', 'stone', 'pebbles'], v3 = c => `vec3(${c.map(f).join(', ')})`;
   // (a country with a picture of its own ground has a quarter of it for each of its four: `own`, or whatever else it calls it. Without one, sand and salt are left plain and gravel is the islands' broken stone)
@@ -233,9 +253,9 @@ uniform float uMistK; uniform vec4 uDayK, uBedAt;          // (uBedAt: one over 
 #define SHADE_GREY 0.58
 varying vec3 vWorld, vLeft, vSunE, vAir, vSkyA, vSkyB, vSkyC;
 varying vec2 vLand, vSlow;
-varying float vHazeK, vCloud, vUnder;${over ? SEA_VEILS : ''}${rivers ? `${relief ? ' varying vec3 vRel;' : ''} varying vec3 vVeil; varying float vBank; float bank0 = 0.0;      // (bank0 is vBank, or what the relief makes of it. 1: a wall of trees over a river, and the strip of forest behind its edge)` : ''}
+varying float vHazeK, vCloud, vUnder;${over ? SEA_VEILS + SEA_LIT : ''}${rivers ? `${relief ? ' varying vec3 vRel;' : ''} varying vec3 vVeil; varying float vBank; float bank0 = 0.0;      // (bank0 is vBank, or what the relief makes of it. 1: a wall of trees over a river, and the strip of forest behind its edge)` : ''}
 const float uBare = 0.0;
-${AIR_GLSL}${DAY_SHADE}${MOMENT_PARS}${ROCK_PARS}${TRAIL_PARS}
+${AIR_GLSL}${DAY_SHADE}${MOMENT_PARS}${A.glsl?.massif ? MASSIF_PARS : ROCK_PARS}${TRAIL_PARS}
 float lodM, metres; vec2 goX, goY, p;
 // a photograph of the ground, light and dark about nought: at its own size, and once more larger and turned
 float photo1(sampler2D t, int c, vec2 at, vec2 x, vec2 y) { return textureGrad(t, at, x, y)[c] - 0.5; }
@@ -282,7 +302,7 @@ ${A.stream ? `  { vec4 st9 = textureLod(uStream, uv2, 0.0) * 255.0; float far9 =
   float h = vWorld.y + (mid - 0.5) * (abs(vWorld.y) < 9.0 ? 3.0 : 0.0), depth = max(-h, 0.0);
   vec4 w = vec4(how.rgb, max(1.0 - how.r - how.g - how.b, 0.0)); if (inside < 1.0) { vec4 out1 = vec4(${(A.rimGround ?? [0.45, 0.25, 0.1, 0.2]).map(f).join(', ')}); ${hasRock ? `out1[${rock}] += 1.6 * smoothstep(0.035, 0.16, steep + 0.05 * (mid - 0.5)) + 0.5 * smoothstep(0.52, 0.66, vSlow.y + 0.3 * (mid - 0.5));` : ''} out1[0] *= 1.6 * smoothstep(0.35, 0.62, big + 0.4 * (mid - 0.5)); out1 /= dot(out1, vec4(1.0)); w = mix(out1, w, inside); }      // (past the edge nobody has said what lies where: rock where it is steep, the first ground in broad sheets)
 ${rivers && L && (!L.words || L.banked) ? `  { vec4 only = vec4(0.0); only[${leaf}] = 1.0; w = mix(w, only, bank0 * smoothstep(-0.5, -3.0, shoreM)); w = mix(w, only, max(bank9 * smoothstep(0.03, 0.12, 1.0 - flat1.y), smoothstep(0.08, 0.24, 1.0 - flat1.y) * step(shoreM, -20.0) * inside)${hasRock ? ` * (1.0 - smoothstep(0.15, 0.5, how[${rock}]))` : ''}); }
-` : ''}  // each ground: its colour, its photograph where there is any of it
+` : ''}${A.glsl?.weigh ?? ''}  // each ground: its colour, its photograph where there is any of it
   vec2 d0 = ${dry}w.x > 0.03 ? ${look[0]} : vec2(0.0), d1 = ${dry}w.y > 0.03 ? ${look[1]} : vec2(0.0), d2 = ${dry}w.z > 0.03 ? ${look[2]} : vec2(0.0), d3 = ${dry}w.w > 0.03 ? ${look[3]} : vec2(0.0);
   vec4 tone = vec4(d0.x + d0.y, d1.x + d1.y, d2.x + d2.y, d3.x + d3.y);
   // (what stands up in one lies over what lies low in the other: an edge of stones and drifts, not a blur)
@@ -292,23 +312,24 @@ ${hasRock ? /* glsl */`
   vec3 stone = ${v3(G[rock].colour)};
   if (rocky > 0.02) {
     float far = log2(max(metres, 0.6 * fwidth(vWorld.y)));
-    // beds: bands that follow the height, dip a little with the country and wander
-    float bed = (vWorld.y${A.glsl?.beds ? ` + ${A.glsl.beds}` : ''} + dot(land, uBedAt.yz) + 13.0 * (big - 0.5) + 5.0 * (mid - 0.5) + 1.6 * (fine - 0.5)) * uBedAt.x;
-    vec4 beds = textureGrad(uBeds, vec2(bed, 0.5), vec2(max(fwidth(vWorld.y), metres * steep) * uBedAt.x, 0.0), vec2(0.0));
-    stone = mix(stone, beds.rgb * beds.rgb, uBedAt.w); 
     // facets, joints and ledges from the photograph of rock, laid along the face and up it
     float turn1 = floor(atan(Ng.z, Ng.x) * 1.2732395 + 0.5 + 0.45 * (mid - 0.5) + 0.07 * (fine - 0.5)); vec2 run = vec2(-sin(turn1 * 0.7853982), cos(turn1 * 0.7853982)); vec4 t; bool level = Ng.y > 0.71 + 0.05 * (mid - 0.5);
     vec2 falls = 0.41 * vec2(run.y, -run.x); bool seam = fwidth(turn1 + (level ? 31.0 : 0.0)) > 0.0; vec2 oneX = vec2(metres, 0.0), oneY = vec2(0.0, metres);
     if (level) { t = rockAt(p - falls * vWorld.y, seam ? oneX : goX3.xz - falls * goX3.y, seam ? oneY : goY3.xz - falls * goY3.y, far, 0.0); cut = vec3(t.x, 0.0, t.y) * 5.0; }
     else { float gx = dot(goX3.xz, run), gy = dot(goY3.xz, run); t = rockAt(vec2(dot(p, run), vWorld.y - dot(p, falls)), seam ? oneX : vec2(gx, goX3.y - dot(goX3.xz, falls)), seam ? oneY : vec2(gy, goY3.y - dot(goY3.xz, falls)), far, turn1 * 0.13); cut = vec3(run.x * t.x, t.y, run.y * t.x) * 5.0; }
 ${A.glsl?.seamless ? /* glsl */`    // (where one way of laying it gives way to the next both are asked and mixed: he flies along these walls at eighty metres, and a seam there is a line drawn with a ruler)
-    if (metres < 4.0) {
-      float raw9 = atan(Ng.z, Ng.x) * 1.2732395 + 0.5 + 0.45 * (mid - 0.5) + 0.07 * (fine - 0.5), f9 = raw9 - floor(raw9), k9 = level ? 0.0 : 0.5 * (smoothstep(0.80, 1.0, f9) + smoothstep(0.20, 0.0, f9)), lv9 = Ng.y - 0.71 - 0.05 * (mid - 0.5), q9 = 0.5 * smoothstep(0.07, 0.0, abs(lv9)); bool flat9 = q9 > k9 ? !level : false; k9 = max(k9, q9);
+    if (metres < ${A.glsl.massif ? '2.5' : '4.0'}) {
+      float raw9 = atan(Ng.z, Ng.x) * 1.2732395 + 0.5 + 0.45 * (mid - 0.5) + 0.07 * (fine - 0.5), f9 = raw9 - floor(raw9), k9 = level ? 0.0 : 0.5 * (smoothstep(${A.glsl.massif ? '0.87' : '0.80'}, 1.0, f9) + smoothstep(${A.glsl.massif ? '0.13' : '0.20'}, 0.0, f9)), lv9 = Ng.y - 0.71 - 0.05 * (mid - 0.5), q9 = 0.5 * smoothstep(0.07, 0.0, abs(lv9)); bool flat9 = q9 > k9 ? !level : false; k9 = max(k9, q9);
       if (k9 > 0.0) { float turn9 = flat9 || q9 >= k9 ? turn1 : f9 > 0.5 ? turn1 + 1.0 : turn1 - 1.0; vec2 run9 = vec2(-sin(turn9 * 0.7853982), cos(turn9 * 0.7853982)), falls9 = 0.41 * vec2(run9.y, -run9.x); vec4 t9; vec3 cut9;
         if (flat9) { t9 = rockAt(p - falls9 * vWorld.y, oneX, oneY, far, 0.0); cut9 = vec3(t9.x, 0.0, t9.y) * 5.0; } else { t9 = rockAt(vec2(dot(p, run9), vWorld.y - dot(p, falls9)), oneX, oneY, far, turn9 * 0.13); cut9 = vec3(run9.x * t9.x, t9.y, run9.y * t9.x) * 5.0; }
         t = mix(t, t9, k9); cut = mix(cut, cut9, k9); }
     }
-` : ''}    ${A.glsl?.seamless ? `// (from nearer than a hundred metres the picture is drawn larger than it was taken, and rock was cloth: two finer looks at it, of which only the cracks and the sharp edges count)
+` : ''}
+    // beds: bands that follow the height, dip a little with the country and wander${A.glsl?.massif ? ' (and at every crack they are broken off: no two slabs moved alike)' : ''}
+    float bed = (vWorld.y${A.glsl?.beds ? ` + ${A.glsl.beds}` : ''} + dot(land, uBedAt.yz) + 13.0 * (big - 0.5) + 5.0 * (mid - 0.5) + 1.6 * (fine - 0.5)${A.glsl?.massif ? ' + 34.0 * t.b' : ''}) * uBedAt.x;
+    vec4 beds = textureGrad(uBeds, vec2(bed, 0.5), vec2(max(fwidth(vWorld.y), metres * steep) * uBedAt.x, 0.0), vec2(0.0));
+    stone = mix(stone, beds.rgb * beds.rgb, uBedAt.w); 
+    ${A.glsl?.seamless && !A.glsl.massif ? `// (from nearer than a hundred metres the picture is drawn larger than it was taken, and rock was cloth: two finer looks at it, of which only the cracks and the sharp edges count)
     if (metres < 0.55 && uPlain < 0.5 && !level) { float k9 = smoothstep(0.55, 0.16, metres), a9 = dot(p, run), u9 = vWorld.y - dot(p, falls); vec4 v9 = textureGrad(uCliff, vec2(a9, u9) / 27.0 + 0.4, vec2(metres, 0.0) / 27.0, vec2(0.0, metres) / 27.0) - 0.50196, w9 = textureGrad(uCliff, TURN2 * vec2(a9, u9) / 8.3 + 0.7, TURN2 * vec2(metres, 0.0) / 8.3, TURN2 * vec2(0.0, metres) / 8.3) - 0.50196; float split9 = smoothstep(-0.10, -0.26, v9.b), split8 = smoothstep(-0.10, -0.28, w9.b) * smoothstep(0.30, 0.12, metres); t.b = t.b * (1.0 - 0.25 * k9) - k9 * (0.42 * split9 + 0.26 * split8) + k9 * 0.16 * smoothstep(0.10, 0.24, v9.b); cut += vec3(run.x * v9.x, v9.y, run.y * v9.x) * (3.2 * k9); }
     ` : ''}cut *= 0.62 * (1.0 - 0.30 * smoothstep(0.20, 0.60, uSunDir.y)); face = t.b; float wall1 = smoothstep(0.22, 0.55, steep), px9 = max(fwidth(vWorld.y), metres * steep);
     ledge = (beds.a - 0.5) * wall1;
@@ -370,7 +391,7 @@ ${TRAIL_GLSL}  vec3 sunE = vSunE; float shadow = 1.0;
   open = mix(0.42, 1.0, open) * (1.0 + mix(0.30 * (1.0 - shadow), 0.55, lowSun)) * (1.0 + 0.65 * lowSun);
   if (uBigAt.w > 0.0) { vec2 big1 = bigShade(vWorld, uSunDir); sun *= big1.x; open *= big1.y; }      // (a boss: castBig in src/moment.js)
   vec3 amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * lowSun) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open);
-  amb = dayShade(amb, sunE, up, open, vCloud) * vUnder;${rivers ? ` amb *= mix(vec3(1.0), vec3(0.80, 0.97, 1.24), night9);
+  amb = ${over ? 'seaLit(dayShade(amb, sunE, up, open, vCloud), vUnder)' : 'dayShade(amb, sunE, up, open, vCloud) * vUnder'};${rivers ? ` amb *= mix(vec3(1.0), vec3(0.80, 0.97, 1.24), night9);
   // (under a closed sky there is still one side the light comes from: where the cloud is thinnest before the sun. Crowns and hills lean toward it or away from it, thin places go over the forest as pools of light, and all the land that way is paler)
   float toward9 = max(dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz), 0.0); toward9 *= toward9; amb *= mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vVeil.x * clamp(vVeil.y - 0.76, 0.0, 1.0)) * ${relief ? '(1.0 + 0.703 * (vVeil.y - 1.0) - 0.071 * vVeil.x)' : 'vVeil.y'} * max(1.0 + vVeil.x * (1.30 * dot(N.xz, uSunAz) + 1.15 * toward9 * toward9 * smoothstep(300.0, 3500.0, dist)), 0.25);` : ''}
 #ifdef SHORE
@@ -381,7 +402,7 @@ ${SEA_BED}${A.silt ? `  alb = mix(alb, ${v3(A.silt)} * (0.86 + 0.28 * fine)${riv
   if (gloss > 0.0) { vec3 r = reflect(rd, N); float g1 = 1.0 - max(-rd.y, 0.0); g1 *= g1; col += gloss * (0.02 + 0.45 * g1 * g1) * max(vSkyA + vSkyB * dot(r.xz, uSunAz), 0.0) * open + gloss * sunE * sun * 0.25 * pow(max(dot(r, uSunDir), 0.0), 60.0); }
 ${rivers && L ? `  // (and wet leaves shine toward it)
   if (roof > 0.02 && vVeil.x > 0.0) { float low9 = 1.0 - max(-rd.y, 0.0); col += (roof * vVeil.x * 0.22 * toward9 * low9 * low9 * low9 * reach5 * max(0.5 + 2.4 * dot(N.xz, uSunAz), 0.0)) * max(vSkyA + vSkyB, 0.0) * vVeil.y; }
-` : ''}${rivers ? RIVER_LIGHT(A, L) : ''}  if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vWorld, N) * 0.3183;
+` : ''}${rivers ? RIVER_LIGHT(A, L, over) : ''}  if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vWorld, N) * 0.3183;
 ${L ? `  // (into the sun a forest is dark, with light coming through the leaves at the rim of every crown; with the sun behind him it is all lit sides)
   if (roof > 0.02) { float into5 = dot(rd, uSunDir), rim5 = max(into5, 0.0); col = mix(col, col * (1.0 - 0.30 * into5) + alb * vec3(1.55, 1.30, 0.42) * sunE * sun * (0.16 * (1.0 - 0.72 * uDayK.w) * rim5 * rim5 * smoothstep(0.35, 0.8, length(lean5) + 0.35)), roof); }
 ` : ''}${mist ? MIST_GLSL(A) : ''}${A.glsl?.light ?? ''}
