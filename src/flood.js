@@ -49,12 +49,12 @@ void wayAt(float s, out vec3 at, out vec2 run, out vec2 room) {
 vec3 seenFrom(vec3 p) { return p - vec3(uEye.x, cameraPosition.y, uEye.z); }
 float narrowAt(vec2 room) { return clamp(sqrt(660.0 / max(room.x + room.y, 1.0)), 0.82, 1.32); }
 // (-1 to 1: where tongues of it run on ahead, and where it hangs back)
-float tongueAt(float across, float t) { return clamp(3.4 * (textureLod(uNoise, vec2(across / 610.0 + 0.13, t * 0.021), 0.0).g - 0.5) + 2.2 * (textureLod(uNoise, vec2(across / 205.0 + 0.6, t * 0.052), 0.0).r - 0.5) + 1.1 * (textureLod(uNoise, vec2(across / 73.0, t * 0.11), 0.0).b - 0.5), -1.0, 1.0); }
+float tongueAt(float across, float t) { return clamp(3.4 * (textureLod(uNoise, vec2(across / 610.0 + 0.13, t * 0.021), 0.0).g - 0.5) + 1.7 * (textureLod(uNoise, vec2(across / 205.0 + 0.6, t * 0.052), 0.0).r - 0.5) + 0.45 * (textureLod(uNoise, vec2(across / 73.0, t * 0.11), 0.0).b - 0.5), -1.0, 1.0); }
 float raggedAt(float across, float t) { return 0.50 + 0.94 * textureLod(uNoise, vec2(across / 420.0, t * 0.035), 0.0).r + 0.42 * (textureLod(uNoise, vec2(across / 120.0 + 0.4, t * 0.10), 0.0).g - 0.5) + 0.22 * (textureLod(uNoise, vec2(across / 41.0 + 0.7, t * 0.23), 0.0).b - 0.5); }
 `;
 // ---- the wall and its back. position.x: across (-1 to 1); aRow: metres before (over 0) or behind the front for each metre of its height, how high as a part of it, the row's number of 0 (its foot) to 1 (its crest) and on (the back: 1 to 2)
 const WALL_VERT = /* glsl */`${PARS}
-attribute vec3 aRow; varying vec3 vP, vAt; varying vec2 vRun, vHow; varying float vDist, vSide;      // vAt: metres across, metres along the valley, the row's number; vHow: how high of the wall's height, how far behind the front; vSide: across, -1 to 1
+attribute vec3 aRow; varying vec3 vP, vAt; varying vec2 vRun, vHow; varying float vDist, vSide, vTongue;      // vAt: metres across, metres along the valley, the row's number; vHow: how high of the wall's height, how far behind the front; vSide: across, -1 to 1
 void main() {
   float u = position.x, H = uWave.y * uWave.z, face = clamp(aRow.z, 0.0, 1.0), old = smoothstep(1.0, 1.5, aRow.z), s = uWave.x + aRow.x * H - 1.0 * H * u * u; vec3 at; vec2 run, room; wayAt(s, at, run, room); float across = u * (u < 0.0 ? room.x : room.y), tongue = tongueAt(across, uTime), rag = raggedAt(across, uTime); vec2 side = vec2(-run.y, run.x);
   // (tongues of it run on ahead, low and quick; between them it stands up, hangs over and comes down)
@@ -63,10 +63,10 @@ void main() {
   // (its back: long swells that run down the valley slower than it does, steep just behind the front, and boils)
   float n = textureLod(uNoise, vec2(across / 330.0, (s - uTime * uWave.w * 0.6) / 900.0), 0.0).r - 0.5, m = textureLod(uNoise, vec2(across, s - uTime * uWave.w * 0.8) / 71.0, 0.0).g - 0.5, back = smoothstep(1.02, 1.12, aRow.z);
   float ph = (s - uTime * uWave.w * 0.55) / 41.0 + 9.0 * n, sw = sin(ph) + 0.4 * sin(ph * 2.0 + 1.0), much = (0.13 * H * exp(-behind / 900.0) + 2.2) * (1.0 - 0.6 * u * u); vec3 p = vec3(at.x + side.x * across, at.y - 3.0 + H * h + back * (much * sw * smoothstep(0.0, 120.0, behind) + 5.0 * m * exp(-behind / 700.0)), at.z + side.y * across);
-  vP = p; vAt = vec3(across, s, aRow.z); vRun = run; vHow = vec2(h, behind); vSide = u; vec3 from = seenFrom(p); vDist = length(from); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999995);
+  vP = p; vAt = vec3(across, s, aRow.z); vRun = run; vHow = vec2(h, behind); vSide = u; vTongue = tongue; vec3 from = seenFrom(p); vDist = length(from); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999995);
 }`;
 const WALL_FRAG = /* glsl */`
-precision highp float; uniform sampler2D uNoise; uniform vec3 uEye; uniform vec4 uWave; varying vec3 vP, vAt; varying vec2 vRun, vHow; varying float vDist, vSide;
+precision highp float; uniform sampler2D uNoise; uniform vec3 uEye; uniform vec4 uWave; varying vec3 vP, vAt; varying vec2 vRun, vHow; varying float vDist, vSide, vTongue;
 ${LIT}
 // (long things that lie along the current: how sharp they are drawn is asked of the way across them only, or from low down they were gone)
 vec4 along(vec2 at, float wide, float long1, float lod) { return textureLod(uNoise, at / vec2(wide, long1), max(lod - log2(wide), 0.0)); }
@@ -75,7 +75,7 @@ void main() {
   float lod = log2(max(metres, 0.04) * 128.0), run1 = vAt.y - t * uWave.w * 0.88; vec2 flow = vec2(x, run1);
   // ---- its face: water that is lifted and torn, dark tongues that run up it, white that comes down over them from the crest
   vec4 a1 = textureLod(uNoise, vec2(x / 170.0, y * 0.55 - t * 0.13), max(lod - 7.4, 0.0)), a2 = textureLod(uNoise, vec2(x / 53.0 + 0.3 * a1.b, y * 1.15 - t * 0.31), max(lod - 5.7, 0.0)), a3 = textureLod(uNoise, vec2(x / 17.0, y * 3.1 - t * 0.85), max(lod - 4.1, 0.0));
-  float white1 = clamp(smoothstep(0.60, 1.00, y + (a1.r - 0.5) * 1.1 + (a2.g - 0.5) * 0.7) + 0.9 * smoothstep(0.55, 0.72, 0.62 * a2.r + 0.38 * a3.g) * smoothstep(0.06, 0.5, y) + smoothstep(0.18, 0.02, y + (a3.r - 0.5) * 0.18) * 0.85, 0.0, 1.0);
+  float white1 = clamp(smoothstep(0.60, 1.00, y + (a1.r - 0.5) * 1.1 + (a2.g - 0.5) * 0.7) + 0.9 * smoothstep(0.55, 0.72, 0.62 * a2.r + 0.38 * a3.g) * smoothstep(0.06, 0.5, y) + smoothstep(0.26, 0.04, y + (a3.r - 0.5) * 0.24) * 0.9 + 0.75 * smoothstep(0.0, 0.8, vTongue) * smoothstep(0.42, 0.60, 0.5 * a2.b + 0.5 * a3.r), 0.0, 1.0);
   // ---- its back: froth just behind the crest; after that long streaks of foam that run with the current, thick lines and thin ones, drawn out and bent; froth along both walls; dark brown between
   float bend = 60.0 * (along(flow, 900.0, 1500.0, lod).b - 0.5); vec2 f1 = vec2(x + bend, run1); vec4 b0 = along(f1, 620.0, 2600.0, lod), b1 = along(f1, 210.0, 2100.0, lod), b2 = along(f1 + 17.0 * (b0.g - 0.5), 74.0, 1050.0, lod), b3 = along(f1, 27.0, 420.0, lod), c1 = textureLod(uNoise, flow / 118.0, max(lod - 6.9, 0.0)), c2 = textureLod(uNoise, flow / 37.0, max(lod - 5.2, 0.0));
   float fresh = exp(-behind / 170.0), young = exp(-behind / 1100.0), lines = smoothstep(0.515, 0.66, 0.40 * b1.r + 0.36 * b2.g + 0.24 * b3.r), threads = 1.0 - smoothstep(0.012, 0.050 + 0.0006 * metres, abs(b2.r - 0.5)), wall1 = smoothstep(0.66, 0.96, u + 0.30 * (b1.b - 0.5)), froth = smoothstep(0.60 - 0.30 * fresh, 0.80 - 0.24 * fresh, 0.5 * c1.r + 0.3 * c2.g + 0.2 * b3.b);
