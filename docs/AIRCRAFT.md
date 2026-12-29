@@ -170,6 +170,13 @@ What the shared code learnt for them (a shape gives these; everything has a defa
 | `paint.strokes(g, isTop, R)` | an aircraft's own marks on its colour sheet, drawn in metres seen from above, over its zones (round 16: the burnt flecks) | hd90 |
 | `paint.tally: { from, to, at(z) }` | a place of its own for the kill marks, where the glass is too short for them: from and to in z, and the skin's point [x, y] they start at | hd90 |
 
+| `paint.bends: [[x, y], ...]` | where a gull's or crescent's wing bends, root to tip, four at most: a wing man's own shade follows it (`src/foe-shade.js`) | sk62, th92, lf66 |
+| a row in `DRESS` (`src/paint-marks.js`, by the serial's first two letters) | how its numbers are cut, how large, which wing wears what, the number on the nose's flank (`nose`, `flank`); `at`, `onFin` move a mark off a lamp or a seam that glows; `ink`: wings of another color than the body | the 44 |
+| `skirt` in `fanShaft` (`src/aircraft/fan-wing.js`) | a broad bright band that slopes up to a fan's ring | lf66 |
+
+A coat's layer without its color stops the painter in the middle: no seams, no numbers, and nothing says so on the page (the Windlass flew like that for an hour). `SOON=1 node tools/marksit.node.mjs` looks for it, and measures
+that every number and badge stands whole on its wing or fin, clear of lamps and of each other.
+
 Before the merge of such a round: `bash tools/mixtrees.sh` copies every aircraft's own files from their trees over the shared code in a scratch
 folder, `shots/mix`; run the checks there with `ID=...`. `node tools/jetflytest.node.mjs [id]` flies an aircraft on the player's real jet (parked, cruise, burner, a
 hard pull) without a browser; `node tools/ringstest.node.mjs` proves the table above on made-up shapes.
@@ -482,6 +489,10 @@ the body at both ends); `STAB` (the right tailplane or foreplane, four points) a
 cockpit opening the painter cuts out of the skin under the glass, `[x, z]` points, or `null` for none; left out, it
 is the first jet's); `more` (optional extra lines: `[{ pts: [[x, z], ...], closed: true, mirror: true }]`, for
 booms, a second tail, gloves, hinge lines of your movers). `src/airframe-dl9.js` shows a full `paint` block.
+
+Two things of `paint` are not for the painter but for a wing man's own shade (round 42, `src/foe-shade.js`, which lays thin sheets over the outlines): `bends` `[[x, y], ...]`, where a wing with a knee in it bends, from the
+root out, four points at most, y the middle of its thickness (one straight sheet lay over a gull's wing and put half of it in the dark); `finStands` `[foot x, foot y, cant]`, how its fins stand, for fins that lean far.
+`strokes` may use `chips(g, R, line, {...})` of `src/aircraft/leaf.js`: flecks of wear in nests along an edge.
 
 ## Undercarriage (round 6: `src/aircraft/gear.js`, for all ten)
 

@@ -17,7 +17,7 @@ const needs = file => {
   go(path.join(src, file));
   return { files: [...seen].map(f => path.basename(f)), out: [...out], kb: Math.round([...seen].reduce((n, f) => n + fs.statSync(f).size, 0) / 1024) };
 };
-const PLAIN = f => /^(acts|progress(-career|-keep)?|paint|rival-paints|medals|upgrades|airframes|airframe-[a-z0-9]+|mission-data|mission-proving|mission-logic|mission-[a-z]+|gorge|game)\.js$/.test(f);
+const PLAIN = f => /^(acts|progress(-career|-keep)?|paint|rival-paints|medals|upgrades|airframes(-third)?|airframe-[a-z0-9]+|mission-data|mission-proving|mission-logic|mission-[a-z]+|gorge|game)\.js$/.test(f);
 for (const f of ['progress.js', 'progress-keep.js']) {
   const n = needs(f), odd = n.files.filter(x => !PLAIN(x));
   check(`${f} needs nothing of the hangar, the drawing or the missions' screens (${n.files.length} files, ${n.kb} KB as written)`, !odd.length && !n.files.includes('hangar.js') && !n.files.includes('missions.js') && !n.out.length, [...odd, ...n.out].join());

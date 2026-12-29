@@ -6,11 +6,10 @@ import standIn from './airframe-sj50.js';
 export default {
   id: 'pr87', name: 'PR-87 Parhelion', short: 'Parhelion', kind: 'High interceptor', price: Infinity, prize: 'clear-the-stairkeeper', serial: 'PR 87-089',
   act: 5, place: 'third',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'A rocket throws it to the top of the sky.',
   won: 'The Parhelion\'s yours. From up there, Ember One, they\'re all below you.',
-  trait: { word: 'LEAP', how: 'press', say: 'A rocket throws you to the top of the sky, and from there you lock on to all of them' },
-  fly: { top: 1.18, thrust: 1.18, turn: 0.96, roll: 0.94, mass: 1.02, stall: 1.06, grip: 1.06 }, armour: 0.95, missiles: 64,
-  special: 1, gun: 1, engines: 2, era: 'modern', eyes: 1.2,
+  trait: { word: 'LEAP', how: 'press', say: 'A rocket throws you to the top of the sky, and up there you lock on to all of them' },
+  fly: { top: 1.18, thrust: 1.18, turn: 0.96, roll: 0.94, mass: 1.02, stall: 1.06, grip: 1.06 }, armour: 0.95, missiles: 68,
+  special: 1, gun: 1, engines: 1, era: 'modern', eyes: 1.2,
   spec: standIn.spec,
 };

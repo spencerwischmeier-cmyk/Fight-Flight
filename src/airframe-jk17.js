@@ -6,10 +6,9 @@ import standIn from './airframe-fs17.js';
 export default {
   id: 'jk17', name: 'JK-17 Jackknife', short: 'Jackknife', kind: 'Runner', price: Infinity, prize: 'act-6-second', serial: 'JK 17-073',
   act: 6, place: 'second',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Shut to run, open to turn.',
   won: 'The Jackknife\'s yours. Watch your fingers.',
-  trait: { word: 'SHUT', how: 'hold', say: 'Hold: the wings snap down and it runs. Let go: it turns tighter than any' },
+  trait: { word: 'SHUT', how: 'hold', say: 'Hold: the wings snap down and it runs. Let go: nothing turns tighter' },
   fly: { top: 1.1, thrust: 1.12, turn: 1.08, roll: 1.04, mass: 1, stall: 1, grip: 0.96 }, armour: 0.92, missiles: 52,
   special: 0.9, gun: 1.05, engines: 2, era: 'modern',
   spec: standIn.spec,

@@ -72,7 +72,7 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   check(`${t} the tyres touch the floor`, Math.abs(tyre - ground) <= 0.012, `${(tyre - ground).toFixed(3)} m`);
   check(`${t} the undercarriage is clear of what hangs on the rails`, !hit, hit);
   // the stance: a nose wheel ahead of the middle, the mains behind it and not at the tail, a track it will not tip on
-  const nose = G.filter(p => Math.abs(p.x) < 0.5 && p.z < mid), mains = G.filter(p => Math.abs(p.x) >= 0.5);
+  const twin = !!GEAR_SETS[a.id].nose.x, nose = G.filter(p => (twin || Math.abs(p.x) < 0.5) && p.z < mid), mains = G.filter(p => Math.abs(p.x) >= 0.5 && !(twin && p.z < mid));      // (twin: a nose wheel in each of two hulls)
   const track = Math.max(...mains.map(p => p.x)) - Math.min(...mains.map(p => p.x)), mz = mains.reduce((s, p) => s + p.z, 0) / (mains.length || 1), nz = nose[0]?.z ?? NaN;
   check(`${t} a nose wheel ahead of the middle and main wheels behind it`, nose.length >= 1 && mains.length >= 2 && mz > mid && nz < mid, `nose ${nz.toFixed(2)}, mains ${mz.toFixed(2)}, middle ${mid.toFixed(2)}`);
   check(`${t} the mains are near the middle, not at the tail`, mz - mid < m.size.length * 0.22, `${(mz - mid).toFixed(2)} m behind`);
@@ -109,7 +109,7 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
           for (const r of rails) if (Math.abs(v.x - r.x) < 0.25 && v.y < r.y - 0.08 && v.y > r.y - STORE.drop - 0.25 && v.z > r.z - 1.2 && v.z < r.z + STORE.length) hit2 = `${o.name} at ${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.z.toFixed(2)}`;
           if (gear === 0.02 || (gear <= 0.25 && /(Leg|Tyre|Pin|Bush)[RL]?$/.test(mv.name))) { const d = outBy(v.x, v.y, v.z); if (d > out) { out = d; outName = `${o.name} at ${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.z.toFixed(2)}`; } }
           else if (bay) {
-            const low = grid.low(v.x, v.z), ax = /^nose/.test(mv.name) ? v.x : Math.abs(v.x);
+            const low = grid.low(v.x, v.z), ax = /^nose/.test(mv.name) && !GEAR_SETS[a.id].nose.x ? v.x : Math.abs(v.x);
             if (low !== null && Math.abs(v.y - low) < 0.03 && (ax < bay.x0 - 0.05 || ax > bay.x1 + 0.05 || v.z < bay.z0 - 0.05 || v.z > bay.z1 + 0.05)) through = `${o.name} at ${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.z.toFixed(2)}`;
           }
         }

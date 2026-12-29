@@ -32,14 +32,15 @@ combat.toast = t => toasts.push([game.missions.run?.time ?? 0, t]); install(); c
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), v = new THREE.Vector3(), inp = { ...still };
 function toward(p) { const f = flight; v.set(p.x - f.pos.x, p.y - f.pos.y, p.z - f.pos.z); const d = v.length(), ex = Math.atan2(v.dot(f.right), v.dot(f.forward)), ey = Math.asin(clamp(v.dot(f.up) / Math.max(d, 1), -1, 1)); inp.x = clamp(ex * 3, -1, 1); inp.y = clamp(ey * 3, -1, 1); return { d, ex, ey }; }
 const SKILLS = { sharp: { stick: 1, wait: 0 }, fair: { stick: 0.8, wait: 2.5 }, slow: { stick: 0.6, wait: 5 } }; let skill = SKILLS.sharp, shot = -99;
+const hand = process.env.TRAIT ? await (await import('./traitshand.mjs')).traitHand(process.env.TRAIT, { game, on, emit, skill: () => skill }) : null;          // (TRAIT=wr35: he flies that aircraft and uses what it alone can do; wr35:0 the same without)
 const pilots = sandPilots({ game, combat, flight, inp, toward, skill: () => skill, fire: () => { if (combat.now - shot >= skill.wait) { shot = combat.now; combat.fireMissile(); } }, flares: () => { if (combat.inbound > 0 && combat.player.flares > 0) for (const m of combat.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(flight.pos) < 1100) { combat.flare(); break; } } });
 
 function fly(id, dice, { by = 'sharp', how = null, from = null, idle = false, limit = 900, each = null, lv = level } = {}) {
-  const m = vary(ACT_THREE.find(x => x.id === id), +(process.env.AGAIN ?? 0)); combat.setLevel(lv); seed(dice); said.length = toasts.length = 0; shot = -99; skill = SKILLS[by]; Object.assign(inp, still); pilots.reset(); game.begin({ mode: 'mission', mission: id, from });
+  const m = vary(ACT_THREE.find(x => x.id === id), +(process.env.AGAIN ?? 0)); combat.setLevel(lv); seed(dice); said.length = toasts.length = 0; shot = -99; skill = SKILLS[by]; Object.assign(inp, still); pilots.reset(); hand?.begin(); game.begin({ mode: 'mission', mission: id, from }); hand?.begin();
   const c = combat, f = flight, run = game.missions.run, fn = pilots.of(m, how), parts = [], why = {}; let now = 0, was = -1, died = 0;
   while (!run.over && now < limit) {
     if (idle) { c.player.invuln = 60; Object.assign(inp, still); const g = game.missions.goal, a = Math.atan2(f.pos.z - g.z, f.pos.x - g.x) + 0.4; toward({ x: g.x + Math.cos(a) * 5500, y: 2600, z: g.z + Math.sin(a) * 5500 }); } else { fn(); inp.x *= skill.stick; inp.y *= skill.stick; }
-    f.update(dt, c.player.dead ? still : inp); if (f.shift.lengthSq() > 0) { c.shift(f.shift); carrier.pos.add(f.shift); } if (carrier.on) carrier.pos.addScaledVector(carrier.vel, dt);
+    hand?.step(); const dt = 1 / 60 * (hand?.slow ?? 1); f.update(dt, c.player.dead ? still : inp); if (f.shift.lengthSq() > 0) { c.shift(f.shift); carrier.pos.add(f.shift); } if (carrier.on) carrier.pos.addScaledVector(carrier.vel, dt);
     c.update(dt, inp, now); now += dt; if (run.phase !== was) { was = run.phase; parts.push(Math.round(now)); }
     if (c.player.losses > died) { died = c.player.losses; parts.push(`(down ${Math.round(now)})`); }
     emit('tick', dt, inp, now); each?.(run, now);

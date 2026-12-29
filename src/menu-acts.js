@@ -4,6 +4,7 @@
 import { game, on } from './game.js';
 import { ACTS, bossOf, inWords, lastOf, missionOf } from './acts.js';
 import { hasPic, picOf } from './menu-pics.js';
+import { nextWon } from './airframes.js';
 
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -19,17 +20,20 @@ export function wordsOf(a) {
   return { state: 'on', line: a.cleared ? `${a.cleared} of ${a.missions} cleared` : `${inWords(a.missions)[0].toUpperCase()}${inWords(a.missions).slice(1)} missions`, press: 'Missions' };
 }
 
+// The aircraft that waits in an act, in a line, or ''. a: one of game.missions.acts; owns(id): has he it? Pure.
+export function winsOf(a, owns) { const w = a.made && a.open ? nextWon(ACTS[a.act - 1].missions, owns) : null; return w ? `${w.mission.name} brings the ${w.a.short}` : ''; }
+
 export function installActs({ live = true, launch = null } = {}) {
   const page = $('mission-acts'), row = $('ac-row'); if (!page || !row || !live) return null;
   const M = () => game.missions, go = $('ac-go'), tick = () => game.sound?.click?.();
   let at = 0, list = [];
   const slices = ACTS.map(a => {
-    const b = el('button', 'ac'), pic = el('i', 'im'), words = el('span', 'in'), ticks = el('span', 'tk');
+    const b = el('button', 'ac'), pic = el('i', 'im'), words = el('span', 'in'), ticks = el('span', 'tk'), jet = el('span', 'jt');
     b.dataset.act = a.act; b.type = 'button';
     const head = el('u', '', `Act ${inWords(a.act)}${a.country !== a.name ? ` \u00b7 ${a.country}` : ''}`), name = el('b', '', a.name), line = el('em', '', a.line), foot = el('span', 'ft'), how = el('q'), press = el('strong');
-    foot.append(how, press); words.append(head, name, line, ticks, foot);
+    foot.append(how, press); words.append(head, name, line, jet, ticks, foot);
     b.append(pic, el('span', 'no', String(a.act)), el('span', 'nm', a.name), words); row.append(b);
-    return Object.assign(b, { pic, ticks, how, press });
+    return Object.assign(b, { pic, ticks, how, press, jet });
   });
   row.addEventListener('focusin', e => { const b = e.target.closest?.('.ac'); if (b && game.nav?.show) turn(+b.dataset.act); });
   // the pictures, small ones all of them: asked for behind the main menu, once
@@ -53,7 +57,7 @@ export function installActs({ live = true, launch = null } = {}) {
   function fill() {
     list = M()?.acts ?? []; pictures();
     list.forEach((a, i) => {
-      const b = slices[i], w = wordsOf(a); if (b.dataset.state !== w.state) b.dataset.state = w.state; b.how.textContent = w.line; b.press.textContent = w.press;
+      const b = slices[i], w = wordsOf(a); if (b.dataset.state !== w.state) b.dataset.state = w.state; b.how.textContent = w.line; b.press.textContent = w.press; { const t = winsOf(a, id => game.progress?.owns?.('jet', id)); if (b.jet.textContent !== t) b.jet.textContent = t; }
       b.setAttribute('aria-label', `Act ${inWords(a.act)}, ${a.name}, ${a.country}. ${w.line}. ${a.line}`);
       if (b.ticks.children.length !== a.missions) { b.ticks.textContent = ''; for (let k = 0; k < a.missions; k++) b.ticks.append(el('i')); }
       a.rows.forEach((r, k) => { b.ticks.children[k].className = `${r.cleared ? 'c' : a.next?.id === r.id ? 'n' : ''}${bossOf(r.id) ? ' boss' : ''}`.trim(); });

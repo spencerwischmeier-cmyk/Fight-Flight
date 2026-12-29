@@ -99,7 +99,7 @@ export function flyRange(a, dice = 1, idle = false) {
 // The course is given medal times for the flights when it has none (switched off), so it can be flown and measured.
 const R = forLevel(COURSES.range, level), off = !isBuilt('range'), keptMedals = R.medals;
 if (off) R.medals = { gold: 1, silver: 2, bronze: 3 };
-const HEAVY = ['st44', 'aj8', 'bw52', 'pa60', 'qm88'];
+const HEAVY = ['st44', 'aj8', 'bw52', 'pa60', 'qm88'], LATER = a => !!a.trait && a.armour >= 1.2;          // (the third lot, round 42: those with the thick skins)
 const who = all ? AIRFRAMES : AIRFRAMES.filter(a => ['sf26', 'aj8', 'cj3'].includes(a.id));
 const rows = [];
 for (const a of who) {
@@ -112,7 +112,7 @@ if (off) R.medals = keptMedals;
 const by = id => rows.find(r => r.a.id === id), first = rows[0].os[0];
 check('range: eighteen targets are put out, six of them ships at anchor, the rest on Kiln Head', first.built === 18 && first.ships === 6 && total(R) === 18 && aims(R) === 18, JSON.stringify({ built: first.built, ships: first.ships }));
 check('range: every aircraft starts with its own missiles', rows.every(r => r.os[0].carried === r.a.missiles), rows.map(r => r.os[0].carried).join(' '));
-check('range: it is the heavy aircraft\'s own course, and nobody else\'s', AIRFRAMES.every(a => (courseFor(a) === 'range') === HEAVY.includes(a.id)) && ORDER.includes('range') && !ORDER.includes('strike'), AIRFRAMES.map(a => `${a.id}:${courseFor(a)}`).join(' '));
+check('range: it is the heavy aircraft\'s own course, and nobody else\'s', AIRFRAMES.every(a => (courseFor(a) === 'range') === (HEAVY.includes(a.id) || LATER(a))) && ORDER.includes('range') && !ORDER.includes('strike'), AIRFRAMES.map(a => `${a.id}:${courseFor(a)}`).join(' '));
 check('range: the card says what it asks in three short lines', asks(R).length === 3 && asks(R).every(t => t.length < 120) && /18 targets/.test(asks(R)[0]));
 {
   // the rules of a course of ships and sites, without the fight
@@ -128,7 +128,7 @@ if (all) {
   console.log('     gold ' + g + ' s: ' + rows.map(r => `${r.a.short} ${r.worst ?? 'none'}${r.worst != null && r.worst <= g ? ' GOLD' : ''}`).join(', '));
   // (on Easy the first jet makes it in some flights as well: there is little armour to get through and less coming back)
   const spare = level === 'easy' ? ['sf26', 'vg31'] : [];
-  if (isBuilt('range')) check(`range: on ${level} each of the three heavy aircraft makes gold in every flight and none of the others does in any`, rows.every(r => (HEAVY.includes(r.a.id) ? r.worst != null && r.worst <= g : spare.includes(r.a.id) || !(r.best <= g))), rows.map(r => `${r.a.id} ${r.best}..${r.worst}`).join(' '));
+  if (isBuilt('range')) check(`range: on ${level} each of the three heavy aircraft makes gold in every flight and none of the others does in any`, rows.every(r => (HEAVY.includes(r.a.id) ? r.worst != null && r.worst <= g : spare.includes(r.a.id) || LATER(r.a) || !(r.best <= g))), rows.map(r => `${r.a.id} ${r.best}..${r.worst}`).join(' '));
 } else {
   const idle = (off && (R.medals = { gold: 1, silver: 2, bronze: 3 }), flyRange(AIRFRAMES[0], 1, true));
   if (off) R.medals = keptMedals;

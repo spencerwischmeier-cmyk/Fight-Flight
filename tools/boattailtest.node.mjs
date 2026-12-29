@@ -42,11 +42,12 @@ for (const id of IDS) {
   const { skin, nozzles } = M.parts, P = skin.attributes.position, ix = skin.index, end = M.anchors.podded ?? M.paint.TAIL_Z, v = [0, 1, 2].map(() => new THREE.Vector3()), q = new THREE.Vector3(); let into = 0;
   for (let t = 0; t < ix.count; t += 3) {
     v.forEach((w, k) => w.fromBufferAttribute(P, ix.getX(t + k)));
-    for (const f of M.anchors.flames) for (let a = 0; a <= 6; a++) for (let b = 0; b <= 6 - a; b++) { q.set(0, 0, 0).addScaledVector(v[0], a / 6).addScaledVector(v[1], b / 6).addScaledVector(v[2], (6 - a - b) / 6); if (q.z > f.z - 1.9 && q.z < f.z && Math.hypot(q.x - f.x, q.y - f.y) < 0.36) into++; }
+    for (const f of M.anchors.flames) for (let a = 0; a <= 6; a++) for (let b = 0; b <= 6 - a; b++) { q.set(0, 0, 0).addScaledVector(v[0], a / 6).addScaledVector(v[1], b / 6).addScaledVector(v[2], (6 - a - b) / 6); if (q.z > f.z - 1.9 && q.z < f.z && Math.hypot(q.x - f.x, q.y - f.y) < Math.min(0.36, 0.53 * (typeof M.anchors.flameWide === 'number' ? M.anchors.flameWide : 1))) into++; }
   }
   check(`${id}: no skin inside a jet pipe`, into === 0, `${into} places`);
   const f = M.anchors.flames[0], z = end - 0.05, N = nozzles.attributes.position, mesh = new THREE.Mesh(skin, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); let r = 0, out = 0;
-  for (let i = 0; i < N.count; i++) if (N.getZ(i) < end && Math.sign(N.getX(i) || 1) === Math.sign(f.x || 1)) r = Math.max(r, Math.hypot(N.getX(i) - f.x, N.getY(i) - f.y));
+  for (let i = 0; i < N.count; i++) if (N.getZ(i) < end && Math.sign(N.getX(i) || 1) === Math.sign(f.x || 1) && !(M.anchors.flames.length === 3 && Math.hypot(N.getX(i) - f.x, N.getY(i) - f.y) > 0.9))      // (three abreast: only its own)
+    r = Math.max(r, Math.hypot(N.getX(i) - f.x, N.getY(i) - f.y));
   for (let a = 0; a < 360; a += 10) { ray.set(new THREE.Vector3(f.x, f.y, z), new THREE.Vector3(Math.cos(a * K.DEG), Math.sin(a * K.DEG), 0)); const h = ray.intersectObject(mesh).at(-1); if (h && h.distance < r - 0.04) out++; }
   check(`${id}: the skin covers the head of its pipe`, out === 0, `${out} of 36 directions, head ${r.toFixed(2)}`);
 }

@@ -148,7 +148,8 @@ function measure(model) {
     let b = bins.get(k); if (!b) bins.set(k, b = { z: k / 10, w: 0, y: Infinity, top: -Infinity });
     b.w = Math.max(b.w, Math.abs(C.getX(i))); b.y = Math.min(b.y, C.getY(i) - E.y); b.top = Math.max(b.top, C.getY(i) - E.y);
   }
-  const rows = [...bins.values()].sort((a, b) => a.z - b.z), n = rows.length;
+  // (a station whose foot stands well over both its neighbours' has none of the foot in it, only the edge of a flat pane: it stood up as a spike of wall beside the panel, round 42)
+  const rows = [...bins.values()].sort((a, b) => a.z - b.z).filter((b, i, all) => !(i && i < all.length - 1 && b.y > Math.max(all[i - 1].y, all[i + 1].y) + 0.04 && b.w < all[i + 1].w)), n = rows.length;
   const sill = z => {
     if (z <= rows[0].z) return rows[0]; if (z >= rows[n - 1].z) return rows[n - 1];
     let i = 0; while (rows[i + 1].z < z) i++;
@@ -184,18 +185,27 @@ function measure(model) {
   // The rim: just outside the canopy's foot, and on or above the pilot's line of sight to every bit of skin between
   // the foot and the opening. `m` is that line's slope across the aircraft (y over x), so a point at half-width x
   // on the line is at m * x: the tub's wall rises to it and the shelf behind the wall runs along it to the rim.
-  const LIFT = 0.012, rims = new Map();
+  const LIFT = 0.012, rims = new Map(), steep = new Map();
+  const slope = i => {      // (at the station i * 5 cm)
+    if (steep.has(i)) return steep.get(i);
+    const z = i * 0.05, s = sill(z); let m = (s.y + 0.02) / s.w;
+    for (let j = 0; j < 9; j++) {
+      const xq = s.w - 0.004 - j * 0.011; if (inWell(xq, z)) break;
+      const h = Math.max(skin(xq, z), skin(-xq, z)); if (h > -0.9) m = Math.max(m, (h + 0.02) / xq);
+    }
+    m = Math.min(m, (s.y + 0.16) / s.w);
+    steep.set(i, m); return m;
+  };
+  // (One line, not the steps from station to station: the skin's lip lies a few millimetres inside the glass or outside it, and the wall went up and down three centimetres with it, in
+  // slivers of light and dark beside the panel. The highest of five stations each time, and the mean of five of those, which is nowhere under the line itself: round 42)
+  const high = i => { let m = -Infinity; for (let k = -2; k <= 2; k++) if (sill((i + k) * 0.05).w >= 0.2) m = Math.max(m, slope(i + k)); return m; };
   const rim = z => {
     const key = Math.round(z * 1000); if (rims.has(key)) return rims.get(key);
     const s = sill(z), x = s.w + 0.02; let r;
     if (s.w < 0.2) r = { x, y: s.y + 0.03, m: 0 };
     else {
-      let m = (s.y + 0.02) / s.w;
-      for (let j = 0; j < 9; j++) {
-        const xq = s.w - 0.004 - j * 0.011; if (inWell(xq, z)) break;
-        const h = Math.max(skin(xq, z), skin(-xq, z)); if (h > -0.9) m = Math.max(m, (h + 0.02) / xq);
-      }
-      m = Math.min(m, (s.y + 0.16) / s.w);
+      const i = Math.floor(z / 0.05), f = z / 0.05 - i, at = i => { let a = 0, n = 0; for (let k = -2; k <= 2; k++) { const h = high(i + k); if (h > -Infinity) { a += h; n++; } } return n ? a / n : slope(i); };
+      const m = lerp(at(i), at(i + 1), f);
       r = { x, y: m * x + LIFT, m };
     }
     rims.set(key, r); return r;
@@ -394,6 +404,7 @@ export function* cockpitSteps(id, model) {
   if (F?.attributes?.position) {
     const P = F.attributes.position, I = F.index, n = I ? I.count : P.count, v = [null, null, null], col = mul(wall, 0.42), mm = z => Math.round(z * 1000);
     const put = a => { const z = P.getZ(a) - E.z, by = sill(z).y; return [P.getX(a) * 0.962, by + (P.getY(a) - E.y - by) * 0.962, z]; };
+    const under = p => p[2] > -pz && p[2] < zb && p[1] < rim(p[2]).m * Math.abs(p[0]) + LIFT;      // (behind the wall, seen from the seat: nothing of it could be seen but what came through the wall as a pale splinter)
     // the stations where the frame goes over the top are its hoops' rings; rings within a hand of each other are one hoop
     const high = new Map();
     for (let i = 0; i < P.count; i++) { const z = P.getZ(i) - E.z, s = sill(z); if (z < 2.8 && P.getY(i) - E.y - s.y > 0.55 * (s.top - s.y)) high.set(mm(z), null); }
@@ -404,7 +415,7 @@ export function* cockpitSteps(id, model) {
         v[j] = put(I ? I.getX(i + j) : i + j); if (v[j][2] > 2.8) far = true;
         const hj = high.get(mm(v[j][2])) ?? null; h = j === 0 || h === hj ? hj : null;
       }
-      if (!far && !h) t.tri(v[0], v[1], v[2], col, col, mul(col, 1.3));      // (a triangle wholly on one hoop is left out: the casting below stands for it)
+      if (!far && !h && !v.every(under)) t.tri(v[0], v[1], v[2], col, col, mul(col, 1.3));      // (a triangle wholly on one hoop is left out: the casting below stands for it)
     }
     for (const h of hoops) {
       const mid = (h.z0 + h.z1) / 2, zr = h.zs.reduce((a, b) => Math.abs(b - mid) < Math.abs(a - mid) ? b : a);
@@ -543,7 +554,8 @@ export function* cockpitSteps(id, model) {
   const top = (s, u) => [s * lerp(wF, wR, u), lerp(yF, yR, u), lerp(zF, zR, u)];
   for (const s of [1, -1]) {
     const a = top(s, 0), b = top(s, 1), H = 0.24, dn = unit([-s * 0.14, -1, 0.3]), al = [a[0] + dn[0] * H, a[1] + dn[1] * H, a[2] + dn[2] * H], bl = [b[0] + dn[0] * H, b[1] + dn[1] * H, b[2] + dn[2] * H], face = mul(C.panel, 1.15), n = 6;
-    const cap = (p, k) => { const r = rim(p[2]); return [s * Math.min(sill(p[2]).w - 0.012, r.x), Math.min(Math.max(r.y - 0.004, p[1] - 0.09), flatEnd > 0.02 ? p[1] : 9), p[2]]; };      // its top falls outward to the rim
+    // (its top falls outward to the wall's face where the wall stands higher, else to the rim: led on to the rim through a wall that stood in between, the two cut each other in splinters beside the panel, round 42)
+    const cap = p => { const r = rim(p[2]), w = xw(p[2]), h = r.m * w + LIFT - 0.03; if (h > p[1] - 0.09) return [s * (w + 0.002), Math.min(h, p[1] - 0.012), p[2]]; return [s * Math.min(sill(p[2]).w - 0.012, r.x), Math.min(Math.max(r.y - 0.004, p[1] - 0.09), flatEnd > 0.02 ? p[1] : 9), p[2]]; };
     for (let i = 0; i < n; i++) {
       const p = lerp3(a, b, i / n), q = lerp3(a, b, (i + 1) / n), pl = lerp3(al, bl, i / n), ql = lerp3(al, bl, (i + 1) / n), dim = 0.45 + 0.55 * smooth(0, 0.5, i / n), di2 = 0.45 + 0.55 * smooth(0, 0.5, (i + 1) / n);
       t.tri(pl, ql, q, mul(face, dim * 0.6), mul(face, di2 * 0.6), mul(face, di2)); t.tri(pl, q, p, mul(face, dim * 0.6), mul(face, di2), mul(face, dim));
@@ -613,10 +625,10 @@ export function* cockpitSteps(id, model) {
   // ---- two small mirrors on short arms from the windscreen's bow, a little over level and outside the 25 degrees that
   // stay clear. What is in them is painted: sky, a pale line of horizon, the sea, and one of this aircraft's fins.
   if (front1) {
-    // (as far forward as the glass is wide enough for one to clear the view ahead)
+    // (as far forward as the glass is wide enough for one to clear the view ahead; `mirrors` in a row: no further round than so many degrees, under a very wide glass)
     const wideAt = (z, y) => { const c = sill(z); return c.w * Math.sqrt(Math.max(0, 1 - ((y - c.y) / Math.max(c.top - c.y, 0.05)) ** 2)) * 0.95; }, WIDE = 0.112;
     let z = front1.z + 0.035, x0 = 0, x1 = 0, y = 0;
-    for (; z < -0.24; z += 0.01) { y = -z * Math.tan(3.8 * DEG); x1 = wideAt(z, y) - 0.012; x0 = x1 + z * WIDE; if (x0 > -z * Math.tan(25.6 * DEG)) break; }
+    for (; z < -0.24; z += 0.01) { y = -z * Math.tan(3.8 * DEG); x1 = Math.min(wideAt(z, y) - 0.012, S.mirrors ? -z * Math.tan(S.mirrors * DEG) : 9); x0 = x1 + z * WIDE; if (x0 > -z * Math.tan(25.6 * DEG)) break; }
     const high = -z * 0.029;
     let edge = null;                                   // how far out the bow is there, brought to the mirrors' own distance
     { const e = y / -z, a = front1.rows.map(r => [Math.abs(r[3][0]) / -front1.z, r[3][1] / -front1.z]);

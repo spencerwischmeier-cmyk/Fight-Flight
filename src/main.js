@@ -190,14 +190,14 @@ function draw() {
   // a long hard pull tells on the pilot: the edges of the picture darken and the colour drains (the last pass does
   // it, with one number; nothing extra is drawn). Clear on the title screen and for a jet that has been shot down.
   const strain = post.final.u.uStrain;
-  if (strain) strain.value = (started || STILL) && !combat.player.dead && !photo?.on ? Math.max(flight.strain * rig.feel * greying, 0.62 * rig.calm) : 0;          // (calm: a snap turn from the seat, src/flight.js: a smaller window on a world that goes by too fast to look at)
+  if (strain) strain.value = (started || STILL) && !combat.player.dead && !photo?.on ? Math.max(flight.strain * rig.feel * greying, 0.62 * rig.calm, game.traits?.drain ?? 0) : 0;          // (calm: a snap turn from the seat, src/flight.js: a smaller window on a world that goes by too fast to look at)
        // (less of it, or none, by the "Shake and darkening" setting; none with "Darkening under G" off)
   const shut = (hallOnly ??= game.hallOnly = new HallOnly(jet.scene, jet, world.backdrop)).shut(camera);      // (in the hangar's hall: only it and the aircraft)
   words?.turn(); world.render(camera, simTime, frameNo);
   combat.prepare(camera);
   shadows(); if (shut) hallOnly.hide();
   if (photo?.on) jet.render(renderer, camera, world, !combat.player.dead, false);      // (photo mode: always from outside)
-  else jet.render(renderer, camera, world, rig.mode !== 'nose' && !combat.player.dead, rig.mode === 'cockpit');
+  else jet.render(renderer, camera, world, rig.mode !== 'nose' && !combat.player.dead && !(game.traits?.hides && rig.mode !== 'cockpit'), rig.mode === 'cockpit');
   if (shut) hallOnly.show();
   // the scene is drawn: how far off each point was is of no more use, and saying so saves a phone writing it out
   const gl = renderer.getContext();
@@ -457,7 +457,7 @@ const thousands = n => (Math.abs(n) < 1000 ? String(n) : `${n < 0 ? '-' : ''}${M
 const railShown = ['', ''];
 function readouts() {
   const P = combat.player;
-  put(ui.spd, Math.round(flight.speed * 1.944));
+  put(ui.spd, Math.round(flight.speed * (1 - (flight.stand || 0)) * 1.944));
   put(ui.alt, thousands(Math.round(flight.pos.y * 3.281 / 10) * 10));
   put(ui.hdg, String(Math.round(((-flight.heading / DEG) % 360 + 360) % 360)).padStart(3, '0'));
   // Mach under the speed and G under the height: small, and amber while the pull is hard enough to tell on the pilot
@@ -779,7 +779,7 @@ function tick(now) {
   if (document.hidden || lost) { last = now; return; }
   if (!pacer.due(now)) return;                    // (a 120 a second screen: every second beat, evenly)
   const took = now - last;                        // ms since the last frame began
-  const dt = Math.min(0.05, Math.max(0.001, beat.smooth(took) / 1000)) * (started && !paused ? (killcam?.slow ?? 1) * (game.shave?.slow ?? 1) * (game.boss?.slow ?? 1) : 1);          // (slow only for the end of a missile he rides behind)
+  const dt = Math.min(0.05, Math.max(0.001, beat.smooth(took) / 1000)) * (started && !paused ? (killcam?.slow ?? 1) * (game.traits?.slow ?? 1) * (game.shave?.slow ?? 1) * (game.boss?.slow ?? 1) : 1);          // (slow only for the end of a missile he rides behind)
   last = now; const began = performance.now(), busy = worked; worked = 0;      // (busy: ms the last frame's own script took)
   const t0 = PERF ? performance.now() : 0;
   if (PERF) longest(now);

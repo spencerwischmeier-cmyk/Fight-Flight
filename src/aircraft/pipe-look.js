@@ -2,10 +2,12 @@
 // skin beside it, and nothing told collar from petals from inside. In a photograph the skin ends and bare titanium begins: plates of it, no two of one shade, straw, then violet and blue
 // toward the heat; the petals behind it are darker steel with a black gap between each two; and inside their faces are pale, baked and streaked, before it goes black.
 // Sums only, in the pipes' own shader (withPetals in jet.js), on the picture they have: no triangle, no draw call, no picture more.
+//   (round 42: the third lot say it in their own file: `metal: [straw, soot]` in src/aircraft/fit-<id>.js)
 //   metalOf(id)   x: how much straw and blue the heat has drawn (0 cold steel, 1 titanium), y: how sooty and dark (0 to 1), z: a seed, so that no two aircraft have the same plates
+import { FITS } from './fits.js';
 const METAL = { sf26: [0.55, 0.05], dl9: [0.25, 0.35], st44: [0.85, 0.15], cj3: [0.15, 0.0], tb12: [0.35, 0.3], aj8: [0.2, 0.5], vg31: [1.0, 0.1], fs17: [0.6, 0.35], bw52: [0.3, 0.4], vt70: [0.7, 0.2],
   lb09: [0.4, 0.1], nf12: [0.1, 0.45], cd33: [0.75, 0.2], gw34: [0.2, 0.3], bx27: [0.9, 0.3], pa60: [0.3, 0.4], sj50: [0.65, 0.45], sv21: [0.5, 0.4], qm88: [0.45, 0.5], hd90: [1.0, 0.0] };
-export const metalOf = id => { const m = METAL[id] ?? [0.5, 0.2]; let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 997; return [m[0], m[1], h / 997 * 6]; };
+export const metalOf = id => { const m = METAL[id] ?? FITS[id]?.metal ?? [0.5, 0.2]; let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 997; return [m[0], m[1], h / 997 * 6]; };
 
 // (after metalnessmap_fragment; vMapUv: x 0 to 7 round the pipe, a petal is half of one; y 0 at the skin's end, 0.447 at the petals' hinges, 1 at the lip. vPipe: see withPetals)
 export const PIPE_METAL = /* glsl */`

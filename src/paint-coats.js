@@ -22,6 +22,7 @@
 // into the sheet's alpha, laid again as a hole; whatever covers it later closes the hole again by as much as it covers. `brush`: how much the grain shows from close by (0.4 left out).
 // `dirt` { salt, oil }: what no wash takes off this one (jet-worn.js).
 import { drawPattern, field, step, cell, spray, sizes, mix } from './paint-patterns.js';
+import { FITS } from './aircraft/fits.js';
 
 const soft = { light: 'rgba(255,255,255,0.07)', dark: 'rgba(0,0,0,0.08)', darker: 'rgba(0,0,0,0.22)' }, deep = { light: 'rgba(255,255,255,0.045)', dark: 'rgba(0,0,0,0.14)', darker: 'rgba(0,0,0,0.26)', line: 'rgba(0,0,0,0.72)' };
 const inks = (top, bottom, a = 0.78) => ({ top: `rgba(${top},${a})`, bottom: `rgba(${bottom},${a})`, stencil: `rgba(${top},0.55)`, stencilUnder: `rgba(${bottom},0.55)` });
@@ -128,11 +129,14 @@ export const COATS = {
 // The first jet's grey is the painter's own: nothing to lay over it.
 const FIRST = { about: 'The grey it left the factory in.' };
 const made = new Map();
+// (round 42: the third lot bring their coat in their own file, `coat` in src/aircraft/fit-<id>.js, so that nobody has to touch this table. As a row above, but in plain words where the rows call a
+// helper: `tone: 'soft'` or 'deep' in place of ...soft, ...deep, and `inks: [top, bottom, a]` in place of marks: inks(...))
+const fitted = jet => { const c = Object.hasOwn(FITS, jet) ? FITS[jet].coat : null; return c ? { ...(c.tone === 'deep' ? deep : soft), ...c, marks: c.marks ?? inks(...(c.inks ?? ['60,66,72', '60,66,72'])) } : undefined; };
 // The coat of one aircraft as a whole scheme, made once. `factory` is what stands in paint.js under `grey`. `code` tells the jet that this is another
 // coat than the one the aircraft before it wore under the same id.
 export function coatFor(jet, factory) {
   let c = made.get(jet);
-  if (!c) { const own = COATS[jet]; c = own ? { ...factory, ...own, plain: false, code: 'coat-' + jet, coat: jet } : { ...factory, ...FIRST, plain: true }; made.set(jet, c); }
+  if (!c) { const own = COATS[jet] ?? fitted(jet); c = own ? { ...factory, ...own, plain: false, code: 'coat-' + jet, coat: jet } : { ...factory, ...FIRST, plain: true }; made.set(jet, c); }
   return c;
 }
 
@@ -250,7 +254,7 @@ const lin = (c, k) => [1, 3, 5].map(i => (parseInt(c.slice(i, i + 2), 16) / 255)
 // enemy ace's own colour (src/duels.js, laid over the friendly paint) comes out as it did. Null: the first jet's grey, as the shapes have it.
 export function friendCoat(jet) {
   if (friends.has(jet)) return friends.get(jet);
-  const c = COATS[jet]; let out = null;
+  const c = COATS[jet] ?? fitted(jet); let out = null;
   if (c) {
     const k = c.metal > 1.3 ? 0.56 : 0.86, main = c.layers.find(l => l.kind === 'patches' && !(l.a < 0.8)) ?? c.layers.find(l => l.kind === 'pattern'), back = c.layers.find(l => l.kind === 'back'), sun = c.layers.find(l => l.kind === 'fade');
     const top = lin(sun ? mix(c.base, sun.col, sun.a * 0.55) : c.base, k), low = lin(c.under ?? c.base, k), two = lin(main ? main.col ?? main.b : back ? back.col : c.base, k), q = main?.seed ?? 1, mean = top.map((v, i) => v * (main ? 0.6 : 1) + two[i] * (main ? 0.4 : 0));

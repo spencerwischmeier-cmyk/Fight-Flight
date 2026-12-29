@@ -78,7 +78,7 @@ export function installHonours({ start, picture = () => {}, behind = () => null,
   // the aircraft in the hall, and its words. (Several at once, as an old record may bring: a strip of them, and each in its turn)
   function show(id) {
     const a = airframeById(id); if (!a) return; if (shown !== id && now.jets.length > 1) game.hangar?.showJet?.(id); shown = id;
-    if (now.jets.length === 1) $('hn-name').textContent = a.name; $('hn-sub').textContent = 'New aircraft'; $('hn-say').textContent = `You ${low(done(wonHow(a)))}: ${now.jets.length > 1 ? `the ${a.short}` : 'it'} is yours. ${a.kind}. ${a.about}`;
+    if (now.jets.length === 1) $('hn-name').textContent = a.name; $('hn-sub').textContent = 'New aircraft'; $('hn-say').textContent = `You ${low(done(wonHow(a)))}: ${now.jets.length > 1 ? `the ${a.short}` : 'it'} is yours. ${a.trait ? `${a.trait.word[0]}${a.trait.word.slice(1).toLowerCase()}: ${a.trait.say}.` : `${a.kind}. ${a.about}`}`;
   }
   const mark = () => { for (const b of $('hn-jets').children) b.setAttribute('aria-pressed', String(b.dataset.jet === shown)); };
   function tile(id) {

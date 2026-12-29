@@ -43,6 +43,14 @@ export function castersOfCraft(paint, geo) {
     if (!pts) continue; const x0 = Math.min(...pts.map(p => p[0])) + 0.02, x1 = Math.max(...pts.map(p => p[0])) - 0.03, st = [];
     for (const f of [0, 0.2, 0.4, 0.6, 0.8, 1]) { const x = x0 + (x1 - x0) * f, c = cut(pts, x); if (c) st.push([x, ...c]); } if (st.length < 2) continue;
     const high = x => { const c = cut(pts, x); return c && mean((q, y, z, i) => Math.abs(q - x) < (x1 - x0) * 0.22 && z > c[0] - 0.3 && z < c[1] + 0.3 && Math.abs(n3[i * 3 + 1]) > 0.7, (_, y) => y); }, a = x0 + (x1 - x0) * 0.35, b = x0 + (x1 - x0) * 0.9, ya = is ? is.y + is.rise * a : high(a), yb = is ? is.y + is.rise * b : high(b); if (ya == null || yb == null) continue;
+    // (round 42: a wing with a knee in it, a gull's, a crescent's: one straight sheet lay over half of it and put it in the dark. Its shape says where it bends, `paint.bends` [[x, y], ...] from the root out, four at most: a sheet from bend to bend)
+    if (paint.bends && !is) {
+      for (let k = 0; k + 1 < Math.min(4, paint.bends.length); k++) {
+        const [xa, y0] = paint.bends[k], [xb, y1] = paint.bends[k + 1], l = Math.hypot(xb - xa, y1 - y0), run = [0.01, 0.33, 0.67, 0.99].map(f => [l * f, cut(pts, xa + (xb - xa) * f)]).filter(s => s[1]).map(s => [s[0], ...s[1]]);
+        if (run.length > 1) for (const m of [1, -1]) S.push(sheet(m * xa, y0, m * (xb - xa) / l, (y1 - y0) / l, run));
+      }
+      continue;
+    }
     const k = Math.hypot(b - a, yb - ya), dx = (b - a) / k, dy = (yb - ya) / k, out = st.map(s => [(s[0] - x0) / dx, s[1], s[2]]), y0 = ya - (a - x0) * dy / dx;
     for (const m of [1, -1]) S.push(sheet(m * x0, y0, m * dx, dy, out));
   }
@@ -50,7 +58,8 @@ export function castersOfCraft(paint, geo) {
   if (fin) {
     const y0 = Math.min(...fin.map(p => p[1])) + 0.05, y1 = Math.max(...fin.map(p => p[1])) - 0.05, st = []; for (const f of [0, 0.25, 0.5, 0.75, 1]) { const c = cut(fin, y0 + (y1 - y0) * f, 1); if (c) st.push([(y1 - y0) * f, ...c]); }
     const z = fin.map(p => p[0]), z0 = Math.min(...z), z1 = Math.max(...z), out = (a, b) => mean((x, y, q, i) => y > a && y < b && q > z0 && q < z1 && Math.abs(n3[i * 3]) > 0.6, x => x), a = out(y1 * 0.3, y1 * 0.62), b = out(y1 * 0.72, y1 + 0.6);
-    if (a != null && b != null && st.length > 1) { const one = Math.max(a, b) < 0.2, dx = one ? 0 : (b - a) / (y1 * 0.42), k = Math.hypot(dx, 1), run = st.map(s => [s[0] * k, s[1], s[2]]); for (const m of one ? [1] : [1, -1]) S.push(sheet(one ? 0 : m * (a - dx * y1 * 0.46), y0, m * dx / k, 1 / k, run)); }
+    if (paint.finStands && st.length > 1) { const [fx, fy, lean] = paint.finStands, dx = Math.sin(lean), dy = Math.cos(lean); for (const m of fx ? [1, -1] : [1]) S.push(sheet(m * (fx + dx * y0), fy + dy * y0, m * dx, dy, st)); }
+    else if (a != null && b != null && st.length > 1) { const one = Math.max(a, b) < 0.2, dx = one ? 0 : (b - a) / (y1 * 0.42), k = Math.hypot(dx, 1), run = st.map(s => [s[0] * k, s[1], s[2]]); for (const m of one ? [1] : [1, -1]) S.push(sheet(one ? 0 : m * (a - dx * y1 * 0.46), y0, m * dx / k, 1 / k, run)); }
   }
   const from = paint.NOSE_Z ?? -9, to = paint.TAIL_Z ?? 8, wide = (paint.wingFull ?? paint.WING)?.[0]?.[0] ?? 1.2, zm = from + (to - from) * 0.5; let top = -9, low = 9;
   for (let i = 0, o = 0; i < many; i++, o += 3) if (Math.abs(p[o]) < 0.5 && Math.abs(p[o + 2] - zm) < 1.6 && Math.abs(n3[o + 1]) > 0.6) { top = Math.max(top, p[o + 1]); low = Math.min(low, p[o + 1]); }

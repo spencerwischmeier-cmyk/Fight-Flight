@@ -114,7 +114,7 @@ export class Hud {
     const gv = Math.round((flight.g ?? 1) * 10), mv = Math.round((flight.mach ?? 0) * 100);
     if (gv !== this._gv) { this._gv = gv; this._gs = 'G ' + (gv / 10).toFixed(1); }
     if (mv !== this._mv) { this._mv = mv; this._ms = 'M ' + (mv / 100).toFixed(2); }
-    this._tape(camera, flight, -1, Math.round(flight.speed * 1.944), 10, gw, this._gs);
+    this._tape(camera, flight, -1, Math.round(flight.speed * (1 - (flight.stand || 0)) * 1.944), 10, gw, this._gs);
     this._tape(camera, flight, 1, Math.round(flight.pos.y * 3.281 / 10) * 10, 100, gw, flight.mach === undefined ? '' : this._ms);
     this._heading(camera, flight, gw);
     this._aim(camera, flight, game, gw);
@@ -525,7 +525,7 @@ export class Hud {
     const plate = !P.dead && seat && this.ladder && this.onGlass && this.pane && flight.quat ? this._glass(camera, flight, game) : null;
     const sight = seat && this.sight && !this.pane;      // no glass in this cockpit: speed and height are on its dials
     this.ring = false;
-    if (plate === null && !sight && !P.dead && this.ladder && view !== 'orbit') this._ladder(camera, flight, seat);
+    if (plate === null && !sight && !P.dead && this.ladder && view !== 'orbit' && !this.scoped) this._ladder(camera, flight, seat);          // (scoped: he looks through a gun's own eye, src/traits/ms87.js: its cross and nothing before it)
 
     // where the nose is pointing
     if (!P.dead) {
@@ -540,13 +540,13 @@ export class Hud {
         this._stroke();
         g.beginPath(); g.arc(b.x, b.y, 2, 0, 7); g.fill();
         g.lineWidth = 1.5; this.ring = true;
-      } else if (b.on && !this.glass) {
+      } else if (b.on && !this.glass && !this.scoped) {
         g.strokeStyle = DIM; g.lineWidth = 1.25; g.beginPath(); g.arc(b.x, b.y, 6, 0, 7);
         g.moveTo(b.x - 13, b.y); g.lineTo(b.x - 6, b.y); g.moveTo(b.x + 6, b.y); g.lineTo(b.x + 13, b.y); g.moveTo(b.x, b.y - 6); g.lineTo(b.x, b.y - 11); this._stroke(); g.lineWidth = 1.5;
       }
       // ...and where the jet is really going: in a hard pull the nose leads, and this marker slides out from under
       // the nose marker to show the slip (flying straight the two sit together, so only one is drawn)
-      if (flight.path && this.ladder && view !== 'orbit' && plate === null && !sight) {
+      if (flight.path && this.ladder && view !== 'orbit' && plate === null && !sight && !this.scoped) {
         const m = this._project(this._f.copy(flight.pos).addScaledVector(flight.path, 1500), camera);
         const apart = Math.hypot(m.x - nx, m.y - ny);
         // (a solid dot with wings and a fin, so it is never taken for the open ring of the nose marker)
@@ -585,7 +585,7 @@ export class Hud {
       const dist = e.pos.distanceTo(flight.pos);
       if (e.site && !isT && dist > FAR_SITE) continue;   // a ground site a long way off: the radar and the mission's own marker are enough
       if (p.on && p.y > sill) p.on = false;
-      e.sx = p.x; e.sy = p.y; e.on = p.on;
+      e.sx = p.x; e.sy = p.y; e.on = p.on; if (this.scoped) { if (p.on) seen++; continue; }
       if (e.fort && !isT) { e.on = p.on && dist < e.box; continue; }          // (a part of the Nightwharf: src/fortress.js marks it, more quietly)
       if (p.on && !isT && this.great?.over?.(e.pos)) { seen++; e.on = false; continue; }          // (before a boss's own body: nothing but what he is aiming at)
       const onGlass = this.glass && isT && this.onPlate(p.x, p.y);          // (the glass has its own box for the chosen one: _aim)
@@ -664,7 +664,7 @@ export class Hud {
 
     // the island base: a marker on it, or an arrow the way to it when it is out of sight
     const B = this.base;
-    if (B && !P.dead) {
+    if (B && !P.dead && !this.scoped) {
       const bx = flight.pos.x + lap(B.x - flight.pos.x), bz = flight.pos.z + lap(B.z - flight.pos.z);
       const p = this._project(this._f.set(bx, B.y, bz), camera), d = Math.hypot(bx - flight.pos.x, bz - flight.pos.z);
       g.strokeStyle = AMBER; g.fillStyle = AMBER;
@@ -708,7 +708,7 @@ export class Hud {
 
     // inside gun range: a ring to put the nose marker on, set ahead of the target so the rounds meet it
     const tg = game.target;
-    if (tg && tg.alive && !P.dead && !tg.truce) {
+    if (tg && tg.alive && !P.dead && !tg.truce && !this.scoped) {
       const d = tg.pos.distanceTo(flight.pos);
       if (d < GUN.range) {
         const tof = d / GUN.speed;
@@ -766,7 +766,7 @@ export class Hud {
     // a big enemy's health: at the foot beside the radar on a wide screen, above the thumbs on a tall one (src/fortress.js)
     this.boss.w = tall ? 150 : 112; this.boss.x = tall ? W / 2 - 75 : S.x - rr - 16 - this.boss.w; this.boss.y = tall ? (seat ? H * 0.608 : H - 296 - this.over) : H - 26;          // (from the seat upright: on the coaming, over the screens)
     this._reach(game, flight, now);
-    if (!seat && !this.mapUp) this._plan(game, flight, now, S.x, S.y, rr, S.range, false);              // from the pilot's seat, the left-hand screen is the radar
+    if (!seat && !this.mapUp && !this.scoped) this._plan(game, flight, now, S.x, S.y, rr, S.range, false);              // from the pilot's seat, the left-hand screen is the radar
   }
 
   // What the display asks of the page, written only when it changes: how full the damage bar is, whether speed and height

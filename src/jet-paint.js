@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { mulberry32 } from './textures.js';
 import { drawPattern, drawEdges, drawBadge } from './paint-patterns.js';
 import { coatLayers } from './paint-coats.js';
-import { dressOf, touchy, drawNumber, drawFlank, finTouch, tipTouch, badgeOnFin, fits } from './paint-marks.js';
+import { dressOf, markOf, finMarkOf, touchy, drawNumber, drawFlank, finTouch, tipTouch, badgeOnFin, fits } from './paint-marks.js';
 import { fus, WING, STAB, TAIL, ENGINE_X, NOSE_Z, TAIL_Z, wellOutline } from './jet-shape.js';
 
 // `scheme` is a paint scheme from paint.js; anything it leaves out comes out as the plain grey. Given `own`, a
@@ -408,6 +408,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   P.soot = (Array.isArray(P.soot) ? P.soot : []).filter(q => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]));
   if (!(P.mark && ['x', 'z', 'tx', 'tz'].every(k => Number.isFinite(P.mark[k])))) P.mark = null;
   if (!(P.finMark && ['x', 'y', 'sx', 'sy', 'rx', 'ry'].every(k => Number.isFinite(P.finMark[k])))) P.finMark = null;
+  P.mark = markOf(P); P.finMark = finMarkOf(P);
   P.more = (Array.isArray(P.more) ? P.more : []).filter(m => good(m?.pts, 2));
   P.gaps = Array.isArray(P.gaps) && P.gaps.length ? P.gaps.filter(q => good(q?.uv, 2)) : null;
   P.wings = (Array.isArray(P.wings) ? P.wings : []).filter(m => good(m?.pts, 4));
@@ -437,14 +438,14 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   const badge = scheme.badge ?? 'ring', number = scheme.number ?? '07';
   const dress = dressOf(P), touches = touchy(scheme);      // (each aircraft's own hand: paint-marks.js)
   const wingMarks = (g, isTop) => {
-    const where = isTop ? 'top' : 'bottom', col = mark(where, 'rgba(196,201,205,0.8)'), M = P.mark;
+    const where = isTop ? 'top' : 'bottom', own = scheme.coat && dress.ink ? `rgba(${dress.ink},0.74)` : null, col = own ?? mark(where, 'rgba(196,201,205,0.8)'), M = P.mark;
     if (isTop) drawFlank(g, P.side, number, dress.cut, mark('top', 'rgba(204,208,211,0.72)'));
     if (!M) return;
     // (the underside wears them the other way round: seen from below each is again on the wing it is on from above)
     dress.wings.forEach((what, i) => {
       const s = (i ? 1 : -1) * (isTop ? 1 : -1), x = i ? M.tx : M.x, z = i ? M.tz : M.z;
       if (what === 'badge') { const r = fits(wingFull, x, z, 0.44 * dress.badge, 2.1, 2.1); if (badge === 'ring') roundel(g, s * x, z, r, col); else drawBadge(g, badge, s * x, z, r * 1.05, col, isTop ? 1 : -1); }
-      else if (what === 'num') drawNumber(g, number, s * x, z, fits(wingFull, x, z, 0.72 * Math.max(0.8, dress.num), 1.0, 0.8), dress.cut, mark(where, 'rgba(196,201,205,0.62)'), !isTop);
+      else if (what === 'num') drawNumber(g, number, s * x, z, fits(wingFull, x, z, 0.72 * Math.max(0.8, dress.num), 1.0, 0.8), dress.cut, own ?? mark(where, 'rgba(196,201,205,0.62)'), !isTop);
     });
   };
   const finMarks = (g, far, at) => {
