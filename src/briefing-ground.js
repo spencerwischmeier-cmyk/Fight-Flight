@@ -6,6 +6,7 @@ import { TOWNS, frameOf } from './town.js';
 import { streetsOf } from './town-plan.js';
 import { Solid, built } from './briefing-built.js';
 import { WORLD } from './island-shape.js';
+import { cellsOf, weatherWarmer } from './briefing-weather.js';
 import { GRIT, LIGHT, gritSteps, gritOf, blur, sunSteps, coverAt, snowOf, lidOf, lidAt, darkOf } from './briefing-skin.js';
 
 const SIDE = 512, STEP = 2, N = SIDE / STEP + 1, RING = 384, MID = WORLD / 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v));      // (points of the picture along a side; one corner of the net for every other)
@@ -100,7 +101,7 @@ export class TableGround {
     this.land = new THREE.Mesh(g, mat(LAND, u, { side: THREE.DoubleSide, vertexShader: LAND_V })); this.land.frustumCulled = false; root.add(this.land);
     // (its light drawn once: `bakes`; as it comes and as it goes it is drawn in full, `full`, and while it lies there from that picture, `rest`)
     u.uLit = { value: this.none = pic(1, new Uint8Array([60, 90, 96, 0]), THREE.UnsignedByteType) }; this.none.needsUpdate = true; this.lit = null; this.full = this.land.material; this.rest = mat(REST, u, { side: THREE.DoubleSide, vertexShader: REST_V }); const flat = this.flat = new THREE.Mesh(g, mat(BAKE, u, { side: THREE.DoubleSide, vertexShader: BAKE_V, depthTest: false, depthWrite: false })); flat.frustumCulled = false; this.sheet = new THREE.Scene().add(flat); this.eye = new THREE.Camera();
-    { const w = new THREE.Group(); w.visible = false; for (const m of [this.rest, flat.material]) w.add(new THREE.Mesh(g, m)); root.add(w); }          // (both shaders are made with the menu)
+    { const w = new THREE.Group(); w.visible = false; for (const m of [this.rest, flat.material]) w.add(new THREE.Mesh(g, m)); w.add(weatherWarmer(u)); root.add(w); } this.cells = null;          // (both shaders are made with the menu)
     { const g = new THREE.BufferGeometry(), I = []; for (let i = 0; i < RING; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((RING + 1) * 6), 3)); g.setAttribute('top', new THREE.BufferAttribute(new Float32Array((RING + 1) * 2), 1)); g.setIndex(I); this.slab = new THREE.Mesh(g, mat(SLAB, u, { side: THREE.DoubleSide, vertexShader: SLAB_V })); this.slab.frustumCulled = false; this.slab.renderOrder = -8.5; this.land.add(this.slab); }          // (it goes with the land, and grows with it)
     // the sea: a net of its own, wider set (it is flat: only where in the picture a point lies has to be right)
     const M = 73, sp = this.sp = new Float32Array(M * M * 3), su = new Float32Array(M * M * 2), si = []; for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { su[(j * M + i) * 2] = i / (M - 1); su[(j * M + i) * 2 + 1] = j / (M - 1); if (i && j) { const a = j * M + i; si.push(a - M - 1, a - 1, a - M, a - M, a - 1, a); } }
@@ -127,15 +128,17 @@ export class TableGround {
     // which stretches of the table have any land at all: most of it is open sea, and need not be asked about
     const S = plan.span / 2; this.isles = lie?.area ? [{ x: 0, z: 0, r: 9 }] : (lie?.islands ?? []).map(s => ({ x: wrap(s.x - plan.centre[0]) / S, z: wrap(s.z - plan.centre[1]) / S, r: (s.radius ?? 6000) / S })); this.job = this.steps();
   }
-  bare() { this.plan = this.job = null; this.ready = this.laid = this.due = false; this.land.material = this.full; this.land.geometry.setDrawRange(0, 0); this.lines.visible = this.lamps.visible = this.made.visible = false; }          // (nothing lies there yet)
+  bare() { if (this.cells) { this.root.remove(this.cells); for (const m of this.cells.children) { m.geometry.dispose(); m.material.dispose(); } this.cells = null; } this.plan = this.job = null; this.ready = this.laid = this.due = false; this.land.material = this.full; this.land.geometry.setDrawRange(0, 0); this.lines.visible = this.lamps.visible = this.made.visible = false; }          // (nothing lies there yet)
   // All it holds is given back, on the chip and off it (6 MB); the next mission's ground is worked out from the start
-  drop() { this.bare(); for (const t of [this.map, this.skin, this.grit]) { t.dispose(); t.image = { data: new t.image.data.constructor(4), width: 1, height: 1 }; t.needsUpdate = true; } this.grit.sent = false; this.lit?.dispose(); this.lit = null; this.u.uLit.value = this.none; for (const [k, f] of Object.entries(this.empty)) { this[k].geometry.dispose(); this[k].geometry = f(); } this.sent = null; }
+  drop() { this.bare(); for (const t of [this.map, this.skin, this.grit]) { t.dispose(); t.image = { data: new (t.type === THREE.HalfFloatType ? Uint16Array : Uint8Array)(4), width: 1, height: 1 }; t.needsUpdate = true; } this.grit.sent = false; this.lit?.dispose(); this.lit = null; this.u.uLit.value = this.none; for (const [k, f] of Object.entries(this.empty)) { this[k].geometry.dispose(); this[k].geometry = f(); } this.sent = null; }
   // Its light laid down for good, as soon as all of it is worked out (one picture of a million points, once a mission); and which of its two shaders it takes now. Asked before every picture, and while the list is up
   bakes(gl) {
-    const U = this.u; if (this.due && this.whole && this.plan) { this.due = false; const was = gl.getRenderTarget(), ac = gl.autoClear, ca = gl.getClearAlpha(), cc = gl.getClearColor(this.tone ??= new THREE.Color()).clone(); this.lit ??= new THREE.WebGLRenderTarget(LIT, LIT, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    const U = this.u; if (this.due && this.whole && this.plan && gl.getClearColor) { this.due = false; const was = gl.getRenderTarget(), ac = gl.autoClear, ca = gl.getClearAlpha(), cc = gl.getClearColor(this.tone ??= new THREE.Color()).clone(); this.lit ??= new THREE.WebGLRenderTarget(LIT, LIT, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
       this.flat.geometry = this.land.geometry; gl.setClearColor(0x3a5a60, 0); gl.autoClear = true; gl.setRenderTarget(this.lit); gl.render(this.sheet, this.eye); gl.setRenderTarget(was); gl.autoClear = ac; gl.setClearColor(cc, ca); U.uLit.value = this.lit.texture; this.laid = true; this.spent(); }
-    const m = this.laid && U.uGrow.value >= 1 && !(U.uMelt.value > 0) && !(U.uSkyK.value > 0) && (U.uSkinT.value <= -9 || U.uT.value - U.uSkinT.value > 0.6) ? this.rest : this.full; if (this.land.material !== m) this.land.material = m;
+    const m = this.laid && U.uGrow.value >= 1 && !(U.uMelt.value > 0) && !(U.uSkyK.value > 0) && (U.uSkinT.value <= -9 || U.uT.value - U.uSkinT.value > 0.6) ? this.rest : this.full; if (this.land.material !== m) this.land.material = m; this.blows();
   }
+  // (the cells of rain come up when the land has, sway a little, and go as he falls)
+  blows() { const U = this.u; const T = U.uT.value, dt = clamp(T - (this.t0 ?? T), 0, 0.1); this.t0 = T; for (const [i, c] of (this.cells?.children ?? []).entries()) { const o = c.material.uniforms.uOn, at = c.userData.at; o.value = clamp(o.value + dt * (U.uGrow.value >= 1 && !(U.uMelt.value > 0) ? 0.5 : -2.5), 0, 1); c.visible = o.value > 0.01; c.position.x = at[0] + 0.022 * Math.sin(T * 0.05 + i * 2); c.position.z = at[1] + 0.022 * Math.cos(T * 0.043 + i); } }
   // (what the chip holds now the script need not hold a second time: 6 MB)
   spent() { for (const t of [this.map, this.skin]) if (t.image.width > 1) t.image.data = null; const g = this.land.geometry; for (const a of [...Object.values(g.attributes), g.index]) if (a?.array.length > 99) a.array = new a.array.constructor(0); }
   // a picture that has just been finished and may go to the chip ahead of time (one a frame)
@@ -144,6 +147,7 @@ export class TableGround {
 
   // Works for about so many milliseconds; true when the land stands there and may come up (`ready`). Its skin, and what is built on it, may still be on their way then: go on until `whole`.
   work(ms) {
+    if (this.cells) this.blows();
     if (!this.job || !this.plan) { const S = this.u.uSkinT, t = this.u.uT.value - S.value; if (this.ready && S.value > -9 && (t > 0.7 || t < 0)) S.value = -9; return this.ready; }          // (its skin has come through: from here on it is simply there, though the clock begins again after an hour)
     const end = performance.now() + ms; do { const r = this.job.next(); if (r.done) { this.job = null; return this.ready = true; } if (r.value === 'up') return this.ready = true; if (r.value === 'frame') break; } while (performance.now() < end); return this.ready;      // (a 'frame': what is ready now goes to the chip with this picture, the rest with the next)
   }
@@ -199,7 +203,7 @@ export class TableGround {
       const cell = (xs[Math.min(S - 1, x + 2)] - xs[Math.max(0, x - 2)]) / 4; T[t + 3] = clamp(0.62 + (v - far[q]) * one / cell * 0.055, 0.04, 1) * 255; } if (j % 4 === 3) yield; }
     for (let j = 0; j < S; j++) { const v = Math.min(N - 1.001, j / STEP), J = Math.floor(v), f = v - J; for (let i = 0; i < S; i++) { const u = Math.min(N - 1.001, i / STEP), I = Math.floor(u), g = u - I, t = J * N + I; K[(j * S + i) * 4 + 3] = (tree[t] * (1 - g) + tree[t + 1] * g) * (1 - f) + (tree[t + N] * (1 - g) + tree[t + N + 1] * g) * f; } if (j % 64 === 63) yield; }
     this.skin.needsUpdate = true; this.sent = this.skin; { const t = this.land.geometry.attributes.tint; if (t.array === T) t.needsUpdate = true; } this.u.uSkinT.value = this.u.uGrow.value > 0 ? this.u.uT.value : -9; this.due = true; yield 'frame';
-    yield* this.built();
+    yield* this.built(); this.weather(); yield;
   }
   *net(h, phi, tint, lid) {                         // the corners, and of the cells between them only those with land in them
     const { xs, zs } = this, k = this.k * this.u.uRise.value, pos = new Float32Array(N * N * 3), uv = new Float32Array(N * N * 2), S = SIDE; let I = new Uint32Array((N - 1) * (N - 1) * 6), n = 0, out;
@@ -224,6 +228,11 @@ export class TableGround {
     } if (j % 48 === 47) yield; }
     { const g = new THREE.BufferGeometry(); for (const [a, b, c, d] of [['position', pos, 3], ['uv', uv, 2], ['tint', tint, 4, true]]) g.setAttribute(a, new THREE.BufferAttribute(b, c, d)); if (lid) g.setAttribute('lid', new THREE.BufferAttribute(lid, 2, true)); if (n) { g.setIndex(new THREE.BufferAttribute(I.slice(0, n), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2); this.land.geometry.dispose(); this.land.geometry = g; } this.land.visible = n > 0; }
     this.sAt.needsUpdate = true; yield 'frame';
+  }
+  // the cells of rain or snow of this mission's sky (briefing-weather.js), away from every place that is spoken of
+  weather() {
+    const P = this.plan, c = P.centre, k = this.k, S = []; if (P.lines.some(l => l.some(q => q.storm)) || P.lines[0]?.[0]?.tale) return; for (const l of P.lines) for (const q of l) for (const p of [q.at, q.look?.at, q.ring?.at, q.dome?.at, q.units?.at, q.units?.to, ...(q.path ?? [])]) if (p) S.push([wrap(p[0] - c[0]) * k, wrap(p[1] - c[1]) * k]); if (P.goal) S.push([wrap(P.goal[0] - c[0]) * k, wrap(P.goal[1] - c[1]) * k]);
+    const up = k * this.u.uRise.value, g = cellsOf(P.sky, S, (x, z) => Math.max(0, this.height(x, z)) * up, this.u); if (g) { this.cells = g; this.root.add(g); }
   }
   *built() {                                      // what people have built (briefing-built.js), the streets and roads, lamps
     const c = this.plan.centre, k = this.k, up = this.u.uRise.value, land = this.lie?.area ?? null, L = [], lamp = [], put = (x, z, y) => { const X = wrap(x - c[0]) * k, Z = wrap(z - c[1]) * k; return X * X + Z * Z > 1 ? null : new THREE.Vector3(X, (y ?? this.heightAt(x, z)) * k * up + 0.0012, Z); };

@@ -22,7 +22,8 @@ import { installDive, veil, W as SW, H as SH } from './briefing-dive.js';
 import { lightGround } from './briefing-sky.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
 import { BriefingRoom } from './briefing-room.js';
-import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease, wayOf, sitesOf, kindOf, greatOf, figuresOf, hangs, facing, spotOf_, fallKind } from './briefing-marks.js';
+import { stormOf, kindOfStorm } from './briefing-weather.js';
+import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, lampsOf, siteShape, siteLook, warmers, ease, wayOf, sitesOf, kindOf, greatOf, figuresOf, hangs, facing, spotOf_, fallKind } from './briefing-marks.js';
 import { want as wantFigures, work as workFigures, figure, giveBack } from './briefing-figures.js';
 
 // who says a line, as it stands before the words
@@ -134,7 +135,7 @@ export function installTable({ renderer, world, post }) {
     if (c.beacon) { const at = place(c.beacon.at[0], c.beacon.at[1], 0), pole = ribbons([[new V(0, 0.002, 0), new V(0, 0.075, 0)]], col, u, { w: 1.5 }), ring = ringOf((c.beacon.r ?? 900) * K(), col, u, 0, 0), spark = burstOf(0.045, [3, 2.6, 1.8], u); pole.position.copy(at); ring.position.copy(at).setY(0.005); spark.position.copy(at).setY(0.077); spark.material.uniforms.uAge.value = 0.04;
       add(pole, (k, age) => { const b = Math.max(0, 1 - (age % 1.5) * 1.6); pole.material.uniforms.uOn.value = k * (0.3 + 0.7 * b); ring.material.uniforms.uPulse.value = Math.min(1, (age % 1.5) / 1.4); ring.material.uniforms.uOn.value = k * 0.75; spark.material.uniforms.uOn.value = k * b * b * 0.85; }); add(ring, () => {}); add(spark, () => {}); if (c.beacon.name) name(m, c.beacon.name, [spark.position.clone()]); }
     if (c.lamps) { const L = c.lamps.map(q => { const o = place(q.at[0], q.at[1], q.up ?? 60 + heightAt(q.at[0], q.at[1])); return { x: o.x, y: Math.max(o.y, 0.012), z: o.z, to: q.to, r: q.r * K(), dies: q.dies }; }), g = lampsOf(L, [2.5, 1.25, 0.72], u); add(g, k => { g.material.uniforms.uOn.value = k; g.material.uniforms.uDark.value = ease(struck); }); if (c.name) name(m, c.name, L.map(q => new V(q.x, q.y + 0.01, q.z))); }
-    if (c.storm) { const g = stormOf(c.storm.r * K(), u); place(c.storm.at[0], c.storm.at[1], 0, g.position); g.position.y = c.storm.up ?? 0.10; add(g, (k, age) => { g.material.uniforms.uOn.value = ease(age / 2.2) * k; g.visible = k > 0.01; }); }
+    if (c.storm) { const kind = kindOfStorm(last, c), g = stormOf({ ...c.storm, kind }, c.storm.r * K(), u); place(c.storm.at[0], c.storm.at[1], 0, g.position); g.position.y = kind === 'storm' ? 0.024 : floor_(g.position.x, g.position.z); add(g, (k, age) => { g.material.uniforms.uOn.value = ease(age / 2.2) * k; g.visible = k > 0.01; }); }
     if (c.sites) { const spots = [], P = c.sites.map(q => place(q[1], q[2], heightAt(q[1], q[2]))), near = Math.min(...P.flatMap((p, i) => P.slice(i + 1).map(q => p.distanceTo(q))), 0.06), s = clamp(near * 0.85, 0.028, 0.054), turned = c.sites.map(([, x, z]) => (x * 0.7 + z) % 6.28), dark = c.sites.map(() => 0); let real = null, n = 0;
       // (the plain shapes till the real ones are here: then all of the cue's are one body and one set of edges, and what is left of these remembers where the blow falls)
       c.sites.forEach(([kind], i) => { const g = new THREE.Mesh(siteShape(kind), siteLook(col, u)), at = P[i]; g.position.copy(at); g.rotation.y = turned[i]; g.renderOrder = 4; spots.push(new V(at.x, at.y + s * 0.5, at.z)); m.sites = [...(m.sites ?? []), g];

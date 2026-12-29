@@ -48,7 +48,7 @@ export const FIREBREAK = {
     },
   ],
   plan: () => ({ centre: [3600, 300], span: 14500, aims: ['0.0', '1.0', '2.1|2.0'], lines: [
-    [{ t: 0, side: 'goal', ring: { at: [0, 0], r: 420, name: 'Hundred Steps' }, look: { at: [300, 0], d: 0.9, yaw: -20, pitch: 30 } }, { t: 0.4, note: 'The fire', at: [FIRST - 500, 0], h: 400, storm: { at: [FIRST, 0], r: 1300, up: 0.05 } }],
+    [{ t: 0, side: 'goal', ring: { at: [0, 0], r: 420, name: 'Hundred Steps' }, look: { at: [300, 0], d: 0.9, yaw: -20, pitch: 30 } }, { t: 0.4, note: 'The fire', at: [FIRST - 500, 0], h: 400, storm: { at: [FIRST, 0], r: 1300, dir: Math.PI } }],
     [{ t: 0.05, side: 'friend', units: { shape: 'cargo', n: 3, name: 'Drover', at: SCOOP[1], to: [SEG[2].x, SEG[2].z], h: 200 }, path: [SCOOP[1], [3200, 900], [SEG[2].x, SEG[2].z]], h: 260, draws: 5, look: { at: [2600, 0], d: 1.3, yaw: 25, pitch: 32 } }],
     [{ t: 0.05, ...me([p2(T(900, 7300)), [2600, 1900], [LINE, 1300], [LINE, -1300]], 260), draws: 4, look: { at: [LINE, 0], d: 0.8, yaw: -40, pitch: 34 } }, { t: 0.55, ...foe('fighter', 2, 'After Drover', p2(T(-5200, -2500)), [2600, -300], 900) }],
   ] }),
