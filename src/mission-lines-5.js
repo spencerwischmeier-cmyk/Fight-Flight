@@ -84,8 +84,36 @@ Object.assign(LINES_FIVE, {
 
 // ======================================================================== 59: The Last Train Down (BORE)
 Object.assign(LINES_FIVE, {
-  a59Brief1: a('One locomotive, six hundred people, and a storm on the pass.'),
-  a59Brief2: a('Clear the line in front of it.'),
+  a59Brief1: a('Six hundred people sit in one train on top of the pass. The railwaymen have stolen it.'),
+  b59Brief2: b('Borrowed. The Stationmaster has set every lamp to red. A train stops at a red lamp. Even that one.'),
+  v59Brief3: v('They would like it back. They have not said what for. Bring it down as far as the Harp.'),
+  b59Go: b('Last train, all doors closed. The lamp ahead is red, Ember One. Would you be so kind?'),
+  b59First: b('Line clear. I have wanted to do that to a lamp for eleven winters.', 'old, slow, delighted'),
+  w59Heli: w('Rotors, coming for the train. They like it slow. So it must not be.'),
+  w59People: w('You can see them at the windows. Somebody has hung a coat over the lamp.', 'quiet'),
+  b59Winters: b('No, I stay in the box. A line without a signalman is only iron.'),
+  b59Stands: b('It stands. The driver keeps the rules, whoever wrote them. Put the lamp out, please.'),
+  w59Stands: w('It stands, and the thing behind it does not. The lamp, Ember One!', 'urgent'),
+  b59In: b('Into the Bore. One minute in the mountain. See that somebody is at the other end.'),
+  v59Block: v('They have pushed two tank wagons on to the rails, at the lower mouth. Then they walked away quite quickly.'),
+  b59Bore: b('Three kilometres in the dark. They sing in there, I am told. It helps.'),
+  w59Clear: w('The rails are clear. Here come its lamps.'),
+  w59Out: w('It is out, and it is going like the wind. Get ahead of it.'),
+  t59Red: t('Attention. All signals on the lower line are at red. All trains will stop where they are.'),
+  v59What: v('Something has gone past High Halt. The snow is coming off the walls behind it. Do you see its lamps?', 'low, uneasy'),
+  t59Behind: t('The Stairkeeper is running. It stops at no signal. I regret the inconvenience.', 'brisk, proud, cold'),
+  v59Jets: v('Fighters, up the valley. They have been told it is full of soldiers.'),
+  b59Hit: b('One coach is dark. They have moved up. There is room, if everybody is polite.', 'shaken, holding steady'),
+  w59Hit: w('They cannot take much more of that.', 'tight'),
+  w59Fire: w('They are shooting at the train!', 'sharp'),
+  w59Close: w('It is right behind them. No more stops.', 'urgent'),
+  v59Lights: v('Those lights on the walls are for the gun. What they hold, it hits. Ten kilometres are nothing to it.'),
+  b59Shell: b('That was meant for the locomotive.', 'quiet, very old'),
+  v59Dark: v('The lights are out. It is shooting at the sound of a train. There is a lot of mountain in the way.'),
+  b59Eleven: b('Last coach clear at six fourteen and nine seconds. The mountain at six fourteen and twenty.', 'old, exact, moved'),
+  w59Hands: w('They are waving. All of them. There is a boy with a railway hat.', 'warm'),
+  b59Book: b('I write it in the book. Last train down, six hundred passengers. On time.', 'slow, proud'),
+  b59Win: b('Thank you, Ember One. A train is for people. I have always said so.', 'old, slow, moved'),
 });
 
 // ======================================================================== 60: The Stairkeeper (BELLS)

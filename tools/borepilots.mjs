@@ -13,5 +13,12 @@ export function pilots(T) {
     if (n === 2) { const L = J.long; if (!L || L.fall) { const e = near(jets(), P, 6000); if (e) { dog(e); hills(90); } else T.mark(); return; } if (jet && !L.now && (L.front ? L.t > 9 && L.t < 16 : true)) { dog(jet); hills(90); return; } hung((L.front ? J.gripF : J.gripB).e, L.front || L.now || how === 'careless'); return; }
     go({ x: P.x + f.forward.x * 3000, z: P.z + f.forward.z * 3000 }, G(P.x, P.z) + 900); hills();
   };
+  // The last train: whatever stands in its way next, then whoever is after it, then the lights; at the end past its windows
+  by['last-train-down'] = how => {
+    const J = M().job, n = M().run.phase, t = J.T; if (n < 0 || !J.stock) return T.mark(); const e = near(jets(), t.pos, 3000), lamp = J.stock.filter(r => r.l).sort((a, b) => b.l.s - a.l.s)[0], wagon = n === 1 ? J.wagons.find(r => !r.dead) : null, light = n === 3 ? near(J.lights.filter(r => !r.dead).map(r => r.e), P) : null, soon = lamp && t.s - lamp.l.s < 1500;
+    if (how === 'lazy') { const e = near(jets(), P); if (e) { dog(e); hills(90); } else T.mark(); return; }
+    if (wagon) { strafe(wagon.e, { close: 380 }); return; } if (lamp && (soon || !e)) { strafe(lamp.r?.e ?? lamp.e, { close: 330 }); return; } if (e) { dog(e); hills(90); return; } if (light) { strafe(light, { close: 380 }); return; } if (lamp) { strafe(lamp.e, { close: 330 }); return; }
+    if (n >= 4) { const p = t.pos, d = flat(p); if (d > 1500 || on(p) < 0.4) { go(p, p.y + 260); inp.boost = d > 2500 ? 1 : 0; hills(80); } else { const v = t.aims[1]; toward({ x: v.pos.x + v.vel.x * d / 200, y: v.pos.y + 120, z: v.pos.z + v.vel.z * d / 200 }); inp.brake = 1; hills(60); } return; } T.mark();
+  };
   return by;
 }

@@ -32,7 +32,7 @@ import { BELLS, Stub as Bells } from './mission-stubs5.js';
 import { ROPEWAY, Ropeway48 as Ropeway } from './mission-ropeway.js';
 
 // ---- 49 The Last Train Down: BORE
-import { LASTTRAIN, Stub as LastTrain } from './mission-stubs5.js';
+import { LASTTRAIN, LastTrain } from './mission-lasttrain.js';
 
 // ---- 50 The Stairkeeper: BELLS (the boss itself is KEEPER's)
 import { KEEPER, Stub as Keeper } from './mission-stubs5.js';
