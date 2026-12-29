@@ -3,11 +3,11 @@
 import { LIT, lightFor, many, sent, over, lens, MID, clamp01 } from './delta-air.js';
 const MOST = 620;
 const VERT = /* glsl */`
-precision highp float; attribute vec4 aAt, aLit; attribute vec2 aMore; varying vec2 vAt; varying vec4 vLit; varying float vSort, vOwn, vDist;      // aAt: the lamp (the world's metres), its size; aLit: its colour, how brightly; aMore: how high the water is, 0 the streak, 1 the lamp itself, 2 the pool it throws on the ground, 3 the lit air over a whole place
+precision highp float; attribute vec4 aAt, aLit; attribute vec2 aMore; varying vec2 vAt; varying vec4 vLit; varying float vSort, vOwn, vDist;      // aAt: the lamp (the world's metres), its size; aLit: its colour, how brightly; aMore: how high the water is, 0 the streak, 1 the lamp itself, 2 the pool it throws on the ground, 3 the lit air over a whole place, 4 the same behind and about something great that goes by, which hides it
 ${LIT}
 void main() {
   vec3 lamp = vec3(nearest(aAt.xz), aAt.y).xzy - cameraPosition; float dist = length(lamp), left = exp(-uHazeB * dist); vAt = position.xy; vSort = aMore.y; vOwn = fract(aAt.x * 0.137 + aAt.z * 0.071); vDist = dist; vec3 p; float bright = aLit.a * left;
-  if (aMore.y > 2.5) { vec3 f = lamp / dist, r = normalize(vec3(-f.z, 0.0, f.x) + 1e-5); p = (lamp + r * position.x * aAt.w + cross(r, f) * (position.y + 0.25 * (1.0 + f.y)) * mix(aMore.x, aAt.w * 0.72, clamp(-f.y * 1.2, 0.0, 1.0))) * 0.55; bright *= smoothstep(150.0, 900.0, dist); }      // (square to the look, and drawn before whatever stands there: the ground cut it off along a line)
+  if (aMore.y > 2.5) { vec3 f = lamp / dist, r = normalize(vec3(-f.z, 0.0, f.x) + 1e-5); p = (lamp + r * position.x * aAt.w + cross(r, f) * (position.y + 0.25 * (1.0 + f.y)) * mix(aMore.x, aAt.w * 0.72, clamp(-f.y * 1.2, 0.0, 1.0))) * (aMore.y > 3.5 ? 1.0 : 0.55); bright *= smoothstep(150.0, 900.0, dist); }      // (square to the look, and drawn before whatever stands there: the ground cut it off along a line; not so 4: before the Stairkeeper it was a fog of light with no train in it)
   else if (aMore.y > 1.5) { p = (lamp + vec3(position.x * aAt.w, 0.4, position.y * aAt.w)) * 0.99; bright *= smoothstep(5200.0, 3000.0, dist); }
   else if (aMore.y > 0.5) { float s = max(aAt.w * 1.5, dist * 0.0026 * (1.0 + 0.5 * aAt.w)); vec3 f = lamp / dist, r = normalize(vec3(-f.z, 0.0, f.x) + 1e-5), u = cross(r, f); p = (lamp + r * position.x * s + u * position.y * s) * (1.0 - min(0.10, 1.5 * aAt.w / dist)); bright *= min(1.0, 260.0 / dist + 0.25); }
   else {
