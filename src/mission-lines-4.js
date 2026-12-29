@@ -80,6 +80,7 @@ export const LINES_FOUR = {
   a44Go: a('Four of them in there, Ember One. On my screen there is nobody. That is what they are good at.'),
   a44Low: a('Over the stones they see you. Down between them you are as well hidden as they are.'),
   v44Birds: v('Look at the birds. Nothing else down there is afraid of anything.'),
+  v44Smoke: v('You have hurt one, and he is smoking. Behind a rock. He does not know that we can see it.'),
   l44Guest: l('We have a guest.'),
   v44Search: v('They have lost you. One of them is coming out to look. He is not looking behind him.'),
   l44Seen: l('Here. He is here.', 'quick, for the first time'),
