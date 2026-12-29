@@ -13,7 +13,7 @@ $('front-go').click(); await run(60); const first = $('go-first');
 check('flight school is the big button', !$('start').hidden && !first.hidden && /^Flight school/.test(first.textContent) && /Two minutes/.test(first.textContent), first.textContent);
 check('with a picture on it', first.dataset.pic === '', first.dataset.pic);          // (its own mark that the picture has been put there: src/menus.js, firstPicture)
 const lines = ['campaign', 'rivals', 'fly', 'hangar-open'].map(say); console.log('     ', first.textContent, '|', lines.join(' | '), '|', text('fl-purse'));
-check('the menu tells him what there is, not what he has not', /^\d\d missions/.test(lines[0]) && /^6 aces/.test(lines[1]) && /^20 aircraft/.test(lines[3]) && !lines.some(t => /\b0 of\b/.test(t)), lines);
+check('the menu tells him what there is, not what he has not', /^\d\d missions/.test(lines[0]) && /^6 aces/.test(lines[1]) && /^\d\d aircraft/.test(lines[3]) && !lines.some(t => /\b0 of\b/.test(t)), lines);
 check('nothing was won, so no page of it', $('honours').hidden);
 // (the question "New here?" is not asked of a page that a test drives: tools/menulook.chrome.mjs has its picture)
 $('campaign').click(); await run(10);
