@@ -881,7 +881,7 @@ ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), ind
 #endif
   amb = dayShade(amb, sunE, up, open, vShade.z);
 #if !defined(STRUCT) && !defined(NORTH)
-  amb *= 1.0 + 0.45 * rocky * uDayK.z;      // (a crag's shady side at noon is grey stone, not a hole: round 38)
+  amb *= 1.0 + 0.45 * rocky * uDayK.z * smoothstep(1.5, 4.0, sunE.g);      // (a crag's shady side at noon is grey stone, not a hole: round 38. Under cloud there is no such side)
 #endif
   vec3 col;
 #ifndef NORTH
