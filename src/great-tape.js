@@ -4,11 +4,11 @@
 import { Quaternion, Vector3 } from 'three';
 import { FF } from './tape.js';
 const _low = new Vector3();
-// (0 the Nightwharf, 1 the cruiser, 2 the submarine; and those who stand in the place of one of these while they are there: 3 the airship, 4 the land-ship, 5 the Ferryman)
-const real = (F, a, b) => { for (let i = 0; i < 3 && F && (F === a || F === b); i++) F = F.lent; return F; }, _all = [null, null, null, null, null, null];
-const all = C => { _all[0] = real(C.fortress, C.longnight, C.ferryman); _all[1] = real(C.cruiser, C.landship); _all[2] = C.submarine; _all[3] = C.longnight; _all[4] = C.landship; _all[5] = C.ferryman; return _all; };
+// (0 the Nightwharf, 1 the cruiser, 2 the submarine; and those who stand in the place of one of these while they are there: 3 the airship, 4 the land-ship, 5 the Ferryman, 6 the Stairkeeper)
+const real = (F, a, b, c) => { for (let i = 0; i < 4 && F && (F === a || F === b || F === c); i++) F = F.lent; return F; }, _all = [null, null, null, null, null, null, null];
+const all = C => { _all[0] = real(C.fortress, C.longnight, C.ferryman, C.keeper); _all[1] = real(C.cruiser, C.landship); _all[2] = C.submarine; _all[3] = C.longnight; _all[4] = C.landship; _all[5] = C.ferryman; _all[6] = C.keeper; return _all; };
 export const greatOf = (C, k) => all(C)[k] ?? null;
-const back = (C, but) => { for (const k of ['longnight', 'landship', 'ferryman']) { const F = C[k]; if (F && F !== but && F.lent && (C.fortress === F || C.cruiser === F)) F.off(); } };
+const back = (C, but) => { for (const k of ['longnight', 'landship', 'ferryman', 'keeper']) { const F = C[k]; if (F && F !== but && F.lent && (C.fortress === F || C.cruiser === F)) F.off(); } };
 const  PHASES = ['none', 'armoured', 'open', 'falling'], STATES = ['deep', 'rise', 'top', 'dive'], TWO = 2 * Math.PI, wrap = a => a - TWO * Math.round(a / TWO);
 
 export function greatNow(C, FW, i) { const L = all(C); for (let k = L.length - 1; k >= 0; k--) if (L[k]?.phase && L[k].phase !== 'none') { FW[i] = k; return L[k]; } FW[i] = 0; return C.fortress; }
