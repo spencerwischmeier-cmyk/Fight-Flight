@@ -12,8 +12,8 @@ const guns = (P, at, big = 1) => [[P.house, at.map(([p, h]) => M(...p.at, 0, h, 
 const GREAT = {
   async nightwharf() {
     const P = { house: F.buildFortressPiece('house'), barrels: F.buildFortressPiece('barrels') }, T = F.PARTS.filter(p => p.kind === 'turret'), r = F.PARTS.find(p => p.kind === 'radar'), c = F.PARTS.find(p => p.kind === 'core'), leaf = F.buildFortressPiece('leaf');
-    return { list: [[F.buildFortressHull(0, false), I], ...guns(P, T.map((p, i) => [p, [0, Math.PI, 0.5, -0.5, 0.2, 2.9][i]])), [F.buildFortressPiece('dish'), M(...r.at, 0, 0.5)], [leaf, [M(-6.2, c.at[1] + 0.45, c.at[2]), M(6.2, c.at[1] + 0.45, c.at[2], 0, Math.PI)]]],
-      weak: named(F.PARTS, { turret: 'Guns', launcher: 'Launchers', radar: 'Radar', engine: 'Engines' }), tall: 60000 };
+    return { list: [[F.buildFortressHull(0, false), I], [F.buildFortressHull(1, false), I], ...guns(P, T.map((p, i) => [p, [0, Math.PI, 0.5, -0.5, 0.2, 2.9][i]])), [F.buildFortressPiece('dish'), M(...r.at, 0, 0.5)], [leaf, [M(-6.2, c.at[1] + 0.45, c.at[2]), M(6.2, c.at[1] + 0.45, c.at[2], 0, Math.PI)]]],
+      weak: named(F.PARTS, { turret: 'Guns', launcher: 'Launchers', radar: 'Radar', engine: 'Engines' }), most: 26000 };
   },
   async longnight() {
     const A = await src('airship-shape.js'), L = await src('airship-look.js'), g = L.buildAirshipPreview({}), list = []; g.updateMatrixWorld(true); g.traverse(m => { if (m.isMesh) list.push([m.geometry, m.matrixWorld.clone()]); });
