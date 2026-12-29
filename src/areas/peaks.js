@@ -34,6 +34,8 @@ export const AREA = {
   levels: LAKES, line: LINE, places: PLACES, summits: SUMMITS,
   ways: RIVERS.map(r => ({ kind: 'river', line: r.line.map(p => [p[0], p[1]]) })),
   things: function* (kit) {
+    // (what every builder has laid together goes to the chip as lists of its own, and the plain ones it was made of were kept for the whole flight by whoever had built with it: some megabytes of them. They go with the first picture)
+    const laid = kit.laid = [], made = kit.builder; kit.builder = (...a) => { const b = made(...a); laid.push(b); return b; }; kit.each(() => { for (const b of laid.splice(0)) for (const k of ['pos', 'nor', 'tint', 'idx', 'own', 'dim', 'bone']) if (Array.isArray(b[k])) b[k].length = 0; });
     // (the page itself asks for shores and heights as well: the worn land out of the same file, not worn again)
     if (!Shape.ready && kit.land?.H && typeof document !== 'undefined') yield* takeWorn(kit.land.H, document.baseURI); yield* Shape.making();
     for (const part of PARTS) { let it = null; yield part().then(m => { it = m; }, e => console.warn('The Highstair without a part of it:', e.message)); if (!it?.build) continue; try { const b = it.build(kit); if (b?.then) yield b; else if (b?.next) yield* b; } catch (e) { console.error('A part of the Highstair fell over:', e); } yield; }

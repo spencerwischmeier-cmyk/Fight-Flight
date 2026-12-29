@@ -237,7 +237,9 @@ function* layRivers() {
       for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) { const x = k * RC - HALF - p[6], z = j * RC - HALF - p[7], t = clamp((x * dx + z * dz) / ll, 0, 1), e = x - dx * t, f = z - dz * t, d = p[2] + (q[2] - p[2]) * t - Math.sqrt(e * e + f * f), o = j * RN + k; if (d > s[o]) { s[o] = d; y[o] = h[i - 1] + (h[i] - h[i - 1]) * t; a[o] = dx / l; b[o] = dz / l; } }
     }
   }
-  segs = Float64Array.from(list); inSq = S1; level = y; runX = a; runZ = b; shoreM = s;
+  // (kept as whole numbers, a thirty-second and a sixteenth of a metre a step, and the way it runs in 127ths: sixteen megabytes of them were kept by the page for the whole flight, and are six)
+  const S = new Int16Array(RN * RN), Y = new Uint16Array(RN * RN), A = new Int8Array(RN * RN), B = new Int8Array(RN * RN); for (let o = 0; o < s.length; o++) { S[o] = Math.round(clamp(s[o], -900, 1000) * 32); Y[o] = Math.round(clamp(y[o], 0, 4095) * 16); A[o] = Math.round(a[o] * 127); B[o] = Math.round(b[o] * 127); if (o % 60000 === 59999) yield; }
+  segs = Float64Array.from(list); inSq = S1; level = Y; runX = A; runZ = B; shoreM = S;
 }
 // the nearest stretch of river to a place: N1.s metres to its shore (over 0: in the water), y how high it stands there, dx dz the way to its middle, half its width there. False if it is farther than a hundred metres
 const N1 = { s: -900, y: 0, dx: 0, dz: 0, half: 0 };
@@ -316,7 +318,7 @@ export function height(x, z) {
   if (x === last[0] && z === last[1]) return last[2]; if (!land) all(); if (!shoreM) rivers();
   let h = padded(x, z, ledged(x, z, at4(x, z)));
   // (a river lies three metres under its banks, and what stands beside it comes down to it)
-  let s = at2(shoreM, RN, RC, x, z); if (s > -NEAR + 60) { let y = at2(level, RN, RC, x, z); if (s > -80 && toRiver(x, z)) { s = N1.s; y = N1.y; } if (s > 0) h = y; else { const d = -s; h = clamp(h, y + Math.min(2.6, d * 0.2), y + 2.6 + d * 0.16 + Math.max(0, d - 60) * 0.6); if (d > 150) h = h; } }
+  let s = at2(shoreM, RN, RC, x, z) / 32; if (s > -NEAR + 60) { let y = at2(level, RN, RC, x, z) / 16; if (s > -80 && toRiver(x, z)) { s = N1.s; y = N1.y; } if (s > 0) h = y; else { const d = -s; h = clamp(h, y + Math.min(2.6, d * 0.2), y + 2.6 + d * 0.16 + Math.max(0, d - 60) * 0.6); if (d > 150) h = h; } }
   last[3] = h; h = onLine(x, z, h);
   last[0] = x; last[1] = z; return last[2] = h;
 }
@@ -324,11 +326,11 @@ export const far = (x, z) => { if (!farther) all(); const M = FAR_N - 1; return 
 // ---- water that is not the sea: metres to the nearest river's shore (over 0: in it), which way it runs, how white it is. The lakes are STEPS': they lie over the land
 const lakeIn = (x, z) => { for (let i = 0; i < LAKES.length; i++) { const L = LAKES[i], b = L.box; if (x > b[0] && x < b[2] && z > b[1] && z < b[3] && L.inside(x, z)) return L; } return null; };
 export function water(x, z, o) {
-  if (!land) all(); if (!shoreM) rivers(); let s = at2(shoreM, RN, RC, x, z); if (s > -80 && toRiver(x, z)) s = N1.s; o.white = 0; o.east = o.south = 0; if (s < -40) return s;
+  if (!land) all(); if (!shoreM) rivers(); let s = at2(shoreM, RN, RC, x, z) / 32; if (s > -80 && toRiver(x, z)) s = N1.s; o.white = 0; o.east = o.south = 0; if (s < -40) return s;
   const L = lakeIn(x, z); if (L && height(x, z) < L.level + 1) return -128;
-  const e = o.east = at2(runX, RN, RC, x, z), f = o.south = at2(runZ, RN, RC, x, z), fall = (at2(level, RN, RC, x - e * 60, z - f * 60) - at2(level, RN, RC, x + e * 60, z + f * 60)) / 120, v = 1.4 + clamp(fall * 40, 0, 5); o.east *= v; o.south *= v; o.white = smooth(0.030, 0.11, fall + 0.02 * noise(x / 70, z / 70)); return s;
+  const e = o.east = at2(runX, RN, RC, x, z) / 127, f = o.south = at2(runZ, RN, RC, x, z) / 127, fall = (at2(level, RN, RC, x - e * 60, z - f * 60) - at2(level, RN, RC, x + e * 60, z + f * 60)) / 1920, v = 1.4 + clamp(fall * 40, 0, 5); o.east *= v; o.south *= v; o.white = smooth(0.030, 0.11, fall + 0.02 * noise(x / 70, z / 70)); return s;
 }
-export const shore = (x, z) => { if (!land) all(); if (!shoreM) rivers(); const L = lakeIn(x, z); if (L) { const d = L.level - height(x, z); if (d > -30) return clamp(d * 1.2, -60, 127); } const s = at2(shoreM, RN, RC, x, z); return s > -80 && toRiver(x, z) ? N1.s : s; };
+export const shore = (x, z) => { if (!land) all(); if (!shoreM) rivers(); const L = lakeIn(x, z); if (L) { const d = L.level - height(x, z); if (d > -30) return clamp(d * 1.2, -60, 127); } const s = at2(shoreM, RN, RC, x, z) / 32; return s > -80 && toRiver(x, z) ? N1.s : s; };
 // how far past the floor of a valley (metres; under 0: on it)
 export const over = (x, z) => (at2(floors, FN, FC, x, z) - 128) * 12;
 export const ice = (x, z) => { for (let i = 0; i < ICE.length; i++) { const g = ICE[i], dx = x - g[0], dz = z - g[1]; if (dx * dx + dz * dz < g[2] * g[2]) { const o = over(x, z), h = height(x, z); return smooth(70, -50, o + 60 * noise(x / 260, z / 260)) * smooth(g[3] - 40, g[3] + 60, h) * smooth(g[2], g[2] * 0.85, Math.sqrt(dx * dx + dz * dz)); } } return 0; };

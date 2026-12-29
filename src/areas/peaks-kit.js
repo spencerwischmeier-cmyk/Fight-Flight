@@ -6,7 +6,7 @@ export const SNOW = [0.80, 0.84, 0.90], SLATE = [0.105, 0.112, 0.124], STONE = [
 const WALLS = [[0.52, 0.505, 0.46], [0.43, 0.40, 0.345], [0.30, 0.285, 0.26], [0.50, 0.42, 0.28], [0.37, 0.33, 0.28], [0.44, 0.32, 0.225], [0.46, 0.35, 0.31], [0.36, 0.385, 0.345]], SLATES = [SLATE, [0.115, 0.12, 0.125], [0.075, 0.085, 0.10], [0.135, 0.12, 0.11], [0.165, 0.092, 0.066]];
 const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 export function shapes(kit) {
-  const T = plain(kit), h = kit.heightAt;
+  const T = plain(kit), h = kit.heightAt; kit.laid?.push(T);
   // the shadow of something so wide, so deep, so high, that stands at (x, z)
   T.cast = (x, z, a, w, d, high) => { T.put(x, z, a); return T.shadow(x, z, a, w, d, high); };
   // one house: walls of stone or render, the upper floor of boards in every other one, a steep roof that stands out over them, a chimney, a balcony toward the valley.  snow 0..1: how much of its roof is white (over a half: all of it)

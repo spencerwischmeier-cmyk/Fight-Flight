@@ -59,7 +59,7 @@ function* meadows(kit) {
     const steep = i % 4 === 3; for (let k = 0; k < 13; k++) { const x = x0 + 70 * (r() + r() - 1), z = z0 + 70 * (r() + r() - 1); if (shore(x, z) < -8) beast(x, z, steep ? 1 : 1.0, C[Math.floor(r() * 4)]); } if (i % 5 === 4) yield; }
   // (and barns that stand about the fields by themselves, all the way up the Stair: nothing tells sooner how large a meadow is)
   const wood = kit.land?.A?.scatter?.[0]?.where; if (wood) for (let k = 0, n = 0; k < 1400 && n < 70; k++) {
-    if (k % 60 === 59) yield; const x = -3600 + 5600 * r(), z = -6400 + 25400 * r(); if (shore(x, z) > -45 || trod(x, z) > 0) continue; const [ex, ez] = kit.lie(x, z, 12), s = Math.hypot(ex, ez); if (s > 0.13 || wood(x, z, h(x, z), s) > 0.02 || huts.some(q => Math.hypot(q[0] - x, q[1] - z) < 90)) continue;
+    if (k % 24 === 23) yield; const x = -3600 + 5600 * r(), z = -6400 + 25400 * r(); if (shore(x, z) > -45 || trod(x, z) > 0) continue; const [ex, ez] = kit.lie(x, z, 12), s = Math.hypot(ex, ez); if (s > 0.13 || wood(x, z, h(x, z), s) > 0.02 || huts.some(q => Math.hypot(q[0] - x, q[1] - z) < 90)) continue;
     const near = kit.line ? kit.line.near(x, z, true) : null; if (near !== null) { const p = kit.line.at(near); if (Math.hypot(p.x - x, p.z - z) < 70) continue; } n++; huts.push([x, z]); T.home(x, z, r() * 3.14, { w: 7 + 5 * r(), d: 6 + 3 * r(), high: 3.8 + 1.4 * r(), pitch: 0.75, seed: 0.9 * r() + 0.05, wood: true, wall: LARCH, low: -2, balcony: false, tone: mul(SLATE, 1.2 + 0.6 * r()) }); }
   yield;
   // (chamois: on ledges of the great walls, near where he flies: the Door, under the Harp, below Underledge, over the lakes)
