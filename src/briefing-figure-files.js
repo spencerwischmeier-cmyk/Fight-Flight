@@ -78,4 +78,6 @@ export const FIGURES = {
   'mini-ferryman': 'art/holo-mini-ferryman-e0f0c0b2.bin',
   'mini-stairkeeper': 'art/holo-mini-stairkeeper-45cb36f8.bin',
   'mini-morrow': 'art/holo-mini-morrow-14e710c3.bin',
+  'glider': 'art/holo-glider-3c36e72e.bin',
+  'bucket': 'art/holo-bucket-2c548e3d.bin',
 };
