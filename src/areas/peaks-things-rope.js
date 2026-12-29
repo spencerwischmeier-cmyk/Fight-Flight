@@ -7,6 +7,7 @@ import { solid } from './peaks-solid.js';
 import { Movers } from '../peaks-moving.js';
 import { Ropeway } from '../peaks-ropeway.js';
 import { people } from '../delta-people.js';
+import { MID, wrap } from '../delta-air.js';
 const SHELL = [0.075, 0.085, 0.075], NOSE = [0.11, 0.04, 0.03];
 
 export function* ironside(kit) {
@@ -45,15 +46,20 @@ export function* ropeway(kit) {
   // the ropes: a carrying one and a thin one over it for each side; they fall as one when they tear
   const { mat, down } = sinking(kit), T = shapes(kit), o1 = {}, o2 = {}; T.at(0, 0, 0); for (const side of [0, 1]) for (let i = 1; i < R.line.length; i++) { R.at(R.line[i - 1].s, o1, side); R.at(R.line[i].s, o2, side); T.bar([o1.x, o1.y, o1.z], [o2.x, o2.y, o2.z], 0.26, [0.085, 0.08, 0.075], PLAIN); for (const [e, u] of [[0.9, 0.3]]) { const c = o1.dz * e, s = -o1.dx * e; T.wire([o1.x + c, o1.y + u, o1.z + s], [o2.x + c, o2.y + u, o2.z + s]); } if (i % 60 === 59) yield; } yield* T.doneSoft('the ropeway, ropes', 9000, mat); const rope = kit.list.at(-1), far = rope.see; rope.still = true;
   // the buckets: a tub of riveted plate on two long arms, wheels on the rope; its load shows over the rim
-  const [L, W, H] = ROPE.box, n = R.buckets.length, B = new Movers(kit, 'the ropeway, buckets', n, { see: 3800, around: { x: -6200, z: 2000, r: 4700 } }), hang = ROPE.hang; for (let k = 0; k < n; k++) { const c = mul([[0.25, 0.115, 0.065], [0.20, 0.20, 0.185], [0.30, 0.17, 0.05]][k % 3], 0.85 + 0.3 * ((k * 0.618) % 1)); B.shape(k, T => {
+  const [L, W, H] = ROPE.box, n = R.buckets.length, NEAR = 6, F = new Movers(kit, 'the ropeway, buckets far off', n, { see: 7000, around: { x: -6200, z: 2000, r: 4700 } }), B = new Movers(kit, 'the ropeway, buckets', NEAR, { see: 1500, around: { x: -6200, z: 2000, r: 4700 } }), hang = ROPE.hang; const paint = k => mul([[0.25, 0.115, 0.065], [0.20, 0.20, 0.185], [0.30, 0.17, 0.05]][k % 3], 0.85 + 0.3 * ((k * 0.618) % 1));
+  for (let k = 0; k < n; k++) { const c = paint(k); F.shape(k, T => { T.box(0, 0, -H / 2, H / 2, L - 1.6, W - 1.2, c, 19.4, 0, [0.05, 0.05, 0.045], 1); for (const s of [-1, 1]) T.solid(0, 0, s * -99).face([[-L / 2 + 1, H / 2, s * W / 2], [L / 2 - 1, H / 2, s * W / 2], [0.5, hang, s * 0.6], [-0.5, hang, s * 0.6]].filter((_, q) => q < 0 || true), IRON, 0, [[0, 0], [L, 0], [L / 2, 13], [L / 2, 13]], 60, 19.4); }); }
+  for (let k = 0; k < NEAR; k++) { const c = paint(k); B.shape(k, T => {
     T.solid(0, 0, 0); for (const s of [-1, 1]) { T.face([[-L / 2 + 1.6, -H / 2, s * (W / 2 - 1.3)], [L / 2 - 1.6, -H / 2, s * (W / 2 - 1.3)], [L / 2, H / 2, s * W / 2], [-L / 2, H / 2, s * W / 2]], c, 0, [[0, 0], [L, 0], [L, H], [0, H]], 0, 19.4).face([[s * (L / 2 - 1.6), -H / 2, -W / 2 + 1.3], [s * (L / 2 - 1.6), -H / 2, W / 2 - 1.3], [s * L / 2, H / 2, W / 2], [s * L / 2, H / 2, -W / 2]], mul(c, 0.85), 0, [[0, 0], [W, 0], [W, H], [0, H]], 0, 19.4).box(0, s * W / 2, H / 2 - 0.5, H / 2 + 0.2, L + 0.8, 0.8, IRON, 19.4).box(s * L / 2, 0, H / 2 - 0.5, H / 2 + 0.2, 0.8, W + 0.8, IRON, 19.4); for (const u of [-L * 0.2, L * 0.2]) T.box(u, s * (W / 2 - 0.55), -H / 2 + 0.6, H / 2, 0.5, 0.9, mul(c, 0.7), 19.4, 0, null); T.bar([-L / 2 + 1, H / 2, s * W / 2], [s * 0, hang - 1, s * 0.6], 0.32, IRON, 19.4).bar([L / 2 - 1, H / 2, s * W / 2], [0, hang - 1, s * 0.6], 0.32, IRON, 19.4); }
     T.solid(0, 9, 0).face([[-L / 2 + 1.6, -H / 2, -W / 2 + 1.3], [L / 2 - 1.6, -H / 2, -W / 2 + 1.3], [L / 2 - 1.6, -H / 2, W / 2 - 1.3], [-L / 2 + 1.6, -H / 2, W / 2 - 1.3]], mul(c, 0.5), 0, [[0, 0], [L, 0], [L, W], [0, W]], 0, 19.4).solid(0, -9, 0).face([[-L / 2, H / 2 - 1.6, -W / 2 + 0.3], [L / 2, H / 2 - 1.6, -W / 2 + 0.3], [L / 2, H / 2 - 1.6, W / 2 - 0.3], [-L / 2, H / 2 - 1.6, W / 2 - 0.3]], [0.05, 0.045, 0.04], 0, [[0, 0], [L, 0], [L, W], [0, W]], 0, 1);
     T.box(0, 0, hang - 2.2, hang - 0.3, 5.5, 1.2, IRON, 19.4); for (const u of [-1.9, 1.9]) T.tube([[u, hang + 0.35, -0.5], [u, hang + 0.35, 0.5]], 0.85, DARK, 6, 19.4);
     for (const [u, v, y] of [[0, -2.5, 0], [0, 0, 0.5], [0, 2.5, 0]]) T.tube([[-L * 0.42, H / 2 - 0.4 + y, v], [L * 0.22, H / 2 - 0.4 + y, v]], 1.25, SHELL, 5, 7.4).tube([[L * 0.22, H / 2 - 0.4 + y, v], [L * 0.44, H / 2 - 0.4 + y, v]], 0.85, NOSE, 5, 7.4); }); if (k % 5 === 4) yield; }
-  yield* B.done(); void WARM; void RUST; void PANEL;
+  yield* F.done(); yield* B.done(); const far0 = F.q?.see, near0 = B.q?.see; void WARM; void RUST; void PANEL;
   kit.each((camera, time, dt) => {
     R.step(dt); if (R.torn >= 0) { down.value = Math.min(400, 4.9 * R.tornFor * R.tornFor); rope.see = R.tornFor > 9 ? -1e6 : far; } else if (down.value) { down.value = 0; rope.see = far; }
     for (const [k, p] of R.pylons.entries()) { const [x, z, a] = mid(p); P.put(k, x, p.foot, z, a, 0, p.lean * (k % 2 ? 1.45 : -1.45)); p.solid.top = p.lean > 0.3 ? 0 : p.top; }
-    for (const b of R.buckets) { if (!b.on) { B.hide(b.i); continue; } B.put(b.i, b.x, b.y, b.z, Math.atan2(-Math.cos(b.h), -Math.sin(b.h)), b.tip, b.roll, b.load === 'empty'); }
+    // (the six nearest of them are drawn whole, the others as a tub on two arms; none at all if nobody is near enough)
+    const cx = wrap(camera.position.x - MID), cz = wrap(camera.position.z - MID); let m = 0, near = 1e12; for (const b of R.buckets) { b.d2 = b.on ? (b.x - cx) ** 2 + (b.z - cz) ** 2 : 1e12; near = Math.min(near, b.d2); }
+    for (const b of R.buckets) { const a = Math.atan2(-Math.cos(b.h), -Math.sin(b.h)); if (!b.on) { F.hide(b.i); continue; } if (b.d2 < 1.0e6 && m < NEAR) { B.put(m++, b.x, b.y, b.z, a, b.tip, b.roll, b.load === 'empty'); F.hide(b.i); } else F.put(b.i, b.x, b.y, b.z, a, b.tip, b.roll); }
+    while (m < NEAR) B.hide(m++); if (F.q) F.q.see = near < 3.6e7 ? far0 : -1e6; if (B.q) B.q.see = near < 1.0e6 ? near0 : -1e6;
   });
 }
