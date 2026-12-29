@@ -97,6 +97,7 @@ Object.assign(LINES_FIVE, {
   b59In: b('Into the Bore. One minute in the mountain. See that somebody is at the other end.'),
   v59Block: v('They have pushed two tank wagons on to the rails, at the lower mouth. Then they walked away quite quickly.'),
   b59Bore: b('Three kilometres in the dark. They sing in there, I am told. It helps.'),
+  b59Push: b('The box at the Bore rings. They are sending an engine up, with two more in front of it.'),
   w59Clear: w('The rails are clear. Here come its lamps.'),
   w59Out: w('It is out, and it is going like the wind. Get ahead of it.'),
   t59Red: t('Attention. All signals on the lower line are at red. All trains will stop where they are.'),

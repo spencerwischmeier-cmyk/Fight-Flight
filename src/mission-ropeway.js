@@ -3,7 +3,7 @@
 // guns and one past them. Then the Stationmaster lets the rope run faster and sends the long shell across, on two grips, with what is left of Rime beside it: the fore grip whenever he can, the after one over their own yard.
 // `Ropeway48` runs it; the rope itself, its buckets and how they fall are TOWNS' (src/peaks-ropeway.js), what is drawn here and nowhere else is src/bore-look.js. No page in it: it runs in Node.
 import * as THREE from 'three';
-import { High, at, p2, me, foe, clamp, rnd } from './peak-kit.js';
+import { Deep, at, p2, me, foe, clamp } from './bore-kit.js';
 import { Ropeway } from './peaks-ropeway.js';
 
 const K = at('Underledge'), FROM = K(-10540, 3140), RIDGE = K(-6000, 2600), YARD = K(-1905, 905);
@@ -59,7 +59,7 @@ export const ROPEWAY = {
 };
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3(), Q = {}, GRIP = { id: 'grip', name: 'Bucket', many: 'buckets', tag: 'BUCKET', armour: 1000, score: 0, radius: 15, aim: 0, burn: 0, blast: 0.6, chain: 0, chainHit: 0 };
-export class Ropeway48 extends High {
+export class Ropeway48 extends Deep {
   constructor(...a) {
     super(...a); const w = this.was ?? {}; this.gone3 = w.gone3 ?? []; this.used = w.used ?? 0; this.burnt = w.burnt ?? 0; this.wide = this.pick(SHOT); this.through1 = w.through1 ?? 0; this.sent1 = w.sent1 ?? 0; this.snapped = !!w.snapped; this.falls = []; this.held = []; this.bunkers = []; this.huts = []; this.grips = []; this.helis = []; this.look = null;
     this.mineRope = null; this._rope(); this.passT = 0;
@@ -129,7 +129,7 @@ export class Ropeway48 extends High {
     let k = 0; for (let s = R.length - 200; s > R.length - 5200; s -= 620) { const p = R.at(s, {}); this.after3(0.7 + 0.55 * k++, () => { const q = this.world(p.x, p.z, 0, _v); q.y = this.land(q.x, q.z) + 3; this.C.groundBlast?.(q, 1.5 + Math.random()); this.tell.boom?.(q, 0.6, 'boomFar'); }); } }
 
   step(dt, n) {
-    const f = this.facts, R = this._rope(), C = this.C; if (this.mineRope) R.step?.(dt);
+    const f = this.facts, R = this._rope(); if (this.mineRope) R.step?.(dt);
     for (let i = this.todo.length - 1; i >= 0; i--) if (this.pt > this.todo[i].t) this.todo.splice(i, 1)[0].f();
     for (const r of this.bunkers) if (!r.dead) { r.e.hp = r.e.maxHp; }
     if (n < 2) {
@@ -137,7 +137,7 @@ export class Ropeway48 extends High {
       if (n === 0 && this.pt > 16) this.once('v58Roof', 5, 0, 8); if (n === 0 && this.pt > 45) this.once('b58Next', 5, 0, 8); if (n === 1 && this.pt > 14) this.once('t58Trade', 5, 0, 9); if (n === 1 && f.done === 1) this.once('v58Count', 5, 1.2, 8);
     } else if (n === 2) { this._run(dt); f.total = 1; f.done = this.yard ? 1 : 0; f.complete = !!this.yard; if (this.pt > 12) this.once('b58Grips', 7, 0, 7); if (this.long && this.long.front && this.pt > 26) this.once('w58Front', 6, 0, 6); if (this.rime && this.up(this.rime) === 0) this.once('r58Out', 6, 0.5, 8); }
     else { f.left = Math.max(0, 13 - this.pt); f.complete = this.pt > 13; if (this.pt > 4) this.once('b58Quiet', 6, 0, 8); if (this.pt > 9) this.once('t58Late', 5, 0, 8); }
-    if (!this.look && this.tell.scenery?.()?.ropeway && (this.lookT = (this.lookT ?? 0) - dt) <= 0) { this.lookT = 2; this._look(); } this.look?.step?.(dt); void C; void rnd;
+    if (!this.look && this.tell.scenery?.()?.ropeway && (this.lookT = (this.lookT ?? 0) - dt) <= 0) { this.lookT = 2; this._look(); } this.look?.step?.(dt);
   }
   points(put, n) {
     if (n < 2) { for (const g of this.grips) if (g.b) put(g.e.pos.x, g.e.pos.y, g.e.pos.z, g.now ? 'Now' : 'A bucket'); for (const r of this.bunkers) if (!r.dead && !r.sleeps) put(r.e.pos.x, r.e.pos.y + 8, r.e.pos.z, 'Under concrete'); if (n === 1) for (const h of this.huts) if (!h.dead && this.far(h.p) < 2600) put(h.p.x, h.p.y + 10, h.p.z, 'A hut'); return; }
