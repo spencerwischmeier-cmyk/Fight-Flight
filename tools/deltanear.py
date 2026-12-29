@@ -17,7 +17,9 @@ P('landing','noon',[-1453,26,169,-151,-8,0],"",4),
 P('landing 2','overcast',[4313,26,13622,-76,-8,0],"",4),
 P('herons','noon',[1061,22,7786,-53,-8,0],"",4),
 P('herons up','noon',[1061,22,7786,-53,-4,0],"D.herons.flocks.forEach((f,i)=>{ if (Math.hypot(f.x-1141,f.z-7726)<80) { D.herons.rise(i,{x:1061,z:7786}); } });",35),
-P('camp','noon',[430,40,-690,-38,-12,0],"D.camp.people?.(1);",60),
+P('camp','noon',[270,66,-500,-32,-10,0],"D.camp.people?.(1);",60),
+P('bridge','noon',[2350,15,9042,-90,0,0],"D.market.people(1);",20),
+P('landing 3','dawn',[-3315,24,2965,-99,-6,0],"",4),
 ]
 want=sys.argv[1].split(',') if len(sys.argv)>1 else None
 print(json.dumps([x for x in L if (not want or x['name'] in want)]))
