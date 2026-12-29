@@ -37,23 +37,28 @@ vec3 skyLow(vec2 d, float e) {
 #ifdef RIVERS
 // ---- the walls of trees along a river (AREA.water). The heights have a point every twenty metres and the far squares are 40 to 160: a wall drawn from those alone ran along its river like the teeth of a saw. The picture of shores knows to the metre
 // where the water ends, and it is smooth: so whatever stands within one square of a bank is drawn to it, on the land's side to the top of the wall, on the water's side to its foot
-uniform sampler2D uOpen; uniform float uHalf;
+uniform sampler2D uOpen; uniform float uHalf; varying float vBank;
 float shoreV(vec2 p) { return (textureLod(uOpen, p / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).g - 0.50196) * 255.0; }
 float evenAt(vec2 p) { vec2 q = (p + uGrid.z) / (2.0 * uGrid.z / uGrid.w), f = floor(q), t = q - f; ivec2 i = ivec2(f); return uGrid.y + uGrid.x * mix(mix(near1(i), near1(i + ivec2(1, 0)), t.x), mix(near1(i + ivec2(0, 1)), near1(i + ivec2(1, 1)), t.x), t.y); }
-bool banked(inout vec2 at, float cell, out float h) {
+float narrow(float half1, float cell) { return (1.0 - smoothstep(0.70, 1.05, half1 / cell)) * smoothstep(18.0, 26.0, cell); }      // (half1: half the river's width, or as much of it as can be told)
+bool banked(inout vec2 at, float cell, out float h, out float bank) {
+  bank = 0.0;
   float s0 = shoreV(at), reach = clamp(cell * 1.5, 24.0, 118.0), u = s0 + 9.0; if (abs(u) > reach || max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return false;
   vec2 g = vec2(shoreV(at + vec2(30.0, 0.0)) - shoreV(at - vec2(30.0, 0.0)), shoreV(at + vec2(0.0, 30.0)) - shoreV(at - vec2(0.0, 30.0))); float l = length(g);
   // (a river narrower than the squares: here a corner fell into it and there none, and it was a string of beads. It is painted over the tree tops, as wide as it is, and has no bed)
-  if (l < 24.0) { if (s0 < -9.0 || s0 > cell * 0.7 || cell < 18.0) return false; float d = s0 + 36.0; h = max(max(evenAt(at + vec2(d, 0.0)), evenAt(at - vec2(d, 0.0))), max(evenAt(at + vec2(0.0, d)), evenAt(at - vec2(0.0, d)))); h = mix(landAt(at), h, smoothstep(18.0, 26.0, cell) * smoothstep(0.7, 0.5, s0 / cell)); return true; }
-  g /= l; float thin = 0.0; if (u > 0.0 && cell > 18.0 && s0 < 100.0) { float step1 = cell * 0.9, all1 = min(s0 + step1, 120.0) - s0; thin = (1.0 - smoothstep(0.25, 0.75, (shoreV(at + g * step1) - s0) / max(all1, 1.0))) * smoothstep(18.0, 26.0, cell); }
+  if (l < 24.0) { if (s0 < -9.0 || s0 > cell * 1.1 || cell < 18.0) return false; float d = s0 + 36.0; h = max(max(evenAt(at + vec2(d, 0.0)), evenAt(at - vec2(d, 0.0))), max(evenAt(at + vec2(0.0, d)), evenAt(at - vec2(0.0, d)))); h = mix(landAt(at), h, narrow(s0, cell)); bank = 1.0; return true; }
+  g /= l; float thin = 0.0; if (u > 0.0 && cell > 18.0) { float half1 = max(max(s0, shoreV(at + g * 22.0)), max(shoreV(at + g * 48.0), shoreV(at + g * 90.0))); thin = narrow(half1, cell); }
   if (textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).a > 0.01) return false;      // (a fall has its own edge)
   float foot = evenAt(at + g * (14.0 - s0)), top = evenAt(at + g * (-36.0 - s0)), wall = smoothstep(7.0, 15.0, top - foot), near = 1.0 - smoothstep(0.74, 1.0, abs(u) / reach); if (wall <= 0.0) return false;
   float to = u < 0.0 ? -16.0 : -2.0, go = near * wall * smoothstep(9.0, 20.0, cell); if (go > 0.0) { vec2 a1 = at + g * (to - s0); a1 += g * clamp(to - shoreV(a1), -20.0, 20.0); at = mix(at, a1, go); s0 = mix(s0, to, go); }
-  h = mix(foot, top, max(smoothstep(-1.5, -16.0, s0), thin)); float k = wall * max(near, thin); if (k < 1.0) h = mix(landAt(at), h, k); return true;
+  h = mix(foot, top, max(smoothstep(-1.5, -16.0, s0), thin)); float k = wall * max(near, thin); bank = k; if (k < 1.0) h = mix(landAt(at), h, k); return true;
 }
 #endif
 void main() {
   vec2 at = position.xy; float h;
+#ifdef RIVERS
+  vBank = 0.0;
+#endif
   if (aPiece.w > 9.5) { at = position.xz; h = position.y; }      // (a tall rock seen from far off: land.js, _tall)
   else if (aPiece.w > 8.5) {      // the rim: rings from 40 kilometres out to where the eye can tell no more
     vec2 way = aPiece.xy + position.xy * position.z; at = floor(uEye.xz / 640.0) * 640.0 + way; h = position.z > 60000.0 ? min(landAt(at), 60.0) : landAt(at);
@@ -63,7 +68,7 @@ void main() {
     vec2 d = at - uEye.xz; float far = sqrt(dot(d, d) + uEye.y * uEye.y) / (cell * uReach), k = clamp((far - ${BEGIN}) / ${(END - BEGIN).toFixed(2)}, 0.0, 1.0);
     at -= fract(position.xy * 0.5) * 2.0 * cell * k;
 #ifdef RIVERS
-    if (!banked(at, cell * (1.0 + k), h))
+    if (!banked(at, cell * (1.0 + k), h, vBank))
 #endif
     h = landAt(at);
   }
@@ -122,7 +127,7 @@ ${R.dark ? `    { float dark9 = ${R.darkAt}; body = mix(body, ${c(R.dark)} * (0.
 `; };
 const RIVER_LIGHT = (A, L) => /* glsl */`
   if (river > 0.0 && fallK < 0.9) {
-    vec3 r9 = reflect(rd, rN); r9.y = abs(r9.y) + 0.002; r9 = normalize(r9); float g9 = 1.0 - clamp(dot(-rd, rN), 0.0, 1.0), f9 = 0.02 + 0.90 * g9 * g9 * g9 * g9 * g9, flat9 = max(length(r9.xz), 1e-3);
+    vec3 r9 = reflect(rd, normalize(mix(rN, vec3(0.0, 1.0, 0.0), 0.5 * night9))); r9.y = abs(r9.y) + 0.002; r9 = normalize(r9); float g9 = 1.0 - clamp(dot(-rd, rN), 0.0, 1.0), f9 = 0.02 + 0.90 * g9 * g9 * g9 * g9 * g9, flat9 = max(length(r9.xz), 1e-3);
     float shine9 = 0.06 + f9; f9 = mix(f9, 0.34 + 0.62 * g9 * g9, night9); vec3 far9 = skyAt(r9) * (0.75 + 0.25 * vCloud) * mix(1.0, clamp(uAmbK / 8.0, 1.0, 3.2), night9);      // (and by night more of the mirror, or whoever looks down on it sees a black hole)
    
     // the trees on the bank the glance is thrown to (none over a bar of sand, nor where they stand back from a beach): how far that is, asked of the picture of shores forty metres on
@@ -134,7 +139,7 @@ const RIVER_LIGHT = (A, L) => /* glsl */`
 // ---- mist that hangs in the valleys (AREA.mist(x, z, h): how thick, 0 to 1; AREA.mistHigh: metres it stands over the ground): thick to whoever looks along it, thin to who looks down into it, in wisps that drift
 const MIST_GLSL = A => /* glsl */`
   if (lies.b > 0.004) {
-    float wisp = 0.55 * textureLod(uNoise, p / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, p / 390.0 - uTime * vec2(0.0019, -0.0008), max(0.0, log2(metres * 128.0 / 390.0))).g, thick = smoothstep(0.34, 0.80, lies.b * 0.62 + wisp * 0.72) * lies.b * inside * uMistK${A.water ? ' * (1.0 - 0.40 * bank9)' : ''}${A.grounds.some(g => g.picture === 'crowns') ? ' * (1.0 - 0.5 * roof)' : ''};
+    float wisp = 0.55 * textureLod(uNoise, p / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, p / 390.0 - uTime * vec2(0.0019, -0.0008), max(0.0, log2(metres * 128.0 / 390.0))).g, thick = smoothstep(0.34, 0.80, lies.b * 0.62 + wisp * 0.72) * lies.b * inside * uMistK${A.water ? ' * (1.0 - 0.40 * bank9) * (1.0 - 0.6 * vBank * smoothstep(0.0, -4.0, shoreM))' : ''}${A.grounds.some(g => g.picture === 'crowns') ? ' * (1.0 - 0.5 * roof)' : ''};
     float through = min(${Number(A.mistHigh ?? 45).toFixed(1)} / max(abs(rd.y), 0.02), min(dist, 380.0)), k7 = 1.0 - exp(-through * thick * ${Number(A.mistThick ?? 0.0042).toFixed(4)}); float low7 = max(dot(rd, uSunDir), 0.0);
     vec3 lit7 = vAir * (0.92 + 0.42 * uDayK.w) + vSunE * vCloud * mix(0.3, 1.0, shadow) * (0.012 + 0.10 * low7 * low7 * low7); col = mix(col, lit7, clamp(k7, 0.0, 0.96));      // (it has the colour of the air itself, or a dark forest would go white in it)
   }
@@ -163,7 +168,7 @@ uniform float uMistK; uniform vec4 uDayK, uBedAt;          // (uBedAt: one over 
 #define SHADE_GREY 0.58
 varying vec3 vWorld, vLeft, vSunE, vAir, vSkyA, vSkyB, vSkyC;
 varying vec2 vLand, vSlow;
-varying float vHazeK, vCloud;
+varying float vHazeK, vCloud;${rivers ? ' varying float vBank;      // (1: a wall of trees over a river, and the strip of forest behind its edge)' : ''}
 const float uBare = 0.0;
 ${AIR_GLSL}${DAY_SHADE}${MOMENT_PARS}${ROCK_PARS}${TRAIL_PARS}
 float lodM, metres; vec2 goX, goY, p;
@@ -205,11 +210,11 @@ ${rivers ? /* glsl */`
   // rivers: how many metres it is to the shore (over nought: in the water); the water lies level, and what the picture of leans says there is which way it runs
   float shoreM = (lies.g - 0.50196) * 255.0, river = smoothstep(-0.5 - 0.6 * metres, 0.5 + 0.6 * metres, shoreM - 1.5 + 4.0 * (mid - 0.5) + 3.0 * (fine - 0.5)) * inside, fallZ = smoothstep(0.02, 0.15, lies.a), wide9 = smoothstep(mix(30.0, 0.0, fallZ), mix(46.0, 7.0, fallZ), shoreM), fallK = smoothstep(0.10, 0.34, 1.0 - flat1.y) * wide9 * smoothstep(0.02, 0.15, lies.a);
   // (the heights have a point every twenty metres: the foot of a steep bank stands out into the water by some of that, and is bank)
-  float bank9 = smoothstep(0.012, 0.06, 1.0 - flat1.y) * (1.0 - wide9) * step(-30.0, shoreM) * inside; river *= 1.0 - bank9; Ng = normalize(mix(Ng, flat1, max(river, smoothstep(-26.0, -4.0, shoreM) * inside)));` : ''}
+  float bank9 = smoothstep(0.012, 0.06, 1.0 - flat1.y) * (1.0 - wide9) * step(-30.0, shoreM) * inside * (1.0 - vBank * smoothstep(-1.0, 4.0, shoreM)); river *= 1.0 - bank9; Ng = normalize(mix(Ng, flat1, max(river, smoothstep(-26.0, -4.0, shoreM) * inside)));` : ''}
   vNormal = Ng; float steep = 1.0 - Ng.y, back = (how.a - 0.5) * 2.0;
   float h = vWorld.y + (mid - 0.5) * (abs(vWorld.y) < 9.0 ? 3.0 : 0.0), depth = max(-h, 0.0);
   vec4 w = vec4(how.rgb, max(1.0 - how.r - how.g - how.b, 0.0)); if (inside < 1.0) { vec4 out1 = vec4(${(A.rimGround ?? [0.45, 0.25, 0.1, 0.2]).map(f).join(', ')}); ${hasRock ? `out1[${rock}] += 1.6 * smoothstep(0.035, 0.16, steep + 0.05 * (mid - 0.5)) + 0.5 * smoothstep(0.52, 0.66, vSlow.y + 0.3 * (mid - 0.5));` : ''} out1[0] *= 1.6 * smoothstep(0.35, 0.62, big + 0.4 * (mid - 0.5)); out1 /= dot(out1, vec4(1.0)); w = mix(out1, w, inside); }      // (past the edge nobody has said what lies where: rock where it is steep, the first ground in broad sheets)
-${rivers && L ? `  { vec4 only = vec4(0.0); only[${leaf}] = 1.0; w = mix(w, only, max(bank9 * smoothstep(0.03, 0.12, 1.0 - flat1.y), smoothstep(0.08, 0.24, 1.0 - flat1.y) * step(shoreM, -20.0) * inside)${hasRock ? ` * (1.0 - smoothstep(0.15, 0.5, how[${rock}]))` : ''}); }
+${rivers && L ? `  { vec4 only = vec4(0.0); only[${leaf}] = 1.0; w = mix(w, only, vBank * smoothstep(-0.5, -3.0, shoreM)); w = mix(w, only, max(bank9 * smoothstep(0.03, 0.12, 1.0 - flat1.y), smoothstep(0.08, 0.24, 1.0 - flat1.y) * step(shoreM, -20.0) * inside)${hasRock ? ` * (1.0 - smoothstep(0.15, 0.5, how[${rock}]))` : ''}); }
 ` : ''}  // each ground: its colour, its photograph where there is any of it
   vec2 d0 = w.x > 0.03 ? ${look[0]} : vec2(0.0), d1 = w.y > 0.03 ? ${look[1]} : vec2(0.0), d2 = w.z > 0.03 ? ${look[2]} : vec2(0.0), d3 = w.w > 0.03 ? ${look[3]} : vec2(0.0);
   vec4 tone = vec4(d0.x + d0.y, d1.x + d1.y, d2.x + d2.y, d3.x + d3.y);
@@ -264,7 +269,7 @@ ${L ? /* glsl */`
     float across5 = max(2.0 * min(length(goX), length(goY)), 0.35 * metres), far5 = smoothstep(1.2, 5.0, metres), n5a = textureLod(uNoise, mat2(0.8, 0.6, -0.6, 0.8) * p / 117.0, max(0.0, log2(across5 * 128.0 / 117.0))).r - 0.5, n5b = textureLod(uNoise, mat2(0.39, 0.92, -0.92, 0.39) * p / 73.0 + 0.3, max(0.0, log2(across5 * 128.0 / 73.0))).g - 0.5;
     leafy *= mix(0.14 + 1.24 * deep5, 0.60 + 0.9 * (deep5 - 0.45), far5 * 0.6) * max(1.0 + 0.55 * (fine - 0.5) + n5a * (0.35 + 1.45 * far5) + n5b * 1.25 * far5, 0.25) * (0.82 + 0.36 * mid);
     leafy *= 1.0 - 0.52 * smoothstep(0.08, 0.28, 1.0 - flat1.y);      // (the side of a wall of trees: what is behind the leaves of those in front)
-    // (how it faces: every crown its own way, and farther off heaps of crowns)
+${rivers ? '    leafy *= 1.0 - 0.5 * vBank * smoothstep(0.1, 0.4, 1.0 - flat1.y);\n' : ''}    // (how it faces: every crown its own way, and farther off heaps of crowns)
     float l5h = max(0.0, log2(across5 * 128.0 / 143.0)); vec2 ph5 = mat2(0.94, 0.34, -0.34, 0.94) * p / 143.0; vec2 heap5 = vec2(textureLod(uNoise, ph5 + 0.13, l5h).b, textureLod(uNoise, ph5 + 0.61, l5h).b) - 0.5; lean5 = vec3(n5.x * 0.80 + heap5.x * (0.4 + 1.1 * far5), 0.0, n5.y * 0.80 + heap5.y * (0.4 + 1.1 * far5)) * roof; reach5 = mix(1.0, smoothstep(0.08, 0.55, deep5) * 1.12, roof * (1.0 - 0.6 * far5)); reach5 *= 1.0 - 0.55 * roof * smoothstep(0.15, 0.5, 1.0 - flat1.y);      // (a wall of trees shades itself: with the sun low it stood there like a bank of clay)
   }` : ''}
   alb = ${G.map((g, i) => `w[${i}] * ${i === leaf ? 'leafy' : hasRock && i === rock ? 'stone' : `(${v3(g.colour)} * clamp(1.0 + ${f((g.strong ?? 1) * 1.7)} * tone[${i}] + ${f((g.patchy ?? 1) * 0.36)} * (mid - 0.5) + ${f((g.patchy ?? 1) * 0.30)} * (big - 0.5), 0.3, 1.8))`}`).join('\n    + ')};
