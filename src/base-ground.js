@@ -224,7 +224,7 @@ export const GROUND_MAIN = /* glsl */`
       if (abs(dip) < 4.6 && ax < 575.0) { float ditch = exp(-dip * dip / 1.3); turf *= 1.0 - 0.62 * ditch * (1.0 - smoothstep(1.0, 6.0, W)); unevenness += 0.55 * near * ditch * sign(dip) * uSunHere.y; }
       if (road > 0.0) {
         float line = bandK(b.x, -630.0, 0.07, inW.x) * bandK(mod(b.y, 9.0), 4.5, 1.5, inW.y), stop = bandK(abs(b.y), 34.0, 0.25, inW.y) * step(0.0, (b.x + 630.0) * b.y);
-        turf = mix(turf, mix(vec3(0.062, 0.060, 0.057) * (0.4 + 0.6 * mix(1.0, tile, 0.4)) * (0.8 + 0.4 * grain), vec3(0.5, 0.5, 0.48), 0.8 * max(line, stop)), road);
+        turf = mix(turf, mix(vec3(0.112, 0.109, 0.102) * (0.4 + 0.6 * mix(1.0, tile, 0.4)) * (0.8 + 0.4 * grain) * (0.76 + 0.48 * patchy), vec3(0.5, 0.5, 0.48), 0.8 * max(line, stop)), road);
       }
       float bareGround = clamp(max(max(max(rut, dirt), road), rut7), 0.0, 1.0);
       if (uSunDir.y < 0.24) { float low0 = 1.0 - smoothstep(0.03, 0.24, uSunDir.y); turf = mix(turf, vec3(dot(turf, vec3(0.30, 0.59, 0.11))) * vec3(1.04, 1.0, 0.84), 0.40 * low0) * (1.0 - 0.24 * low0); }      // (its green goes with the light, as the corn's does: at dusk it was a billiard table before a black hill)
