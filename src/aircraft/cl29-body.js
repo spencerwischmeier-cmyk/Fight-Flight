@@ -1,15 +1,15 @@
 // The CL-29 Celandine's body and its two kinds of blade: a swallow. A small pointed body whose edge runs into two thin curved wings, and two long blades that trail far behind it with the jet between them.
 import * as K from '../airframe-kit.js';
-import { bell, curve, endWall, flow, lune, mouth, ramp, sheet, smin, spread, track } from './blend.js';
+import { endWall, flow, lune, mouth, over, ramp, sheet, spread, track } from './blend.js';
 
 const { lerp, clamp } = K;
 export const NOSE_Z = -7.2, TAIL_Z = 3.5, LIP = -2.35, ENGINE = { x: 0, y: 0.08 }, WY = 0.2;
 const lines = {
-  w: track([[NOSE_Z, 0.02], [-6.9, 0.14], [-6.2, 0.32], [-5.2, 0.5], [-4.2, 0.64], [-3.2, 0.8], [-2.2, 0.98], [-1, 1.08], [0.6, 1.04], [2, 0.9], [TAIL_Z, 0.72]]),
-  yc: track([[NOSE_Z, -0.14], [-6.2, -0.08], [-5, 0.0], [-3.2, 0.12], [-1.5, WY], [1.5, 0.18], [TAIL_Z, 0.1]]),
-  deck: track([[NOSE_Z, 0.018], [-6.85, 0.11], [-6, 0.27], [-4.8, 0.4], [-3, 0.46], [-1, 0.48], [1, 0.47], [TAIL_Z, 0.47]]),
+  w: track([[NOSE_Z, 0.02], [-6.9, 0.14], [-6.2, 0.32], [-5.2, 0.5], [-4.2, 0.64], [-3.2, 0.8], [-2.2, 0.98], [-1, 1.08], [0.6, 1.04], [2, 0.88], [TAIL_Z, 0.7]]),
+  yc: track([[NOSE_Z, -0.14], [-6.2, -0.08], [-5, 0.0], [-3.2, 0.12], [-1.5, WY], [1.5, 0.18], [TAIL_Z, 0.11]]),
+  deck: track([[NOSE_Z, 0.018], [-6.85, 0.11], [-6, 0.27], [-4.8, 0.4], [-3, 0.46], [-1, 0.48], [1, 0.5], [TAIL_Z, 0.56]]),
   keel: track([[NOSE_Z, 0.018], [-6.85, 0.12], [-6, 0.29], [-4.8, 0.46], [-3.4, 0.62], [LIP, 0.7], [-1, 0.66]]),
-  trunk: track([[LIP - 0.8, 0.62], [-1.8, 0.72], [-0.4, 0.76], [1.2, 0.68], [TAIL_Z, 0.5]]),
+  trunk: track([[LIP - 0.8, 0.62], [-1.8, 0.72], [-0.4, 0.76], [1.2, 0.72], [TAIL_Z, 0.62]]),
 };
 const top = (o, x, z, h) => o.yc + lune(h, o.deck, lerp(1.7, 2, ramp(-4, 0, z)), lerp(lerp(0.95, 0.8, ramp(-5, -1, z)), 0.5, ramp(0.5, 3.2, z)));
 // (under the chin the forward body narrows to a throat, and the mouths stand either side of it)
@@ -34,13 +34,15 @@ export function* shell({ far = false, plain = false, uvTop, uvBottom, pipes }) {
   skin.push(...endWall({ body: AFT, pipes }));
   return { skin, dark };
 }
-// ---- the wing: a drawn bow. Front and rear edge as curves of [out, back]; its ends rise
-const RISE = x => WY + 0.02 * (x - 1) + 0.42 * ramp(2.6, 7.4, x) ** 1.4, lay = P => { const c = curve(P); return t => { const [x, z] = c(t); return [x, RISE(x), z]; }; };
-export const FRONT = lay([[0.55, -2.75], [1.1, -2.1], [2.0, -1.62], [3.2, -1.12], [4.4, -0.36], [5.4, 0.66], [6.05, 1.75], [6.4, 2.9]]);
-export const REAR = lay([[0.55, 1.5], [1.1, 1.0], [1.9, 0.62], [2.9, 0.48], [3.9, 0.66], [4.85, 1.18], [5.7, 1.98], [6.4, 2.95]]);
-export const wingAt = sign => t => { const a = FRONT(t), b = REAR(t), st = { le: [sign * a[0], a[1], a[2]], te: [sign * b[0], b[1], b[2]], s: t }; st.t = Math.max(0.028, K.chordOf(st) * lerp(0.075, 0.045, t)); return st; };
-// ---- the tail: two blades that leave the body's flanks at the wing's rear edge and run back past the pipe, further and further apart, turned up a third of the way to upright
-export const LEAN = 34 * K.DEG;
-const out = curve([[0.72, 0.4], [1.02, 1.9], [1.3, 3.6], [1.62, 5.6], [2.02, 7.7], [2.5, 9.7]]), inn = curve([[0.5, 3.0], [0.78, 4.0], [1.08, 5.1], [1.45, 6.6], [1.92, 8.2], [2.5, 9.76]]), lift = z => 0.12 + 0.62 * ramp(0.5, 11, z) ** 1.2;
-export const bladeAt = sign => t => { const a = out(t), b = inn(t), st = { le: [sign * a[0], lift(a[1]) + (a[0] - b[0]) * Math.tan(LEAN) * 0.6, a[1]], te: [sign * b[0], lift(b[1]), b[1]], s: t }; st.t = Math.max(0.03, Math.min(0.2, (a[0] - b[0]) * 0.28 + 0.03)); return st; };
-bladeAt.normal = sign => [-sign * Math.sin(LEAN), Math.cos(LEAN), 0];
+// ---- the wing: a drawn bow. Its two edges as lines over x; its ends rise. Ahead of it the edge of the body runs into its front without a corner
+export const TIP_X = 6.62, RISE = x => WY + 0.02 * (x - 1) + 0.4 * ramp(2.4, 7.4, x) ** 1.4;
+export const LE = over([[0.5, -4.6], [0.72, -3.55], [0.98, -2.72], [1.5, -2.0], [2.3, -1.45], [3.4, -0.92], [4.6, -0.18], [5.65, 0.78], [6.3, 1.68], [TIP_X, 2.42]]);
+export const TE = over([[0.5, 1.75], [0.95, 1.3], [1.5, 0.93], [2.2, 0.62], [3.0, 0.52], [3.9, 0.68], [4.8, 1.1], [5.7, 1.68], [6.3, 2.17], [TIP_X, 2.5]]);
+export const wingAt = sign => x => { const st = { le: [sign * x, RISE(x), LE(x)], te: [sign * x, RISE(x), Math.max(LE(x) + 0.06, TE(x))], s: x }; st.t = Math.max(0.026, Math.min(0.225, K.chordOf(st) * lerp(0.078, 0.05, clamp((x - 1.5) / 4, 0, 1)))); return st; };
+// ---- the tail: two blades that leave the body's flanks under the wing's rear edge and run back past the pipe, further and further apart, turned up a third of the way to upright.
+// `s` is metres along the blade; from Z0 on both its edges are at the same z, so that it can bend across (BENDS: where)
+export const LEAN = 34 * K.DEG, LONG = 9.4, BENDS = [5.55, 7.75];
+const Zo = 0.35, Zi = 3.1, END = 9.75, zOut = s => lerp(Zo, END, s / LONG), zIn = s => { const z = zOut(s); return z > 5.2 ? z : lerp(Zi, 5.2, ((z - Zo) / (5.2 - Zo)) ** 1.6); };
+const xOut = track([[Zo, 0.66], [1.6, 0.98], [3.4, 1.3], [5.4, 1.66], [7.6, 2.1], [END, 2.58]], 0.3), xIn = track([[Zi, 0.42], [3.9, 0.66], [5.2, 1.06], [6.6, 1.47], [8.2, 2.0], [END, 2.545]], 0.3), lift = z => 0.1 + 0.95 * ramp(1, 13, z) ** 1.15;
+export const bladeAt = sign => s => { const za = zOut(s), zb = zIn(s), a = xOut(za), b = xIn(zb), st = { le: [sign * a, lift(za) + (a - b) * Math.tan(LEAN) * 0.8, za], te: [sign * b, lift(zb), zb], s }; st.t = clamp((a - b) * 0.24 + 0.012, 0.025, 0.17); return st; };
+export const bladeNormal = sign => [-sign * Math.sin(LEAN), Math.cos(LEAN), 0];

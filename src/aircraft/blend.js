@@ -75,3 +75,8 @@ export function curve(P) {
   const g = i => { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); return P[i].map((_, k) => { if (a === i || b === i) return (P[b][k] - P[a][k]) / (L[b] - L[a]); const h0 = L[i] - L[a], h1 = L[b] - L[i]; return ((P[i][k] - P[a][k]) / h0 * h1 + (P[b][k] - P[i][k]) / h1 * h0) / (h0 + h1); }); }, G = P.map((_, i) => g(i));
   return t => { const l = clamp(t, 0, 1) * E; let i = 0; while (i < n - 2 && l > L[i + 1]) i++; const h = L[i + 1] - L[i], u = (l - L[i]) / h, u2 = u * u, u3 = u2 * u; return P[i].map((v, k) => (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * h * G[i][k] + (3 * u2 - 2 * u3) * P[i + 1][k] + (u3 - u2) * h * G[i + 1][k]); };
 }
+// The same line as a height over x, for an edge that never turns back on itself: `over(points)(x)`, points [x, z] with x growing. (A wing given so has its stations along the airflow, as the kit's own parts want them.)
+export function over(P, n = 400) {
+  const c = curve(P), T = Array.from({ length: n + 1 }, (_, i) => c(i / n)), x0 = P[0][0], x1 = P.at(-1)[0];
+  return x => { if (x <= x0) { const a = T[0], b = T[4]; return a[1] + (b[1] - a[1]) / (b[0] - a[0]) * (x - a[0]); } if (x >= x1) return P.at(-1)[1]; let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (T[m][0] <= x) a = m; else b = m; } const p = T[a], q = T[b]; return lerp(p[1], q[1], (x - p[0]) / Math.max(1e-9, q[0] - p[0])); };
+}
