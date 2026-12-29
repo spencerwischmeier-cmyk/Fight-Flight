@@ -18,7 +18,7 @@ function paint(far, life, lights, cars, keep) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aCar; uniform mat4 uCars[${CARS.length + 1}]; varying float vUp;`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n mat4 car = uCars[int(aCar.x + 0.5)]; vUp = normal.y; objectNormal = mat3(car) * objectNormal;')
       .replace('#include <project_vertex>', 'transformed = (car * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec4 uKeep; varying float vUp;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec4 uKeep; varying float vUp; float iron9 = 0.0;
         float hash9(float x) { return fract(sin(x * 12.9898) * 43758.5453); }
         float hand9(vec2 p, float turn, float len, float wide) { float a = turn * 6.28318, c = cos(a), s = sin(a); vec2 q = vec2(p.x * c - p.y * s, p.x * s + p.y * c); return max(abs(q.x) - wide * (1.0 - 0.55 * clamp(q.y / len, 0.0, 1.0)), max(q.y - len, -0.16 - q.y)); }`)
       .replace('diffuseColor.rgb *= vTag.x < 0.999 ?', `
@@ -26,14 +26,14 @@ function paint(far, life, lights, cars, keep) {
             if (abs(vTag.y - ${f1(WALL)}) < 0.0006) {
               // (a wall of a house: one field of it is some 4.6 m wide and a floor high. Iron plates between flat pillars, a tall window with a round head, its frame, snow on the sill; and behind the glass somebody has a lamp)
               vec2 w9 = vColor.rg * 25.5, c9 = floor(w9), q9 = (fract(w9) - 0.5) * vec2(4.6, 6.6); float id9 = floor(vColor.b * 255.0 + 0.5), px9 = max(pm9, 0.02), pick = hash9(id9 * 1.37), room = hash9(c9.x * 7.13 + c9.y * 31.7 + id9 * 3.1), far9 = smoothstep(1.7, 4.2, pm9);
-              vec3 iron = pick < 0.42 ? vec3(0.019, 0.021, 0.025) : pick < 0.64 ? vec3(0.034, 0.033, 0.033) : pick < 0.84 ? vec3(0.016, 0.027, 0.025) : vec3(0.056, 0.016, 0.012);
+              iron9 = 1.0; vec3 iron = pick < 0.46 ? vec3(0.015, 0.017, 0.021) : pick < 0.70 ? vec3(0.025, 0.025, 0.027) : pick < 0.88 ? vec3(0.012, 0.021, 0.020) : vec3(0.042, 0.010, 0.008);
               iron *= (0.62 + 0.75 * g9.r) * (0.8 + 0.4 * k9.g); iron = mix(iron, vec3(0.070, 0.030, 0.015), smoothstep(0.60, 0.80, r9.g * 0.6 + k9.r * 0.4) * 0.22); iron *= 1.0 - 0.35 * smoothstep(0.45, 0.7, r9.r);
               float pillar = clamp(0.5 - (2.3 - abs(q9.x) - 0.42) / px9, 0.0, 1.0), band9 = clamp(0.5 - (3.3 - abs(q9.y) - 0.26) / px9, 0.0, 1.0); iron *= 1.0 + (0.55 * pillar + 0.7 * band9) * (1.0 - far9);
               float d9 = max(abs(q9.x) - 1.12, max(-1.75 - q9.y, q9.y > 0.75 ? length(vec2(q9.x, q9.y - 0.75)) - 1.12 : -9.0)), pane = clamp(0.5 - d9 / px9, 0.0, 1.0), rim9 = clamp(0.5 - (d9 - 0.30) / px9, 0.0, 1.0) - pane, bars = max(clamp(0.5 - (abs(q9.x) - 0.07) / px9, 0.0, 1.0), clamp(0.5 - (abs(q9.y - 0.35) - 0.07) / px9, 0.0, 1.0)) * (1.0 - smoothstep(0.25, 0.7, pm9));
               iron = mix(iron, iron * 2.1 + 0.012, rim9 * (1.0 - far9)); float sill = step(abs(q9.x), 1.5) * clamp(0.5 - (abs(q9.y + 2.02) - 0.2) / px9, 0.0, 1.0) * step(0.25, hash9(room * 91.0)); iron = mix(iron, vec3(0.62, 0.66, 0.72), sill * (1.0 - far9));
-              float burns = step(0.40, room), warm9 = hash9(room * 57.0), how = 0.45 + 1.15 * hash9(room * 23.0) * hash9(room * 23.0); vec3 lamp = mix(vec3(1.0, 0.44, 0.13), vec3(1.0, 0.70, 0.36), warm9); if (warm9 > 0.93) lamp = vec3(0.55, 0.86, 0.80);
-              float curtain = 1.0 - 0.45 * step(0.62, hash9(room * 7.7)) * smoothstep(0.35, 1.0, abs(q9.x)), glow9 = burns * how * curtain * (0.72 + 0.42 * smoothstep(1.7, -1.4, q9.y)) * (1.0 - bars), mean9 = 0.60 * 0.22 * 0.86;
-              diffuseColor.rgb = mix(iron, vec3(0.010, 0.012, 0.016), pane * (1.0 - far9)); deckGlow += mix(lamp * glow9 * pane, vec3(1.0, 0.56, 0.22) * mean9 * 0.5, far9) * uLights * 2.0 * step(0.5, vTag.x); weather = mix(0.1, -0.35, pane * (1.0 - far9)); swells = 0.0;
+              float burns = step(0.56, room), warm9 = hash9(room * 57.0), how = 0.45 + 1.15 * hash9(room * 23.0) * hash9(room * 23.0); vec3 lamp = mix(vec3(1.0, 0.44, 0.13), vec3(1.0, 0.70, 0.36), warm9); if (warm9 > 0.93) lamp = vec3(0.55, 0.86, 0.80);
+              float curtain = 1.0 - 0.45 * step(0.62, hash9(room * 7.7)) * smoothstep(0.35, 1.0, abs(q9.x)), glow9 = burns * how * curtain * (0.72 + 0.42 * smoothstep(1.7, -1.4, q9.y)) * (1.0 - bars), mean9 = 0.44 * 0.22 * 0.86;
+              diffuseColor.rgb = mix(iron, vec3(0.010, 0.012, 0.016), pane * (1.0 - far9)); deckGlow += mix(lamp * glow9 * pane, vec3(1.0, 0.56, 0.22) * mean9 * 0.5, far9) * uLights * 1.7 * step(0.5, vTag.x); weather = mix(0.1, -0.35, pane * (1.0 - far9)); swells = 0.0;
             } else if (abs(vTag.y - ${f1(CLOCK)}) < 0.0006) {
               vec2 p9 = vColor.rg * 2.0 - 1.0; float r8 = length(p9); if (r8 > 1.02) discard; float px8 = max(fwidth(p9.x), fwidth(p9.y)) + 0.004, a8 = atan(p9.x, p9.y) / 6.28318 * 12.0, big8 = abs(a8 - floor(a8 / 3.0 + 0.5) * 3.0) < 0.5 ? 1.0 : 0.0, tick = abs(fract(a8 + 0.5) - 0.5) / 12.0 * 6.28318 * r8;
               float ink = clamp(0.5 - (tick - (0.030 + 0.022 * big8)) / px8, 0.0, 1.0) * step(0.70 - 0.05 * big8, r8) * step(r8, 0.92); ink = max(ink, clamp(0.5 - (abs(r8 - 0.955) - 0.014) / px8, 0.0, 1.0)); ink = max(ink, clamp(0.5 - hand9(p9, uKeep.x, 0.50, 0.062) / px8, 0.0, 1.0)); ink = max(ink, clamp(0.5 - hand9(p9, uKeep.y, 0.80, 0.044) / px8, 0.0, 1.0)); ink = max(ink, clamp(0.5 - (r8 - 0.085) / px8, 0.0, 1.0));
@@ -44,15 +44,17 @@ function paint(far, life, lights, cars, keep) {
               float lies = smoothstep(0.62, 0.70, g9.g * 0.55 + k9.r * 0.45) * smoothstep(0.55, 0.9, vUp); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.66, 0.72), lies); deckGlow *= 1.0 - 0.8 * lies;
             } else if (abs(vTag.y - ${f1(TURNED)}) < 0.0006) {
               // (black steel off a lathe: rings, a bloom of heat along it, oil run down its flanks, a little snow on its back)
-              float ring9 = texture2D(uGrit, vec2(vShip.z * 0.61, 0.3)).r, lies = smoothstep(0.55, 0.92, vUp) * smoothstep(0.50, 0.62, g9.g * 0.6 + k9.r * 0.4) * 0.75; diffuseColor.rgb = vColor.rgb * vec3(0.44, 0.50, 0.60) * (0.62 + 0.8 * ring9 * (1.0 - smoothstep(0.6, 1.6, pm9)) + 0.4 * smoothstep(0.6, 1.6, pm9)) * (0.8 + 0.4 * g9.r); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.66, 0.73), lies); weather = mix(-0.12, 0.3, lies); swells = 0.0;
+              float ring9 = texture2D(uGrit, vec2(vShip.z * 0.61, 0.3)).r, lies = smoothstep(0.55, 0.92, vUp) * smoothstep(0.50, 0.62, g9.g * 0.6 + k9.r * 0.4) * 0.75; iron9 = 1.0 - lies; diffuseColor.rgb = vColor.rgb * vec3(0.40, 0.46, 0.56) * (0.62 + 0.8 * ring9 * (1.0 - smoothstep(0.6, 1.6, pm9)) + 0.4 * smoothstep(0.6, 1.6, pm9)) * (0.8 + 0.4 * g9.r); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.66, 0.73), lies); weather = mix(-0.12, 0.3, lies); swells = 0.0;
             } else if (vTag.y < 0.05) {
-              diffuseColor.rgb *= vec3(0.46, 0.53, 0.64);          // (soot and wet iron: a low red sun makes gingerbread of anything lighter)
+              diffuseColor.rgb *= vec3(0.40, 0.46, 0.56); iron9 = 1.0;          // (soot and wet iron: a low red sun makes gingerbread of anything lighter)
               // (snow: thick on what is a roof, blown thin on whatever else looks up; soot has fallen on it)
               float roof9 = step(abs(vTag.y - ${f1(ROOF)}), 0.0006), up9 = smoothstep(0.30, 0.62, vUp), n9 = g9.g * 0.5 + k9.r * 0.35 + g9.r * 0.15, lies = up9 * mix(smoothstep(0.56, 0.66, n9) * 0.55, smoothstep(0.34, 0.44, n9), roof9) * (1.0 - 0.7 * smoothstep(0.02, 0.05, vTag.y));
               if (roof9 > 0.5) { float slate = fract(vShip.y * 1.9 + 0.5 * step(0.5, fract((vShip.x + vShip.z) * 0.8))); diffuseColor.rgb = vec3(0.045, 0.049, 0.057) * (0.7 + 0.6 * k9.g) * (1.0 - 0.35 * smoothstep(0.8, 1.0, slate) * (1.0 - smoothstep(0.3, 1.0, pm9))); }
-              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.66, 0.70, 0.77) * (0.82 + 0.3 * k9.g) * (1.0 - 0.28 * smoothstep(0.5, 0.7, r9.b)), lies); weather = mix(weather, 0.3, lies); swells *= 1.0 - lies;
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.66, 0.70, 0.77) * (0.82 + 0.3 * k9.g) * (1.0 - 0.28 * smoothstep(0.5, 0.7, r9.b)), lies); weather = mix(weather, 0.3, lies); swells *= 1.0 - lies; iron9 = 1.0 - lies;
             } }
           diffuseColor.rgb *= vTag.x < 0.999 ?`)
+      // (black iron drinks the sun: half of it, and more of the red)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(0.40, 0.47, 0.60), iron9); reflectedLight.directSpecular *= mix(vec3(1.0), vec3(0.42, 0.46, 0.55), iron9);')
       // (his fires: whatever is redder than it is blue breathes with uKeep.w)
       .replace('totalEmissiveRadiance += vColor.rgb * vTag.y * (uSea > 1.5 ? uLights : uLights * uLights)', 'float hot9 = step(vColor.b * 9.0, vColor.r) * step(0.05, vTag.y), burn9 = texture2D(uGrit, vec2(vShip.z * 0.033 + uKeep.w * 0.21, vShip.y * 0.05 - uKeep.w * 0.4)).r; totalEmissiveRadiance += mix(vColor.rgb, mix(vec3(1.0, 0.10, 0.012), vec3(1.0, 0.36, 0.07), clamp((burn9 - 0.45) * 3.0 + 0.4 * uKeep.w - 0.2, 0.0, 1.0)) * (0.6 + 0.9 * burn9) * uKeep.w, hot9) * step(0.05, vTag.y) * vTag.y * (uLights * uLights)');
   };
