@@ -377,7 +377,7 @@ void main() {
   { float up8 = (how9 == 0.0 ? 2.6 : 4.2) * (fine - 0.5) * dry9 * min(1.0, 4.5 * metres * metres / max(dot(goX, goX), dot(goY, goY))), one9 = goX.x * goY.y - goX.y * goY.x; one9 = 1.0 / (abs(one9) < 1e-7 ? 1e-7 : one9); laid -= way9.xz * up8; if (fwidth(how9) == 0.0) up9 += up8;      // (not where it is laid another way next door: a line ran down the hill there)
     vec2 a9 = vec2(dFdx(up9), dFdy(up9)) * one9, g9 = clamp(vec2(a9.x * goY.y - a9.y * goX.y, a9.y * goX.x - a9.x * goY.x), -0.8, 0.8) * 0.85;      // (the small ones not where a point of the picture is long and thin on the ground: one and the next lie so far apart there that their lean is noise, stitches along the edge of a hill)
     lean9 = how9 == 0.0 ? vec3(g9.x, 0.0, g9.y) : how9 == 1.0 ? vec3(0.0, g9.y, g9.x) : vec3(g9, 0.0);
-    step9 = 1.7 * one9 * vec2(sunLaid.x * goY.y - sunLaid.y * goY.x, goX.x * sunLaid.y - goX.y * sunLaid.x); }
+    step9 = 1.7 * one9 * vec2(sunLaid.x * goY.y - sunLaid.y * goY.x, goX.x * sunLaid.y - goX.y * sunLaid.x); step9 *= min(1.0, 3.0 / max(max(abs(step9.x), abs(step9.y)), 1e-3)); }
 #endif
   goX = vec2(goX.x * 0.966 - goX.y * 0.259, goX.x * 0.259 + goX.y * 0.966) / 117.0; goY = vec2(goY.x * 0.966 - goY.y * 0.259, goY.x * 0.259 + goY.y * 0.966) / 117.0;      // (as cu, below)
 #endif
