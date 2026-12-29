@@ -100,17 +100,18 @@ const GROUND_WORDS = /* glsl */`
   // ---- rock: grey and ochre by the mountain, wet black streaks from every ledge, pale scars where some of it has come down
   float side8 = smoothstep(-0.20, 0.20, Ng.x * Ng.x - Ng.z * Ng.z + 0.5 * (mid - 0.5) * steep), wave1 = 40.0 * (mid - 0.5) + 24.0 * sin(vWorld.y / 95.0 + 9.0 * big), y8 = vWorld.y, wet1 = 9.0 * (mid - 0.5) + 4.0 * (fine - 0.5), shelf8 = 0.0;      // (water runs straight down a wall)
   if (rocky > 0.02) {
-    float warm8 = smoothstep(0.47, 0.66, 0.55 * big + 0.45 * mid + 0.10 * (fine - 0.5)), wall8 = smoothstep(0.14, 0.40, steep) * rocky;
+    float warm8 = smoothstep(0.46, 0.60, 0.50 * big + 0.36 * mid + 0.14 * vSlow.y + 0.10 * (fine - 0.5) + 0.20 * face), wall8 = smoothstep(0.14, 0.40, steep) * rocky;
     vec4 f8 = textureLod(uNoise, p / 1300.0 + 0.4, lodAt(1300.0)); float t8 = drawn(side8, vec2(wet1, 0.3), 29.0, 900.0, y8, 0, 0.0), u8 = drawn(side8, vec2(wave1, 0.6), 260.0, 190.0, y8, 2, 0.0);
     // (its great forms, buttresses and gullies, are in the heights themselves since round 38: peaks-shape.js, troughs. One wall is broken, the next one smooth and whole, with nothing on it but what water has drawn)
     float whole8 = smoothstep(0.42, 0.60, 0.65 * vSlow.y + 0.35 * f8.g);
     // (most of a wall is one stone from end to end, with no layer in it: only here and there do the beds come through, and then half as strong as the picture of them has it)
-    float solid8 = smoothstep(0.48, 0.62, 0.45 * whole8 + 0.55 * drawn(side8, vec2(90.0 * (mid - 0.5), 0.35), 1700.0, 950.0, y8, 2, 0.0) + 0.10 * (mid - 0.5)); alb = mix(alb, vec3(0.152, 0.156, 0.163) * clamp(1.0 + 1.35 * face, 0.35, 1.7) * (0.80 + 0.40 * mid), (0.28 + 0.72 * solid8) * rocky);
-    N = normalize(mix(N, Ng, 0.55 * max(whole8, solid8) * wall8 * smoothstep(0.25, 1.6, metres)));
+    float solid8 = smoothstep(0.48, 0.62, 0.45 * whole8 + 0.55 * drawn(side8, vec2(90.0 * (mid - 0.5), 0.35), 1700.0, 950.0, y8, 2, 0.0) + 0.10 * (mid - 0.5)); alb = mix(alb, vec3(0.152, 0.156, 0.163) * clamp(1.0 + 1.35 * face, 0.35, 1.7) * (0.80 + 0.40 * mid), (0.42 + 0.58 * solid8) * rocky); alb *= 1.0 - 0.66 * rocky * smoothstep(-0.10, -0.40, face);      // (into a crack no light comes, from whatever sky)
+   
+    N = normalize(mix(N, Ng, 0.30 * max(whole8, solid8) * wall8 * smoothstep(0.8, 3.0, metres)));
     alb *= mix(vec3(1.0), mix(vec3(0.89, 0.92, 0.97), vec3(1.24, 1.05, 0.79), warm8), rocky);
     // (ledges go through all of it, up and down with the beds, and most of what a wall shows begins at one: what seeps out there and darkens the stone below, in some places and not in others; and turf, or higher up snow, on the shelf itself)
     float bend8 = 1.6 * textureLod(uNoise, p / 2900.0 + 0.2, 3.0).g + 0.10 * (mid - 0.5), wetter8 = smoothstep(0.40, 0.62, 0.5 * big + 0.5 * mid), big8 = seeps(side8, bend8, 230.0, 270.0, y8), small8 = seeps(side8, 1.7 * bend8 + 0.4 * f8.g, 71.0, 131.0, y8); alb *= 1.0 - wall8 * max((0.14 + 0.46 * wetter8) * big8, 0.44 * small8 * (0.25 + 0.75 * wetter8));
-    { float y9 = y8 / 270.0 + bend8, on9 = (y9 - floor(y9)) * 270.0; shelf8 = (1.0 - smoothstep(5.0, 12.0 + 130.0 * max(fine - 0.44, 0.0) + metres, on9)) * smoothstep(0.41, 0.52, drawn(side8, vec2(0.0, floor(y9) * 0.37), 610.0, 90000.0, y8, 1, 0.0)) * wall8; }
+    { float y9 = y8 / 270.0 + bend8, on9 = (y9 - floor(y9)) * 270.0; shelf8 = (1.0 - smoothstep(4.0, 7.0 + 62.0 * max(fine - 0.44, 0.0) + metres, on9 + 26.0 * face)) * smoothstep(0.45, 0.54, drawn(side8, vec2(0.0, floor(y9) * 0.37), 610.0, 90000.0, y8, 1, 0.0)) * wall8; }
     alb = mix(alb, mix(vec3(0.024, 0.034, 0.014), vec3(0.080, 0.080, 0.036), smoothstep(0.44, 0.60, fine)), 0.90 * shelf8 * smoothstep(2050.0, 1750.0, h));
     alb = mix(alb, vec3(0.262, 0.250, 0.226) * (0.70 + 0.6 * t8), 0.55 * wall8 * smoothstep(0.62, 0.70, u8 + 0.16 * (fine - 0.5) + 0.34 * face));
     alb *= 1.0 + 0.95 * wall8 * (textureLod(uNoise, vec2(p.x + p.y, y8 * 1.3) / 1100.0 + 0.7, lodAt(1100.0)).r - 0.5);

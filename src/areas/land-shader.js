@@ -210,6 +210,21 @@ const MIST_GLSL = A => /* glsl */`
 `;
 
 // `A`: the country (its grounds, its strata, its own words)
+// Rock of a country that has a picture of its own for it (`massif`; tools/bakemassif.py): slabs between long upright cracks. The islands' is laid turned by 39 and 65 degrees over itself, so that nobody sees it come again; a crack that water and frost have opened runs
+// down, though, at every size, and turned it was the veins of marble. So here each size stands upright, leans a few degrees and is laid the other way round (round 39)
+const MASSIF_PARS = /* glsl */`
+#define TURN2 mat2(0.777, 0.629, -0.629, 0.777)
+#define TURN3 mat2(0.423, -0.906, 0.906, 0.423)
+vec4 rockAt(vec2 at, vec2 ax, vec2 ay, float seen, float big1) {
+  const mat2 l1 = mat2(-0.9976, 0.0698, 0.0698, 0.9976), l2 = mat2(0.9945, 0.1045, -0.1045, 0.9945);
+  ax *= 0.74; ay *= 0.74;      // (as sharp as it can be without glittering)
+  vec4 t = (textureGrad(uOwn, at / 310.0 + big1 * 0.37, ax / 310.0, ay / 310.0) - 0.50196) * vec4(vec3(mix(0.55, 1.0, smoothstep(-2.6, -0.6, seen))), 1.0);
+  if (seen > 0.9 && uEase < 0.6) { float k = 0.80 * smoothstep(0.9, 2.1, seen); vec4 u = textureGrad(uOwn, l1 * at / 1330.0 + big1 * 0.23, l1 * ax / 1330.0, l1 * ay / 1330.0) - 0.50196; t += vec4(u.xy * l1, 0.9 * u.b, 0.45 * (u.a + 0.42)) * k; }
+  if (seen < 1.3) { float k = 0.95 * smoothstep(1.3, 0.1, seen); vec4 u = textureGrad(uOwn, l1 * at / 67.0 + big1 * 0.61, l1 * ax / 67.0, l1 * ay / 67.0) - 0.50196; t += vec4(u.xy * l1, u.b, 0.45 * (u.a + 0.42)) * k; }
+  if (seen < -0.7 - uEase && uPlain < 0.5) { float k = 0.9 * smoothstep(-0.7 - uEase, -2.0 - uEase, seen); vec4 u = textureGrad(uOwn, l2 * at / 14.3 + 0.3, l2 * ax / 14.3, l2 * ay / 14.3) - 0.50196; t.rgb += vec3(u.xy * l2, u.b) * k; }
+  return t;
+}
+`;
 export function greatFrag(A) {
   const G = A.grounds, f = v => { const s = Number(v).toFixed(5); return s; }, names = ['wood', 'grass', 'stone', 'pebbles'], v3 = c => `vec3(${c.map(f).join(', ')})`;
   // (a country with a picture of its own ground has a quarter of it for each of its four: `own`, or whatever else it calls it. Without one, sand and salt are left plain and gravel is the islands' broken stone)
@@ -237,7 +252,7 @@ varying vec3 vWorld, vLeft, vSunE, vAir, vSkyA, vSkyB, vSkyC;
 varying vec2 vLand, vSlow;
 varying float vHazeK, vCloud, vUnder;${over ? SEA_VEILS + SEA_LIT : ''}${rivers ? `${relief ? ' varying vec3 vRel;' : ''} varying vec3 vVeil; varying float vBank; float bank0 = 0.0;      // (bank0 is vBank, or what the relief makes of it. 1: a wall of trees over a river, and the strip of forest behind its edge)` : ''}
 const float uBare = 0.0;
-${AIR_GLSL}${DAY_SHADE}${MOMENT_PARS}${A.glsl?.massif ? '\n#define uCliff uOwn          // (a country with a picture of its own rock)\n' : ''}${ROCK_PARS}${TRAIL_PARS}
+${AIR_GLSL}${DAY_SHADE}${MOMENT_PARS}${A.glsl?.massif ? MASSIF_PARS : ROCK_PARS}${TRAIL_PARS}
 float lodM, metres; vec2 goX, goY, p;
 // a photograph of the ground, light and dark about nought: at its own size, and once more larger and turned
 float photo1(sampler2D t, int c, vec2 at, vec2 x, vec2 y) { return textureGrad(t, at, x, y)[c] - 0.5; }
@@ -294,10 +309,6 @@ ${hasRock ? /* glsl */`
   vec3 stone = ${v3(G[rock].colour)};
   if (rocky > 0.02) {
     float far = log2(max(metres, 0.6 * fwidth(vWorld.y)));
-    // beds: bands that follow the height, dip a little with the country and wander
-    float bed = (vWorld.y${A.glsl?.beds ? ` + ${A.glsl.beds}` : ''} + dot(land, uBedAt.yz) + 13.0 * (big - 0.5) + 5.0 * (mid - 0.5) + 1.6 * (fine - 0.5)) * uBedAt.x;
-    vec4 beds = textureGrad(uBeds, vec2(bed, 0.5), vec2(max(fwidth(vWorld.y), metres * steep) * uBedAt.x, 0.0), vec2(0.0));
-    stone = mix(stone, beds.rgb * beds.rgb, uBedAt.w); 
     // facets, joints and ledges from the photograph of rock, laid along the face and up it
     float turn1 = floor(atan(Ng.z, Ng.x) * 1.2732395 + 0.5 + 0.45 * (mid - 0.5) + 0.07 * (fine - 0.5)); vec2 run = vec2(-sin(turn1 * 0.7853982), cos(turn1 * 0.7853982)); vec4 t; bool level = Ng.y > 0.71 + 0.05 * (mid - 0.5);
     vec2 falls = 0.41 * vec2(run.y, -run.x); bool seam = fwidth(turn1 + (level ? 31.0 : 0.0)) > 0.0; vec2 oneX = vec2(metres, 0.0), oneY = vec2(0.0, metres);
@@ -310,7 +321,12 @@ ${A.glsl?.seamless ? /* glsl */`    // (where one way of laying it gives way to 
         if (flat9) { t9 = rockAt(p - falls9 * vWorld.y, oneX, oneY, far, 0.0); cut9 = vec3(t9.x, 0.0, t9.y) * 5.0; } else { t9 = rockAt(vec2(dot(p, run9), vWorld.y - dot(p, falls9)), oneX, oneY, far, turn9 * 0.13); cut9 = vec3(run9.x * t9.x, t9.y, run9.y * t9.x) * 5.0; }
         t = mix(t, t9, k9); cut = mix(cut, cut9, k9); }
     }
-` : ''}    ${A.glsl?.seamless ? `// (from nearer than a hundred metres the picture is drawn larger than it was taken, and rock was cloth: two finer looks at it, of which only the cracks and the sharp edges count)
+` : ''}
+    // beds: bands that follow the height, dip a little with the country and wander${A.glsl?.massif ? ' (and at every crack they are broken off: no two slabs moved alike)' : ''}
+    float bed = (vWorld.y${A.glsl?.beds ? ` + ${A.glsl.beds}` : ''} + dot(land, uBedAt.yz) + 13.0 * (big - 0.5) + 5.0 * (mid - 0.5) + 1.6 * (fine - 0.5)${A.glsl?.massif ? ' + 34.0 * t.b' : ''}) * uBedAt.x;
+    vec4 beds = textureGrad(uBeds, vec2(bed, 0.5), vec2(max(fwidth(vWorld.y), metres * steep) * uBedAt.x, 0.0), vec2(0.0));
+    stone = mix(stone, beds.rgb * beds.rgb, uBedAt.w); 
+    ${A.glsl?.seamless && !A.glsl.massif ? `// (from nearer than a hundred metres the picture is drawn larger than it was taken, and rock was cloth: two finer looks at it, of which only the cracks and the sharp edges count)
     if (metres < 0.55 && uPlain < 0.5 && !level) { float k9 = smoothstep(0.55, 0.16, metres), a9 = dot(p, run), u9 = vWorld.y - dot(p, falls); vec4 v9 = textureGrad(uCliff, vec2(a9, u9) / 27.0 + 0.4, vec2(metres, 0.0) / 27.0, vec2(0.0, metres) / 27.0) - 0.50196, w9 = textureGrad(uCliff, TURN2 * vec2(a9, u9) / 8.3 + 0.7, TURN2 * vec2(metres, 0.0) / 8.3, TURN2 * vec2(0.0, metres) / 8.3) - 0.50196; float split9 = smoothstep(-0.10, -0.26, v9.b), split8 = smoothstep(-0.10, -0.28, w9.b) * smoothstep(0.30, 0.12, metres); t.b = t.b * (1.0 - 0.25 * k9) - k9 * (0.42 * split9 + 0.26 * split8) + k9 * 0.16 * smoothstep(0.10, 0.24, v9.b); cut += vec3(run.x * v9.x, v9.y, run.y * v9.x) * (3.2 * k9); }
     ` : ''}cut *= 0.62 * (1.0 - 0.30 * smoothstep(0.20, 0.60, uSunDir.y)); face = t.b; float wall1 = smoothstep(0.22, 0.55, steep), px9 = max(fwidth(vWorld.y), metres * steep);
     ledge = (beds.a - 0.5) * wall1;
