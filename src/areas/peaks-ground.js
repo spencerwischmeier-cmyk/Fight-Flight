@@ -196,12 +196,12 @@ const LIGHT_WORDS = /* glsl */`
   // ---- by night the lamps of a town and of a yard lie on the ground round them, warm, in pools, and are gone a street further on
   if (uLamps > 0.02 && steep < 0.12 && h < 2480.0 && inside > 0.5) { float town8 = smoothstep(0.06, 0.30, textureLod(uGround, uv, 2.6).g) * smoothstep(0.085, 0.050, length(textureLod(uLean, uv, 2.6).rg - 0.50196)); if (town8 > 0.0) col += alb * vec3(1.0, 0.55, 0.23) * (uLamps * 0.16 * town8 * (0.25 + 1.5 * smoothstep(0.46, 0.72, textureLod(uNoise, p / 270.0 + 0.4, 1.0).g))); }
   // ---- a wood on the side away from the sun is dark but not black: the wall across the valley stands in the light, and some of that comes over
-  col += alb * amb * vec3(1.42, 1.0, 0.56) * ((1.15 * roof + 0.42 * (1.0 - roof)) * (1.0 - snow) * (1.0 - shadow));      // (and it is warm: it comes off stone and snow that lie in the sun. With the sky's alone every wood before sunrise was teal, and every rock lavender)
+  col += alb * amb * vec3(1.42, 1.0, 0.56) * ((1.15 * roof + 0.42 * (1.0 - roof) * (1.0 - 0.8 * smoothstep(1800.0, 2250.0, h))) * (1.0 - snow) * (1.0 - shadow));      // (and it is warm: it comes off stone and snow that lie in the sun. With the sky's alone every wood before sunrise was teal, and every rock lavender)
   // ---- light goes into snow and comes out again a hand's breadth on: no hard dark side, blue where only the sky sees it, warm under a low sun
   if (snow > 0.01) {
     float nl8 = dot(N, uSunDir), soft8 = max((nl8 + 0.16) / 1.16, 0.0), low8 = clamp(1.6 - 2.2 * sunE.b / max(sunE.r, 1e-3), 0.0, 1.0), lit8 = sun * soft8; vec3 blue8 = mix(vec3(1.0), vec3(0.78, 0.97, 1.26), clamp(1.05 - 1.7 * lit8, 0.0, 1.0) * smoothstep(1.0, 5.0, sunE.r) * (1.0 - 0.6 * low8));
-    float carve8 = clamp(1.0 + 1.1 * hush, 0.55, 1.25) * mix(0.72, 1.0, low8) * (0.86 + 0.28 * smoothstep(0.35, 0.65, 0.6 * big + 0.4 * mid));      // (in the full sun there has to be room over it, or a slope is a white sheet)
-    vec3 col8 = alb * (sunE * (lit8 * 0.3183 * carve8 * (1.0 + 0.08 * low8)) + amb * blue8 * (0.90 + 0.10 * clamp(1.0 + hush, 0.5, 1.4))); col = mix(col, col8, snow * (1.0 - 0.5 * roof));
+    blue8 *= mix(vec3(1.0), vec3(1.10, 1.0, 0.92), low8); float carve8 = clamp(1.0 + 1.1 * hush, 0.55, 1.25) * mix(0.72, 1.0, low8) * (0.86 + 0.28 * smoothstep(0.35, 0.65, 0.6 * big + 0.4 * mid));      // (in the full sun there has to be room over it, or a slope is a white sheet)
+    vec3 col8 = alb * (sunE * (lit8 * 0.3183 * carve8 * (1.0 + 0.08 * low8)) + amb * blue8 * ((0.86 + 0.14 * clamp(1.0 + 1.4 * hush, 0.3, 1.5)) * mix(1.0, clamp(0.10 * dot(sunE, vec3(0.30, 0.60, 0.10)) / max(dot(amb, vec3(0.30, 0.60, 0.10)), 1e-4), 0.42, 0.85), low8))); col = mix(col, col8, snow * (1.0 - 0.5 * roof));
   }
 `;
 export const GLSL = {
