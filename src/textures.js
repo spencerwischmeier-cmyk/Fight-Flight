@@ -159,6 +159,7 @@ export function makeNoise2D(seed = 5) {
 
 const NOISE3D_FRAG = /* glsl */`
 precision highp float;
+precision highp int;      // (its dice need 32 bits; a phone may give a fragment 16, and then every cell of the noise is the same cell: squares in every cloud)
 in vec2 vUv;
 out vec4 o;
 uniform float uZ;
