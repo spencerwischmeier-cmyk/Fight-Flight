@@ -14,7 +14,7 @@ function board(hud, now) {
   g.save(); g.globalAlpha = shown; g.textBaseline = 'middle'; g.fillStyle = 'rgba(9,14,22,0.52)'; g.beginPath(); g.roundRect?.(x, y, w, h, 7); g.fill(); g.font = SMALL; g.textAlign = 'left'; g.fillStyle = DIM; g.fillText((L.head ?? 'Timetable'), x + 10, y + 11);
   L.forEach((r, i) => {
     const cy = y + 20 + row * (i + 0.5), soon = !r.now && !r.off && r.in < 10, col = r.off ? DIM : r.now ? GOOD : r.kind === 'ours' ? CALM : soon ? AMBER : INK; if (r.now) { g.fillStyle = 'rgba(120,230,150,0.16)'; g.fillRect(x + 4, cy - row / 2 + 1, w - 8, row - 2); }
-    g.font = FONT; g.textAlign = 'left'; g.fillStyle = col; g.fillText(r.name, x + 10, cy); g.textAlign = 'right'; g.fillText(r.off ? 'cancelled' : r.now ? `now  ${time(r.left)}` : r.verb && r.in <= 0 ? r.verb : time(r.in), x + w - 10, cy);
+    g.font = FONT; g.textAlign = 'left'; g.fillStyle = col; g.fillText(r.name, x + 10, cy); g.textAlign = 'right'; g.fillText(r.off ? 'cancelled' : r.now ? `now  ${time(r.left)}` : r.verb && r.in < 0.5 ? r.verb : time(r.in), x + w - 10, cy);
     if (r.off) { g.strokeStyle = DIM; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + 9, cy); g.lineTo(x + 12 + g.measureText(r.name).width, cy); g.stroke(); }
   });
   g.restore();

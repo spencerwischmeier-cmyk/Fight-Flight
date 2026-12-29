@@ -187,6 +187,7 @@ export class Fortress {
     const i = this.wounds++ % W.length; noteGreat(this, i, W[i].set(_w.x, _w.y, _w.z, size * (0.85 + Math.random() * 0.4)));
   }
   world(at, out, half = at[2] < BREAK ? 0 : 1) { return out.set(at[0], at[1], at[2]).applyMatrix4(this.halves[half]); }
+  own(v) { return v.applyMatrix4(this.inv); }          // (a point of the world in its own metres; the Stairkeeper, who bends, has another way)
   _ride(e) { this.world(e.fort.at, e.pos, e.fort.half); e.vel.copy(this.vel); e.fwd.copy(this.fwd); e.quat.copy(this.quat); e.dist = e.pos.distanceTo(this.C.player.pos); }
 
   _fly(dt) {
@@ -280,7 +281,7 @@ export class Fortress {
         h = Math.atan2(-_l.x, -_l.z); v = Math.asin(clamp(_l.y, -1, 1));
         if ((e.seeT -= dt) <= 0) {
           e.seeT = 0.3; e.see = v > -0.07 && v < 1.4;
-          for (let s = 14 * this.scale; e.see && s <= 74 * this.scale; s += 10 * this.scale) { _c.copy(e.pos).addScaledVector(_b, s).applyMatrix4(this.inv); if (this.S.solid(_c.x, _c.y, _c.z, 0)) e.see = false; }
+          for (let s = 14 * this.scale; e.see && s <= 74 * this.scale; s += 10 * this.scale) { this.own(_c.copy(e.pos).addScaledVector(_b, s)); if (this.S.solid(_c.x, _c.y, _c.z, 0)) e.see = false; }
           if (e.see && C.landBetween?.(e.pos, P.pos)) e.see = false;
         }
       } else e.see = false;

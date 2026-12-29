@@ -379,7 +379,7 @@ export class Storm {
     // the rain: none above the clouds it falls from, more of it close to a curtain
     let wet = 0;
     for (let i = 0; i < this.nearby.length; i++) { const p = this.nearby[i], d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); wet = Math.max(wet, (1 - d / (p.r * 2.4)) * p.k); }
-    const under = F && !this.on ? 1 : Math.min(1, Math.max(0, (this.low + 260 - c.y) / 260));      // (a country's snow falls out of the high veil, over its sea of cloud too)
+    const under = (F && !this.on ? 1 : Math.min(1, Math.max(0, (this.low + 260 - c.y) / 260))) * (1 - (game.scenery?.cave?.deep ?? 0));      // (a country's snow falls out of the high veil, over its sea of cloud too)
     this.gust.k *= here;
     const falls = this.on ? here * under * (0.42 + 0.38 * this.warm + (0.58 - 0.38 * this.warm) * Math.min(1, wet * 1.6)) : under, want = this.on ? falls * (1 - cold) : 0, flakes = F ? F[0] * under * cold * (0.75 + 0.25 * Math.sin(time * 0.13 + 1.7 * Math.sin(time * 0.05))) : falls * cold * squallAt(c.x, c.z, time);
     this.rain = first ? want : this.rain + (want - this.rain) * Math.min(1, dt * 1.5);

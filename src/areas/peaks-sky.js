@@ -14,7 +14,8 @@ export const TOP = 1600, FLOOR = 1240;                     // the sea's top, on 
 const STAIR = [[-1500, 20000], [-2200, 15500], [-600, 11500], [1400, 8000], [900, 4200], [-1300, 800], [-900, -3000], [1200, -6600], [2600, -9800], [3000, -12200], [4200, -15500], [5500, -20000]];
 const LADDER = [[9800, -8500], [9900, -6000], [9200, -1800], [9000, 1200], [9600, 4600], [9800, 6000], [8400, 10200], [6000, 14500], [1200, 16800]];
 const HOLLOW = [[-12000, 14000], [-12000, 10000], [-10800, 3200], [-9900, -500], [-9800, -2400], [-9000, -6500]];
-export const HOLE = { x: 1400, z: 8000, r: 1500 };         // over the Door: the one hole of 41
+export const HOLE = { x: 1400, z: 8000, r: 1500 };         // over the Door: the one hole of 41 (open for some 1,100 m round its middle, torn to 1,800)
+export const SEA = { top: TOP, base: FLOOR, hole: { x: HOLE.x, z: HOLE.z, r: 1100 }, high: { top: 2350, base: 1880 } };      // (high: the sea under `thin`, out of which only summits stand)
 const off = (line, x, z) => { let best = 1e18; for (let i = 1; i < line.length; i++) { const [ax, az] = line[i - 1], [bx, bz] = line[i], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), d = (ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2; if (d < best) best = d; } return Math.sqrt(best); };
 // how much of the sea lies at a place, 0 to 1, under each sky that has one
 const near = (x, z, h) => Math.hypot(x - h.x, z - h.z);
@@ -84,7 +85,7 @@ export const SKY = {
     water: [0.020, 0.034, 0.040], glint: 0.6, sea: [0.4, 0], under: [0, 0.4, 0], cloudSun: 2.4, cloudAmb: 0.7, landSun: 1, landAmb: 3.0, env: 2.4, caps: NONE, trails: 0, ice: 0, lamps: 0.6, snows: [0.35, 0, 0.04, 0.4], gap: { dark: 0.94, light: 1.35, over: 0.97, haze: 0.30, top: 8, wide: [36, 95] },
     cloud: { kind: 'deck', lift: 2300, dense: 1, fill: 0.36, ragged: 0.045, billow: 1, drift: 9, clear: 0.10, whole: 0.40, cover: 0.97, thick: [0.10, 0.20] } },
   // 50: the storm has gone: the clearest evening of the year, red light along the snow, shadows ten kilometres long and blue as ink, and the last rags of the cloud lie down in the low country
-  redsnow: { el: 5.5, az: 246, E0: 19, mie: 0.6, ms: 1.6, dust: 0.45, dustTo: [1.20, 0.95, 0.92], sat: 1.12, tint: [0.96, 0.98, 1.06], sunTint: [1.30, 0.80, 0.52], air: 0.9, landSun: 1.05, landAmb: 1.45, env: 2.5, caps: NONE, under: [0, 0, 0], sea: [0.4, 0],
+  redsnow: { el: 5.5, az: 246, E0: 19, mie: 0.6, ms: 1.6, dust: 0.45, dustTo: [1.20, 0.95, 0.92], sat: 1.15, tint: [0.90, 0.97, 1.14], sunTint: [1.34, 0.80, 0.50], air: 0.9, landSun: 1.0, landAmb: 0.95, env: 2.5, caps: NONE, under: [0, 0, 0], sea: [0.4, 0],
     trails: 0.6, ice: 0.3, flakes: 0.6, veil: [0.50, 0.76, 0.42, 0.86], veilK: 0.40, veilTint: [1.08, 0.94, 0.94], cloudSun: 1.25, cloudAmb: 1.1, lamps: 0.8, cloud: sea('outer') },
 };
 // (whoever flies here without a mission has the game's own names for a sky: those stand for the one here that is most like them. Not dawn, dusk and mist: those have a later hour of their own, src/sky-hours.js)
@@ -94,5 +95,5 @@ Object.assign(SKY, { noon: SKY.clear, overcast: SKY.sleet, night: SKY.lantern })
 const G = (of, more) => ({ ...GRADES[of], ...more });
 Object.assign(GRADES, {
   firstlight: G('dawn', { cloudy: 0.3, exposure: 0.80, meter: 0.24, sat: 1.0, others: 0.85, black: 0.045, power: 0.93 }), lakemist: G('dawn', { exposure: 0.90 }), clear: G('noon', { exposure: 0.66, sat: 1.0, black: 0.045, power: 0.96, meter: 0.34 }), thin: G('noon', { exposure: 0.62, sat: 1.02, meter: 0.5 }), haze: G('noon', { exposure: 0.68, sat: 0.92, black: 0.11 }),
-  sleet: G('overcast', { exposure: 0.80, meter: 0.36 }), cloudburst: G('storm', { exposure: 0.84, black: 0.055, power: 0.86 }), lantern: G('night', { exposure: 0.60 }), blizzard: G('night', { exposure: 0.62, sat: 0.70 }), greymorning: G('overcast', { exposure: 0.70, meter: 0.40 }), redsnow: G('dusk', { exposure: 0.76, air: 4.5e-5, sat: 1.0, black: 0.030, power: 0.88 }),
+  sleet: G('overcast', { exposure: 0.80, meter: 0.36 }), cloudburst: G('storm', { exposure: 0.84, black: 0.055, power: 0.86 }), lantern: G('night', { exposure: 0.60 }), blizzard: G('night', { exposure: 0.62, sat: 0.70 }), greymorning: G('overcast', { exposure: 0.70, meter: 0.40 }), redsnow: G('dusk', { exposure: 0.72, air: 4.5e-5, sat: 1.04, black: 0.022, power: 0.82, s: [0.9, 0.6] }),
 });

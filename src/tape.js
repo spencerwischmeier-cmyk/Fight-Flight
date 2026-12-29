@@ -165,8 +165,8 @@ export function listen(tape, on, game) {
     if (mine && m < 0 && bombT === tape.time) m = bomb;      // (a glide bomb is spent before what it hit goes up)
     tape.note(EV.kill, e.pos, e.size ?? 1, slotOf(e), m, mine ? (e.site ? HOW.site : e.ship ? HOW.ship : HOW[how] ?? 1) : HOW.friend);
   });
-  for (const k of ['fortress', 'cruiser', 'sub', 'longnight', 'patience', 'ferryman']) on(k + ':part', d => { if (live() && d?.part && !d.by) tape.note(EV.kill, d.part.pos, 1, slotOf(d.part), -1, HOW.site); });      // (a piece of the flying fortress is a kill worth seeing, though it is not counted as one)
-  for (const k of ['fortress', 'cruiser', 'sub', 'longnight', 'patience', 'ferryman']) on(k + ':phase', d => { const F = d?.fortress; if (live() && F && d.phase === 'falling' && !F.by) tape.note(EV.kill, F.pos, 1, slotOf(F.slots[F.S.core] ?? F.slots[0]), -1, HOW.site); });          // foes: (and the blow that breaks her back)
+  for (const k of ['fortress', 'cruiser', 'sub', 'longnight', 'patience', 'ferryman', 'keeper']) on(k + ':part', d => { if (live() && d?.part && !d.by) tape.note(EV.kill, d.part.pos, 1, slotOf(d.part), -1, HOW.site); });      // (a piece of the flying fortress is a kill worth seeing, though it is not counted as one)
+  for (const k of ['fortress', 'cruiser', 'sub', 'longnight', 'patience', 'ferryman', 'keeper']) on(k + ':phase', d => { const F = d?.fortress; if (live() && F && d.phase === 'falling' && !F.by) tape.note(EV.kill, F.pos, 1, slotOf(F.slots[F.S.core] ?? F.slots[0]), -1, HOW.site); });          // foes: (and the blow that breaks her back)
   on('breakup', (e, low) => { if (live()) tape.note(EV.breakup, e.pos, low ? 1 : 0, slotOf(e)); });
   on('launch', m => { if (live()) tape.note(EV.launch, m.pos, 1, game.combat.missiles.indexOf(m), -1, m.mine ? 1 : 0); });
   on('bomb', pos => { if (live()) { bombT = tape.time; bomb = game.combat.missiles.findIndex(x => x.pos === pos); } });

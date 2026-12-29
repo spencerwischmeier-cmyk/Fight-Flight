@@ -2,7 +2,7 @@
 // peaks-rail-solid.js; how it is painted: peaks-rail-look.js; the tunnels from inside: peaks-rail-bore.js; what runs on it: src/train.js, drawn by src/train-look.js. `build(kit)` (kit.js) is asked by peaks.js as the country is made.
 // On `game.scenery`: line (= rail: src/train.js, `line`; and line.bore, see peaks-rail-bore.js), harp { n, at(i), break(i), whole(), broken }.
 import { LINE, TUNNELS, NINE, HARP, SHEDS, SIGNALS, POINTS, STATIONS, BORE, at } from './peaks-line.js';
-import { ARCH, HALF, DECK, PARAPET, HORN, PIERS, PITCH, PIECES, TIES, tieLow, PORTAL, pierAt, pierGone, leg } from './peaks-rail-solid.js';
+import { ARCH, NAVE, HALF, DECK, PARAPET, HORN, PIERS, PITCH, PIECES, TIES, tieLow, PORTAL, pierAt, pierGone, leg } from './peaks-rail-solid.js';
 import { railLook, lampMesh, BITS } from './peaks-rail-look.js';
 import { shapes, STEEL, DARK } from './desert-kit.js';
 import { line, trains } from '../train.js';
@@ -40,7 +40,7 @@ function* bed(kit) {
       const a0 = e * (f0 + 4), a1 = e * (f1 + 4), low = Math.max(-46, Math.min(over(s0, e * (f0 + 9)), over(s1, e * (f1 + 9)), over(m, e * (LINE.flatAt(m) + 9))) - 7), lean = 0.10 * -low, b = [m, 0, -8], T1 = 1.5;
       quad([[s0, a0 + e * lean, low], [s1, a1 + e * lean, low], [s1, a1, T1], [s0, a0, T1]], b, STONE, [[s0, low], [s1, low], [s1, T1], [s0, T1]], CUT + 0.4); quad([[s0, a0, T1], [s1, a1, T1], [s1, a1 - e * 1.8, T1], [s0, a0 - e * 1.8, T1]], b, PALE, [[s0, 0], [s1, 0], [s1, 1.8], [s0, 1.8]], CUT + 0.8);
       quad([[s0, a0 - e * 1.8, T1], [s1, a1 - e * 1.8, T1], [s1, a1 - e * 1.8, -1.2], [s0, a0 - e * 1.8, -1.2]], [m, e * 400, 0], STONE, [[s0, T1], [s1, T1], [s1, -1.2], [s0, -1.2]], CUT + 0.4); quad([[s0, a0 - e * 1.8, -1.2], [s1, a1 - e * 1.8, -1.2], [s1, a1 - e * 14, -0.9], [s0, a0 - e * 14, -0.9]], [m, 0, -30], STONE, [[s0 % 4000, 40], [s0 % 4000 + s1 - s0, 40], [s0 % 4000 + s1 - s0, 52], [s0 % 4000, 52]], TRACK + 0.3);
-      for (const s of [s0 + (s1 - s0) * 0.25, s0 + (s1 - s0) * 0.75]) { const A = e * ((f0 + f1) / 2 + 4), o = A + e * (3.4 + lean), i = A + e * 1.2; for (const q of [-1, 1]) quad([[s + q * 2, A - e, low], [s + q * 2, o, low], [s + q * 2, i, -1.4], [s + q * 2, A - e, -1.4]], [s, A, low / 2], STONE, [[0, low], [4 + lean, low], [2, -1.4], [0, -1.4]], CUT + 0.45); quad([[s - 2, o, low], [s + 2, o, low], [s + 2, i, -1.4], [s - 2, i, -1.4]], [s, 0, low / 2], PALE, [[0, low], [4, low], [4, -1.4], [0, -1.4]], CUT + 0.45); quad([[s - 2, i, -1.4], [s + 2, i, -1.4], [s + 2, A - e, 0], [s - 2, A - e, 0]], [s, A, -20], PALE, [[0, 0], [4, 0], [4, 2], [0, 2]], CUT + 0.8); }
+      if (low < -15) for (const s of [s0 + (s1 - s0) * 0.25, s0 + (s1 - s0) * 0.75]) { const A = e * ((f0 + f1) / 2 + 4), o = A + e * (3.4 + lean), i = A + e * 1.2; for (const q of [-1, 1]) quad([[s + q * 2, A - e, low], [s + q * 2, o, low], [s + q * 2, i, -1.4], [s + q * 2, A - e, -1.4]], [s, A, low / 2], STONE, [[0, low], [4 + lean, low], [2, -1.4], [0, -1.4]], CUT + 0.45); quad([[s - 2, o, low], [s + 2, o, low], [s + 2, i, -1.4], [s - 2, i, -1.4]], [s, 0, low / 2], PALE, [[0, low], [4, low], [4, -1.4], [0, -1.4]], CUT + 0.45); quad([[s - 2, i, -1.4], [s + 2, i, -1.4], [s + 2, A - e, 0], [s - 2, A - e, 0]], [s, A, -20], PALE, [[0, 0], [4, 0], [4, 2], [0, 2]], CUT + 0.8); }
     } else if (up > 9) {
       const a0 = e * (f0 - 1.5), a1 = e * (f1 - 1.5), T1 = 8.5, b = [m, e * 400, 3]; quad([[s0, a0, -2.4], [s1, a1, -2.4], [s1, a1 + e * 0.9, T1], [s0, a0 + e * 0.9, T1]], b, STONE, [[s0, -2.4], [s1, -2.4], [s1, T1], [s0, T1]], CUT + 0.55); quad([[s0, a0 + e * 0.9, T1], [s1, a1 + e * 0.9, T1], [s1, a1 + e * 10, T1 + 3.5], [s0, a0 + e * 10, T1 + 3.5]], [m, e * 45, -40], PALE, [[s0, 0], [s1, 0], [s1, 9], [s0, 9]], CUT + 0.8);
     }
@@ -52,7 +52,7 @@ function* bed(kit) {
       const s0 = a + (b - a) * j / N, s1 = a + (b - a) * (j + 1) / N; deck(s0, s1, 28);
       if (k.kind === 'ground') for (const e of [-1, 1]) walls(s0, s1, e);
       for (const e of [-1, 1]) quad([[s0, e * 28, -0.35], [s1, e * 28, -0.35], [s1, e * 33, -3.4], [s0, e * 33, -3.4]], [(s0 + s1) / 2, 0, -9], STONE, [[s0 % 4000, 28], [s0 % 4000 + s1 - s0, 28], [s0 % 4000 + s1 - s0, 34], [s0 % 4000, 34]], TRACK + 0.3);
-      if (++n % 60 === 0) yield;
+      if (++n % 12 === 0) yield;
     }
   }
   yield* T.doneSoft('the line', 8500, kit.railMat); kit.list.at(-1).still = true; kit.list.at(-1).own = false; yield;
@@ -65,7 +65,7 @@ function* beside(kit) {
     at(s, F); const c = cos(F.heading), q = sin(F.heading), l = h(F.x - c * 70, F.z + q * 70), r = h(F.x + c * 70, F.z - q * 70), up = l > r ? -1 : 1, u = up * 29.5, on = up;          // (poles on the mountain's side, the wall on the valley's)
     const foot = P(s, on * 29.5, -0.6), top = P(s, on * 29.5, 9.4); T.bar(foot, top, 0.17, WOOD, 1); for (const v of [8.1, 9.0]) T.bar(P(s, on * 29.5 - 1.3, v), P(s, on * 29.5 + 1.3, v), 0.09, WOOD, 1);
     const e = Math.min(s + 64, LINE.length); if (!inside(e) && !inside(s + 32)) for (const v of [8.2, 9.1]) for (const d of [-1.1, 1.1]) { const a = P(s, on * 29.5 + d, v), m = P(s + 32, on * 29.5 + d, v - 0.8), b = P(e, on * 29.5 + d, v); for (const [p, w] of [[a, m], [m, b]]) { T.solid(p[0], p[1] - 9, p[2]); T.face([[p[0], p[1] - 0.12, p[2]], [w[0], w[1] - 0.12, w[2]], [w[0], w[1] + 0.12, w[2]], [p[0], p[1] + 0.12, p[2]]], [0.05, 0.05, 0.05], 0, [[0, -0.12], [32, -0.12], [32, 0.12], [0, 0.12]], 1, WIRE); } }
-    if (++n % 40 === 0) yield;
+    if (++n % 14 === 0) yield;
   }
   void quad; yield* T.doneSoft('beside the line', 2600, kit.railMat); kit.list.at(-1).still = true; kit.list.at(-1).own = false; yield;
 }
@@ -89,8 +89,11 @@ function* oldNine(kit) {
   }
   for (let k = 0; k <= NINE.spans; k++) {
     const s = NINE.from + ARCH.pitch * k, t0 = ARCH.thick / 2, low = Math.min(ground(s, 0), ground(s, HALF), ground(s, -HALF), ground(s - 8, HALF), ground(s + 8, HALF), ground(s - 8, -HALF), ground(s + 8, -HALF)) - 3, broad = k % 3 === 0; if (low > spring - 1) { if (k === 0 || k === NINE.spans) { const q = k ? 1 : -1; block(s + (q < 0 ? -26 : 0), s + (q < 0 ? 0 : 26), -HALF, HALF, Math.max(low, -60), PARAPET - 0.01, STONE, CUT + 0.1, { top: null }); } continue; }
-    const H = spring - low, t1 = t0 + 0.030 * H, w0 = HALF, w1 = HALF + 0.045 * H, c = [s, 0, low + H / 2], ring = [[-1, -1], [1, -1], [1, 1], [-1, 1]], rows = 3;
-    for (let i = 0; i < rows; i++) for (let e = 0; e < 4; e++) { const [a, b] = ring[e], [d, f] = ring[(e + 1) % 4], y0 = low + H * i / rows, y1 = low + H * (i + 1) / rows, T0 = t1 + (t0 - t1) * i / rows, T1 = t1 + (t0 - t1) * (i + 1) / rows, W0 = w1 + (w0 - w1) * i / rows, W1 = w1 + (w0 - w1) * (i + 1) / rows, l0 = e % 2 ? 0 : 0, l1 = e % 2 ? 2 * W0 : 2 * T0; quad([[s + a * T0, b * W0, y0], [s + d * T0, f * W0, y0], [s + d * T1, f * W1, y1], [s + a * T1, b * W1, y1]], c, STONE, [[l0, y0], [l1, y0], [l1, y1], [l0, y1]], CUT + 0.15 + 0.05 * (k % 5)); }
+    // (two shafts to a pier, and air between them: from the side one sees through, though the deck is as wide as it is)
+    const H = spring - low, t1 = t0 + 0.030 * H, ring = [[-1, -1], [1, -1], [1, 1], [-1, 1]], rows = 3; for (const g of [-1, 1]) { const out = y => HALF + 0.045 * (spring - y), into = y => NAVE - 0.02 * (spring - y), c = [s, g * 22, low + H / 2];
+    for (let i = 0; i < rows; i++) for (let e = 0; e < 4; e++) { const [a, b] = ring[e], [d, f] = ring[(e + 1) % 4], y0 = low + H * i / rows, y1 = low + H * (i + 1) / rows, T0 = t1 + (t0 - t1) * i / rows, T1 = t1 + (t0 - t1) * (i + 1) / rows, U = (q, y) => g * (q > 0 ? out(y) : into(y)), l1 = e % 2 ? HALF - NAVE : 2 * T0; quad([[s + a * T0, U(b, y0), y0], [s + d * T0, U(f, y0), y0], [s + d * T1, U(f, y1), y1], [s + a * T1, U(b, y1), y1]], c, STONE, [[0, y0], [l1, y0], [l1, y1], [0, y1]], CUT + 0.15 + 0.05 * (k % 5)); }
+    // (a round arch from shaft to shaft, under the great ones)
+    for (let j = 0; j < 8; j++) { const a0 = PI * j / 8, a1 = PI * (j + 1) / 8, p = a => [-NAVE * cos(a), spring - 2 - NAVE + NAVE * sin(a)], A = p(a0), B = p(a1); for (const e of [-1, 1]) quad([[s + e * t0, g > 0 ? A[0] : -A[0], A[1]], [s + e * t0, g > 0 ? B[0] : -B[0], B[1]], [s + e * t0, g > 0 ? B[0] : -B[0], spring - 1], [s + e * t0, g > 0 ? A[0] : -A[0], spring - 1]], [s, 0, spring], STONE, [A, B, [B[0], spring - 1], [A[0], spring - 1]], CUT + 0.15); if (g > 0) quad([[s - t0, A[0], A[1]], [s + t0, A[0], A[1]], [s + t0, B[0], B[1]], [s - t0, B[0], B[1]]], [s, 0, spring + 30], SHADE, [[0, j * 5], [9, j * 5], [9, j * 5 + 5], [0, j * 5 + 5]], CUT + 0.7); } }
     block(s - t0 - 1, s + t0 + 1, -HALF - 1, HALF + 1, spring - 2.2, spring, PALE, CUT + 0.8, { under: true });
     if (broad) for (const e of [-1, 1]) { const a = e * HALF, b = e * (HALF + 4.2); block(s - t0 * 0.8, s + t0 * 0.8, Math.min(a, b), Math.max(a, b), low, PARAPET + 3.4, STONE, CUT + 0.35, { top: PALE }); block(s - t0 * 0.8 - 0.6, s + t0 * 0.8 + 0.6, Math.min(a - e * 0.6, b + e * 0.6), Math.max(a - e * 0.6, b + e * 0.6), PARAPET + 1.6, PARAPET + 3.0, PALE, CUT + 0.8, { under: true }); }
     if (k % 3 === 2) yield;
@@ -112,7 +115,7 @@ function* theHarp(kit) {
       quad([[s0, u, PARAPET - 0.8], [s1, u, PARAPET - 0.8], [s1, u - e * 1.2, PARAPET - 0.8], [s0, u - e * 1.2, PARAPET - 0.8]], b, PALE, [[0, 0], [step, 0], [step, 1.2], [0, 1.2]], STEELY + 0.5); quad([[s0, u - e * 1.2, PARAPET - 0.8], [s1, u - e * 1.2, PARAPET - 0.8], [s1, u - e * 1.2, -0.4], [s0, u - e * 1.2, -0.4]], [m, u, 0], STEEL, [[s0, 0], [s1, 0], [s1, 2.2], [s0, 2.2]], STEELY + 0.2);
     }
     quad([[s0, -13, -DECK], [s1, -13, -DECK], [s1, 13, -DECK], [s0, 13, -DECK]], b, IRON, [[s0, 0], [s1, 0], [s1, 26], [s0, 26]], STEELY + 0.2);
-    if (i % 12 === 11) yield;
+    if (i % 5 === 4) yield;
   }
   // the lyres: two legs from the floor to the deck and on into two horns; a pair of horns at either end
   for (let k = -1; k <= PIERS; k++) {
@@ -195,7 +198,8 @@ function lamps(kit, bits) {
 
 export function* build(kit) {
   kit.railLamps = []; kit.railDim = { value: 1 }; kit.railMat = kit.land.u ? railLook(kit) : undefined; const S = kit.scenery; S.line = S.rail = line; line.clear();
-  yield* bed(kit); yield* oldNine(kit); const bits = yield* theHarp(kit); yield* portals(kit); yield* sheds(kit); yield* masts(kit); yield* beside(kit);
+  const part = function* (name, it) { kit.part = name; return yield* it; };
+  yield* part('bed', bed(kit)); yield* part('nine', oldNine(kit)); const bits = yield* part('harp', theHarp(kit)); yield* part('portals', portals(kit)); yield* part('sheds', sheds(kit)); yield* part('masts', masts(kit)); yield* part('beside', beside(kit)); kit.part = 'rest';
   // lamps: two at each tip of the Harp's horns, a row along its deck and along Old Nine
   for (let k = -1; k <= PIERS; k++) for (const e of [-1, 1]) for (const v of [HORN + 9.5, 60]) { const s = pierAt(k), p = LINE.place(s, e * (leg(Math.min(v, HORN)).u + (v < 100 ? 5 : 0)), v); kit.railLamps.push([p.x, p.y, p.z, v > 100 ? 4.5 : 2.6, v > 100 ? RED : AMBER, v > 100 ? 3 : 2, k < 0 || k >= PIERS ? undefined : PIECES + k]); }
   for (let s = HARP.from + 14; s < HARP.to; s += 28.3) for (const e of [-1, 1]) { const p = LINE.place(s, e * (HALF + 0.8), 2.2); kit.railLamps.push([p.x, p.y, p.z, 2.0, AMBER, 1.5, pieceOf(s)]); }
@@ -207,7 +211,7 @@ export function* build(kit) {
   S.harp = { n: PIECES, at(i) { const s = HARP.from + (HARP.to - HARP.from) * (i + 0.5) / PIECES, p = LINE.place(s); return { x: p.x + MID, y: p.y, z: p.z + MID, s }; }, break(i) { return line.breakHarp(i); }, whole() { line.harp.fill(-1); line.clear(); }, get broken() { let n = 0; for (const t of line.harp) if (t >= 0) n++; return n; } };
   const deep = i => { const s = i < PIECES ? HARP.from + (HARP.to - HARP.from) * (i + 0.5) / PIECES : pierAt(i - PIECES), p = LINE.place(s); return p.y - h(p.x, p.z); }, far = [];
   kit.each((camera, time, dt) => {
-    line.scene = camera; kit.railDim.value = 0.35 + 0.30 * Math.min(6.6, kit.lamps?.value ?? 0);          // (0.35 by day, over 2 in the dark) glow(time, dt);
+    line.scene = camera; kit.railDim.value = 0.35 + 0.30 * Math.min(6.6, kit.lamps?.value ?? 0); glow(time, dt);          // (0.35 by day, over 2 in the dark)
     for (let i = 0; i < BITS; i++) {
       const on = i < PIECES ? line.harp[i] >= 0 : !!pierGone(i - PIECES), f = fall[i], b = H[i]; if (!on) { if (b.w) { b.set(0, 0, 0, 0); f.t = -1; f.v = 0; line.changed++; } continue; } if (f.t < 0) { f.t = 0; f.v = 0; b.w = 1; f.a = (Math.random() - 0.5) * 0.10; f.b = (Math.random() - 0.5) * 0.16; f.wait = i < PIECES ? 0 : 0.8; line.changed++; crash(i, false); }
       if (f.t > 14) continue; f.t += dt; const D = far[i] ??= deep(i); if (f.t < f.wait) continue; if (i < PIECES) { if (b.x < D - 6) { f.v += 9.8 * dt; b.x = Math.min(D - 6, b.x + f.v * dt); b.y += f.a * dt * 2; b.z += f.b * dt * 2; if (b.x >= D - 6) crash(i, true); } } else { f.v += 5.0 * dt; const was = b.x; b.x = Math.min(500, b.x + f.v * dt); b.y += f.a * 0.6 * dt; b.z += f.b * 0.4 * dt; if (floor(was / 60) !== floor(b.x / 60) && b.x < 480) crash(i, true); }          // (a pier goes down into its own dust)
