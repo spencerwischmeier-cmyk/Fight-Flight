@@ -205,6 +205,12 @@ function* wearing() {
   const base = V.h.slice(), hard = V.fix.slice(); yield* iced(true); const most = widest(V.h, N, 1, false, 1); for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const x = i * CELL - HALF, z = j * CELL - HALF; if (x > -10600 && x < -4400 && z > -6600 && z < -1400) most[o] = V.h[o]; }      // (and about Lantern Saddle, where one turns behind gliders between the walls, not by that much)
   V.h.set(base); V.fix.set(hard); yield; const T = yield* iced(false), h = V.h; for (let o = 0; o < h.length; o++) if (h[o] > most[o] + 4) h[o] = most[o] + 4; yield;
   const soft = (a, b, k) => { const d = Math.abs(a - b); return Math.min(a, b) - (d < k ? (k - d) * (k - d) / (4 * k) : 0); };
+  // (a glacier's floor lies as high as the plan has it, and at the head of one it ended in the air: a blade of ice one square thick, six hundred metres down on its far side. What is beside a high floor and lies lower comes down from it as steep as ice and
+  // rubble stand, and not all in one step. Round 38)
+  { const v = new Float32Array(N * N).fill(-1e9), low = (o, p, d) => { const w = v[p] - d; if (w > v[o]) v[o] = w; }; for (let o = 0; o < v.length; o++) if (T.over[o] < 0 && h[o] > 2560) v[o] = h[o]; yield;
+    for (let q = 0; q < 2; q++) { for (let j = 1; j < N - 1; j++) for (let i = 1, o = j * N + 1; i < N - 1; i++, o++) { const d = 52 + 26 * noise(i / 7, j / 7) + 14 * noise(i / 2.7 + 5, j / 2.7); low(o, o - 1, d); low(o, o - N, d); low(o, o - N - 1, 1.41 * d); low(o, o - N + 1, 1.41 * d); } yield;
+      for (let j = N - 2; j > 0; j--) for (let i = N - 2, o = j * N + N - 2; i > 0; i--, o--) { const d = 52 + 26 * noise(i / 7, j / 7) + 14 * noise(i / 2.7 + 5, j / 2.7); low(o, o + 1, d); low(o, o + N, d); low(o, o + N + 1, 1.41 * d); low(o, o + N - 1, 1.41 * d); } yield; }
+    for (let o = 0; o < v.length; o++) if (T.over[o] >= 0 && v[o] > h[o]) h[o] = v[o]; yield; }
   land = h; floors = new Uint8Array(FN * FN); for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) floors[j * FN + i] = clamp(Math.round(128 + T.over[j * 2 * N + i * 2] / 12), 0, 255);
   // the world past the edge, with the same ice
   const f = W.h; horn(f, n0, RIM_CELL, MID); for (let o = 0; o < f.length; o++) if (T0.trough[o] < 9e4) f[o] = soft(f[o], T0.trough[o], 60); farther = f;
