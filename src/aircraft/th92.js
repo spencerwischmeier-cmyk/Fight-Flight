@@ -153,7 +153,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: z => (z > TAIL_Z ? { w: WHIP.sec(Math.min(z, 9.95)).w, yc: 0.13 } : { w: Math.min(BODY.fus(z).w, 1.9), yc: 0 }), NOSE_Z, TAIL_Z, WING, wingFull: [...xs.map(x => [x, LE(x)]), ...xs.slice().reverse().map(x => [x, TE(x)])],
     STAB: [[3.6, FORK.le0 - 2.6], [3.6 + FORK.h, FORK.le1 - 2.6], [3.6 + FORK.h, FORK.te1 - 2.6], [3.6, FORK.te0 - 2.6]], stabHinge: [[3.6, FORK.pivot - 2.6], [3.62, FORK.pivot - 2.6]],
-    TAIL: null, soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z + 0.2]), mark: { x: 3.75, z: 1.0, tx: 3.75, tz: 1.1 }, well: CAN.well(EYE_Z - 0.85, EYE_Z + 1.4, 0.045, 10),
+    TAIL: null, soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z + 0.2]), mark: { x: 3.75, z: 1.0, tx: 3.75, tz: 1.1 }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.4, 0.045, 10),
     finish: 'smooth', radome: false,
     zones: [
       { kind: 'tiles', on: 'both', mirror: false, pts: [[-1.34, 4.72], [-0.98, 4.54], [-0.7, 4.72], [-0.36, 4.54], [0, 4.72], [0.36, 4.54], [0.7, 4.72], [0.98, 4.54], [1.34, 4.72], [1.36, 5.95], [-1.36, 5.95]], from: [0, 5.8] },
