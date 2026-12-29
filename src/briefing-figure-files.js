@@ -1,6 +1,6 @@
 // Written by tools/holobake.node.mjs: the figures of the briefing's table, and where each lies.
 export const FIGURES = {
-  'nightwharf': 'art/holo-nightwharf-a6c88aa8.bin',
+  'nightwharf': 'art/holo-nightwharf-f6da6345.bin',
   'longnight': 'art/holo-longnight-2060c55f.bin',
   'ironwake': 'art/holo-ironwake-32515956.bin',
   'hollowtide': 'art/holo-hollowtide-9c8cdb62.bin',
