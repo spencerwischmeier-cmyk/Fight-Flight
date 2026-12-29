@@ -42,11 +42,14 @@ float shoreV(vec2 p) { return (textureLod(uOpen, p / (2.0 * uHalf) + 0.5 + 1.0 /
 float evenAt(vec2 p) { vec2 q = (p + uGrid.z) / (2.0 * uGrid.z / uGrid.w), f = floor(q), t = q - f; ivec2 i = ivec2(f); return uGrid.y + uGrid.x * mix(mix(near1(i), near1(i + ivec2(1, 0)), t.x), mix(near1(i + ivec2(0, 1)), near1(i + ivec2(1, 1)), t.x), t.y); }
 bool banked(inout vec2 at, float cell, out float h) {
   float s0 = shoreV(at), reach = clamp(cell * 1.5, 24.0, 118.0), u = s0 + 9.0; if (abs(u) > reach || max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return false;
-  vec2 g = vec2(shoreV(at + vec2(30.0, 0.0)) - shoreV(at - vec2(30.0, 0.0)), shoreV(at + vec2(0.0, 30.0)) - shoreV(at - vec2(0.0, 30.0))); float l = length(g); if (l < 24.0) return false; g /= l;
+  vec2 g = vec2(shoreV(at + vec2(30.0, 0.0)) - shoreV(at - vec2(30.0, 0.0)), shoreV(at + vec2(0.0, 30.0)) - shoreV(at - vec2(0.0, 30.0))); float l = length(g);
+  // (a river narrower than the squares: here a corner fell into it and there none, and it was a string of beads. It is painted over the tree tops, as wide as it is, and has no bed)
+  if (l < 24.0) { if (s0 < -9.0 || s0 > cell * 0.7 || cell < 18.0) return false; float d = s0 + 36.0; h = max(max(evenAt(at + vec2(d, 0.0)), evenAt(at - vec2(d, 0.0))), max(evenAt(at + vec2(0.0, d)), evenAt(at - vec2(0.0, d)))); h = mix(landAt(at), h, smoothstep(18.0, 26.0, cell) * smoothstep(0.7, 0.5, s0 / cell)); return true; }
+  g /= l; float thin = 0.0; if (u > 0.0 && cell > 18.0 && s0 < 100.0) { float step1 = cell * 0.9, all1 = min(s0 + step1, 120.0) - s0; thin = (1.0 - smoothstep(0.25, 0.75, (shoreV(at + g * step1) - s0) / max(all1, 1.0))) * smoothstep(18.0, 26.0, cell); }
   if (textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).a > 0.01) return false;      // (a fall has its own edge)
   float foot = evenAt(at + g * (14.0 - s0)), top = evenAt(at + g * (-36.0 - s0)), wall = smoothstep(7.0, 15.0, top - foot), near = 1.0 - smoothstep(0.74, 1.0, abs(u) / reach); if (wall <= 0.0) return false;
   float to = u < 0.0 ? -16.0 : -2.0, go = near * wall * smoothstep(9.0, 20.0, cell); if (go > 0.0) { vec2 a1 = at + g * (to - s0); a1 += g * clamp(to - shoreV(a1), -20.0, 20.0); at = mix(at, a1, go); s0 = mix(s0, to, go); }
-  h = mix(foot, top, smoothstep(-1.5, -16.0, s0)); float k = wall * near; if (k < 1.0) h = mix(landAt(at), h, k); return true;
+  h = mix(foot, top, max(smoothstep(-1.5, -16.0, s0), thin)); float k = wall * max(near, thin); if (k < 1.0) h = mix(landAt(at), h, k); return true;
 }
 #endif
 void main() {
@@ -120,11 +123,12 @@ ${R.dark ? `    { float dark9 = ${R.darkAt}; body = mix(body, ${c(R.dark)} * (0.
 const RIVER_LIGHT = (A, L) => /* glsl */`
   if (river > 0.0 && fallK < 0.9) {
     vec3 r9 = reflect(rd, rN); r9.y = abs(r9.y) + 0.002; r9 = normalize(r9); float g9 = 1.0 - clamp(dot(-rd, rN), 0.0, 1.0), f9 = 0.02 + 0.90 * g9 * g9 * g9 * g9 * g9, flat9 = max(length(r9.xz), 1e-3);
-    vec3 far9 = skyAt(r9) * (0.75 + 0.25 * vCloud); far9 = mix(far9, dayShade(far9, sunE, 1.0, 1.0, vCloud), 0.0);
+    float shine9 = 0.06 + f9; f9 = mix(f9, 0.34 + 0.62 * g9 * g9, night9); vec3 far9 = skyAt(r9) * (0.75 + 0.25 * vCloud) * mix(1.0, clamp(uAmbK / 8.0, 1.0, 3.2), night9);      // (and by night more of the mirror, or whoever looks down on it sees a black hole)
+   
     // the trees on the bank the glance is thrown to (none over a bar of sand, nor where they stand back from a beach): how far that is, asked of the picture of shores forty metres on
     { float on9 = (texture2D(uOpen, uv2 + r9.xz / flat9 * 40.0 / (2.0 * uHalf)).g - 0.50196) * 255.0, near9 = clamp((shoreM - on9) / 40.0, 0.0, 1.0), way9b = shoreM / max(near9, 0.05), wall9 = ${A.river?.coast ? `mix(${Number(A.river.coast).toFixed(1)}, ${Number(A.river?.trees ?? 26).toFixed(1)}, smoothstep(2.0, 16.0, vWorld.y))` : Number(A.river?.trees ?? 26).toFixed(1)} / max(way9b, 2.0);
       float in9 = smoothstep(1.45, 0.60, r9.y / flat9 / wall9) * step(shoreM, 120.0) * smoothstep(0.05, 0.3, near9);${L ? ` if (in9 > 0.0) in9 *= smoothstep(0.08, 0.55, textureLod(uGround, uv + r9.xz / flat9 * (way9b + 55.0) / (2.0 * uHalf), 2.0)[${A.grounds.indexOf(L)}]);` : ''} far9 = mix(far9, ${L ? `vec3(${L.colour.map(x => Number(x * 0.55).toFixed(4)).join(', ')})` : 'alb * 0.5'} * (amb * 1.4 + sunE * 0.10 * sun), in9); }
-    float spark9 = pow(max(dot(r9, uSunDir), 0.0), 220.0) * 9.0 + pow(max(dot(r9, uSunDir), 0.0), 24.0) * 0.16; col = mix(col, col * (1.0 - f9) + far9 * f9 + sunE * sun * spark9 * (0.06 + f9), river * (1.0 - clamp(foam9, 0.0, 1.0)) * (1.0 - fallK));
+    float spark9 = pow(max(dot(r9, uSunDir), 0.0), 220.0) * 9.0 + pow(max(dot(r9, uSunDir), 0.0), 24.0) * 0.16; col = mix(col, col * (1.0 - f9) + far9 * f9 + sunE * sun * spark9 * shine9, river * (1.0 - clamp(foam9, 0.0, 1.0)) * (1.0 - fallK));
   }
 `;
 // ---- mist that hangs in the valleys (AREA.mist(x, z, h): how thick, 0 to 1; AREA.mistHigh: metres it stands over the ground): thick to whoever looks along it, thin to who looks down into it, in wisps that drift
@@ -132,7 +136,7 @@ const MIST_GLSL = A => /* glsl */`
   if (lies.b > 0.004) {
     float wisp = 0.55 * textureLod(uNoise, p / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, p / 390.0 - uTime * vec2(0.0019, -0.0008), max(0.0, log2(metres * 128.0 / 390.0))).g, thick = smoothstep(0.34, 0.80, lies.b * 0.62 + wisp * 0.72) * lies.b * inside * uMistK${A.water ? ' * (1.0 - 0.40 * bank9)' : ''}${A.grounds.some(g => g.picture === 'crowns') ? ' * (1.0 - 0.5 * roof)' : ''};
     float through = min(${Number(A.mistHigh ?? 45).toFixed(1)} / max(abs(rd.y), 0.02), min(dist, 380.0)), k7 = 1.0 - exp(-through * thick * ${Number(A.mistThick ?? 0.0042).toFixed(4)}); float low7 = max(dot(rd, uSunDir), 0.0);
-    vec3 lit7 = vAir * 0.92 + vSunE * vCloud * mix(0.3, 1.0, shadow) * (0.012 + 0.10 * low7 * low7 * low7); col = mix(col, lit7, clamp(k7, 0.0, 0.96));      // (it has the colour of the air itself, or a dark forest would go white in it)
+    vec3 lit7 = vAir * (0.92 + 0.42 * uDayK.w) + vSunE * vCloud * mix(0.3, 1.0, shadow) * (0.012 + 0.10 * low7 * low7 * low7); col = mix(col, lit7, clamp(k7, 0.0, 0.96));      // (it has the colour of the air itself, or a dark forest would go white in it)
   }
 `;
 
@@ -267,7 +271,9 @@ ${L ? /* glsl */`
   // (the small relief: how much brighter the photograph is a step nearer the sun is not asked for; its own light and dark lean the ground a little instead)
   { float r1 = ${G.map((g, i) => (hasRock && i === rock ? '0.0' : `w[${i}] * tone[${i}] * ${f(g.lean ?? 0.6)}`)).join(' + ')}; N = normalize(Ng + vec3(dFdx(r1), 0.0, 0.0) * 0.0 + vec3(fine - 0.5, 0.0, mid - 0.5) * 0.16 * (1.0 - rocky) + cut * ${L ? 'max(rocky, roof)' : 'rocky'}${L ? ' + lean5' : ''}); alb *= 1.0 + 0.0 * r1; }
   alb *= 1.0 + 0.16 * back * (1.0 - rocky);
-${rivers ? RIVER_GLSL(A) : ''}${A.glsl?.ground ?? ''}
+${rivers ? RIVER_GLSL(A) + `  // (by night: the land is lit far more than a night lights it, so that it can be flown by. Water is not: it has no colour of its own then, only the sky's)
+  float night9 = smoothstep(5.0, 9.0, uAmbK); alb *= mix(vec3(1.0), vec3(0.15, 0.19, 0.25), night9 * river * (1.0 - 0.7 * clamp(foam9, 0.0, 1.0)));
+` : ''}${A.glsl?.ground ?? ''}
   float specks = 0.0;
 ${A.scatter?.length ? `  if (metres < 3.5 && steep < 0.35 && inside > 0.9 && uPlain < 0.5 && uEase < 0.9) {      // (scrub and stones farther off than they stand as things of their own, scatter.js, and the smaller ones between them)
     vec4 g = texture2D(uGrows, uv2) * smoothstep(3.5, 1.5, metres) * smoothstep(90.0, 320.0, dist);      // (near by they would be seen to lie flat)
@@ -281,10 +287,10 @@ ${TRAIL_GLSL}  vec3 sunE = vSunE; float shadow = 1.0;
   open = mix(0.42, 1.0, open) * (1.0 + mix(0.30 * (1.0 - shadow), 0.55, lowSun)) * (1.0 + 0.65 * lowSun);
   if (uBigAt.w > 0.0) { vec2 big1 = bigShade(vWorld, uSunDir); sun *= big1.x; open *= big1.y; }      // (a boss: castBig in src/moment.js)
   vec3 amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * lowSun) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open);
-  amb = dayShade(amb, sunE, up, open, vCloud);
+  amb = dayShade(amb, sunE, up, open, vCloud);${rivers ? ' amb *= mix(vec3(1.0), vec3(0.80, 0.97, 1.24), night9);' : ''}
 #ifdef SHORE
   float rocky1 = rocky; vec2 bump = vec2(0.0);
-${SEA_BED}${A.silt ? `  alb = mix(alb, ${v3(A.silt)} * (0.86 + 0.28 * fine), smoothstep(0.05, 0.7, depth));      // (a brown sea: nobody sees its bed)
+${SEA_BED}${A.silt ? `  alb = mix(alb, ${v3(A.silt)} * (0.86 + 0.28 * fine)${rivers ? ' * (1.0 - 0.84 * night9)' : ''}, smoothstep(0.05, 0.7, depth));      // (a brown sea: nobody sees its bed)
 ` : ''}#endif
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
   if (gloss > 0.0) { vec3 r = reflect(rd, N); float g1 = 1.0 - max(-rd.y, 0.0); g1 *= g1; col += gloss * (0.02 + 0.45 * g1 * g1) * max(vSkyA + vSkyB * dot(r.xz, uSunAz), 0.0) * open + gloss * sunE * sun * 0.25 * pow(max(dot(r, uSunDir), 0.0), 60.0); }
