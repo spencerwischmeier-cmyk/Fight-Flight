@@ -6,6 +6,7 @@ import { SPEAKERS } from './mission-rivals.js';
 import { JOBS } from './mission-act2.js';
 import { LINES_FOUR, CLOSING_FOUR } from './mission-lines-4.js';
 import { stub, Stub } from './mission-stub-4.js';
+import { LANTERN, Lantern } from './mission-lantern.js';
 import { LONGVEIL, LongVeil } from './mission-longveil.js';
 // ---- MOUTHS
 const BROWN = stub('brown-water', 'Brown Water', 41, { island: 'The Mouths', place: 'The Mouths', sky: 'dawn', kind: 'hunt', blurb: 'Boats without a flag. Some of them are only fishermen.' }), Brown = Stub;
@@ -15,7 +16,6 @@ const TEETH = stub('the-teeth', 'The Teeth', 44, { island: 'The Teeth', place: '
 const SEAFIRE = stub('sea-fire', 'Sea Fire', 45, { island: 'The Mouths', place: 'The Mouths', sky: 'night', kind: 'night raid', blurb: 'No moon and no lamps. The water shows them.' }), Fire = Stub;
 // ---- VEIL (put your own imports in place of these five lines)
 const STILTS = stub('stiltmarket', 'Stiltmarket', 46, { island: 'Stiltmarket', place: 'Stiltmarket', sky: 'storm', kind: 'defence', blurb: 'The town has talked, and helicopters come to burn it.' }), Stilts = Stub;
-const LANTERN = stub('lantern-island', 'Lantern Island', 47, { island: 'Lantern Island', place: 'Lantern Island', sky: 'night', kind: 'rescue', blurb: 'The camp up the river. Nothing may fall on the huts.' }), Lantern = Stub;
 const FIREBREAK = stub('firebreak', 'Firebreak', 49, { island: 'Hundred Steps', place: 'Hundred Steps', sky: 'dusk', kind: 'defence', blurb: 'The forest burns, and eight hundred people are on the temple.' }), Firebreak = Stub;
 const FERRYMAN = stub('the-ferryman', 'The Ferryman', 50, { island: 'The Sleeping Pool', place: 'The Sleeping Pool', sky: 'night', kind: 'last battle', blurb: 'One island in the Sleeping Pool was never on the map.' }), Ferryman = Stub;
 
