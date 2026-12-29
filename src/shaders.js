@@ -796,7 +796,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // sky mirrored in the water, a little blurred upward by the roughness; and how much of a mirror it is, over the whole spread of slopes
   float sd = sqrt(var);
   vec3 R = reflect(rd, Ns);
-  R.y = sqrt(R.y * R.y + 0.0012) + sd * 0.8;
+  R.y = sqrt(R.y * R.y + 0.0012) + sd * (0.8 - 0.4 * uSeaK.x);      // (round 37: late in the day it is the low bright sky that the faces of the waves show)
   float flat1 = dot(R.xz, R.xz); R *= inversesqrt(flat1 + R.y * R.y);
   vec3 skyR = skyAt(R.y, dot(R.xz, uSunAz) * inversesqrt(max(dot(R.xz, R.xz), 1e-10)));
   if (uNorthK > 0.0) skyR += 2.0 * northern(R, 2.0 + 22.0 * sd);      // (twice what it should be: a dark sea shows it, and it is half the beauty)
