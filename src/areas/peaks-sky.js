@@ -66,9 +66,9 @@ export const SKY = {
   lakemist: { el: 6, az: 92, E0: 15, mie: 0.75, ms: 1.6, dust: 0.62, dustTo: [1.24, 0.99, 0.95], sat: 1.0, tint: [1.0, 0.99, 1.04], sunTint: [1.02, 1.0, 0.90], air: 1.6, landSun: 1.3, landAmb: 3.0, env: 2.5, caps: NONE, under: [0, 0, 0], sea: [0.2, 0],
     trails: 0.7, ice: 0.6, flakes: 0.7, veil: [0.50, 0.76, 0.40, 0.86], veilK: 0.34, veilTint: [1.06, 0.95, 0.95], cloudSun: 1.15, cloudAmb: 1.15, lamps: 0.7, cloud: sea('outer') },
   // 46: dusk without a sun, rain by the bucket: slate and pewter, the water behind him the palest thing there is
-  cloudburst: { el: 26, az: 235, E0: 15, mie: 1.0, ms: 1.6, dust: 0, dustTo: [1, 1, 1], sat: 0.42, tint: [0.42, 0.47, 0.56], lift: 1.0, sunTint: [0.070, 0.074, 0.080], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.60, 0.67, 0.78], air: 1.5, damp: 1.3,
-    water: [0.022, 0.034, 0.038], glint: 0.6, sea: [0.6, 0.15], under: [1, 0, 0], cloudSun: 1.4, cloudAmb: 1.35, landSun: 1.2, landAmb: 7.4, env: 2.2, caps: NONE, trails: 0, ice: 0, lamps: 1, gap: { dark: 0.88, light: 1.55, over: 0.95, haze: 0.30, top: 9, wide: [26, 85] },
-    rains: 1, warm: 0.25,
+  cloudburst: { el: 26, az: 235, E0: 15, mie: 1.0, ms: 1.6, dust: 0, dustTo: [1, 1, 1], sat: 0.42, tint: [0.42, 0.47, 0.56], lift: 1.0, sunTint: [0.070, 0.074, 0.080], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.60, 0.67, 0.78], air: 2.8, damp: 1.3,
+    water: [0.022, 0.034, 0.038], glint: 0.6, sea: [0.6, 0.15], under: [1, 0, 0], cloudSun: 1.4, cloudAmb: 1.35, landSun: 1.2, landAmb: 4.8, env: 2.0, caps: NONE, trails: 0, ice: 0, lamps: 1, gap: { dark: 0.88, light: 1.55, over: 0.95, haze: 0.30, top: 9, wide: [26, 85] },
+    rains: 1, warm: 0.45,
     cloud: { kind: 'storm', lift: 1000, dense: 1, fill: 0.5, billow: 0.9, ragged: 0.055, clear: -0.10, whole: 0.10, cover: 1, thick: [0.10, 0.17], towers: [0.86, 0.97], tall: 0.55 } },
   // 47: a high moon behind torn cloud, big slow flakes, and below the pillar of Nine Bells the valley full to its brim with silver
   lantern: { el: 34, az: 128, E0: 1.7, mie: 0.8, ms: 1.6, dust: 0, sat: 0.9, tint: [1.05, 1.50, 2.1], sunTint: [0.82, 0.92, 1.0], disc: 14, discSize: [0.0105, 0.0125], stars: 0.55, veil: [0.42, 0.62, 0.32, 0.78], veilK: 0.62, veilTint: [0.95, 1, 1.05], air: 1.2,
@@ -95,5 +95,5 @@ Object.assign(SKY, { noon: SKY.clear, overcast: SKY.sleet, night: SKY.lantern })
 const G = (of, more) => ({ ...GRADES[of], ...more });
 Object.assign(GRADES, {
   firstlight: G('dawn', { cloudy: 0.3, exposure: 0.80, meter: 0.24, sat: 1.0, others: 0.85, black: 0.045, power: 0.93 }), lakemist: G('dawn', { exposure: 0.90 }), clear: G('noon', { exposure: 0.66, sat: 1.0, black: 0.045, power: 0.96, meter: 0.34 }), thin: G('noon', { exposure: 0.62, sat: 1.02, meter: 0.5 }), haze: G('noon', { exposure: 0.68, sat: 0.92, black: 0.11 }),
-  sleet: G('overcast', { exposure: 0.80, meter: 0.36 }), cloudburst: G('storm', { exposure: 0.84, black: 0.055, power: 0.86 }), lantern: G('night', { exposure: 0.60 }), blizzard: G('night', { exposure: 0.62, sat: 0.70 }), greymorning: G('overcast', { exposure: 0.70, meter: 0.40 }), redsnow: G('dusk', { exposure: 0.72, air: 4.5e-5, sat: 1.04, black: 0.022, power: 0.82, s: [0.9, 0.6] }),
+  sleet: G('overcast', { exposure: 0.80, meter: 0.36 }), cloudburst: G('storm', { exposure: 0.80, black: 0.050, power: 0.86 }), lantern: G('night', { exposure: 0.60 }), blizzard: G('night', { exposure: 0.62, sat: 0.70 }), greymorning: G('overcast', { exposure: 0.70, meter: 0.40 }), redsnow: G('dusk', { exposure: 0.72, air: 4.5e-5, sat: 1.04, black: 0.022, power: 0.82, s: [0.9, 0.6] }),
 });

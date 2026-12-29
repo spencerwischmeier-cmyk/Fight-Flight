@@ -85,7 +85,7 @@ export class Ropeway48 extends Deep {
   // How far a bucket goes on while it falls, and where it comes down if it is let go so many seconds from now
   _drop(s, v, wait = LEAD) { const R = this.R, p = R.at(clamp(s + v * wait, 0, R.length), Q), g = this.land(this.world(p.x, p.z, 0, _u).x, _u.z), t = Math.sqrt(Math.max(1, p.y - 17 - g) / 4.9); return s + v * (wait + t); }
   // What a bucket falling at `s` along the rope would do: 'guns', 'hut' or null
-  _under(s) { for (const h of this.huts) if (!h.dead && Math.abs(this.sAt(h.sx) - s) < SPARE + 25) return 'hut'; for (const r of this.bunkers) if (!r.dead && !r.sleeps && Math.abs(this.sAt(r.sx) - s) < this.wide - 25) return 'guns'; return null; }
+  _under(s) { const more = Math.min(70, Math.max(0, this.pt - 45) * 0.8); for (const h of this.huts) if (!h.dead && Math.abs(this.sAt(h.sx) - s) < SPARE + 25) return 'hut'; for (const r of this.bunkers) if (!r.dead && !r.sleeps && Math.abs(this.sAt(r.sx) - s) < this.wide + more - 25) return 'guns'; return null; }
   // the next bucket on its way to each battery that is awake: it gets a place in the fight, and a mark
   _hang() {
     const R = this.R, want = []; for (const r of this.bunkers) { if (r.dead || r.sleeps) continue; const at1 = this.sAt(r.sx); let best = null, bd = 1e9; for (const b of R.buckets) { if (!b.on || b.side || b.falling) continue; const d = at1 + this.wide - this._drop(b.s, R.speed); if (d > 0 && d < 1300 && d < bd) { bd = d; best = b; } } if (best) want.push({ b: best, r }); }
@@ -96,7 +96,7 @@ export class Ropeway48 extends Deep {
   // It is down: three tons of powder, on whatever stands there. k: how much of it
   _land(x, y, z, k, b = null) {
     const p = this.world(x, z, 0, _w), C = this.C; p.y = this.land(p.x, p.z) + 4; C.groundBlast?.(p, 2.6 * k); this.tell.boom?.(p, 1, 'fuelBlast'); C.scars?.columns?.add?.(_v.copy(p), 0.7, 240, C.now); this.air?.breath?.(p.x, p.y, p.z, 60 * k); if (this.phase > 2) return;
-    let what = false; const reach = this.wide * (k > 1 ? 1.4 : 1);
+    let what = false; const reach = (this.wide + Math.min(70, Math.max(0, this.pt - 45) * 0.8)) * (k > 1 ? 1.4 : 1);          /* (whoever has been at it for long is let off a little) */
     for (const r of this.bunkers) if (!r.dead && r.e.pos.distanceTo(p) < reach + 14) { r.e.safe = false; r.e.k = { ...r.e.k, name: 'Battery' }; C._kill(r.e, 'missile'); r.dead = true; this.gone3.push(r.i); what = true; }
     for (const h of this.huts) if (!h.dead && this.far(h.p, p) < SPARE) { h.dead = true; this.burnt++; what = true; this.tell.toast('The ropemen\'s hut is hit', 'bad'); if (this.burnt === 1) this.once('b58Hut', 8, 0.4, 8); if (this.burnt >= 2 && this.level !== 'easy') this.facts.failed = 'huts'; }
     if (!what && b?.aim && !b.aim.dead) { const d = Math.hypot(b.aim.e.pos.x - p.x, b.aim.e.pos.z - p.z), q = this.R.at(this.sAt(b.aim.sx), Q); this.tell.toast((b.x - q.x) * (b.dx ?? 1) < 0 ? 'Too soon. The next one is coming' : 'Too late. The next one is coming', 'bad'); void d; this.once('w58Miss', 5, 0.5, 6); this.wide = Math.min(230, this.wide + 14); }
