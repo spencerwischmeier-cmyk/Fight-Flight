@@ -36,8 +36,8 @@ export function* tidying(pos, idx, from, to, { cell = 60, nor, clear, glows, bon
   for (let i = 0; i < n; i++) up[i] = i;
   // corners at one spot belong together (the sides of a box do not share theirs), so do the three of a triangle
   let x0 = 1 / 0, y0 = 1 / 0, z0 = 1 / 0; for (let i = least * 3; i <= most * 3; i += 3) { if (pos[i] < x0) x0 = pos[i]; if (pos[i + 1] < y0) y0 = pos[i + 1]; if (pos[i + 2] < z0) z0 = pos[i + 2]; }
-  const spots = new Ids(n), whose = new Int32Array(n); for (let c = least; c <= most; c++) { const i = c * 3, m = spots.n, o = spots.of(Math.round((pos[i] - x0) * 50), Math.round((pos[i + 1] - y0) * 50), Math.round((pos[i + 2] - z0) * 50), bone ? bone(c) : 0); if (o === m) whose[o] = c - least; else join(c - least, whose[o]); } spots.done();
-  yield; for (let i = from; i < to; i += 3) { join(idx[i] - least, idx[i + 1] - least); join(idx[i] - least, idx[i + 2] - least); }
+  const spots = new Ids(n), whose = new Int32Array(n); for (let c = least; c <= most; c++) { const i = c * 3, m = spots.n, o = spots.of(Math.round((pos[i] - x0) * 50), Math.round((pos[i + 1] - y0) * 50), Math.round((pos[i + 2] - z0) * 50), bone ? bone(c) : 0); if (o === m) whose[o] = c - least; else join(c - least, whose[o]); if ((c & 4095) === 4095) yield; } spots.done();
+  yield; for (let i = from, k = 0; i < to; i += 3) { join(idx[i] - least, idx[i + 1] - least); join(idx[i] - least, idx[i + 2] - least); if ((++k & 4095) === 0) yield; }      // (a breath every few thousand: a town in one go was ten milliseconds)
   // each bit: its box, its surface, and which way that looks on the whole (a closed thing looks nowhere, a painted line up)
   const bits = new Int32Array(n).fill(-1), mine = new Int32Array(many), list = [];
   for (let t = 0; t < many; t++) {
@@ -46,10 +46,11 @@ export function* tidying(pos, idx, from, to, { cell = 60, nor, clear, glows, bon
     mine[t] = o; const q = list[o]; q.n++; if (clear?.(idx[i])) q.last = true; if (glows?.(idx[i])) q.lit = true;
     for (let j = 0; j < 3; j++) { const k = j ? j > 1 ? c : b : a, x = pos[k], y = pos[k + 1], z = pos[k + 2]; if (x < q.lx) q.lx = x; if (x > q.hx) q.hx = x; if (y < q.ly) q.ly = y; if (y > q.hy) q.hy = y; if (z < q.lz) q.lz = z; if (z > q.hz) q.hz = z; }
     const ex = pos[b] - pos[a], ey = pos[b + 1] - pos[a + 1], ez = pos[b + 2] - pos[a + 2], fx = pos[c] - pos[a], fy = pos[c + 1] - pos[a + 1], fz = pos[c + 2] - pos[a + 2], X = (ey * fz - ez * fy) / 2, Y = (ez * fx - ex * fz) / 2, Z = (ex * fy - ey * fx) / 2;
-    const S = Math.sqrt(X * X + Y * Y + Z * Z); q.s += S; if (nor) { q.nx += nor[a] * S; q.ny += nor[a + 1] * S; q.nz += nor[a + 2] * S; } else { q.nx += X; q.ny += Y; q.nz += Z; }      // (the way it is wound says nothing here: the builders write the normals out)
+    const S = Math.sqrt(X * X + Y * Y + Z * Z); q.s += S; if (nor) { q.nx += nor[a] * S; q.ny += nor[a + 1] * S; q.nz += nor[a + 2] * S; } else { q.nx += X; q.ny += Y; q.nz += Z; } if ((t & 2047) === 2047) yield;      // (the way it is wound says nothing here: the builders write the normals out)
   }
-  yield; const places = new Map(); let last = null, lx = 1e9, ly = 0, lz = 0, other = [null, 1e9, 0, 0], low = false;      // (`floor`: what lies wholly under that height has places of its own, each with its box: a deck may hide them, carrier-deck.js)
+  yield; let told = 0; const places = new Map(); let last = null, lx = 1e9, ly = 0, lz = 0, other = [null, 1e9, 0, 0], low = false;      // (`floor`: what lies wholly under that height has places of its own, each with its box: a deck may hide them, carrier-deck.js)
   for (const q of list) {
+    if ((++told & 1023) === 0) yield;
     // (a bar's surface is four times its length times its thickness, a painted line's once)
     const l = Math.max(0.01, Math.hypot(q.hx - q.lx, q.hy - q.ly, q.hz - q.lz)), open = q.s > 0 ? Math.min(1, Math.hypot(q.nx, q.ny, q.nz) / q.s) : 0, w = q.s / l * (0.25 + 0.75 * open) * (q.lit ? 4 : q.wire ? 1.35 : 1);
     q.w = w; q.kind = q.last ? KINDS - 1 : 0; if (!q.last) while (q.kind < KINDS - 1 && w <= THIN[q.kind]) q.kind++;
