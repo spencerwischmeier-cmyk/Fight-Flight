@@ -207,13 +207,14 @@ export class Bells extends High {
     } else if (n === 3) {
       const T = this.pick(this.N.tugs), all = T.reduce((s, t) => s + t[1], 0); f.total = all; f.done = this.dealt; f.complete = this.tugs.length >= T.length && !up && !tow && (this.jets().filter(e => !e.tug).length === 0 && this.pt > 26 || this.pt > 110);
     } else { f.left = undefined; L.lift = Math.min(1, this.pt / 3); f.complete = this.pt > 12.5; }
+    L.shine = this.film0 || n === 4 ? 1.9 : 1.25;          // (brighter than a lantern is, for a phone in a lit room; most of all while he is shown the whole line)
     this._ropes(); show?.layBells?.(this); if (!show) want();
   }
   _lit(p) { p.lit = true; this.lit++; this.tell.beep?.(520 + 45 * this.lit, 0.1, 0.09); if (this.lit === 1) this.tell.toast('They see that one', 'good'); }
-  // the first look: five seconds from his own place in the sky, down on the whole line from its last lantern to its first (nothing of the display before it); then he has the stick, right there
-  _above() { const B1 = game.boss, L = this.L; if (!B1?.glimpse || this.t > 4) return; this.look0 = [this.on(L.s - 1560), this.on(L.s - 120)]; if (B1.glimpse({ s: 5.2, eye: this._from(new THREE.Vector3()), at: new THREE.Vector3().copy(this.look0[0]), fov: 44 })) { this.film0 = B1.film; this.filmT = 0; this._pan(0); } }
-  _from(out) { const P = this.C.player, F = P.fwd; return out.copy(P.pos).addScaledVector(F, 34).setY(P.pos.y + F.y * 34 - 6); }
-  _pan(dt) { const f = this.film0, B1 = game.boss; if (!f) return; if (B1.film !== f) { this.film0 = null; return; } this.filmT += dt; const [a, b] = this.look0, u = 0.30 + 0.34 * smooth(0, 5.2, this.filmT); this._from(f.eye); f.at3.copy(a).lerp(b, u); }
+  // the first look: five seconds from high over the north side of the valley, the whole line across the picture from its last lantern to its first, on the shaded snow; nothing of the display before it. Then he has the stick, on his way to it
+  _above() { const B1 = game.boss, L = this.L; if (!B1?.glimpse || this.t > 4) return; const at1 = this.on(L.s - 800), eye = this._from(0, new THREE.Vector3()); at1.y += 95; if (B1.glimpse({ s: 5.4, eye, at: at1, fov: 47 })) { this.film0 = B1.film; this.filmT = 0; } }
+  _from(k, out) { this.world(-9020 + 460 * k, -4030 + 25 * k, 2420 + 20 * k, out); return out; }
+  _pan(dt) { const f = this.film0; if (!f) return; if (game.boss.film !== f) { this.film0 = null; return; } this.filmT += dt; this._from(smooth(-0.6, 6.4, this.filmT), f.eye); }
   // the last look, while the ninth bell rings: from the saddle back down the whole line, to the monastery on its rock; they lift their lanterns
   _back() { const L = this.L, B1 = game.boss, eye = this.on(L.s + 60), to = this.on(L.s - 420); if (!B1?.glimpse) return; const dx = eye.x - to.x, dz = eye.z - to.z, l = Math.hypot(dx, dz) || 1; eye.x += -dz / l * 26; eye.z += dx / l * 26; eye.y = Math.max(eye.y, this.land(eye.x, eye.z)) + 26; to.y += 6; B1.glimpse({ s: 8.4, eye, at: to, fov: 48 }); }
   _ropes() { this.ropes.length = 0; for (const T of this.tugs) if (T.e.alive && !T.loose) for (const g of T.list) if (g.on && g.state === 'tow') this.ropes.push([T.e.pos, g.pos]); }
@@ -233,6 +234,6 @@ export class Bells extends High {
   rows() { const out = []; if (this.down) out.push(['Gliders brought down', String(this.down), this.down * 450]); if (this.lit || this.shown) out.push(['Posts shown', String(Math.max(this.lit, this.shown)), Math.max(this.lit, this.shown) * 150]); if (this._ring8) { out.push(['Lanterns over the saddle', String(400 - 40 * this.landed), (400 - 40 * this.landed) * 5]); if (!this.hurt) out.push(['Nobody on the path fired at', 'Yes', 600]); } return [...out, ...this.mercy()]; }
   keep() { return { ...super.keep(), s: this._L?.s ?? this.s0, down: this.down, landed: this.landed, shown: Math.max(this.lit, this.shown), hurt: this.hurt }; }
   tellTest() { const l = this.gliders.filter(g => g.on).map(g => `${g.state}${g.state === 'air' ? Math.round((1 - g.u) * g.len) : ''}${g.r.hid ? '' : '*'}`).join(' '); return `wave ${this.wave} ${l} landed ${this.landed} posts ${this.lit} s ${Math.round(this._L?.s ?? 0)}`; }
-  release() { for (const g of this.gliders) if (g.on) this._gone(g); for (const T of this.tugs) if (T.e.alive && T.e.tug) this.C.remove?.(T.e); for (const T of this.tugs) T.e.tug = false; super.release(); this.tugs.length = 0; this.gliders.length = 0; const L = this._L; if (L) { L.dark = 0; L.halt = false; L.out?.fill?.(0); L.gone?.(); } this._L = null; show?.hideBells?.(); }
+  release() { for (const g of this.gliders) if (g.on) this._gone(g); for (const T of this.tugs) if (T.e.alive && T.e.tug) this.C.remove?.(T.e); for (const T of this.tugs) T.e.tug = false; super.release(); this.tugs.length = 0; this.gliders.length = 0; const L = this._L; if (L) { L.dark = 0; L.shine = 1; L.halt = false; L.out?.fill?.(0); L.gone?.(); } this._L = null; show?.hideBells?.(); }
 }
 const EU = new THREE.Euler(0, 0, 0, 'YXZ');
