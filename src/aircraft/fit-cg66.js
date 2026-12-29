@@ -2,7 +2,7 @@
 export default {
   coat: { about: "Bone on top, black moss underneath. Depends who's asking.", swatch: ['#b3ad99', '#2c302a', '#7c7f7c'], base: '#a8a28e', under: '#2b2f29', surround: '#1d1e1b', tone: 'soft', rough: 1.25, metal: 0.24, shine: 0.85, other: [0.5, 0.1], dirt: { oil: 0.12 },
     inks: ['56,54,46', '122,124,108', 0.72], touch: '120,96,58',
-    layers: [{ kind: 'fade', col: '#c4bea9', a: 0.34, seed: 19 }, { kind: 'belly', col: '#2b2f29', at: 0.93 }, { kind: 'panels', m: 0.9, cols: ['#b6b09c', '#98937f'], n: 8, seed: 14, a: 0.65, on: 'top' }, { kind: 'panels', m: 0.9, cols: ['#343831', '#242822'], n: 7, seed: 15, a: 0.6, on: 'bottom' }] },
+    layers: [{ kind: 'fade', col: '#c4bea9', a: 0.34, seed: 19 }, { kind: 'patches', m: 0.4, col: '#6a6757', big: 1.7, long: 0.36, cut: 0.525, soft: 0.07, seed: 33, a: 0.78, on: 'top fin' }, { kind: 'belly', col: '#2b2f29', at: 0.93 }, { kind: 'panels', m: 0.9, cols: ['#b6b09c', '#98937f'], n: 8, seed: 14, a: 0.65, on: 'top' }, { kind: 'panels', m: 0.9, cols: ['#343831', '#242822'], n: 7, seed: 15, a: 0.6, on: 'bottom' }] },
   metal: [0.6, 0.3],
   gear: { sit: 1.72, nose: { z: -4.6, r: 0.24, w: 0.15, fork: true }, main: { x: 1.65, from: 1.2, z: 2.2, r: 0.32, w: 0.18 }, fold: { nose: [0.4, 0, 0, 88], main: [0.12, 180, -24, 98] } },
   // a turncoat's panel: two pictures the same size: theirs, and yours

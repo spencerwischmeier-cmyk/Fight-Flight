@@ -3,7 +3,7 @@
 // blade, set with emitters as with scales; behind it a narrow waist, whose mouths drink the air that comes from under the hood; and a small diamond of a wing far back.
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
-import { line, ramp, shelf, smax } from './leaf.js';
+import { chips, line, ramp, shelf, smax } from './leaf.js';
 import { boatTail } from './boattail.js';
 import { tipped, tipSpans } from './tips.js';
 import { petalled } from './pipes.js';
@@ -70,7 +70,7 @@ export function* steps({ far = false } = {}) {
     yield;
     if (far) continue;
     { const wall = shelf({ body: BODY, nose: NOSE_Z, tail: TAIL_Z }, { sign: s, mouth: MOUTH, lip: LIP, uv: F.uvBottom, plain }); skin.push(...wall.skin); dark.push(...wall.dark); }
-    lights.push(F.bodyStrip(BODY, s, z(3.1), z(3.8), 0.9, 0.94), F.finStrip(fa, 1.44, 1.51));
+    lights.push(F.bodyStrip(BODY, s, z(3.1), z(3.8), 0.9, 0.94), F.finStrip(fa, 1.6, 1.665));
     if (!plain) {
       for (const [z0, z1] of [[z(13.75), z(15.1)]]) skin.push(...door({ sign: s, x0: 0.14, x1: 0.84, z0, z1, body: BODY, uv: F.uvBottom, proud: 0.01 }));
       const sc = scoop({ x: s * 0.44, z: z(9.7), long: 0.55, wide: 0.08, high: 0.06, skinY: BODY.topY, uv: F.uvTop }); skin.push(...sc.skin); dark.push(...sc.dark);
@@ -93,7 +93,7 @@ export function* steps({ far = false } = {}) {
   const LE = LEz, TE = TEz, mir = p => [-p[0], p[1], p[2]], tip = [TIP_X - 0.04, LIE(TIP_X), TEz(TIP_X) - 0.2], lamp = [TIP_X - 0.18, LIE(TIP_X - 0.18), LEz(TIP_X - 0.18) + 0.05], spark = [FOOT[0] + Math.sin(CANT) * (FIN_H - 0.04), FOOT[1] + Math.cos(CANT) * (FIN_H - 0.04), z(15.9)], rim = q => [LINES.w(z(q)), LINES.yc(z(q)), z(q)];
   out.anchors = {
     eye: [0, HEAD[1] - 0.02, EYE_Z], head: HEAD, flames: [1, -1].map(s => [s * ENGINE.x, ENGINE.y, PIPE.exit - 0.12]), flameWide: PIPE.r0 / 0.66, wingtipR: tip, wingtipL: mir(tip),
-    lights: { right: lamp, left: mir(lamp), tail: [0, 0.04, TAIL_Z + 0.96], beacon: [0, BODY.topY(z(12.7), 0) + 0.05, z(12.7)] },
+    lights: { right: lamp, left: mir(lamp), tail: [0, spark[1] - 0.03, spark[2]], beacon: [0, BODY.topY(z(12.7), 0) + 0.05, z(12.7)] },
     mist: [{ wing: [[0.95, LE(0.95)], [2, LE(2)], [4.7, LE(4.7)], [4.7, TE(4.7)], [0.95, TE(0.95)]], y: 0.16, rise: -0.05 }, { wing: [[0.6, z(2.0)], [1.42, z(3.7)], [1.98, z(5.6)], [1.4, z(7.4)], [0.6, z(8.2)]], y: 0.3, rise: -0.2 }],
     gun: [GUN.x, LINES.yc(GUN.z) + 0.05, GUN.z - 0.2], rails: [...inBay([0.24, -0.06, z(7.55)]), ...inBay([0.22, -0.1, z(11.35)])],
     trait: [spark, mir(spark), rim(5.6), mir(rim(5.6)), rim(4.2), mir(rim(4.2)), rim(2.8), mir(rim(2.8)), [0, LINES.yc(NOSE_Z), NOSE_Z]],      // (the two electrodes: the tips of the fins; then three pairs along the hood's edge from the widest place forward, right first; the nose)
@@ -101,12 +101,12 @@ export function* steps({ far = false } = {}) {
   const ws = [0.8, 1.1, 1.6, 2.4, 3.4, 4.3, TIP_X], WING = [[1.1, LE(1.1)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [2.8, TE(2.8)], [1.1, TE(1.1)]];
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [...ws.map(x => [x, LE(x)]), ...ws.slice().reverse().map(x => [x, TE(x)])], STAB: null,
-    TAIL: [[FIN.le0, 0], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, 0]], tailFull: [[FIN.le0 - 0.1, -0.1], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, -0.1]], finMark: { x: z(14.8), y: 0.95, sx: z(14.2), sy: 0.4, rx: z(15.3), ry: 1.46 },
-    soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z]), mark: { x: 2.75, z: z(12.8), tx: 2.75, tz: z(12.9) }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.25, 0.045, 10), finish: 'smooth', radome: false, strokes: scales,
+    TAIL: [[FIN.le0, 0], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, 0]], tailFull: [[FIN.le0 - 0.1, -0.1], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, -0.1]], finMark: { x: z(14.7), y: 0.78, sx: z(14.2), sy: 0.3, rx: z(15.15), ry: 1.27 },
+    finStands: [...FOOT, CANT], soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z]), mark: { x: 2.75, z: z(12.8), tx: 2.75, tz: z(12.9) }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.25, 0.045, 10), finish: 'smooth', radome: false, strokes: scales,
     zones: [
       { kind: 'fill', on: 'both', pts: [...HOOD.map(([x, q]) => [x + 0.04, q]), ...HOOD.slice().reverse().map(([x, q]) => [x * 0.55, q + 0.05])] },
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.12, z(14.95)], [-0.8, z(14.75)], [-0.4, z(14.95)], [0, z(14.75)], [0.4, z(14.95)], [0.8, z(14.75)], [1.12, z(14.95)], [1.12, z(15.9)], [-1.12, z(15.9)]], from: [0, z(15.9)] },
-      { kind: 'steel', on: 'fin', pts: [[FIN.le1 - 0.3, FIN_H - 0.3], [FIN.le1 - 0.05, FIN_H], [FIN.te1, FIN_H], [FIN.te1 - 0.1, FIN_H - 0.3]] },
+      { kind: 'steel', on: 'fin', pts: [[FIN.le1 - 0.3, FIN_H - 0.24], [FIN.le1 - 0.05, FIN_H], [FIN.te1, FIN_H], [FIN.te1 - 0.1, FIN_H - 0.24]] },
     ],
     vents: [[0.54, z(14.0), 'top', 0.26], [-0.54, z(14.0), 'top', 0.26], [0.5, z(14.8), 'bottom', 0.2], [-0.5, z(14.8), 'bottom', 0.2]],
     more: [
@@ -124,9 +124,11 @@ function scales(g, isTop, R) {
     for (let row = 0; row < 26; row++) for (let i = 0; i < N; i++) {
       const q = 1.7 + row * 0.215, k = 0.965 - (i + (row % 2) / 2) * 0.072, w = LINES.w(z(q)); if (q > 7.2 || w * k < 0.62 || (isTop && Math.abs(w * k) < 0.7)) continue;
       const x = s * w * k, r = 0.05 + 0.036 * w, zz = z(q), v = 26 + 18 * R(), a = 0.9 - 0.09 * i;
-      g.fillStyle = `rgba(${v},${v},${v + 5},${(0.75 * a).toFixed(2)})`; g.beginPath(); g.ellipse(x, zz, r * 0.62, r, 0, 0, 7); g.fill();
-      g.strokeStyle = `rgba(${150 + 30 * R()},${98 + 18 * R()},${58},${(0.62 * a).toFixed(2)})`; g.lineWidth = 0.014; g.beginPath(); g.ellipse(x, zz, r * 0.62, r, 0, 0.35, Math.PI - 0.35); g.stroke();
+      g.fillStyle = `rgba(${v | 0},${v | 0},${v + 5 | 0},${(0.75 * a).toFixed(2)})`; g.beginPath(); g.ellipse(x, zz, r * 0.62, r, 0, 0, 7); g.fill();
+      g.strokeStyle = `rgba(${150 + 30 * R() | 0},${98 + 18 * R() | 0},58,${(0.62 * a).toFixed(2)})`; g.lineWidth = 0.014; g.beginPath(); g.ellipse(x, zz, r * 0.62, r, 0, 0.35, Math.PI - 0.35); g.stroke();
     }
+    // (the hood's rim is a copper rail, worn bright: from behind it is what one sees of the hood)
+    { const E = [2.2, 2.6, 3.3, 4.0, 4.7, 5.4, 6.1, 6.6, 7.0].map(q => [s * (LINES.w(z(q)) - 0.045), z(q)]); g.beginPath(); E.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.strokeStyle = 'rgba(126,88,62,0.85)'; g.lineWidth = 0.1; g.stroke(); chips(g, R, E, { n: 46, deep: 0.05, tint: '52,38,30', bare: '190,148,114' }); }
     g.strokeStyle = 'rgba(158,104,62,0.55)'; g.lineWidth = 0.016;
     for (const d of [0, 0.05, 0.1]) { g.beginPath(); g.moveTo(s * (LINES.w(z(6.9)) * 0.7 - d), z(6.9)); g.bezierCurveTo(s * (0.8 - d), z(8.2), s * (0.72 - d), z(9.5), s * (0.86 - d), z(12.6)); g.stroke(); }
     for (const [x, q] of [[2.0, 11.6], [3.2, 12.9]]) { g.beginPath(); g.moveTo(s * 0.95, z(q - 0.9)); g.lineTo(s * x, z(q)); g.lineTo(s * (x + 1.0), z(q + 0.95)); g.stroke(); }

@@ -3,7 +3,7 @@
 // then flares, without a corner, into a thin sheet that the pods lie on: its edge goes on as the edge of the small cropped wing outside them. One swept fin stands on the middle engine.
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
-import { line, ramp, shelf, smax } from './leaf.js';
+import { chips, line, ramp, shelf, smax } from './leaf.js';
 import { tipped, tipSpans } from './tips.js';
 import { petalled } from './pipes.js';
 import { hatches } from './trim.js';
@@ -117,11 +117,15 @@ export function* steps({ far = false } = {}) {
   };
   const WING = [[2.42, LE(2.42)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [3.5, TE(3.5)], [2.42, TE(2.42)]], ws = [1.9, 2.6, 3.4, 4.2, TIP_X];
   out.paint = {
-    fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [...ws.map(x => [x, LE(x)]), ...ws.slice().reverse().map(x => [x, TE(x)])], STAB: null,
+    fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.5, LE(1.9)], ...ws.map(x => [x, LE(x)]), ...ws.slice().reverse().map(x => [x, TE(x)]), [1.5, TE(1.9)]], STAB: null,
     TAIL: [[FIN.le0, 0], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, 0]], tailFull: [[FIN.le0 - 0.3, -0.15], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, -0.15]], finMark: { x: z(16.6), y: 0.98, sx: z(16.0), sy: 0.36, rx: z(17.3), ry: 1.62 },
-    soot: [[0, TAIL_Z], [POD.x, POD.tail], [-POD.x, POD.tail]], mark: { x: 3.55, z: z(15.9), tx: 3.55, tz: z(16.0) }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.25, 0.045, 10), finish: 'smooth', radome: z(1.35), radomeTone: 'pale', strokes: weave,
+    soot: [[0, TAIL_Z], [POD.x, POD.tail], [-POD.x, POD.tail]], mark: { x: 3.55, z: z(15.9), tx: 3.55, tz: z(16.0) }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.25, 0.045, 10), finish: 'smooth', radome: false, strokes: weave,
     zones: [
-      { kind: 'steel', on: 'both', pts: [[POD.x - 0.4, z(2.6)], [POD.x + 0.4, z(2.6)], [POD.x + 0.4, z(5.86)], [POD.x - 0.4, z(5.86)]] },
+      // (three dipped points, graphite: the nose and the two cones; behind each cone a ring of bare metal, and bare metal again round the hot end of each pod)
+      { kind: 'steel', on: 'both', pts: [[POD.x - 0.4, z(5.0)], [POD.x + 0.4, z(5.0)], [POD.x + 0.4, z(5.86)], [POD.x - 0.4, z(5.86)]] }, { kind: 'carbon', on: 'both', pts: [[POD.x - 0.4, z(2.6)], [POD.x + 0.4, z(2.6)], [POD.x + 0.4, z(5.2)], [POD.x - 0.4, z(5.2)]] },
+      { kind: 'carbon', on: 'both', mirror: false, pts: [[-0.4, z(-0.2)], [0.4, z(-0.2)], [0.4, z(1.45)], [-0.4, z(1.45)]] },
+      { kind: 'steel', on: 'both', pts: [[POD.x - 0.5, z(14.5)], [POD.x - 0.25, z(14.3)], [POD.x, z(14.5)], [POD.x + 0.25, z(14.3)], [POD.x + 0.5, z(14.5)], [POD.x + 0.5, z(16.3)], [POD.x - 0.5, z(16.3)]] },
+      { kind: 'carbon', on: 'fin', pts: [[lerp(FIN.le0, FIN.le1, 0.86) - 0.1, FIN_H * 0.86], [FIN.le1 - 0.1, FIN_H + 0.05], [FIN.te1 + 0.1, FIN_H + 0.05], [lerp(FIN.te0, FIN.te1, 0.86) + 0.1, FIN_H * 0.86]] },
       { kind: 'titanium', on: 'both', pts: [[POD.x - 0.6, z(16.25)], [POD.x - 0.3, z(16.05)], [POD.x, z(16.25)], [POD.x + 0.3, z(16.05)], [POD.x + 0.6, z(16.25)], [POD.x + 0.6, z(17.6)], [POD.x - 0.6, z(17.6)]], from: [POD.x, z(17.6)] },
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.8, z(16.6)], [-0.4, z(16.35)], [0, z(16.6)], [0.4, z(16.35)], [0.8, z(16.6)], [0.8, z(17.8)], [-0.8, z(17.8)]], from: [0, z(17.8)] },
       { kind: 'steel', on: 'fin', pts: [[FIN.le0 - 0.1, 0], [FIN.le1 - 0.05, FIN_H], [FIN.le1 + 0.12, FIN_H], [FIN.le0 + 0.12, 0]] }, { kind: 'steel', on: 'both', pts: [...ws.map(x => [x, LE(x) - 0.06]), ...ws.slice().reverse().map(x => [x, LE(x) + 0.11])] },
@@ -135,8 +139,16 @@ export function* steps({ far = false } = {}) {
   };
   return out;
 }
-// its cloth: a twill laid crosswise under a clear warm white, seen from close by and gone from afar
-function weave(g) {
+// its cloth: a twill laid crosswise under a clear warm white, seen from close by and gone from afar; over it a second tone, a warm gray: the saddle from the glass to the middle fire, and what moves on the wings
+function weave(g, isTop, R) {
   g.lineWidth = 0.02; for (const [way, col] of [[1, 'rgba(70,58,40,0.045)'], [-1, 'rgba(255,252,240,0.06)']]) { g.strokeStyle = col; g.beginPath(); for (let c = -20; c < 20; c += 0.062) { g.moveTo(-5.6, c * 1.0 - 5.6 * way); g.lineTo(5.6, c * 1.0 + 5.6 * way); } g.stroke(); }
+  const piece = (pts, a) => { g.beginPath(); pts.forEach(([x, q], i) => (i ? g.lineTo(x, q) : g.moveTo(x, q))); g.closePath(); g.fillStyle = `rgba(74,68,60,${a})`; g.fill(); g.strokeStyle = 'rgba(48,42,36,0.5)'; g.lineWidth = 0.014; g.stroke(); };
+  if (isTop) { const S = [[0.1, 7.3], [0.3, 8.6], [0.4, 10.2], [0.62, 12.2], [0.7, 14.2], [0.56, 16.4]]; piece([...S.map(([x, q]) => [x, z(q)]), ...S.slice().reverse().map(([x, q]) => [-x, z(q)])], 0.46); }
+  else piece([[-0.78, z(10.12)], [0.78, z(10.12)], [0.78, z(14.68)], [-0.78, z(14.68)]], 0.3);
+  for (const s of [1, -1]) {
+    piece([[s * ELEVON.a, ELEVON.za], [s * ELEVON.b, ELEVON.zb], [s * ELEVON.b, TEz(ELEVON.b) + 0.1], [s * ELEVON.a, TEz(ELEVON.a) + 0.1]], 0.36);
+    chips(g, R, [2.45, 3, 3.6, 4.2, 4.8].map(x => [s * x, LEz(x) + 0.1]), { n: 34 }); chips(g, R, [[s * (POD.x - 0.33), z(5.93)], [s * (POD.x + 0.33), z(5.93)]], { n: 12, deep: 0.16 });
+    chips(g, R, [[s * 0.35, z(1.5)], [s * 0.72, z(6.6)]], { n: 10, deep: 0.04, size: 0.8 }); chips(g, R, [[s * 0.74, z(7.4)], [s * 1.4, z(11.6)]], { n: 12, deep: 0.05, size: 0.8 });
+  }
 }
 export const build = K.whole(steps);

@@ -2,7 +2,7 @@
 export default {
   coat: { about: 'The green of water under trees. Only the eyes are gold.', swatch: ['#414c43', '#2f3932', '#8e6c38'], base: '#3f4a41', under: '#525c54', surround: '#1b1f1c', tone: 'deep', rough: 1.6, metal: 0.22, shine: 0.7, other: [0.46, 0.12], dirt: { oil: 0.1 },
     inks: ['142,148,130', '34,40,36', 0.62], touch: '160,128,66',
-    layers: [{ kind: 'patches', col: '#2d3730', big: 2.7, long: 1.5, cut: 0.52, soft: 0.07, seed: 41, a: 0.8, on: 'top fin' }, { kind: 'fade', col: '#5f6a58', a: 0.26, seed: 17 }, { kind: 'panels', m: 0.9, cols: ['#4a554b', '#364038'], n: 9, seed: 8, a: 0.7, on: 'top fin bottom' }, { kind: 'glare', m: 1, col: '#232824' }] },
+    layers: [{ kind: 'patches', col: '#2d3730', big: 2.7, long: 1.5, cut: 0.52, soft: 0.07, seed: 67, a: 0.8, on: 'top fin' }, { kind: 'fade', col: '#5f6a58', a: 0.26, seed: 17 }, { kind: 'panels', m: 0.9, cols: ['#4a554b', '#364038'], n: 9, seed: 8, a: 0.7, on: 'top fin bottom' }, { kind: 'glare', m: 1, col: '#232824' }] },
   metal: [0.35, 0.45],
   gear: { sit: 1.72, nose: { z: -4.9, r: 0.24, w: 0.15, fork: true }, main: { x: 1.6, from: 1.2, z: 1.7, r: 0.33, w: 0.2 }, fold: { nose: [0.4, 0, 0, 88], main: [0.26, 345, 0, 98] } },
   // a seeker's panel: one picture from side to side of what the two eyes see
