@@ -9,7 +9,7 @@ export default {
   about: 'Two hulls, and between them one very large bomb.',
   won: 'The Outrigger is yours, Ember One. Please be sure before you let go.',
   trait: { word: 'KEEL', how: 'press', say: 'One bomb the size of a lorry. It breaks a ship in two' },
-  fly: { top: 0.98, thrust: 1.06, turn: 0.88, roll: 0.82, mass: 1.2, stall: 1.04, grip: 1.06 }, armour: 1.3, missiles: 60,
+  fly: { top: 0.98, thrust: 1.17, turn: 0.88, roll: 0.82, mass: 1.2, stall: 1.04, grip: 1.06 }, armour: 1.3, missiles: 60,
   special: 1.2, gun: 1, engines: 2, era: 'modern',
   spec: standIn.spec,
 };
