@@ -401,6 +401,7 @@ export function installTable({ renderer, world, post }) {
   function landed() { fall = null; tall = 1; floor.visible = wall.visible = pace_.lean < 2; u.uMelt.value = u.uSkyK.value = 0; sky_ = false; }
   function around(plain) { const d = u.uSky.value.image.data, F = THREE.DataUtils.toHalfFloat; for (let i = 0; i < d.length; i++) d[i] = F(Math.min(plain[i], 60000)); u.uSky.value.needsUpdate = true; sky_ = true; }
   function falls(dt) {
+    if (!ground.whole) ground.work(6);          // (pressed before all of the ground was done: the rest of it is laid on as he falls)
     fall.t = Math.min(1, fall.t + dt / fall.secs); u.uGrow.value = Math.min(1, u.uGrow.value + dt * 3.5); const t = fall.t,      // (where the hall stood a moment ago the ground runs out from the middle)
       e = t * t * (3 - 2 * t), q = 1 - (1 - t) ** 3, F = fall, W = innerWidth, H = innerHeight; tall = 1 + 0.9 * t * t; u.uMelt.value = F.level ? ease((t - 0.10) / 0.72) : 0.4 * t * t; u.uSkyK.value = F.level && sky_ ? veil(t)[0] : 0; u.uGoal.value.set(F.to.x, F.to.z, u.uGoal.value.z);
     eye.at.set(F.x + (F.to.x - F.x) * q, F.y + (F.to.y * tall - F.y) * q, F.z + (F.to.z - F.z) * q); eye.d = F.d * Math.pow(0.27 / F.d, Math.pow(t, 1.9)); eye.yaw = F.yaw + F.turn * e; eye.pitch = F.pitch + (31 - F.pitch) * e; if (F.level) eye.pitch += (7 - eye.pitch) * ease((t - 0.42) / 0.58);      // (out of the fall and into level flight)
