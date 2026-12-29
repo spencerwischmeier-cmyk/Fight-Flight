@@ -43,7 +43,7 @@ vec3 skyLow(vec2 d, float e) {
 #ifdef RIVERS
 // ---- the walls of trees along a river (AREA.water). The heights have a point every twenty metres and the far squares are 40 to 160: a wall drawn from those alone ran along its river like the teeth of a saw. The picture of shores knows to the metre
 // where the water ends, and it is smooth: so whatever stands within one square of a bank is drawn to it, on the land's side to the top of the wall, on the water's side to its foot
-uniform sampler2D uOpen; uniform float uHalf; varying float vBank;
+uniform sampler2D uOpen, uGround; uniform float uHalf; varying float vBank;
 float shoreV(vec2 p) { return (textureLod(uOpen, p / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).g - 0.50196) * 255.0; }
 float evenAt(vec2 p) { vec2 q = (p + uGrid.z) / (2.0 * uGrid.z / uGrid.w), f = floor(q), t = q - f; ivec2 i = ivec2(f); return uGrid.y + uGrid.x * mix(mix(near1(i), near1(i + ivec2(1, 0)), t.x), mix(near1(i + ivec2(0, 1)), near1(i + ivec2(1, 1)), t.x), t.y); }
 float narrow(float half1, float cell) { return (1.0 - smoothstep(0.70, 1.05, half1 / cell)) * smoothstep(18.0, 26.0, cell); }      // (half1: half the river's width, or as much of it as can be told)
@@ -72,14 +72,16 @@ varying vec3 vRel;
 vec3 relOf(vec2 at, float cell, inout float h) {
   if (max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return vec3(40.0, 40.0, 0.0);
   vec4 o = textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0); float s = (o.g - 0.50196) * 255.0, tree = h > 250.0 ? 33.0 : mix(13.0, 40.0, smoothstep(1.5, 13.0, h)); if (o.a > 0.01) return vec3(40.0, 40.0, 0.0);
-  float some = 0.0; if (cell > 38.0) { float d = 0.62 * cell; some = step(-112.0, max(max(shoreV(at + vec2(d, d)), shoreV(at - vec2(d, d))), max(shoreV(at + vec2(d, -d)), shoreV(at + vec2(-d, d))))) * 0.3; }      // (some: a river passes between two corners that both stand far from it)
-  if (s < -124.0) return vec3(40.0, 40.0, some); if (s > 100.0) return vec3(0.0, tree, 1.0);
+  float some = 0.0; if (cell > 38.0) { float d = 0.62 * cell; some = step(-112.0, max(max(shoreV(at + vec2(d, d)), shoreV(at - vec2(d, d))), max(shoreV(at + vec2(d, -d)), shoreV(at + vec2(-d, d))))) * 0.15; }      // (some: a river passes between two corners that both stand far from it)
+  if (s < -124.0) return vec3(40.0, 40.0, some); bool wide9 = s > 100.0; if (wide9 && cameraPosition.y - h < 0.10 * distance(at, uEye.xz)) return vec3(0.0, tree, 1.0);
   vec2 g = vec2(shoreV(at + vec2(30.0, 0.0)) - shoreV(at - vec2(30.0, 0.0)), shoreV(at + vec2(0.0, 30.0)) - shoreV(at - vec2(0.0, 30.0))); float l = length(g), foot = evenAt(at), top = 0.0;
-  if (l < 24.0) { if (s < 14.0) foot = min(min(evenAt(at + vec2(36.0, 0.0)), evenAt(at - vec2(36.0, 0.0))), min(evenAt(at + vec2(0.0, 36.0)), evenAt(at - vec2(0.0, 36.0)))); }
+  if (wide9) {} else if (l < 24.0) { if (s < 14.0) foot = min(min(evenAt(at + vec2(36.0, 0.0)), evenAt(at - vec2(36.0, 0.0))), min(evenAt(at + vec2(0.0, 36.0)), evenAt(at - vec2(0.0, 36.0)))); }
   else { g /= l; if (s < 14.0) foot = evenAt(at + g * (14.0 - s)); top = max(evenAt(at - g * (36.0 + s)), evenAt(at - g * (110.0 + s))) - foot; }
   if (top > 8.0 && cell < 19.0) h = mix(h, min(h, foot + 2.0), smoothstep(-34.0, -26.0, s) * (1.0 - smoothstep(6.0, 14.0, s)));      // (and near by, where the corners are not moved)
+  // (open ground, and the middle of a wide river: where no forest stands on the whole way that a look goes from the height of the tops down to here, there is no bank to be worked out. Asked once for a corner, not for every point of the picture)
+  bool open9 = false; { vec2 to9 = at - uEye.xz; float len9 = length(to9), drop9 = cameraPosition.y - h, run9 = (s > 0.0 ? 42.0 : 34.0) * len9 / max(drop9, 1.0); if (h - foot < 6.0 && drop9 > 4.0 && run9 < 420.0 && textureLod(uGround, (at - to9 / max(len9, 1.0) * 0.5 * run9) / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w, log2(max(run9, 40.0) / 20.0 + cell / 20.0) + 0.5).r < 0.01) open9 = true; }
   float up = max(h - foot, 0.0), near = 1.0 - smoothstep(90.0, 122.0, -s); top = top > 8.0 ? clamp(top, 10.0, 48.0) : foot > 250.0 ? 33.0 : mix(13.0, 40.0, smoothstep(1.5, 13.0, foot));
-  return vec3(up, mix(up, top, near), max(near, some));
+  return vec3(up, mix(up, top, near), open9 ? 0.0 : max(near, some));
 }
 #endif
 #ifdef BEDDED
@@ -353,7 +355,7 @@ ${rivers ? '    leafy *= 1.0 - 0.5 * bank0 * smoothstep(0.1, 0.4, 1.0 - flat1.y)
   alb *= 1.0 + 0.16 * back * (1.0 - rocky);
 ${rivers ? RIVER_GLSL(A) + `  // (by night: the land is lit far more than a night lights it, so that it can be flown by. Water is not: it has no colour of its own then, only the sky's)
   float night9 = smoothstep(6.5, 10.0, uAmbK); alb *= 1.0 - 0.50 * vVeil.x * river * (1.0 - night9) * (1.0 - 0.7 * clamp(foam9, 0.0, 1.0));      // (and under a closed sky it is a darker brown than the light on the forest would make it)
-  alb *= mix(vec3(1.0), vec3(0.15, 0.19, 0.25), night9 * river * (1.0 - 0.7 * clamp(foam9, 0.0, 1.0)));
+  alb *= mix(vec3(1.0), vec3(0.15, 0.19, 0.25), night9 * river * (1.0 - 0.7 * clamp(foam9, 0.0, 1.0)));${A.glsl?.relief ? ' alb = mix(alb, dot(alb, vec3(0.30, 0.60, 0.10)) * vec3(0.42, 0.52, 0.55), 0.36 * night9);      // (and by night no eye sees green: scatter.js has the same)' : ''}
 ` : ''}${A.glsl?.ground ?? ''}
   float specks = 0.0;
 ${A.scatter?.length ? `  if (metres < 3.5 && steep < 0.35 && inside > 0.9 && uPlain < 0.5 && uEase < 0.9) {      // (scrub and stones farther off than they stand as things of their own, scatter.js, and the smaller ones between them)
@@ -370,7 +372,7 @@ ${TRAIL_GLSL}  vec3 sunE = vSunE; float shadow = 1.0;
   vec3 amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * lowSun) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open);
   amb = dayShade(amb, sunE, up, open, vCloud) * vUnder;${rivers ? ` amb *= mix(vec3(1.0), vec3(0.80, 0.97, 1.24), night9);
   // (under a closed sky there is still one side the light comes from: where the cloud is thinnest before the sun. Crowns and hills lean toward it or away from it, thin places go over the forest as pools of light, and all the land that way is paler)
-  float toward9 = max(dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz), 0.0); toward9 *= toward9; amb *= mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vVeil.x * clamp(vVeil.y - 0.76, 0.0, 1.0)) * vVeil.y * max(1.0 + vVeil.x * (1.30 * dot(N.xz, uSunAz) + 1.15 * toward9 * toward9 * smoothstep(300.0, 3500.0, dist)), 0.25);` : ''}
+  float toward9 = max(dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz), 0.0); toward9 *= toward9; amb *= mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vVeil.x * clamp(vVeil.y - 0.76, 0.0, 1.0)) * ${relief ? '(1.0 + 0.703 * (vVeil.y - 1.0) - 0.071 * vVeil.x)' : 'vVeil.y'} * max(1.0 + vVeil.x * (1.30 * dot(N.xz, uSunAz) + 1.15 * toward9 * toward9 * smoothstep(300.0, 3500.0, dist)), 0.25);` : ''}
 #ifdef SHORE
   float rocky1 = rocky; vec2 bump = vec2(0.0);
 ${SEA_BED}${A.silt ? `  alb = mix(alb, ${v3(A.silt)} * (0.86 + 0.28 * fine)${rivers ? ' * (1.0 - 0.84 * night9)' : ''}, smoothstep(0.05, 0.7, depth));      // (a brown sea: nobody sees its bed)

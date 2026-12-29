@@ -25,7 +25,7 @@ export const SHAPES = {
   bank: { form: 'crown', row: 3, pics: [0, 1, 2, 3], high: 1, colour: null, reach: 1000 },
   // (a fir of the mountains: a card that faces the eye, its picture taken from as far above as he looks down on it; `size` is how HIGH it is. The country's own picture: tools/bakefirs.mjs, sixteen of them, each 12 m wide and 24 high)
   conifer: { form: 'crown', row: 4, pics: [0, 1, 2, 3], high: 1, colour: null, reach: 1000 },
-  palm: { form: 'palm', pics: [0, 1, 2, 3], high: 1.5, colour: [0.060, 0.082, 0.026], reach: 1500 },
+  palm: { form: 'palm', pics: [0, 1, 2, 3], high: 2.05, colour: [0.060, 0.082, 0.026], reach: 1500 },
   tree: { form: 'pic', pics: [2, 2, 5], high: 1.15, colour: [0.041, 0.047, 0.016], reach: 1500 }, fir: { form: 'pic', pics: [0, 0, 1], high: 1.7, colour: [0.028, 0.040, 0.017], reach: 1500 },
   birch: { form: 'pic', pics: [4], high: 1.65, colour: [0.050, 0.052, 0.018], reach: 1500 }, wood: { form: 'pic', pics: [8.5, 11.5, 10.5], high: 0.55, colour: [0.030, 0.036, 0.013], reach: 3000 }, firwood: { form: 'pic', pics: [8, 11, 10], high: 0.55, colour: [0.021, 0.030, 0.013], reach: 3000 },
 };
@@ -73,7 +73,7 @@ bool stands(out vec2 at, out float wide, out vec3 own) {
 export const BODY_VERT = HEAD + /* glsl */`
 #if defined(CROWN) && CROWN != 4
 ${MAKES_GLSL}
-varying vec3 vLeaf; uniform vec3 uColour;
+varying vec3 vLeaf; uniform vec3 uColour; uniform vec2 uVeilRes;
 #endif
 #ifdef STONE
 #define LOWLY 1.0
@@ -119,6 +119,9 @@ void main() {
   vec2 at8 = cameraPosition.xz + foot.xz; vec3 slow1 = vec3(textureLod(uNoise, at8 / 2900.0, 1.0).r, textureLod(uNoise, at8 / 790.0 + 0.37, 0.0).g, textureLod(uNoise, (at8 + ground * vec2(0.30, 0.20)) / 330.0, 0.0).r); vec4 open1 = textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0); vec2 ws1 = (textureLod(uLean, at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w, 0.0).rg - 0.50196) * 2.00787; ws1 *= abs(ws1) * 6.0;
   vec4 grows1 = standOf(slow1.x, slow1.y, slow1.z, open1.b * smoothstep(0.10, 0.04, 1.0 - inversesqrt(1.0 + dot(ws1, ws1)))); if (open1.g > 0.2667) grows1.zw = vec2(0.0);      // (as the land has it, delta-roof.js: no bog on a slope, and none nor a creek within sixty metres of a river. The trees did not know that, and there were bald dark humps along every bank)
   float tone1 = 0.35 + 0.42 * own.z;
+#ifndef LISTED
+  if (dot(ws1, ws1) > 3.4 && open1.g < 0.2667) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }      // (on a wall of rock a round head by itself hung there like a ball)
+#endif
 #endif
   vec3 in1 = normalize(foot), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = cross(right, in1); float pick1 = fract(own.x * 7.13 + own.y * 3.71), down1 = smoothstep(0.42, 0.66, -in1.y + 0.10 * (own.z - 0.5)), row1 = float(CROWN);
 #if CROWN == 0
@@ -165,6 +168,7 @@ void main() {
 #if defined(CROWN) && CROWN != 4
   // (its colour: by its make and its age, and by what grows here, as the land's roof has it. One in a hundred is in flower, dull from up here)
   vLeaf = uColour * leafOf(tone1) * standTint(grows1, slow1.z) * (0.86 + 0.28 * fract(own.z * 7.31)); if (fract(own.x * 91.7 + own.y * 37.3) < 0.010) vLeaf = mix(vLeaf, own.y < 0.5 ? vec3(0.105, 0.074, 0.030) : vec3(0.098, 0.056, 0.046), 0.45);
+  vLeaf = mix(vLeaf, dot(vLeaf, vec3(0.30, 0.60, 0.10)) * vec3(0.42, 0.52, 0.55), 0.36 * smoothstep(6.5, 10.0, uAmbK));      // (by night no eye sees much green)
 #endif
 #if defined(CROWN) && CROWN == 4
   vOwn = vec3(0.75 * smoothstep(1800.0, 2130.0, ground + 160.0 * (own.x - 0.5)), gold1, own.z);      // (the snow on it; a larch in October)
@@ -179,7 +183,7 @@ void main() {
 #ifdef CROWN
   vAmb *= mix(vec3(1.0), vec3(0.80, 0.97, 1.24), smoothstep(6.5, 10.0, uAmbK));      // (leaves by night, and under a closed sky, as the land has them: land-shader.js)
   { vec3 grey = vec3(0.30, 0.60, 0.10); vCov = smoothstep(1.1, 0.35, dot(uSunHigh, grey) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, grey) * uAmbK * 3.0, 1e-5));
-    float thin9 = 0.6 * textureLod(uNoise, w.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, w.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; thin9 = 1.45 * smoothstep(0.46, 0.64, thin9) - 0.24; float tw9 = max(dot(from.xz / max(length(from.xz), 1e-3), uSunAz), 0.0); tw9 *= tw9; vAmb *= (1.0 + vCov * (thin9 + 1.15 * tw9 * tw9 * smoothstep(300.0, 3500.0, dist))) * mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vCov * clamp(thin9 + 0.24, 0.0, 1.0)); }
+    float thin9 = 0.6 * textureLod(uNoise, w.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, w.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; thin9 = (CROWN == 4 ? 1.45 : 1.02) * smoothstep(0.46, 0.64, thin9) - 0.24; float tw9 = max(dot(from.xz / max(length(from.xz), 1e-3), uSunAz), 0.0); tw9 *= tw9; vAmb *= (1.0 + vCov * (thin9 + 1.15 * tw9 * tw9 * smoothstep(300.0, 3500.0, dist))) * mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vCov * clamp(thin9 + 0.24, 0.0, 1.0)); }
 #endif
   vAmb += uBounce * sunE * (max(uSunDir.y, 0.0) * sun * 0.22); vTone = 0.72 + 0.56 * own.z;
   float haze = uHazeB * airShare(cameraPosition.y, ground); vLeft = airLeft(haze * dist, thinAir(dist, cameraPosition.y)); vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); vAmb *= sea1.y; vAir *= sea1.y;
@@ -192,6 +196,9 @@ void main() {
 #endif
   }
 #endif
+#if defined(CROWN) && CROWN != 4
+  vTone = log2(1000.0 * dist / (wide * projectionMatrix[1][1] * uVeilRes.y));      // (how many points of the picture of its leaves lie under one of ours, as a power of two: below)
+#endif
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
 }`;
 export const BODY_FRAG = /* glsl */`
@@ -201,7 +208,7 @@ export const BODY_FRAG = /* glsl */`
 #define LEAST 0.22
 #define THROUGH vec3(1.55, 1.30, 0.42)
 #else
-#define FINER -0.6
+#define FINER -0.3      // (at -0.6 it was as sharp again as one sees and cost three in a hundred of the whole picture: round 39)
 #define SHARP 0.95
 #define THROUGH vec3(1.18, 1.06, 0.44)
 #define LEAST 0.50      // (a crown is one thing with a little dark in it, no heap of lit balls)
@@ -211,7 +218,7 @@ export const BODY_FRAG = /* glsl */`
 #else
 #define ACROSS 12.0
 #endif
-precision highp float; uniform sampler2D uNoise, uCloudTex, uPics; uniform vec3 uSunDir, uColour; uniform vec2 uVeilRes; uniform float uCloudLow;${SEA_VEILS}
+precision highp float; uniform sampler2D uNoise, uCloudTex, uPics, uCrowns; uniform vec3 uSunDir, uColour; uniform vec2 uVeilRes; uniform float uCloudLow;${SEA_VEILS}
 varying vec3 vFrom, vLit, vAmb, vLeft, vAir, vOwn, vSun, vTop; varying vec4 vPic; varying vec2 vUv; varying float vTone;
 #ifdef CROWN
 varying float vCov;
@@ -226,7 +233,7 @@ void main() {
   col = alb * (vLit * max(dot(N, uSunDir), 0.0) + vAmb * (0.62 + 0.38 * N.y));
 #elif defined(CROWN)
   // (four trees by four, looked at from the side and, whoever looks down on them, from above; red and green which way the leaves face, blue how much sky they see)
-  vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.494 * vPic.w) / 4.0, (vUv.y * 0.494 + 0.5 + floor(vPic.z + 0.5)) / 4.0); vec4 t = texture2D(uPics, at1, FINER);      // (a size finer than the chip would take: leaves, not velvet; what glitters of it is cut by the outline)
+  vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.494 * vPic.w) / 4.0, (vUv.y * 0.494 + 0.5 + floor(vPic.z + 0.5)) / 4.0); vec4 t = texture2D(uPics, at1, FINER);      // (a little finer than the chip would take: leaves, not velvet; what glitters of it is cut by the outline)
 #if CROWN == 0
   if (vPic.y > 0.0) t = mix(t, texture2D(uPics, at1 + vec2(0.0, 0.5), FINER), vPic.y);
 #elif CROWN == 4
@@ -238,8 +245,8 @@ void main() {
   if (vPic.y > 0.0) t = mix(t, texture2D(uPics, vec2(at1.x, (vUv.y * 0.494 + 1.5) / 4.0), FINER), vPic.y);
 #endif
 #if CROWN != 4
-  // (from near by one point of the picture covers several of ours: clumps of leaves a hand and an arm across, light and dark, and an edge that is not cut out with scissors)
-  float near8 = 1.0 - smoothstep(60.0, 170.0, length(vFrom)); vec2 at8 = vUv * 2.9 + vOwn.xy * 7.0; float l8 = max(0.0, log2(length(fwidth(at8)) * 90.0)); if (near8 > 0.0 && t.a > 0.08) { vec3 m8 = textureLod(uNoise, at8, l8).rgb - vec3(0.5, 0.5, 0.28); t.b += near8 * 1.25 * m8.g; t.rg += near8 * 0.7 * m8.rg; t.a += near8 * 0.6 * m8.b * smoothstep(0.04, 0.34, t.a); }
+  // (from near by one point of the picture covers several of ours: there every clump of leaves is a small tree of the country's own picture of the forest, with its light side and the dark between them, and no edge is cut out with scissors)
+  float near8 = smoothstep(2.0, 0.7, vTone); if (near8 > 0.0 && t.a > 0.08) { vec4 m8 = textureLod(uCrowns, vUv * vec2(0.42, 0.50) + vOwn.xy * 7.0, max(vTone, 0.0)) - vec4(0.498, 0.498, 0.46, 0.5); t.b += near8 * 0.62 * m8.b; t.rg += near8 * 0.72 * m8.rg * vec2(vPic.w, 1.0); t.a += near8 * 0.36 * m8.b * smoothstep(0.98, 0.50, t.a); }
 #endif
   if (t.a < 0.36) discard;
   vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.05))) + vTop * 0.30); float tone = vOwn.z, up1 = dot(n, vTop), sky1 = t.b, tall1 = vUv.y * vTop.y + 0.7 * vTop.z;
@@ -248,7 +255,7 @@ void main() {
   alb = vLeaf;
 #endif
 #if CROWN == 2
-  if (vPic.z > 1.0) { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.052, 0.047, 0.040); thin = 0.2; } alb = mix(alb, vec3(0.120, 0.108, 0.086), bark); thin *= 1.0 - bark; }
+  if (vPic.z > 1.0) { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.052, 0.047, 0.040); thin = 0.2; } alb = mix(alb, vec3(0.120, 0.108, 0.086) * mix(1.0, 0.34, step(vPic.x, 2.5)), bark); thin *= 1.0 - bark; }      // (a stem under a living crown stands in its shade: lit as the leaves are it was a white post)
 #elif CROWN == 4
   alb = mix(uColour * mix(vec3(0.78, 0.92, 1.06), vec3(1.22, 1.10, 0.84), fract(tone * 7.31)), vec3(0.200, 0.132, 0.030), 0.85 * vOwn.y); if (vPic.z > 2.5 && abs(vPic.x - 1.0) < 0.1) { alb = vec3(0.19, 0.175, 0.155); thin = 0.1; }
   alb = mix(alb, vec3(0.50, 0.53, 0.57), vOwn.x * 0.75 * smoothstep(0.30, 0.75, sky1) * smoothstep(-0.10, 0.45, up1));
@@ -280,6 +287,10 @@ void main() {
   float sun = clamp((textureLod(uShade, at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0) * cloudSun(at + 32768.0) * smoothstep(0.02, 0.12, uSunDir.y);
   float grey1 = smoothstep(1.1, 0.35, dot(uSunHigh, vec3(0.30, 0.60, 0.10)) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, vec3(0.30, 0.60, 0.10)) * uAmbK * 3.0, 1e-5)); sun *= 1.0 - grey1;      // (under a closed sky nothing throws a shadow: there is a little less light under it, that is all)
   vec2 way = -uSunDir.xz / max(length(uSunDir.xz), 1e-3), side = vec2(-way.y, way.x); float run = min(wide * uHigh * length(uSunDir.xz) / max(uSunDir.y, 0.03), wide * 5.0) * sun; vec2 p = side * position.x * wide * 0.62 + way * (position.y * (0.60 * wide + 0.5 * run) + 0.5 * run);
+#ifdef FRONDS
+  // (a palm's head stands on a stem as thick as a man: its shadow lies by itself, away from the foot, and round the foot there is hardly any)
+  { float off9 = min(wide * uHigh * 0.68 * length(uSunDir.xz) / max(uSunDir.y, 0.05), wide * 6.0), far9 = min(1.0 / max(uSunDir.y, 0.25), 3.0); p = side * position.x * wide * 0.44 + way * (position.y * 0.44 * wide * mix(1.0, far9, sun) + off9 * sun); }
+#endif
 #ifdef CONIFER
   if (textureLod(uGrows, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0)[0] > 0.45) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }      // (in a wood the others hide it; the first kind of the country's is the wood)
   wide *= mix(0.52, 1.0, smoothstep(1960.0, 1640.0, landAt(at))); { float on1 = position.y * 0.5 + 0.5, long1 = min(wide * length(uSunDir.xz) / max(uSunDir.y, 0.05), wide * 2.6) * sun; p = side * position.x * wide * 0.17 + way * (on1 * (long1 + 0.30 * wide) - 0.16 * wide); }
@@ -305,7 +316,7 @@ void main() { vec2 at = vUv;
 #endif
   float d = 1.0 - smoothstep(0.35, 1.0, length(at));
 #ifdef FRONDS
-  { float r1 = length(at), a1 = atan(at.y, at.x); float f1 = abs(sin(a1 * 8.5 + 2.0 * r1)); d = (1.0 - smoothstep(0.30 + 0.35 * f1, 1.0, r1)) * mix(1.0, 0.62 + 0.38 * f1, smoothstep(0.10, 0.75, r1)) * 0.62; }      // (a palm's: fronds, and light between them)
+  { float r1 = length(at), a1 = atan(at.y, at.x); float f1 = abs(sin(a1 * 8.5 + 2.0 * r1)); d = (1.0 - smoothstep(0.30 + 0.35 * f1, 1.0, r1)) * mix(1.0, 0.72 + 0.28 * f1, smoothstep(0.10, 0.75, r1)) * 0.62; }      // (a palm's: fronds, and light between them)
 #endif
   if (d <= 0.0) discard; gl_FragColor = vec4(vec3(1.0 - vDark * d), 1.0); }`;
 
@@ -326,7 +337,7 @@ export class Scatter {
       const look = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: A.drown?.(vertexShader) ?? vertexShader, fragmentShader, ...more }), stony = S.form === 'stone', tag = near ? ' small' : '';
       const body = this._mesh(stony ? stoneShape(near) : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: { ...(A.mist ? { MISTY: ((A.mistThick ?? 0.0042) * (S.row === 4 ? 0.85 : crown ? 0.56 : 0.75)).toFixed(5), ...(S.row === 4 ? { MISTHIGH: (A.mistHigh ?? 45).toFixed(1) } : {}) } : {}), ...(stony ? { STONE: 1 } : crown ? { CROWN: S.row, TILES: MANY } : S.form === 'palm' ? { PALM: 1 } : {}) }, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
       const dark = crown && !(S.row === 4 && per > 20) ? null : this._mesh(card(), 0, look(DARK_VERT, DARK_FRAG, { name: 'their dark', defines: crown ? { CONIFER: 1, TILES: MANY, ...(A.mist ? { MISTY: (A.mistThick ?? 0.0042).toFixed(5), MISTHIGH: (A.mistHigh ?? 45).toFixed(1) } : {}) } : S.form === 'palm' ? { FRONDS: 1 } : {}, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
-      this.kinds.push({ body, dark, most, out: u.uReachOut, tiles: tiles.value, per, reach, near, wet: crown ? (S.row === 3 ? 1 : 2) : 0, bit: 1 << k, level: 1 + Math.max(0, Math.ceil(Math.log2(per * SIDE / 160))) });
+      this.kinds.push({ body, dark, most, out: u.uReachOut, tiles: tiles.value, per, reach, near, frond: S.form === 'palm', wet: crown ? (S.row === 3 ? 1 : 2) : 0, bit: 1 << k, level: 1 + Math.max(0, Math.ceil(Math.log2(per * SIDE / 160))) });
     };
     list.forEach((s, k) => {
       const S = { ...(SHAPES[s.kind] ?? SHAPES.bush), ...(s.reach ? { reach: s.reach } : {}) }, size = s.size ?? [1, 2]; lay(s, k, S, s.per, size, S.reach, false);
@@ -350,9 +361,9 @@ export class Scatter {
       // (the patches of cells that lie in the picture, the nearest rings first)
       if (up < k.reach * (thrift && k.dark ? 0.5 : 0.92) && !(thrift && k.near)) for (let r = 0; r <= m && n < k.most; r++) for (let j = -r; j <= r && n < k.most; j++) for (let i = -r; i <= r && n < k.most; i += Math.abs(j) === r ? 1 : Math.max(1, 2 * r)) {
         const x = (i0 + i) * s, z = (j0 + j) * s, dx = Math.max(x - ex, ex - x - s, 0), dz = Math.max(z - ez, ez - z - s, 0); if (dx * dx + dz * dz > reach * reach || (k.wet && this._none(k.wet, x + s / 2, z + s / 2, s)) || this._bare(k.bit, x, z, s) || !this.land._seen(x, z, s, k.level)) continue;
-        if (dx * dx + dz * dz < 1.44e6) close = n + 1; const t = k.tiles[n >> 1]; if (n++ & 1) { t.z = (i0 + i) * SIDE; t.w = (j0 + j) * SIDE; } else { t.x = (i0 + i) * SIDE; t.y = (j0 + j) * SIDE; }
+        if (dx * dx + dz * dz < (k.wet ? 1.44e6 : 4.2e5)) close = n + 1; const t = k.tiles[n >> 1]; if (n++ & 1) { t.z = (i0 + i) * SIDE; t.w = (j0 + j) * SIDE; } else { t.x = (i0 + i) * SIDE; t.y = (j0 + j) * SIDE; }
       }
-      k.body.visible = n > 0; k.out.value = reach; k.body.geometry.instanceCount = n * SIDE * SIDE; if (k.dark) { const m = k.wet ? close : n; k.dark.visible = m > 0 && !thrift; k.dark.geometry.instanceCount = m * SIDE * SIDE; }
+      k.body.visible = n > 0; k.out.value = reach; k.body.geometry.instanceCount = n * SIDE * SIDE; if (k.dark) { const m = k.wet || k.frond ? close : n;      /* (a palm's shadow is not seen past 650 metres) */ k.dark.visible = m > 0 && !thrift; k.dark.geometry.instanceCount = m * SIDE * SIDE; }
     }
   }
 }
@@ -362,11 +373,11 @@ export function* palmPicture() {
   const W = 256, H = 384, n = 4; if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = W * n; c.height = H; const g = c.getContext?.('2d', { willReadFrequently: true }); if (!g?.getImageData) return null;
   let seed = 11; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647, tone = (l, warm = 0) => `rgb(${Math.min(255, l * (1.0 + 0.55 * warm)) | 0},${Math.min(255, l) | 0},${Math.min(255, l * (0.72 + 0.1 * warm)) | 0})`; g.lineCap = 'round';
   for (let k = 0; k < n; k++) {
-    const x0 = W * (k + 0.5), lean = (dice() - 0.5) * 90, cx = x0 + lean, cy = 128 + 14 * dice(), at = t => [x0 + lean * t * t, H - 2 + (cy - H) * t];
-    for (let t = 0; t < 1; t += 0.006) { const [x, y] = at(t), w = 4.6 - 1.9 * t + 4 * Math.max(0, 0.06 - t) * 16; g.fillStyle = tone(70 + 26 * dice() + (Math.floor(t * 44) & 1) * 20, 0.9); g.fillRect(x - w, y - 2, w * 2, 3.4); }
-    const fronds = 17 + (k & 1) * 3, list = Array.from({ length: fronds }, (_, i) => ({ a: -Math.PI * 0.5 + (i / (fronds - 1) - 0.5) * 5.1 + (dice() - 0.5) * 0.24, l: 88 + 34 * dice(), z: dice() })).sort((a, b) => a.z - b.z);
+    const x0 = W * (k + 0.5), lean = (dice() - 0.5) * 90, cx = x0 + lean, cy = 98 + 14 * dice(), at = t => [x0 + lean * t * t, H - 2 + (cy - H) * t];
+    for (let t = 0; t < 1; t += 0.006) { const [x, y] = at(t), w = 5.0 - 2.0 * t + 4 * Math.max(0, 0.06 - t) * 16; g.fillStyle = tone(70 + 26 * dice() + (Math.floor(t * 44) & 1) * 20, 0.9); g.fillRect(x - w, y - 2, w * 2, 3.4); }
+    const fronds = 17 + (k & 1) * 3, list = Array.from({ length: fronds }, (_, i) => ({ a: -Math.PI * 0.5 + (i / (fronds - 1) - 0.5) * 5.1 + (dice() - 0.5) * 0.24, l: 72 + 32 * dice(), z: dice() })).sort((a, b) => a.z - b.z);
     let at1 = 0; for (const f of list) { if (++at1 % 2 === 0) { g.getImageData(0, 0, 1, 1); yield; }
-      const dx = Math.cos(f.a), dy = Math.sin(f.a), sag = 30 + 52 * Math.abs(dx) + 26 * dice(), rib = t => [cx + dx * f.l * t, cy + dy * f.l * t * (1 - 0.18 * t) + sag * t * t], light = (46 + 74 * f.z) * (dy < 0.2 ? 1.12 : 0.74);
+      const dx = Math.cos(f.a), dy = Math.sin(f.a), sag = 20 + 40 * Math.abs(dx) + 22 * dice(), rib = t => [cx + dx * f.l * t, cy + dy * f.l * t * (1 - 0.18 * t) + sag * t * t], light = (46 + 74 * f.z) * (dy < 0.2 ? 1.12 : 0.74);
       for (let t = 0.06; t < 1; t += 0.021) { const [x, y] = rib(t), [u, v] = rib(t + 0.02), q = Math.hypot(u - x, v - y) || 1, ex = (u - x) / q, ey = (v - y) / q, long = (19 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.92)) + 4) * (0.8 + 0.4 * dice());
         for (const s of [-1, 1]) { const px = x + (ex * 0.62 - ey * s * 0.62) * long, py = y + (ey * 0.62 + ex * s * 0.62) * long + long * 0.42; g.strokeStyle = tone(light * (0.72 + 0.6 * dice()) * (s * ex > 0 ? 0.86 : 1.14)); g.lineWidth = 1.7 - 0.9 * t; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + px) / 2, (y + py) / 2 - long * 0.10, px, py); g.stroke(); } }
       g.strokeStyle = tone(light * 1.35, 0.4); g.lineWidth = 1.7; g.beginPath(); for (let t = 0; t <= 1; t += 0.1) { const [x, y] = rib(t); if (t) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();

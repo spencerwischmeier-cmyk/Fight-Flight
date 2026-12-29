@@ -8,24 +8,27 @@ import { LIT, lightFor } from '../delta-air.js';
 import { MID, wrap } from './heights.js';
 import { stays } from '../spent.js';
 import { game } from '../game.js';
-import { IN, caveAt, alongCave, wayIn, halfAt, floorAt, highAt, cave, LONG, NAVE, WATER } from './delta-cave.js';
+import { IN, OUT, caveAt, alongCave, wayIn, halfAt, floorAt, highAt, cave, LONG, NAVE, WATER } from './delta-cave.js';
 
 const VERT = /* glsl */`
 precision highp float;
 attribute vec4 aLit; attribute vec3 aWay;      // aLit: what the lamps give (rgb, times four) and the day (a); aWay: metres past the water, metres to the right, 1 where it is the floor
-varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit;
-void main() { vec2 c = position.xz + 32768.0; c += floor((cameraPosition.xz - c) / 65536.0 + 0.5) * 65536.0; vWorld = vec3(c.x, position.y, c.y); vNormal1 = normal; vLit = aLit; vWay = aWay; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (vWorld - cameraPosition), 1.0); }`;
+varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit; varying vec3 vSlow; uniform sampler2D uNoise;      // vSlow: what changes only over a hundred metres and more is asked at the corners: how the beds rise and sink, where the rock is hollow
+void main() { vec2 c = position.xz + 32768.0; float up1 = position.y - ${WATER.toFixed(1)}; vSlow = vec3(textureLod(uNoise, vec2(aWay.x / 900.0, up1 / 700.0) + 0.3, 2.5).r, textureLod(uNoise, vec2(aWay.x / 470.0 + 0.1, up1 / 260.0 + 0.2 * aWay.y / 150.0), 3.0).b, textureLod(uNoise, (c + position.y * vec2(0.3, 0.2)) / 230.0, 2.5).r); c += floor((cameraPosition.xz - c) / 65536.0 + 0.5) * 65536.0; vWorld = vec3(c.x, position.y, c.y); vNormal1 = normal; vLit = aLit; vWay = aWay; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (vWorld - cameraPosition), 1.0); }`;
 // which lamps burn: they go out from the far end (uOut: metres past the water from which on it is dark), and what is left is red and unsteady (uRed)
 const LAMPS = /* glsl */`
 uniform float uOut, uFrom, uRed, uBeat; uniform vec3 uDayIn;
 vec3 lampsAt(vec3 lit, float s) { float on1 = (1.0 - smoothstep(uOut - 60.0, uOut + 60.0, s)) * smoothstep(uFrom - 90.0, uFrom + 30.0, s); vec3 c = lit * 4.0; return mix(c, dot(c, vec3(0.45)) * vec3(0.86, 0.175, 0.066) * uBeat, uRed) * on1; }
-vec3 murk(vec3 col, vec3 lit, float day, float dist) { return mix(lit * 0.085 + uDayIn * day * 0.10 + vec3(0.0016, 0.0019, 0.0022), col, exp(-dist / 1050.0)); }`;
+vec3 murk(vec3 col, vec3 lit, float day, float dist) { return mix(lit * 0.075 + uDayIn * day * 0.12 + vec3(0.0030, 0.0026, 0.0022), col, exp(-dist / 640.0)); }      // (wet air that the lamps shine into: what is far in is told by its lamps)`;
+// (where the day comes in: the way out, and the water)
+const at9 = s => { const p = caveAt(s, 0, {}); return `vec3(${(p.x + MID).toFixed(1)}, ${(p.floor + 75).toFixed(1)}, ${(p.z + MID).toFixed(1)})`; }, ENDS = `varying vec3 vSlow; const vec3 OUT_AT = ${at9(OUT)}, IN_AT = ${at9(-160)};
+`;
 const FRAG = /* glsl */`
 precision highp float;
 uniform sampler2D uNoise, uCliff; uniform float uEase, uPlain, uGoes;
 varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit;
 const float uBare = 0.0;
-${LAMPS}${MOMENT_PARS}${ROCK_PARS}
+${ENDS}${LAMPS}${MOMENT_PARS}${ROCK_PARS}
 void main() {
   vec3 to = vWorld - cameraPosition, goX = dFdx(vWorld), goY = dFdy(vWorld); float dist = length(to), metres = max(length(fwidth(vWorld)) * 0.7, 0.02); vec3 rd = to / dist, Ng = normalize(vNormal1); vec2 p = vWorld.xz;
   vec3 lit = lampsAt(vLit.rgb, vWay.x), col; float day = vLit.a;
@@ -37,20 +40,39 @@ void main() {
     vec3 seen = lampsAt(vec3(1.0, 0.60, 0.26) * (0.035 * exp(-up1 / 70.0) + 0.42 * k * near1) + vec3(0.72, 0.90, 1.0) * 0.012, s1); seen = mix(seen, uDayIn * 0.75, smoothstep(40.0, -20.0, s1)) * (0.6 + 0.4 * smoothstep(160.0, 60.0, up1));
     vec3 h1 = normalize(vec3(-92.0 - side, 40.0, s - 930.0)); seen += lampsAt(vec3(1.0, 0.36, 0.09), 930.0) * pow(max(dot(d, h1), 0.0), 60.0) * 0.9;
     col = vec3(0.012, 0.010, 0.006) * (lit + uDayIn * day) + seen * f;
+    // (cold mist lies on it, knee-deep and torn, and takes the colour of whichever lamp is near)
+    float up2 = cameraPosition.y - vWorld.y, wisp2 = dot(textureLod(uNoise, p / 330.0 + uGoes * vec2(0.002, 0.006), 0.0).rg, vec2(0.66, 0.34)), much2 = 1.0 - exp(-dist * min(1.0, 13.0 / max(up2, 1.0)) * 0.0085 * (0.25 + 0.95 * smoothstep(0.34, 0.72, wisp2)));
+    col = mix(col, lit * vec3(0.17, 0.16, 0.15) + vec3(1.0, 0.44, 0.14) * lampsAt(vec3(0.030), 930.0) * exp(-abs(s - 930.0) / 260.0) + uDayIn * day * 0.34 + vec3(0.0030, 0.0032, 0.0034), 0.88 * much2);
   } else {
-    float mid = texture2D(uNoise, (p + vWorld.y * vec2(0.3, 0.2)) / 230.0).r, fine = textureLod(uNoise, (p + vWorld.y) / 31.0, max(log2(metres) + 2.8, 0.0)).g;
+    float mid = vSlow.z, fine = textureLod(uNoise, (p + vWorld.y) / 31.0, max(log2(metres) + 2.8, 0.0)).g;
     float turn1 = floor(atan(Ng.z, Ng.x) * 1.2732395 + 0.5 + 0.4 * (mid - 0.5)); vec2 run = vec2(-sin(turn1 * 0.7853982), cos(turn1 * 0.7853982)); bool level = abs(Ng.y) > 0.74, seam = fwidth(turn1 + (level ? 31.0 : 0.0)) > 0.0; vec4 t; vec3 cut; float far = log2(metres);
     if (level) { t = rockAt(p, seam ? vec2(metres, 0.0) : goX.xz, seam ? vec2(0.0, metres) : goY.xz, far, 0.0); cut = vec3(t.x, 0.0, t.y); }
     else { t = rockAt(vec2(dot(p, run), vWorld.y), seam ? vec2(metres, 0.0) : vec2(dot(goX.xz, run), goX.y), seam ? vec2(0.0, metres) : vec2(dot(goY.xz, run), goY.y), far, turn1 * 0.13); cut = vec3(run.x * t.x, t.y, run.y * t.x); }
-    // wet, dark limestone: long black streaks where water runs down it, a paler band where the dock's water stood higher, sheen where a lamp grazes it
-    float streak = textureLod(uNoise, vec2(dot(p, run) / 47.0, vWorld.y / 520.0), max(0.0, log2(metres * 4.0))).r, wet = smoothstep(0.46, 0.64, streak + 0.14 * (fine - 0.5)) * (1.0 - abs(Ng.y));
-    vec3 stone = mix(vec3(0.150, 0.138, 0.116), vec3(0.245, 0.224, 0.182), clamp(0.5 + 2.2 * (mid - 0.5), 0.0, 1.0)) * clamp(1.0 + 1.35 * t.b, 0.35, 1.7) * (1.0 - 0.62 * wet); stone *= mix(1.0, 0.55, smoothstep(9.0, 2.0, vWorld.y - ${WATER.toFixed(1)}) * (1.0 - vWay.z));
-    vec3 N = normalize(Ng + cut * 2.8); float lean = clamp(0.72 + 0.62 * dot(N - Ng, vec3(0.0, -1.0, 0.0)) + 0.5 * dot(N, Ng) - 0.22, 0.25, 1.5);      // (the lamps hang low: what looks down is lit, what looks up is not)
+    // limestone, blasted out along its beds: thick ones and thin ones that lie nearly level, some eaten back so that the next hangs over with a shadow under it, joints from one to the other, great hollows; long black streaks where water runs down it, a
+    // paler band where the dock's water stood higher, sheen where a lamp grazes it. (One crumpled picture over all of it was cloth hung on a frame, round 39)
+    float s = vWay.x, up1 = vWorld.y - ${WATER.toFixed(1)}, hollow = vSlow.y, wet = 0.0, lip9 = 0.0, wall9 = 1.0 - 0.55 * abs(Ng.y), pool9 = 0.0; vec3 stone; float lod9 = log2(max(metres, 0.02) * 128.0), y9 = up1 + 26.0 * (vSlow.x - 0.5) + 5.0 * (mid - 0.5) + 1.2 * (fine - 0.5) + 0.05 * s;
+    if (vWay.z < 0.5) {
+    float bedA = textureLod(uNoise, vec2(s / 640.0, y9 / 118.0), max(lod9 - 6.9, 0.0)).g, bedB = textureLod(uNoise, vec2(s / 210.0 + 0.4, y9 / 37.0), max(lod9 - 5.2, 0.0)).r, split9 = 0.0; if (metres < 1.2) split9 = smoothstep(0.016, 0.0, abs(textureLod(uNoise, vec2(s / 61.0, up1 / 260.0 + floor(y9 / 19.0) * 0.37), max(lod9 - 5.9, 0.0)).r - 0.5)) * (1.0 - smoothstep(0.3, 1.2, metres));
+    if (metres < 1.5) lip9 = clamp((bedB - textureLod(uNoise, vec2(s / 210.0 + 0.4, (y9 + 1.5) / 37.0), max(lod9 - 5.2, 0.0)).r) * 9.0, -1.0, 1.0) * smoothstep(1.5, 0.9, metres);
+    float streak = textureLod(uNoise, vec2(s / 47.0, up1 / 620.0), max(0.0, log2(metres * 4.0))).r; wet = smoothstep(0.47, 0.62, streak + 0.10 * (fine - 0.5) + 0.12 * (bedA - 0.5)) * (1.0 - abs(Ng.y));
+    stone = mix(vec3(0.104, 0.095, 0.080), vec3(0.232, 0.210, 0.170), clamp(0.5 + 2.4 * (bedA - 0.5) + 1.5 * (bedB - 0.5) * wall9, 0.0, 1.0)); stone = mix(stone, vec3(0.170, 0.112, 0.066), 0.40 * smoothstep(0.54, 0.68, 0.6 * mid + 0.4 * streak));      // (iron in it)
+    stone *= clamp(1.0 + 0.72 * t.b, 0.6, 1.4) * (1.0 - 0.52 * max(lip9, 0.0) * wall9) * (1.0 + 0.20 * max(-lip9, 0.0)) * (1.0 - 0.45 * split9 * wall9) * (1.0 - 0.60 * wet); stone *= mix(1.0, 0.55, smoothstep(9.0, 2.0, up1));
+    } else {
+    // (its floor past the dock: broken stone trodden into mud and soot, darker where they drive, and water standing in every hollow of it. Before, dry orange sand)
+      float low9 = 0.62 * textureLod(uNoise, p / 143.0 + 0.2, max(lod9 - 7.1, 0.0)).r + 0.38 * textureLod(uNoise, p.yx / 37.0, max(lod9 - 5.2, 0.0)).g, way9 = vWay.y - 70.0 * (vSlow.x - 0.5);
+      pool9 = smoothstep(0.448, 0.418, low9 + 0.02 * (fine - 0.5)); stone = mix(vec3(0.168, 0.150, 0.124) * clamp(1.0 + 0.72 * t.b, 0.6, 1.4), vec3(0.110, 0.098, 0.082) * (0.55 + 0.9 * fine), 0.6) * (0.62 + 0.34 * smoothstep(0.42, 0.62, low9)) * (1.0 - 0.30 * smoothstep(30.0, 12.0, abs(way9))); stone *= 1.0 - 0.36 * smoothstep(0.53, 0.43, low9 + 0.05 * (fine - 0.5)); }
+    vec3 N = normalize(Ng + cut * 1.05 + vec3(0.0, -0.55 * lip9 * wall9, 0.0)); float lean = clamp(0.72 + 0.72 * dot(N - Ng, vec3(0.0, -1.0, 0.0)) + 0.5 * dot(N, Ng) - 0.22, 0.25, 1.5);      // (the lamps hang low: what looks down is lit, what looks up is not)
+    // (they hang low, and smoke has blackened the vault for thirty years: the light dies away up there, and in the hollows)
+    vec3 lamp9 = lit * 1.32 / (1.0 + 0.55 * dot(lit, vec3(0.3, 0.6, 0.1))) * mix(1.0, 0.56, smoothstep(26.0, 105.0, up1)) * (0.66 + 0.66 * smoothstep(0.08, 0.80, hollow)); stone *= 1.0 - 0.34 * smoothstep(60.0, 130.0, up1);
     float sheen = wet * pow(1.0 - abs(dot(rd, N)), 3.0);
-    col = stone * (lit * lean + uDayIn * day * (0.75 + 0.5 * N.y * 0.4)) + (lit * 0.20 + uDayIn * day * 0.30) * sheen;
+    // (the day comes in at the two ends and goes along the walls: it finds every edge that stands out to it. Laid on evenly it made them pink felt)
+    lamp9 *= 1.0 + 0.7 * smoothstep(930.0, 1300.0, s); vec3 out9 = normalize((s > 1700.0 ? OUT_AT : IN_AT) - vWorld), day9 = mix(uDayIn, vec3(dot(uDayIn, vec3(0.3, 0.5, 0.2))), 0.35) * (day * (0.26 + 2.3 * max(dot(N, out9), 0.0)));
+    col = stone * (lamp9 * lean + day9) + (lamp9 * 0.24 + uDayIn * day * 0.30) * sheen; if (pool9 > 0.0) { float f9 = 0.03 + 0.97 * pow(1.0 - abs(rd.y), 4.0); col = mix(col, stone * (lamp9 + day9) * 0.40 + (lamp9 * 0.30 + uDayIn * day * 0.55) * f9, pool9); } lit = lamp9;
     if (uMoAc.x + uMoBc.x > 0.0) col += stone * momentLand(vWorld, N) * 0.3183;
   }
-  gl_FragColor = vec4(murk(col, lit, day, dist), 1.0);
+  // (and round the great furnace where the nave ends the air itself is alight: that is what he flies at)
+  col = murk(col, lit, day, dist); { float s8 = vWay.x; if (s8 > 300.0 && s8 < 1700.0) col += lampsAt(vec3(1.0, 0.37, 0.10), 930.0) * (0.040 * exp(-abs(s8 - 980.0) / 260.0) * (1.0 - exp(-dist / 420.0))); }
+  gl_FragColor = vec4(col, 1.0);
 }`;
 // the falling water from behind: the day comes through it, in threads that run down
 const VEIL_FRAG = /* glsl */`
@@ -61,7 +83,7 @@ void main() {
   float x = vWay.y, y = vWorld.y, m = max(length(fwidth(vWorld)), 0.02), far = clamp(log2(m * 2.0), 0.0, 6.0);
   float a = textureLod(uNoise, vec2(x / 21.0, y / 160.0 + uGoes * 0.62), far).r, b = textureLod(uNoise, vec2(x / 7.0 + 0.3, y / 74.0 + uGoes * 0.95), far).g, c = textureLod(uNoise, vec2(x / 90.0, y / 400.0 + uGoes * 0.21), 0.0).r;
   float thick = clamp(0.62 + 1.5 * (a - 0.5) + 0.9 * (b - 0.5) + 1.2 * (c - 0.5), 0.0, 1.0), foot = smoothstep(60.0, 0.0, y - ${WATER.toFixed(1)});
-  vec3 col = uDayIn * (1.55 - 1.05 * thick + 0.5 * foot); gl_FragColor = vec4(col, clamp(mix(0.42 + 0.56 * thick, 1.0, 0.7 * foot) * uThin, 0.0, 1.0));
+  vec3 col = uDayIn * (0.30 + 0.95 * (1.0 - thick) * (1.0 - thick) + 0.34 * smoothstep(0.55, 0.25, b) + 0.22 * foot); gl_FragColor = vec4(col, clamp(mix(0.42 + 0.56 * thick, 1.0, 0.7 * foot) * uThin, 0.0, 1.0));
 }`;
 // ...and from outside: in the middle of the fall the water is thin, and the hall stands behind it, dark, its two rows of lamps and the furnace at the end: the light he flies at. (Nothing is there: every point asks which wall of the nave the look goes on to)
 const THROUGH_FRAG = /* glsl */`
@@ -84,7 +106,7 @@ uniform sampler2D uNoise; uniform vec3 uDayIn; uniform float uOut, uShut;
 ${LIT}
 varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit;
 void main() {
-  float up = vWay.z * 128.0 - 6.0, side = vWay.y; vec2 q = vec2(side, up); float n1 = texture2D(uNoise, q / 97.0).r - 0.5, n2 = texture2D(uNoise, q / 31.0 + 0.3).g - 0.5, n3 = texture2D(uNoise, q / 7.0).r - 0.5, edge = vLit.a + 0.34 * n1 + 0.24 * n2 + 0.12 * n3;
+  float up = vWay.z * 128.0 - 6.0, side = vWay.y; vec2 q = vec2(side, up); float n1 = texture2D(uNoise, q / 97.0).r - 0.5, n2 = texture2D(uNoise, q / 31.0 + 0.3).g - 0.5, n3 = texture2D(uNoise, q / 7.0).r - 0.5, edge = vLit.a * 1.06 + 0.72 * n1 + 0.46 * n2 + 0.18 * n3;
   // (what hangs from the lip, and what stands before it: higher toward its two sides)
   float over1 = smoothstep(25.0, 75.0, up), hangs = smoothstep(0.40, 0.66, texture2D(uNoise, vec2(side / 19.0, up / 260.0)).g + 0.5 * n1), trees = 7.0 + 46.0 * (texture2D(uNoise, vec2(side / 83.0, 0.31)).r - 0.30) + 16.0 * n2 + 9.0 * n3 + 0.0016 * side * side;
   float green = max(smoothstep(0.0, 0.05, edge - 0.90 + 0.42 * over1 * hangs), smoothstep(2.0, -2.0, up - trees)); if (edge > 1.0 + 0.10 * n3 && up > trees) discard; if (vLit.a > 0.93 + 0.5 * n2) discard;
@@ -93,7 +115,7 @@ void main() {
   if (uShut > 0.0) {      // (it has fallen in: broken stone up to two thirds of it, black over that)
     float a1 = texture2D(uNoise, vWorld.xy / 118.0 + 0.2).r, b1 = texture2D(uNoise, vec2(vWorld.x * 0.8 + vWorld.y * 0.6, vWorld.y * 0.8 - vWorld.x * 0.6) / 29.0).g, heap = 0.62 * a1 + 0.38 * b1;
     col = mix(col, dot(uDayIn, vec3(0.30, 0.45, 0.25)) * vec3(0.112, 0.112, 0.108) * (0.25 + 1.5 * smoothstep(0.36, 0.66, heap)), uShut * smoothstep(0.80, 0.62, vWay.z + 0.9 * (a1 - 0.5))); }
-  col = mix(col, day * vec3(0.021, 0.030, 0.012) * max(0.9 + 1.5 * n2 + 2.2 * n3, 0.15) * (0.6 + 0.5 * smoothstep(-20.0, 0.0, up - trees)), green);
+  col = mix(col, day * vec3(0.040, 0.055, 0.022) * max(0.9 + 1.5 * n2 + 2.2 * n3, 0.15) * (0.6 + 0.5 * smoothstep(-20.0, 0.0, up - trees)), green);
   vec3 from = vWorld - cameraPosition; float dist = length(from); col = mix(airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y), col, airLeft(uHazeB * airShare(cameraPosition.y, vWorld.y) * dist, thinAir(dist, cameraPosition.y)));
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -102,7 +124,7 @@ precision highp float;
 attribute vec4 aLamp; attribute vec4 aHue; uniform float uOut, uFrom, uRed, uBeat; varying vec3 vHue; varying vec2 vAt;
 void main() { vec2 c = aLamp.xz + 32768.0; c += floor((cameraPosition.xz - c) / 65536.0 + 0.5) * 65536.0; vec3 v = mat3(viewMatrix) * (vec3(c.x, aLamp.y, c.y) - cameraPosition); float d = -v.z, on1 = aHue.a < uOut && aHue.a > uFrom ? 1.0 : 0.0, size = aLamp.w * (1.0 + 0.0024 * max(d, 0.0)) * on1; v.xy += position.xy * size; v.z += min(3.0, d * 0.2);
   vAt = position.xy; vHue = mix(aHue.rgb, vec3(1.5, 0.20, 0.07) * uBeat, uRed) * exp(-d / 1500.0); gl_Position = projectionMatrix * vec4(v, 1.0); }`;
-const LAMP_FRAG = /* glsl */`precision mediump float; varying vec3 vHue; varying vec2 vAt; void main() { float r = length(vAt), k = max(0.0, 1.0 - r); gl_FragColor = vec4(vHue * (k * k * 0.30 + 1.5 * smoothstep(0.20, 0.07, r)), 1.0); }`;
+const LAMP_FRAG = /* glsl */`precision mediump float; varying vec3 vHue; varying vec2 vAt; void main() { float r = length(vAt), k = max(0.0, 1.0 - r); gl_FragColor = vec4(vHue * (k * k * k * 0.26 + 2.0 * smoothstep(0.115, 0.035, r)), 1.0); }`;
 
 // what comes down when the mountain does: boulders, each let go once (aDrop: where it hangs; aHow: metres across, when, which way it turns, the floor there); the chip lets them fall
 const ROCK_VERT = /* glsl */`
@@ -130,7 +152,7 @@ export function* buildCave(kit) {
   for (let i = 0; i < S.length; i++) {
     const s0 = S[i], h = halfAt(s0), H = highAt(s0), first = s0 < 60, last = s0 > LONG - 60;
     for (let k = 0; k < N; k++) {
-      const wall = k < VAULT; let side, up; if (wall) { const t = k / (VAULT - 1), a = t < 0.2 ? 0 : t > 0.8 ? 1 : (t - 0.2) / 0.6, c = Math.cos(Math.PI * a); side = -c * h; up = t < 0.2 ? H * 0.52 * t / 0.2 : t > 0.8 ? H * 0.52 * (1 - t) / 0.2 : H * (0.52 + 0.48 * Math.sin(Math.PI * a)); } else { side = h * (1 - 2 * (k - VAULT) / (FLOOR - 1)); up = 0; }
+      const wall = k < VAULT; let side, up; if (wall) { const t = k / (VAULT - 1), a = t < 0.2 ? 0 : t > 0.8 ? 1 : (t - 0.2) / 0.6, c = Math.cos(Math.PI * a); side = -c * h; up = t < 0.2 ? H * 0.52 * t / 0.2 : t > 0.8 ? H * 0.52 * (1 - t) / 0.2 : H * (0.52 + 0.48 * Math.sin(Math.PI * a)); } else { side = (h + 24) * (1 - 2 * (k - VAULT) / (FLOOR - 1)); up = 0; }      // (it goes on under the walls, for they stand back here and there by twenty metres: along their foot daylight showed through)
       // (at both ends the skin is cut off along the slope of the cliff, just behind its face)
       const lean = first ? Math.max(s0, -30 + 0.40 * up + 6) : last ? Math.min(s0, LONG + 92 - 0.44 * up) : s0, u = way.length / 3 * 0.618;
       let out1 = wall ? 13 * noise(lean / 64 + 3, side / 52 + up / 38) + 6 * noise(lean / 27, side / 21 + up / 17) : 0; if (first && s0 < 20 || last && s0 > LONG) out1 *= 0.4; const nx = wall ? side / h : 0, ny = wall && up > H * 0.5 ? 0.8 : 0; void u;
