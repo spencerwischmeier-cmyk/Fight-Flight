@@ -5,7 +5,7 @@ import { withFar } from './effects.js';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { heads } from './areas/crowns.js';
 import { HANDS } from './ferryman-stone.js';
-import { SCALE, PARTS, CORE, HOUSES, FRONT, PIT, PIPES, STAND, MAN, LAMP, CHAIN, DECK, STONED, STEEP, DRY, wideAt, deckAt, ferrymanSteps, buildFerryman, buildFerryPiece, buildStoneMan, forest } from './ferryman-shape.js';
+import { SCALE, PARTS, CORE, HOUSES, FRONT, PIT, PIPES, STAND, MAN, LAMP, CHAIN, DECK, STONED, STEEP, DRY, wideAt, deckAt, ferrymanSteps, buildFerryman, stoneManSteps, buildFerryPiece, buildStoneMan, forest } from './ferryman-shape.js';
 
 const TURRETS = PARTS.filter(p => p.kind === 'turret'), CRANES = PARTS.filter(p => p.kind === 'radar'), ENGINES = PARTS.filter(p => p.kind === 'engine'), PIECES = { leaf: 8, wheel: 4, arm: 4, shin: 4, pipe: PIPES.length, lid: 2, house: 6, barrels: 6 };
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _flat = new THREE.Vector3(1.04, 0.5, 1.04), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = t => t * t * (3 - 2 * t);
@@ -161,7 +161,7 @@ export class FerrymanMeshes {
     this.all = [this.hull, this.simple, this.man, this.lamp, ...this.pieces, this.forest.mesh, this.waters.mesh, this.birds.mesh, this.flood.mesh]; this.built = false; this.manAt = new THREE.Matrix4(); this.lampAt = new THREE.Matrix4();
   }
   *ahead() {
-    if (this.built) return; this.hull.geometry = yield* ferrymanSteps(); yield; this.simple.geometry = buildFerryman(true); yield; for (const k in PIECES) { this[k].geometry = buildFerryPiece(k); yield; } this.man.geometry = buildStoneMan(); yield; this.lamp.geometry = buildFerryPiece('lamp'); yield* this.forest.leaves(); this.built = true;
+    if (this.built) return; this.hull.geometry = yield* ferrymanSteps(); yield; this.simple.geometry = yield* ferrymanSteps(true); yield; for (const k in PIECES) { this[k].geometry = buildFerryPiece(k); yield; } this.man.geometry = yield* stoneManSteps(); yield; this.lamp.geometry = buildFerryPiece('lamp'); yield* this.forest.leaves(); this.built = true;
   }
   build() { for (const _ of this.ahead()) void _; }
   hide() { for (const m of this.all) { m.visible = false; if (m.isInstancedMesh) m.count = 0; } }
