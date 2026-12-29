@@ -545,7 +545,7 @@ void main() {
   vec2 went = vUv - q, came = mix(1.0 - vUv, vUv, step(0.0, went)) / max(abs(went), 1e-5);
   float young = 1.0 / (min(came.x, came.y) + 1.5), fresh = max(uFresh * hit, young), even = max(uEven, young);
   // (a first look is grainy: it is taken a little softer, over a wider patch, and gives way to finer ones within a tenth of a second)
-  float close = 1.0 - smoothstep(100.0, uRays.x > 0.0 ? 560.0 : 330.0, off1), soft = max(max(smoothstep(0.17, 0.5, fresh), close), 1.0 - ok);      // (nor where there is no old picture at all: bursting out of a cloud at five hundred knots it was a sieve of dark squares for a moment. And cloud right before the eye, which has nothing fine in it: seen through its rim, sky and sea were strewn with sand)
+  float close = 1.0 - smoothstep(100.0, uRays.x > 0.0 ? 760.0 : 360.0, off1), soft = max(max(smoothstep(0.17, 0.5, fresh), close), 1.0 - ok);      // (nor where there is no old picture at all: bursting out of a cloud at five hundred knots it was a sieve of dark squares for a moment. And cloud right before the eye, which has nothing fine in it: seen through its rim, sky and sea were strewn with sand)
   if (soft > 0.0) {
     vec4 wide = vec4(0.0); for (int i = 0; i < 4; i++) wide += texture(uCurr, mid1 + (vec2(i & 1, i >> 1) * 3.0 - 1.5) * step1);
     avg = mix(avg, avg * 0.45 + wide * 0.1375, soft); even = max(even, close);
