@@ -51,7 +51,7 @@ export const BANK_GLSL = /* glsl */`
       float t0 = m9 < -1e-4 ? (a9 - top9) / -m9 : -1e6; bool over9 = t0 > -0.98 * far9; t0 = max(t0, -0.98 * far9);
       // (only the strip between the squares' wall and the true edge: what stands deeper in the forest hides by itself what is behind it, or it is lower than was thought)
       float c0 = over9 ? forestAt(land + go9 * t0, p + go9 * t0, 1.0) : -1.0;
-      if (c0 > 0.0 && t0 < -45.0 && dist < 6000.0 && topAt(land + go9 * t0) < vWorld.y - a9 + top9 - 5.0) c0 = -1.0;      // (over lower trees he sees farther)
+      if (c0 > 0.0 && t0 < mix(-10.0, -45.0, smoothstep(500.0, 1300.0, dist)) && dist < 6000.0 && topAt(land + go9 * t0) < vWorld.y - a9 + top9 - 5.0) c0 = -1.0;      // (over lower trees he sees farther)
       if (c0 > 0.0 && (t0 > -9.0 || c0 < mix(42.0, 200.0, smoothstep(3800.0, 6200.0, dist)))) { hit9 = 1; moved9 = t0; }
       else {
         float low9 = a9 * smoothstep(5.0, 11.0, a9), t1 = m9 < -1e-4 ? min(low9 / -m9, 200.0) : 200.0, t = 0.0, c = t0 > -0.01 ? -1.0 : forestAt(land, p, a9 / top9);
