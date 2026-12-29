@@ -122,6 +122,35 @@ vec3 dayShade(vec3 amb, vec3 sunE, float up, float open, float past) {
 `;
 // Leaves and needles: what the photograph of a wood from above has of blue (0.6 of its green) and of red, which the painted greens had not: they came out lime in the sun.
 export const LEAF = 'vec3(0.66, 0.76, 0.96)';
+// Boulders that stand on the ground without one triangle (round 38): the glance is followed back from where it meets the ground, cell by cell (11 m), and asks each whether a stone stands in its way: a lump half sunk in, never two alike.
+// at: the island's metres; rd: the glance (or the way to the sun, for its shadow); n: the ground's own lean; much: how many of a hundred cells have one, 0 to 1; px: metres a point covers. Gives the stone's lean there and how far it covers the point
+export const BOULDERS = /* glsl */`
+#define CELL9 11.0
+bool stoneIn(vec2 id, vec2 at, vec3 n, float much, out vec3 c, out vec3 s, out float r) {
+  float k0 = fract(sin(dot(id, vec2(12.71, 31.17))) * 4375.5453); if (k0 > much) return false;      // (one throw of the dice for each cell; the rest only for a stone that is there)
+  vec3 k = fract(vec3(k0 * 917.31, k0 * 3571.7, k0 * 211.13));
+  r = 0.45 + 0.6 * k.z + 2.6 * k.x * k.x * k.x * k.x; vec2 d = (id + 0.32 + 0.36 * k.yz) * CELL9 - at; s = vec3(0.80 + 0.45 * k.y, 0.95 + 0.55 * k.z, 0.80 + 0.45 * k.x);
+  c = vec3(d.x, -dot(n.xz, d) / max(n.y, 0.3), d.y) - 0.30 * r * n; return true;
+}
+vec4 boulder(vec2 at, vec3 rd, vec3 n, float much, float px) {
+  vec4 got = vec4(0.0); float k = max(-dot(rd, n), 0.05), far = 0.0, thick = px * sqrt(k); vec2 was = vec2(9e5), from = at / CELL9, by = rd.xz * (min(0.95 / k, 7.5) / CELL9);
+  for (int i = 0; i < 3; i++) {
+    vec2 id = floor(from); from -= by; if (id == was) continue; was = id; vec3 c, s; float r; if (!stoneIn(id, at, n, much, c, s, r)) continue;
+    vec3 v = -rd * s, w = c * s; float l = length(v); v /= l; float b = dot(v, w); vec3 q = (v * b - w) / r; float lump = 1.0 + 0.17 * sin(q.x * 4.1 + 11.0 * s.x) * sin(q.y * 4.7 + 17.0 * s.z) + 0.12 * sin(q.z * 7.3 + 23.0 * s.y), on = clamp((lump - length(q)) * r / thick + 0.5, 0.0, 1.0), e = b + r * sqrt(max(lump * lump - dot(q, q), 0.0));
+    if (on > 0.0 && e > far) { far = e; vec3 m = normalize((v * e - w) * s); m = normalize(m + 0.45 * (floor(m * 2.2 + 3.0 * s.zxy) - m * 2.2 - 3.0 * s.zxy + 0.5)); got = vec4(m, on); }
+  }
+  return got;
+}
+float boulderShade(vec2 at, vec3 sun, vec3 n, float much) {
+  sun = normalize(sun + n * max(0.0, 0.60 - dot(sun, n)));      // (never longer than a stone and a half, measured on the slope they lie on: where it falls away from a low moon they were black blades stuck into the snow)
+  float dark = 0.0; vec2 was = vec2(9e5);
+  for (int i = 0; i < 2; i++) {
+    vec2 id = floor((at + sun.xz * (9.0 * float(i))) / CELL9); if (id == was) continue; was = id; vec3 c, s; float r; if (!stoneIn(id, at, n, much, c, s, r)) continue;
+    vec3 w = c - sun * dot(sun, c); if (dot(sun, c) > -0.5 * r) dark = max(dark, (1.0 - smoothstep(0.45, 1.10, length(w) / r)) * smoothstep(0.35, 0.95, r));
+  }
+  return dark;
+}
+`;
 // Rock (art/crag.webp, made by tools/bakecrag.py): facets, joints and ledges with their own slopes, so that the sun and the sky light every one of them for
 // itself. r how it leans along the face, g how it leans up it, b light and dark, a ledges. Laid 380 metres across from anywhere, 61 from nearer and 9.7 from
 // close by, along whichever way the face runs; each size turned another way (round 17: with the beds of all three level, rock seen from 60 m was a smear of streaks). X, Y: the two level directions, DX, DY: the same as arrows in the world; facing: the face's own, in them
@@ -153,11 +182,14 @@ export const ROCK = /* glsl */`
       if (flat1) { t = rockAt(p - fallsTo * vWorld.y, seam ? oneX : goX3.xz - fallsTo * goX3.y, seam ? oneY : goY3.xz - fallsTo * goY3.y, far, side) * (1.0 + 0.5 * uBare); cut = vec3(t.x, 0.0, t.y) * 5.0; }      // (nearly level: from above)
       else { float gx = dot(goX3.xz, run), gy = dot(goY3.xz, run), dx1 = dot(goX3.xz, fallsTo), dy1 = dot(goY3.xz, fallsTo); t = rockAt(vec2(x1, up), seam ? oneX : vec2(gx, goX3.y + dip * gx - dx1), seam ? oneY : vec2(gy, goY3.y + dip * gy - dy1), far, side); cut = vec3(run.x * t.x, t.y, run.y * t.x) * 5.0; }
       ledge = max(t.a + 0.42, 0.0); { float whole = 0.40 + 1.05 * smoothstep(0.32, 0.70, mid + 0.30 * (big - 0.5) + 0.10 * (fine - 0.5)); t *= whole; cut *= whole * (1.0 - 0.26 * smoothstep(0.20, 0.60, uSunDir.y)); }          // (smooth slabs here, shattered there: broken alike all over, a cliff by day was black and white crumbs from top to bottom and had no size, round 25. By a high sun the facets lean less, or half of them are black)
+#ifndef NORTH
+      { float lies9 = smoothstep(0.52, 0.36, steep); cut *= 1.0 - 0.08 * lies9; t.b = mix(t.b, 1.20 * t.b + 0.45 * min(t.b + 0.03, 0.0) + 0.30 * (soil.b - 0.5) + 0.40 * (fine - 0.5), lies9 * smoothstep(5.0, 2.0, metres)); }      // (the picture of a wall has a grain: on a slope that lies back it was hair combed one way; broken stone lies about there, round 38)
+#endif
       face = t.b;
 #ifndef NORTH
       rock = mix(vec3(0.112, 0.104, 0.094), vec3(0.218, 0.202, 0.178), clamp(0.5 + 1.5 * (mid - 0.5) + 1.1 * (big - 0.5), 0.0, 1.0));
       rock = mix(rock, vec3(0.205, 0.158, 0.108), 0.45 * smoothstep(0.54, 0.66, fine * 0.5 + mid * 0.5));      // (iron in it, here and there)
-      rock *= clamp(1.0 + 1.65 * t.b, 0.30, 1.8);
+      rock *= clamp(1.0 + 1.65 * t.b, 0.42, 1.75);
 #endif
       crag = 1.3 * t.b;
 #if !defined(GORGE) && !defined(NORTH)

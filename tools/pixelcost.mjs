@@ -65,6 +65,9 @@ const VIEWS = {
   field: { sky: 'noon', field: [-250, 2.1, 27], to: [-120, 1, 6], fov: 45, run: 900 },
   low: { sky: 'noon', at: [34800, 0, 31600], above: 130, heading: 20, pitch: -6, run: 200 },
   sea: { sky: 'noon', at: [30000, 30, 60000], heading: 40, pitch: -4 },
+  // low over act 1's hills and shores, and Hoarfell: the snow, a slope half snow half stone, Candle Bay, all of it from high up (NORTH, round 38)
+  coast: { sky: 'noon', at: [31951, 110, 26812], heading: 105, pitch: -4 }, heath: { sky: 'noon', at: [39100, 0, 28200], above: 60, heading: 270, pitch: -5 }, slab: { sky: 'noon', at: [26126, 0, 13350], above: 70, heading: 300, pitch: -4 },
+  nsnow: { sky: 'noon', at: [57641, 0, 9838], above: 32, heading: 20, pitch: -4 }, nedge: { sky: 'noon', at: [57285, 0, 11143], above: 120, heading: 70, pitch: -4 }, nbay: { sky: 'noon', at: [58191, 62, 12641], heading: 155, pitch: -12 }, nhigh: { sky: 'noon', at: [56465, 2300, 15714], heading: 35, pitch: -16 },
   dusksea: { sky: 'dusk', at: [30000, 30, 60000], heading: 20, pitch: -4 },
   // a kill seen from 300 m, the fire at its widest; and from 90 m, the most a burst can fill (round 21)
   burst: { sky: 'noon', at: [25600, 1500, 38700], heading: 0, with: './shipsin.mjs', fight: 1, photos: 0, worn: 0, does: BLAST, then: AFTER },

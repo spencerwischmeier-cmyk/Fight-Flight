@@ -140,7 +140,7 @@ function makeBerg(x, z, size, tall, kind, seed) {
     else if (kind === 1) { const s = 0.16 + 0.60 * slope * slope + 0.12 * rnd(); top.push(tall * s); mid.push(tall * (0.45 + 0.75 * slope * slope)); }  // a wedge, one peak
     else { const s = Math.abs(Math.cos(a - lean)); top.push(tall * (0.12 + 0.62 * s + 0.16 * rnd())); mid.push(tall * (0.20 + 0.85 * s * s)); }          // two horns with a low saddle between
   }
-  return { x, z, r, top, mid, peak: tall * (kind === 0 ? 0.94 : kind === 1 ? 0.8 : 0.3), reach: Math.max(...r) };
+  return { x, z, r, top, mid, peak: tall * (kind === 0 ? 0.94 : kind === 1 ? 0.8 : 0.3), reach: Math.max(...r), kind };
 }
 // (the big ones stand in a field outside the mouth with 260 m and more of water between any two: room for a wing and a turn; small ones in the Sound)
 export const BERGS = [
@@ -154,7 +154,7 @@ export const FRONT = (() => {
   for (let a = -2.6; a < 0.9; a += 0.088) {                 // round the end of the Sound, where ice stands behind the water
     const x = c[0] + Math.cos(a) * (c[2] + 16), z = c[1] + Math.sin(a) * (c[2] + 16);
     if (toIce(x + Math.cos(a) * 60, z + Math.sin(a) * 60).d > -20) continue;
-    out.push(makeBerg(x + (rnd() - 0.5) * 22, z + (rnd() - 0.5) * 22, 42 + rnd() * 17, 56 + rnd() * 24, rnd() < 0.88 ? 0 : 1, 900 + out.length));
+    out.push(makeBerg(x + (rnd() - 0.5) * 22, z + (rnd() - 0.5) * 22, 42 + rnd() * 17, 56 + rnd() * 24, rnd() < 0.88 ? 0 : 1, 900 + out.length)); out[out.length - 1].front = a;      // (which way the ice lies behind it)
   }
   return out;
 })();
@@ -182,18 +182,21 @@ export function bergAt(x, z) {
 export function bergMesh() {
   const pos = [], nor = [], shade = [], ice = [], at = [];
   let foot = null;                                          // where the berg being made stands, for the hills' shadow on it
-  const tri = (a, b, c, open) => {
+  const tri = (a, b, c, open, round) => {      // (round: the lean of its three corners, shared with the faces beside it: half of that goes into its light, or a berg was cut out of card)
     let nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     const l = Math.hypot(nx, ny, nz) || 1;
-    for (const p of [a, b, c]) { pos.push(p[0], p[1], p[2]); nor.push(nx / l, ny / l, nz / l); shade.push(255, open); ice.push(255); at.push(foot); }
+    [a, b, c].forEach((p, i) => { pos.push(p[0], p[1], p[2]); const r = round?.[i], x = nx / l + (r ? 1.3 * r[0] : 0), y = ny / l + (r ? 1.3 * r[1] : 0), z = nz / l + (r ? 1.3 * r[2] : 0), m = Math.hypot(x, y, z) || 1; nor.push(x / m, y / m, z / m); shade.push(255, open); ice.push(255); at.push(foot); });
   };
   for (const b of ALL) {
     foot = [b.x, b.z];
     const on = (k, t, y) => { const a = (k % K) / K * 6.2832, q = b.r[k % K] * t; return [b.x + Math.cos(a) * q, y, b.z + Math.sin(a) * q]; };
+    // (the lean of each side, and of each corner between two of them)
+    const lean = Array.from({ length: K }, (_, k) => { const s0 = on(k, SHOULDER, b.top[k]), s1 = on(k + 1, SHOULDER, b.top[(k + 1) % K]), w0 = on(k, 1, 0), x1 = s1[0] - s0[0], y1 = s1[1] - s0[1], z1 = s1[2] - s0[2], x2 = w0[0] - s0[0], y2 = w0[1] - s0[1], z2 = w0[2] - s0[2], n = [y1 * z2 - z1 * y2, z1 * x2 - x1 * z2, x1 * y2 - y1 * x2], l = Math.hypot(...n) || 1; return n.map(v => v / l); });
+    const corner = Array.from({ length: K }, (_, k) => { const u = lean[(k + K - 1) % K], v = lean[k], n = [u[0] + v[0], u[1] + v[1], u[2] + v[2]], l = Math.hypot(...n) || 1; return n.map(x => x / l); });
     for (let k = 0; k < K; k++) {
-      const q = k + 1, m0 = b.mid[k], m1 = b.mid[q % K], t0 = b.top[k], t1 = b.top[q % K];
+      const q = k + 1, c0 = corner[k], c1 = corner[q % K], m0 = b.mid[k], m1 = b.mid[q % K], t0 = b.top[k], t1 = b.top[q % K];
       const c = [b.x, b.peak, b.z], i0 = on(k, INNER, m0), i1 = on(q, INNER, m1), s0 = on(k, SHOULDER, t0), s1 = on(q, SHOULDER, t1), w0 = on(k, 1, 0), w1 = on(q, 1, 0), d0 = on(k, 1.22, -9), d1 = on(q, 1.22, -9);
-      tri(c, i1, i0, 255); tri(i0, i1, s0, 245); tri(i1, s1, s0, 245); tri(s0, s1, w0, 215); tri(s1, w1, w0, 215); tri(w0, w1, d0, 190); tri(w1, d1, d0, 190);
+      const up = b.kind ? [[0, 1, 0], [0, 1, 0], [0, 1, 0]] : undefined; tri(c, i1, i0, 255, up && [[0, 0.5, 0], c1, c0].map((v, i) => i ? [0.35 * v[0], 0.6, 0.35 * v[2]] : v)); tri(i0, i1, s0, 245, up); tri(i1, s1, s0, 245, up); tri(s0, s1, w0, 215, [c0, c1, c0]); tri(s1, w1, w0, 215, [c1, c1, c0]); if (!b.front || Math.cos((k + 0.5) / K * 6.2832 - b.front) < 0.35) { tri(w0, w1, d0, 190); tri(w1, d1, d0, 190); }      // (the foot of a tower of the glacier stands in its ice, but for the side to the water)
     }
   }
   const idx = new Uint16Array(pos.length / 3); for (let i = 0; i < idx.length; i++) idx[i] = i;

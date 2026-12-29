@@ -5,11 +5,28 @@ import { frameOf } from './town.js';
 import { NORTH, TOWN, STATION, STATION_PADS, THOLE, ROAD, townBend } from './north.js';
 import { townShapes, oneHouse, boat, cabin, track, wander, wire, shadowOf, HULLS } from './town-near.js';
 
-const RED = [0.38, 0.055, 0.04], YELLOW = [0.55, 0.36, 0.08], WHITE = [0.62, 0.63, 0.64], SNOW = [0.70, 0.75, 0.82], WOOD = [0.20, 0.15, 0.11], STEEL = [0.17, 0.18, 0.19], BLUE = [0.10, 0.20, 0.30], TARRED = [0.10, 0.075, 0.055], ORANGE = [0.52, 0.17, 0.03], GREY = [0.36, 0.37, 0.38], DARK = [0.05, 0.055, 0.06];
+const RED = [0.38, 0.055, 0.04], YELLOW = [0.55, 0.36, 0.08], WHITE = [0.62, 0.63, 0.64], SNOW = [0.70, 0.75, 0.82], WOOD = [0.20, 0.15, 0.11], STEEL = [0.17, 0.18, 0.19], BLUE = [0.10, 0.20, 0.30], TARRED = [0.10, 0.075, 0.055], ORANGE = [0.52, 0.17, 0.03], AGED = [0.235, 0.215, 0.185], OCHRE = [0.46, 0.31, 0.11], GREY = [0.36, 0.37, 0.38], DARK = [0.05, 0.055, 0.06];
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// Where the houses of Candle Bay stand (u along the shore, v inland), of every size, some with a barn at right angles, some with their firewood outside: thick about the church and the first street, thin at the ends, a few up the slope behind. Lots left empty, and all
+// of them keep off the streets (north-ground.js: every 38 m from 52 m inland on), the lamps, and the level places of a fight's targets (TOWN_PADS in north.js). north-air.js asks it which stoves smoke
+export const BAY_HOUSES = (() => {
+  const rnd = mulberry(4127), out = [], tint = (c, k) => { const m = 0.72 + 0.42 * rnd(), grey = 0.16 * rnd(); return c.map(q => (q * (1 - grey) + 0.3 * grey) * m * k); };
+  const put = (u, v, size, turn) => {
+    const k = rnd(), own = rnd(), wall = tint(k < 0.40 ? RED : k < 0.58 ? OCHRE : k < 0.74 ? WHITE : k < 0.86 ? AGED : k < 0.93 ? BLUE : TARRED, 1), big = size > 0.86, mid = size > 0.45, w = big ? 15 + 6 * own : mid ? 9.5 + 3 * own : 6.5 + 2 * own, d = big ? 8.8 : mid ? 7 + 1.4 * own : 5.4 + own, high = big || rnd() < 0.35 && mid, gable = !big && rnd() < 0.34;
+    const h = { u, v, w: gable ? d : w, d: gable ? w : d, eaves: high ? 5.6 + 0.6 * own : mid ? 3.4 : 2.6, wall, more: { turn: turn + (rnd() - 0.5) * 0.34, gable, pitch: 0.70 + 0.35 * rnd(), dormers: gable || high || !mid || own < 0.4 ? 0 : 1, chimneys: big ? 2 : 1, wing: mid && own > 0.55 && !gable ? { x: (own < 0.8 ? -1 : 1) * w * 0.22, w: w * 0.4, d: 2.8, h: 2.3 } : undefined } };
+    if (mid && !big && rnd() < 0.42) { const s = rnd() < 0.5 ? -1 : 1; h.barn = { u: u + s * (w / 2 + 5.5), v: v + 4 + 3 * rnd(), w: 5 + 2 * rnd(), d: 8 + 3 * rnd(), eaves: 2.8, turn: turn + (rnd() - 0.5) * 0.3, gable: true, wall: tint(rnd() < 0.5 ? TARRED : rnd() < 0.5 ? AGED : RED, 0.9) }; }
+    else if (rnd() < 0.4) h.stack = [u + (rnd() < 0.5 ? -1 : 1) * (w / 2 + 3.2), v + 3, 1.2 + rnd()]; out.push(h);
+  };
+  for (let r = 0; r < 4; r++) for (let u = -196 + r * 24 + 14 * rnd(), end = 194 - r * 30; u < end;) {
+    const size = rnd(), step = 14 + (size > 0.86 ? 9 : 0) + 26 * Math.pow(rnd(), 2.2) * (0.6 + Math.abs(u) / 160), v = 34 + r * 38 + 9 * (rnd() - 0.5) + townBend(u), lot = rnd() < 0.13, slope = (townBend(u + 6) - townBend(u - 6)) / 12;
+    if (!lot && !(Math.abs(u + 4) < 25 && r === 1) && !(r === 0 && u > 108 && u < 152) && !(r === 0 && (Math.abs(u + 22) < 22 || Math.abs(u - 90) < 18)) && !(r === 0 && Math.abs(u + 58) < 26) && !(r === 0 && Math.abs(u - 38) < 20)) put(u, v, r === 3 ? size * 0.8 : size, slope); u += step + (size > 0.86 ? 6 : 0);
+  }
+  for (const [u, v, k, a] of [[-118, 196, 0.6, 0.2], [-84, 206, 0.3, -0.1], [-46, 192, 0.7, 0.1], [-14, 214, 0.5, 0.0], [31, 198, 0.65, -0.2], [66, 188, 0.35, 0.15], [-160, 168, 0.55, 0.3], [128, 158, 0.5, -0.3]]) put(u, v, k, a);
+  return out;
+})();
 const placeOf = t => ({ x: NORTH.x + t.x, z: NORTH.z + t.z, inland: t.inland });
 export function buildNorth(B, ground) { const job = northSteps(B, ground); while (!job.next().done); return B; }
-// (in four goes, a frame each: Candle Bay in two, Thole, Farwatch)
+// (in five goes, a frame each: Candle Bay in three, Thole, Farwatch. scenery.js asks for each of them)
 export function* northSteps(B, ground) {
   // ---- Candle Bay: u along the shore, v inland (the water at -v)
   {
@@ -17,39 +34,67 @@ export function* northSteps(B, ground) {
     const T = townShapes(B, t), back = () => { T.pad(); return B.at(t.x, t.z, 0, f.ax, f.az); }, pick = l => l[Math.floor(rnd() * l.length)]; B.own = T.own; B.pad = T.pad;
     // a house of boards under snow, painted by town-paint.js like those of the harbour towns (roof 4 is snow)
     const boards = (u, v, g, w, d, eaves, wall, more) => oneHouse(T, { u, v, c: Math.cos(more?.turn ?? 0), s: Math.sin(more?.turn ?? 0), g, w, d, eaves, pitch: 0.85, wall, kind: 3, roof: 4, tone: SNOW, seed: 0.02 + 0.96 * ((u * 0.0371 + v * 0.0173 + 9) % 1), gable: false, dormers: 0, chimneys: 1, alone: true, ...more }, false);
+    const dark = (u, v, g, w, d, high, a = 0) => shadowOf(T, { u, v, g, c: Math.cos(a), s: Math.sin(a) }, w, d, high, on, 0, 0, 8.75);
     B.at(t.x, t.z, 0, f.ax, f.az);
-    T.at(0, -14, 0).box(0, 0, -0.7, y + 0.35, 250, 26, WOOD, 9.4, 4, SNOW, 4.7);              // the quay, two piers, and boat sheds on legs
-    for (const u of [-70, 45]) { T.at(u, -58, 0, 0, 1).box(0, 0, -0.7, y - 0.5, 66, 9, WOOD, 9.6, 4, SNOW, 4.2); for (let d = -30; d < 33; d += 9) for (const e of [-4.6, 4.6]) T.box(d, e, -0.7, y + 0.5, 0.4, 0.4, TARRED, 1, 0, null); } back();
-    for (let k = 0; k < 6; k++) boards(-205 + k * 22 + (k > 2 ? 292 : 0), -8, y, 13, 17, 5, k % 3 ? RED : TARRED, { gable: true, chimneys: 0, pitch: 0.68, kind: 3 });
-    for (let r = 0; r < 4; r++) for (let u = -190 + r * 22; u < 190 - r * 26;) {
-      const w = 9 + rnd() * 5, v = 34 + r * 38 + (rnd() - 0.5) * 12 + townBend(u), k = rnd();
-      if (Math.abs(u + 6) > 24 || r !== 1) { const d = 7 + rnd() * 1.6, high = rnd() < 0.4, g = on(u, v), own = (u * 0.7548 + v * 0.5698 + 50) % 1; boards(u, v, g, Math.min(w, 12), d, high ? 5.7 : 3.4, (k < 0.5 ? RED : k < 0.82 ? YELLOW : k < 0.92 ? WHITE : BLUE).map(x => x * (0.75 + 0.4 * own)), { turn: (own - 0.5) * 0.35 + (townBend(u + 6) - townBend(u - 6)) / 12, dormers: high ? 0 : 1, chimneys: own > 0.7 ? 2 : 1, wing: own < 0.4 ? { x: (own < 0.2 ? -1 : 1) * w * 0.22, w: w * 0.4, d: 2.8, h: 2.3 } : undefined }); }
-      u += w + 15 + rnd() * 14;
-    }
+    // the waterfront: timber, built a length at a time as there was money for it, so no two lengths have one front, one height or one age: a deck on piles over dark water, and in the gap between the old part and the new a slip
+    const wharf = (u0, u1, front, back1, h, col) => {
+      const w = u1 - u0, m = (u0 + u1) / 2, d = back1 - front; T.at(m, (front + back1) / 2, 0).box(0, 0, h - 1.25, h, w, d, col, 9.4, 4, SNOW, 4.7).box(0, 1.6, -1.2, h - 1.2, w - 1.5, d - 2, DARK, 1, 0, null);
+      for (let x = -w / 2 + 0.6; x < w / 2; x += 5.4 + 1.6 * rnd()) { const k = rnd(); T.solid(x, 0, -d / 2 + 4).face([[x - 0.24, -1.2, -d / 2 - 0.12], [x + 0.24, -1.2, -d / 2 - 0.12], [x + 0.24, h + (k < 0.3 ? 0.9 : -0.1), -d / 2 - 0.12], [x - 0.24, h + (k < 0.3 ? 0.9 : -0.1), -d / 2 - 0.12]], TARRED, 0, [[0, 0], [0.5, 0], [0.5, 6], [0, 6]], 0, 1); }
+    };
+    wharf(-126, -84, -23, -1, y + 0.1, WOOD); wharf(-84, -36, -28, -1, y + 0.45, [0.24, 0.20, 0.155]); wharf(-14, 38, -20, -1, y + 0.2, [0.27, 0.235, 0.19]); wharf(38, 104, -27, -1, y + 0.4, WOOD); wharf(104, 128, -17, -1, y - 0.25, [0.165, 0.135, 0.11]);
+    T.at(-25, -18, 0).solid(0, -20, 0).face([[-9.5, -1.4, -20], [9.5, -1.4, -20], [9.5, y - 0.1, 14], [-9.5, y - 0.1, 14]], [0.30, 0.29, 0.28], 0, [[0, 0], [19, 0], [19, 40], [0, 40]], 0, 9.6);
+    for (const [u, e, h, w] of [[-70, -91, y - 0.5, 8.4], [45, -76, y - 0.9, 6.4]]) { const n = Math.abs(e) - 26, m = -26 - n / 2; T.at(u, m, 0, 0, 1).box(0, 0, h - 0.9, h, n, w, WOOD, 9.6, 4, SNOW, 4.2); for (let d = -n / 2 + 1; d < n / 2 + 1; d += 7.5) for (const s of [-1, 1]) { const z = s * (w / 2 + 0.12), q = h + (rnd() < 0.4 ? 1.0 : 0.25); T.solid(d, 0, 0).face([[d - 0.24, -1.2, z], [d + 0.24, -1.2, z], [d + 0.24, q, z], [d - 0.24, q, z]], TARRED, 0, [[0, 0], [0.5, 0], [0.5, 6], [0, 6]], 0, 1); } } back();
+    // sheds at the water's edge, each with the slip that its boat is drawn up on: big and small, one leaning in its age, not in one line
+    for (const [u, v, w, d, e, c, a] of [[-206, -7, 11, 15, 4.2, RED, 0.10], [-190, -4, 8, 12, 3.2, AGED, 0.02], [-178, -9, 13, 18, 5.4, TARRED, -0.06], [-156, -3, 9, 13, 3.6, RED, 0.12], [-141, -6, 12, 16, 4.8, AGED, 0.03], [139, -5, 9, 13, 3.4, TARRED, -0.05], [153, -9, 13, 18, 5.2, RED, 0.04], [172, -4, 8, 12, 3.1, AGED, 0.13], [186, -7, 11, 16, 4.4, RED, -0.03], [207, -2, 8, 11, 3.2, YELLOW, 0.09]]) {
+      boards(u, v, y - 0.4, w, d, e, c.map(q => q * (0.8 + 0.3 * rnd())), { gable: true, chimneys: 0, pitch: 0.62 + 0.2 * rnd(), turn: a }); dark(u, v, y - 0.4, w, d, e + 1.6, a);
+      T.at(u, v, y - 0.4, Math.cos(a), Math.sin(a)).box(0, -d / 2 - 0.06, 0, Math.min(e, 3.6), w * 0.42, 0.1, DARK, 9.4, 0, null); for (const s of [-1, 1]) T.solid(s * 1.1, -30, -d).face([[s * 1.1 - 0.2, -5.6, -d / 2 - 21], [s * 1.1 + 0.2, -5.6, -d / 2 - 21], [s * 1.1 + 0.2, 0.25, -d / 2], [s * 1.1 - 0.2, 0.25, -d / 2]], WOOD, 0, [[0, 0], [0.4, 0], [0.4, 21], [0, 21]], 0, 9.4);
+    } back();
     yield;
-    { const v = 74, g = on(0, v); T.at(0, v, g).hall({ w: 11, d: 24, eaves: 7, rise: 6.6, wall: WHITE, kind: 3, tone: SNOW, roof: 4, seed: 0.37, windows: 13, ends: 13, gable: true, over: 0.4, verge: 0.3 }); back().box(0, v - 15, g - 2, g + 17, 6, 6, WHITE, 0.1).drum(0, v - 15, g + 17, g + 34, 4.6, 0, 4, RED); }
+    for (const h of BAY_HOUSES) { const g = h.v > 180 ? on(h.u, h.v) + 0.6 : on(h.u, h.v); boards(h.u, h.v, g, h.w, h.d, h.eaves, h.wall, h.more); dark(h.u, h.v, g, h.w, h.d, h.eaves + 1.8, h.more.turn);
+      if (h.barn) { const b = h.barn; boards(b.u, b.v, on(b.u, b.v), b.w, b.d, b.eaves, b.wall, { turn: b.turn, chimneys: 0, gable: b.gable, pitch: 0.7 }); dark(b.u, b.v, on(b.u, b.v), b.w, b.d, b.eaves + 1.2, b.turn); }
+      if (h.stack) { const [u, v, a] = h.stack; T.at(u, v, on(u, v), Math.cos(a), Math.sin(a)).box(0, 0, -0.5, 1.5, 6.5, 1.3, [0.33, 0.235, 0.14], 9.4, 4, SNOW, 4.7); } }      // (firewood)
+    back();
+    yield;
+    { const v = 74, g = on(0, v); T.at(0, v, g).hall({ w: 11, d: 24, eaves: 7, rise: 6.6, wall: WHITE, kind: 3, tone: SNOW, roof: 4, seed: 0.37, windows: 13, ends: 13, gable: true, over: 0.4, verge: 0.3 }); back().box(0, v - 15, g - 2, g + 17, 6, 6, WHITE, 0.1).drum(0, v - 15, g + 17, g + 34, 4.6, 0, 4, [0.27, 0.060, 0.045]); }
     for (const [u, v, c] of [[-58, -52, RED], [-83, -70, YELLOW], [57, -44, WHITE], [58, -72, RED]]) { const seed = (u * 0.317 + 40) % 1; T.at(u, v, 0, 0, 1); boat(T, 15, 4.6, 1.8, 1.4, HULLS[(u + 90) % 6], seed); cabin(T, 2.6, 1.3, 3.2, 2.9, 2.9, seed); T.box(-4, 0, 1.3, 7.6, 0.2, 0.2, STEEL).box(-4, 0, 4.2, 4.5, 0.2, 3.6, STEEL); }
-    for (let k = 0; k < 15; k++) { const u = -110 + k * 15.5 + rnd() * 5, v = -21 + rnd() * 15; T.at(u, v, y + 0.35, 0.9, 0.43); if (k % 3) for (let i = 0; i < 3; i++) T.box(i * 1.3, 0, 0, 0.4 * (1 + Math.floor(rnd() * 4)), 1.1, 0.8, pick([[0.05, 0.16, 0.34], [0.42, 0.33, 0.05], [0.13, 0.10, 0.07]]), 15.4); else T.blob(0, 0.3, 0, 1.6, 0.6, 1.1, [0.30, 0.12, 0.03], 7.4, rnd()); }
+    for (let k = 0; k < 15; k++) { const u = -110 + k * 15.5 + rnd() * 5, v = -19 + rnd() * 8; if (u > -37 && u < -13) continue; T.at(u, v, y + 0.35, 0.9, 0.43); if (k % 3) for (let i = 0; i < 3; i++) T.box(i * 1.3, 0, 0, 0.4 * (1 + Math.floor(rnd() * 4)), 1.1, 0.8, pick([[0.05, 0.16, 0.34], [0.42, 0.33, 0.05], [0.13, 0.10, 0.07]]), 15.4); else T.blob(0, 0.3, 0, 1.6, 0.6, 1.1, [0.30, 0.12, 0.03], 7.4, rnd()); }
     back();
     // what makes it a place where people work (round 37): the fish hall and the net loft behind the quay, a crane at the head of the west pier, posts and their wires along the first street, the boards trodden bare, boats hauled out for the winter
     boards(-58, 13 + townBend(-58), y, 34, 13, 5.6, TARRED, { chimneys: 0, pitch: 0.55 }); boards(38, 15 + townBend(38), y, 24, 11, 6.2, RED.map(x => x * 0.8), { chimneys: 1, pitch: 0.7 });
-    { const trail = [0.165, 0.150, 0.135], plank = () => y + 0.35, pier = () => y - 0.5; for (const s of [-1, 1]) track(T, [[-121, -15 + 5 * s], [-60, -14 + 3 * s], [0, -15 + 4 * s], [60, -13 + 3 * s], [121, -15 + 5 * s]], 3.0, plank, trail, 0.3 + 0.2 * s); for (const u of [-70, 45]) track(T, [[u, -28], [u + 0.6, -58], [u - 0.4, -88]], 2.6, pier, trail, 0.7); }
+    { const trail = [0.150, 0.155, 0.166], plank = () => y + 0.35, pier = () => y - 0.5; for (const s of [-1, 1]) track(T, [[-124, -11 + 4 * s], [-84, -12 + 4 * s], [-38, -13 + 5 * s]], 2.6, () => y + 0.32, trail, 0.3 + 0.2 * s), track(T, [[-13, -10 + 4 * s], [38, -11 + 4 * s], [76, -14 + 4 * s]], 2.6, () => y + 0.28, trail, 0.35 + 0.2 * s); track(T, [[-70, -27], [-69.4, -58], [-70.4, -88]], 2.4, pier, trail, 0.7); track(T, [[45, -27], [45.5, -50], [44.7, -74]], 1.8, () => y - 0.9, trail, 0.6); }
     T.at(-70, -80, y - 0.5).box(0, 0, 0, 1.2, 3.4, 3.4, STEEL, 1).box(0, 0, 1.2, 9.5, 0.9, 0.9, ORANGE, 6.4).box(4.6, 0, 9.0, 9.8, 11, 0.6, ORANGE, 6.4).box(-2.4, 0, 8.4, 10.2, 2.2, 1.6, DARK, 1);
     for (let k = 0; k < 8; k++) { const u = -168 + k * 46, v = 44 + townBend(u), w = 44 + townBend(u - 46); T.at(u, v, y).box(0, 0, -1, 8.4, 0.24, 0.24, WOOD, 1, 0, null); if (k) for (const h of [8.2, 7.4]) wire(T.at(0, 0, y), [u, h, v], [u - 46, h, w]); }
     for (const [u, v, a] of [[-150, 14, 0.2], [-141, 17, 0.35], [146, 12, -0.2], [168, 40, 1.2]]) { T.at(u, v + townBend(u), y - 0.3, Math.cos(a), Math.sin(a)); boat(T, 9, 3.0, 1.5, 0.9, HULLS[Math.abs(u) % 6], 0.4); }
+    // racks where the winter's fish hangs to dry: long frames like roofs without a roof, brown with what hangs in them; sawn timber in stacks with snow on them; two lorries and a digger on their way
+    const rack = (u, v, a, L) => { const g = on(u, v), c = Math.cos(a), s = Math.sin(a), H = 4.6, D = 3.1; T.at(u, v, g, c, s);
+      for (let x = -L / 2; x <= L / 2 + 0.1; x += L / 4) for (const e of [-1, 1]) T.solid(x - 9, 1, 0).face([[x, -0.5, e * D], [x + 0.24, -0.5, e * D], [x + 0.24, H + 0.5, -e * 0.3], [x, H + 0.5, -e * 0.3]], TARRED, 0, [[0, 0], [0.3, 0], [0.3, 6], [0, 6]], 0, 1);
+      for (const e of [-1, 1]) for (const [y0, y1] of [[1.5, 2.5], [2.9, 3.8], [4.1, 4.6]]) { const z = q => e * D * (1 - q / H); T.solid(0, y0, -e * 9).face([[-L / 2, y0, z(y1)], [L / 2, y0, z(y1)], [L / 2, y1, z(y1)], [-L / 2, y1, z(y1)]], [0.29, 0.245, 0.18], 0, [[0, 0], [L, 0], [L, 1], [0, 1]], 0, 9.3 + 0.1 * e); } };
+    rack(196, 44, 0.1, 34); rack(200, 56, 0.06, 30); rack(190, 69, 0.14, 26); rack(-206, 52, -0.08, 28); rack(-200, 64, -0.05, 32);
+    for (const [u, v, a, h] of [[-108, 12, 0.1, 2.2], [-98, 13, 0.1, 1.4], [-103, 18, 0.12, 2.8], [66, 12, -0.05, 1.8], [74, 14, 0.0, 2.6]]) T.at(u, v + townBend(u) * 0.5, y, Math.cos(a), Math.sin(a)).box(0, 0, -0.3, h, 7.5, 2.4, [0.40, 0.30, 0.18], 9.4, 4, SNOW, 4.7);
+    for (const [u, v, a, c] of [[-94, 53, 0.1, [0.10, 0.17, 0.26]], [64, 90, 3.0, [0.36, 0.30, 0.10]], [24, -9, 0.05, [0.30, 0.055, 0.04]], [118, 52, 0.2, GREY]]) { const p = v + (v > 30 ? townBend(u) : 0); T.at(u, p, y + (v < 0 ? 0.2 : 0), Math.cos(a), Math.sin(a)).box(1.9, 0, 0.45, 2.5, 1.8, 2.2, c, 6.4).box(-1.2, 0, 0.7, 1.2, 4.2, 2.2, DARK, 1, 0, SNOW, 4.7).box(2.82, 0, 1.5, 2.3, 0.06, 1.9, [0.02, 0.026, 0.03], 14.5, 0, null); }
     back();
     for (const [u, v] of [[118, 26], [138, 30]]) B.drum(u, v, y - 3, y + 10, 8, 8, 20, GREY).drum(u, v, y + 10, y + 11.6, 8.1, 0, 20, SNOW);
   }
+  B.marks = [0, B.idx.length];      // (where each of the three places ends in the list of triangles: scenery.js draws those that he can see)
   yield;
   // ---- Thole: eleven houses along the road under the west wall, a church with its bell, stacks of wood, and the road itself, trodden grey through the snow
   {
     const t = placeOf(THOLE), f = frameOf(t), rnd = mulberry(1907), on = (u, v) => Math.max(3, ground(t.x + f.ax * u - f.az * v, t.z + f.az * u + f.ax * v)), T = townShapes(B, t, B.own); B.at(t.x, t.z, 0, f.ax, f.az);
     const boards = (u, v, w, d, eaves, wall, turn, more) => oneHouse(T, { u, v, c: Math.cos(turn), s: Math.sin(turn), g: on(u, v), w, d, eaves, pitch: 0.95, wall, kind: 3, roof: 4, tone: SNOW, seed: 0.02 + 0.96 * ((u * 0.0371 + v * 0.0173 + 9) % 1), gable: false, dormers: 0, chimneys: 1, alone: true, ...more }, false);
-    for (const [k, u, v] of [[0, -92, -74], [1, -58, -98], [2, -30, -60], [3, 4, -92], [4, 34, -66], [5, 66, -90], [6, 98, -62], [7, -70, -34], [8, 60, -30], [9, 104, -20], [10, -112, -24]]) boards(u, v, 10 + 3 * rnd(), 7.5 + rnd(), k % 3 ? 3.4 : 5.4, [RED, WHITE, YELLOW, RED, TARRED][k % 5].map(x => x * (0.8 + 0.35 * rnd())), (rnd() - 0.5) * 0.5, { dormers: k % 3 ? 1 : 0 });
-    { const g = on(8, -14); T.at(8, -14, g).hall({ w: 9, d: 20, eaves: 6, rise: 6, wall: WHITE, kind: 3, tone: SNOW, roof: 4, seed: 0.41, windows: 13, ends: 13, gable: true, over: 0.4, verge: 0.3 }); B.at(t.x, t.z, 0, f.ax, f.az).box(8, -27, g - 3, g + 14, 5, 5, WHITE, 0.1).drum(8, -27, g + 14, g + 26, 3.8, 0, 4, TARRED); }
+    const dark = (u, v, g, w, d, high, a) => shadowOf(T, { u, v, g, c: Math.cos(a), s: Math.sin(a) }, w, d, high, on, 0, 0, 8.75), way = (pts, half, seed) => { const out = []; pts.forEach((p, i) => out.push(...(i ? wander(pts[i - 1], p, 13, 0.10, rnd).slice(1) : [p]))); track(T, out, half, (u, v) => ground(t.x + f.ax * u - f.az * v, t.z + f.az * u + f.ax * v) + 0.1, [0.225, 0.235, 0.255], seed); };
+    // (farms, each a house and what belongs to it, no two of one size: [where, how long, how deep, its eaves, colour, how it stands, gable to the lane?, its barn: beside it, how long, or none])
+    for (const [u, v, w, d, e, c, a, gable, barn] of [[-92, -74, 12.5, 7.8, 5.6, RED, 0.24, false, [14, 9, 17]], [-58, -98, 9, 6.6, 3.0, WHITE, -0.18, false, null], [-30, -62, 8, 11, 3.4, OCHRE, 0.12, true, [-13, 5, 10]], [4, -92, 14.5, 8.4, 5.8, WHITE, 0.05, false, [17, -6, 15]], [36, -68, 7.6, 6, 2.7, AGED, -0.30, false, null], [66, -90, 11, 7.4, 3.5, RED, 0.16, false, [-14, -8, 13]], [98, -62, 9.5, 7, 5.2, OCHRE, -0.22, false, null], [-70, -30, 10.5, 7.2, 3.4, TARRED, 0.30, false, [13, 7, 9]], [58, -28, 7, 9.5, 3.2, RED, -0.10, true, null], [106, -20, 13, 8, 3.6, WHITE, 0.20, false, [-4, 14, 14]], [-114, -26, 8, 6.2, 2.8, AGED, -0.35, false, null]]) {
+      const g = on(u, v), tint = q => { const m = 0.76 + 0.34 * rnd(); return q.map(x => x * m); }; boards(u, v, w, d, e, tint(c), a, { gable, dormers: !gable && e < 4 && w > 9 ? 1 : 0, pitch: 0.80 + 0.25 * rnd(), chimneys: w > 12 ? 2 : 1 }); dark(u, v, g, w, d, e + 2, a);
+      if (barn) { const [x, z, L] = barn, p = u + x, q = v + z, A = a + 1.45 + 0.2 * rnd(); boards(p, q, L, 7.4, 4.0, tint(rnd() < 0.5 ? RED : TARRED), A, { chimneys: 0, pitch: 0.72 }); dark(p, q, on(p, q), L, 7.4, 5.4, A); }
+      way([[u, v + (v < -48 ? 1 : -1) * ((gable ? w : d) / 2 + 3.5)], [u + (rnd() - 0.5) * 6, -48 + (rnd() - 0.5) * 4]], 0.55, 0.2 + 0.6 * rnd());
+    }
+    { const g = on(8, -14); T.at(8, -14, g).hall({ w: 9, d: 20, eaves: 6, rise: 6, wall: WHITE, kind: 3, tone: SNOW, roof: 4, seed: 0.41, windows: 13, ends: 13, gable: true, over: 0.4, verge: 0.3 }); B.at(t.x, t.z, 0, f.ax, f.az).box(8, -27, g - 3, g + 14, 5, 5, WHITE, 0.1).drum(8, -27, g + 14, g + 26, 3.8, 0, 4, TARRED); dark(8, -14, g, 9, 20, 8.5, 0); dark(8, -27, g, 5, 5, 19, 0); }
+    // the lane: up from the road, along before the houses and to the church, as wide as a sledge; and beside each door the ways feet have found
+    way([[-34, -141], [-24, -108], [-13, -76], [0, -48], [5, -36]], 1.35, 0.41); way([[0, -48], [-42, -45], [-82, -51], [-112, -33]], 1.1, 0.63); way([[0, -48], [36, -46], [70, -53], [102, -40], [108, -27]], 1.1, 0.27);
     // (the road, by the island's own metres)
-    T.pad(); const R = townShapes(B, { x: NORTH.x, z: NORTH.z, inland: Math.PI / 2 }, B.own), out = []; ROAD.forEach((p, i) => out.push(...(i ? wander(ROAD[i - 1], p, 26, 0.03, rnd).slice(1) : [p]))); track(R, out, 3.4, (u, v) => ground(NORTH.x + u, NORTH.z + v) + 0.5, [0.20, 0.215, 0.24]); R.pad?.();
+    T.pad(); const R = townShapes(B, { x: NORTH.x, z: NORTH.z, inland: Math.PI / 2 }, B.own), out = []; ROAD.forEach((p, i) => out.push(...(i ? wander(ROAD[i - 1], p, 26, 0.03, rnd).slice(1) : [p]))); track(R, out, 3.4, (u, v) => ground(NORTH.x + u, NORTH.z + v) + 0.5, [0.285, 0.298, 0.325]); R.pad?.();
   }
+  B.marks.push(B.idx.length);
   yield;
   // ---- Farwatch: huts of insulated steel on legs, so that the snow blows through under them, and long drifts in the lee of whatever stands on the ground
   {
