@@ -79,7 +79,7 @@ uniform vec3 uMoAc, uMoBc;
 uniform vec2 uMoK;
 vec3 momentCloud(vec3 p) {
   vec3 e = vec3(0.0);
-  if (uMoK.x > 0.0) { vec3 q = p - uMoA.xyz; float r2 = dot(q, q); e += uMoAc * (uMoK.x / (r2 + 500.0) * exp(-r2 * 6.0e-5)); }
+  if (uMoK.x > 0.0) { vec3 q = p - uMoA.xyz; float r2 = dot(q, q); e += uMoAc * (uMoK.x / (r2 + 500.0) * exp(-r2 * 1.5e-4)); }
   if (uMoK.y > 0.0) { vec3 q = p - uMoB.xyz; float r2 = dot(q, q); e += uMoBc * (uMoK.y / (r2 + 2500.0 + uMoB.w) * exp(-r2 * 1.5e-6)); }
   return e;
 }`;
@@ -197,7 +197,7 @@ export class Moment {
       if (this.lastAt !== this.size + at.x) { this.lastAt = this.size + at.x; this.blastIn = this._cloudy(world, at, 260); }
       U.uMoK.value.y = this.blastIn > 0 ? 0.3 : 0;
     } else { B.set(0, 0, 0); U.uMoK.value.y = 0; }
-    U.uMoK.value.x = on && deep > 0 ? 0.22 : 0;
+    U.uMoK.value.x = on && deep > 0 ? 0.07 : 0;      // (round 37: a third of what it was, and nearer about him: a storm's whole cloud was brown)
   }
   // Is there cloud at p, or `r` metres to any side of it?
   _cloudy(world, p, r) {
