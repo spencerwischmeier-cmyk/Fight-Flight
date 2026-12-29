@@ -404,6 +404,7 @@ export function* cockpitSteps(id, model) {
   if (F?.attributes?.position) {
     const P = F.attributes.position, I = F.index, n = I ? I.count : P.count, v = [null, null, null], col = mul(wall, 0.42), mm = z => Math.round(z * 1000);
     const put = a => { const z = P.getZ(a) - E.z, by = sill(z).y; return [P.getX(a) * 0.962, by + (P.getY(a) - E.y - by) * 0.962, z]; };
+    const under = p => p[2] > -pz && p[2] < zb && p[1] < rim(p[2]).m * Math.abs(p[0]) + LIFT;      // (behind the wall, seen from the seat: nothing of it could be seen but what came through the wall as a pale splinter)
     // the stations where the frame goes over the top are its hoops' rings; rings within a hand of each other are one hoop
     const high = new Map();
     for (let i = 0; i < P.count; i++) { const z = P.getZ(i) - E.z, s = sill(z); if (z < 2.8 && P.getY(i) - E.y - s.y > 0.55 * (s.top - s.y)) high.set(mm(z), null); }
@@ -414,7 +415,7 @@ export function* cockpitSteps(id, model) {
         v[j] = put(I ? I.getX(i + j) : i + j); if (v[j][2] > 2.8) far = true;
         const hj = high.get(mm(v[j][2])) ?? null; h = j === 0 || h === hj ? hj : null;
       }
-      if (!far && !h) t.tri(v[0], v[1], v[2], col, col, mul(col, 1.3));      // (a triangle wholly on one hoop is left out: the casting below stands for it)
+      if (!far && !h && !v.every(under)) t.tri(v[0], v[1], v[2], col, col, mul(col, 1.3));      // (a triangle wholly on one hoop is left out: the casting below stands for it)
     }
     for (const h of hoops) {
       const mid = (h.z0 + h.z1) / 2, zr = h.zs.reduce((a, b) => Math.abs(b - mid) < Math.abs(a - mid) ? b : a);
@@ -553,7 +554,8 @@ export function* cockpitSteps(id, model) {
   const top = (s, u) => [s * lerp(wF, wR, u), lerp(yF, yR, u), lerp(zF, zR, u)];
   for (const s of [1, -1]) {
     const a = top(s, 0), b = top(s, 1), H = 0.24, dn = unit([-s * 0.14, -1, 0.3]), al = [a[0] + dn[0] * H, a[1] + dn[1] * H, a[2] + dn[2] * H], bl = [b[0] + dn[0] * H, b[1] + dn[1] * H, b[2] + dn[2] * H], face = mul(C.panel, 1.15), n = 6;
-    const cap = (p, k) => { const r = rim(p[2]); return [s * Math.min(sill(p[2]).w - 0.012, r.x), Math.min(Math.max(r.y - 0.004, p[1] - 0.09), flatEnd > 0.02 ? p[1] : 9), p[2]]; };      // its top falls outward to the rim
+    // (its top falls outward to the wall's face where the wall stands higher, else to the rim: led on to the rim through a wall that stood in between, the two cut each other in splinters beside the panel, round 42)
+    const cap = p => { const r = rim(p[2]), w = xw(p[2]), h = r.m * w + LIFT - 0.03; if (h > p[1] - 0.09) return [s * (w + 0.002), Math.min(h, p[1] - 0.012), p[2]]; return [s * Math.min(sill(p[2]).w - 0.012, r.x), Math.min(Math.max(r.y - 0.004, p[1] - 0.09), flatEnd > 0.02 ? p[1] : 9), p[2]]; };
     for (let i = 0; i < n; i++) {
       const p = lerp3(a, b, i / n), q = lerp3(a, b, (i + 1) / n), pl = lerp3(al, bl, i / n), ql = lerp3(al, bl, (i + 1) / n), dim = 0.45 + 0.55 * smooth(0, 0.5, i / n), di2 = 0.45 + 0.55 * smooth(0, 0.5, (i + 1) / n);
       t.tri(pl, ql, q, mul(face, dim * 0.6), mul(face, di2 * 0.6), mul(face, di2)); t.tri(pl, q, p, mul(face, dim * 0.6), mul(face, di2), mul(face, dim));
