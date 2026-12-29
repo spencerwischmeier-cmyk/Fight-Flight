@@ -72,10 +72,11 @@ export class GreatLand {
     this.where = 'crowns'; if (A.grounds.some(g => g.picture === 'crowns')) {
       // (sent in strips as the heights are: a megabyte and its smaller pictures in one go was a step of ten milliseconds)
       const im = function* (name, d, n, wrap) { const t = T[name] = picture('four', n); if (wrap) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; } yield* send(renderer, t, [{ j0: 0, data: d }]); };
-      let got = null; if (trees) yield trees.then(v => { got = v; }); if (this.dead) return;
+      // (four seconds are waited for them at most; one that is not there by then is put in its place when it comes: _late)
+      const got = [null, null]; if (trees) { trees.forEach((q, k) => q.then(d => { got[k] ??= d; })); yield Promise.race([Promise.all(trees), new Promise(r => setTimeout(r, 4000))]); } if (this.dead) return; const now = [...got], late = (k, name, wrap) => { if (!now[k] && trees?.[k]) trees[k].then(d => this._late(name, d, A.trees[k][1], wrap)); }; got.fill(0);
       // (the country's own trees, grown leaf by leaf: tools/bakejungle.py; or, if they do not come, some worked out here)
-      if (got?.[0]) yield* im('crowns', got[0], A.trees[0][1], true); else yield* im('crowns', yield* carpet(), 512, true);
-      if (got?.[1]) yield* im('heads', got[1], A.trees[1][1], false); else { const one = yield* heads(), all = new Uint8Array(one.length * 4); for (let k = 0; k < 4; k++) all.set(one, k * one.length); yield* im('heads', all, 1024, false); } got = null; yield;
+      if (now[0]) yield* im('crowns', now[0], A.trees[0][1], true); else { yield* im('crowns', yield* carpet(), 512, true); late(0, 'crowns', true); }
+      if (now[1]) yield* im('heads', now[1], A.trees[1][1], false); else { const one = yield* heads(), all = new Uint8Array(one.length * 4); for (let k = 0; k < 4; k++) all.set(one, k * one.length); yield* im('heads', all, 1024, false); late(1, 'heads', false); } now.fill(null); yield;
     }
     this.where = 'shapes'; this._shapes(); yield; const proof = proved ??= this._proof(); yield* this._tall(); this.where = 'scatter'; if (A.scatter?.some(s => s.kind === 'palm')) { this.where = 'palms'; this.palms = yield* palmPicture(); } yield; this.where = 'scatter'; this.scatter = new Scatter(this); this.palms = null; lend.pictures?.want?.('Harrow'); yield 0.94;
     this.where = 'things'; if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
@@ -91,9 +92,21 @@ export class GreatLand {
   *_here() { if (!this.H.near.length) this.H.near = new Uint16Array(this.H.n ** 2); const file = yield* takeWorn(this.H, document.baseURI); if (!file && this.A.shape?.making) yield* this.A.shape.making(); const it = makeHere(this.H); let r; for (;;) { r = it.next(); if (r.done) return r.value; yield (r.value ?? 0) * 0.7; } }
 
   // the trees of a closed forest (AREA.trees: [the roof from above, sixteen trees four by four], each four greys two by two): [file, points a side], sent for at once, taken apart in slices while the numbers are made. Null: none said, or no page
+  // Two promises, one a picture; a picture that fails is asked for again. Null for one that never comes
   _trees() {
     const files = this.A.trees; if (!files || typeof Image === 'undefined' || typeof document === 'undefined') return null;
-    return Promise.all(files.map(([f, size]) => new Promise(done => { const im = new Image(), end = setTimeout(() => done(null), 9000), fin = d => { clearTimeout(end); done(d); }; im.src = f; inSlices(im, size, d => fin(im.naturalWidth === 2 * size ? d : null), () => fin(null)); })));
+    return files.map(([f, size]) => new Promise(done => {
+      let tries = 0; const again = () => { if (this.dead || ++tries > 5) done(null); else setTimeout(ask, 1200 * tries); }, ask = () => { if (this.dead) { done(null); return; } const im = new Image(); im.src = tries ? `${f}${f.includes('?') ? '&' : '?'}again=${tries}` : f; inSlices(im, size, d => (im.naturalWidth === 2 * size ? done(d) : again()), again); }; ask();
+    }));
+  }
+  // One that comes after the country is up (a poor line): it takes the place of the stand-in, sent a strip a frame, or the forest was dark balls for the whole flight
+  _late(name, d, n, wrap) {
+    if (!d || this.dead) return; const next = globalThis.requestAnimationFrame ?? (f => setTimeout(f, 16)), t = picture('four', n); if (wrap) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; }
+    const it = send(this.lend.renderer, t, [{ j0: 0, data: d }]), go = () => {
+      if (this.dead) { t.dispose(); return; } if (!this.made) { next(go); return; }      // (not into a country that is still being made)
+      if (!it.next().done) { next(go); return; }
+      const old = this.T[name]; this.T[name] = t; if (name === 'crowns') this.u.uCrowns.value = t; else for (const k of this.scatter?.kinds ?? []) { const q = k.body.material.uniforms.uPics; if (q?.value === old) q.value = t; } old?.dispose();
+    }; next(go);
   }
   // the photographs of its own ground: four greys, two by two (art/soil-2.webp is packed the same way). A country whose picture does not come is drawn without
   _photo(file) {
