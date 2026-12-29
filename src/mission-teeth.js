@@ -11,7 +11,7 @@ const G = at('The Teeth'), LOW = [9200, -3200];
 // the stones worth hiding behind: tall ones, not at the very edge: { x, z (metres from the goal), r, high }
 const DENS = STONES.filter(t => t[3] > 130 && Math.hypot(t[0] - LOW[0], t[1] - LOW[1]) < 2850).map(t => ({ ...G(t[0], t[1]), r: t[2], high: t[3] }));
 export const TEETH = {
-  id: 'the-teeth', name: 'The Teeth', place: 'The Teeth', sky: 'noon', kind: 'dogfight', act: 4, area: 'delta',
+  id: 'the-teeth', name: 'The Teeth', place: 'The Teeth', sky: 'overcast', kind: 'dogfight', act: 4, area: 'delta',
   blurb: 'Four aces behind fifty-eight stones, with their engines cold.',
   medal: { name: 'The Teeth', text: 'Beat Lacquer among their own stones.' },
   checkpoints: true,

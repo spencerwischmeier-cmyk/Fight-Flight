@@ -15,7 +15,7 @@ export const SEAFIRE = {
   medal: { name: 'Sea Fire', text: 'Stop the barges by the light of their wakes, and bring the people home.' },
   checkpoints: true,
   brief: ['a45Brief1', 's45Brief2', 'a45Brief3'],
-  expect: 'Look for the light behind the barges: the deeper they lie, the brighter it burns. It is too dark to lock from afar. Drop a flare over them and you have ten seconds of light.',
+  expect: 'Look for the light behind the barges: the deeper they lie, the brighter it burns. It is too dark to lock from afar. Your flares are lamps: drop one on the way in, and you have twenty seconds of light.',
   suits: { by: 'armour', text: 'One that can take a hit: over the water there is nothing to hide behind.' },
   lives: 4, par: 270, ranks: { S: 9500, A: 8200, B: 6200, easy: { S: 7800, A: 6800, B: 5200 }, hard: { S: 11800, A: 10200, B: 7600 } },
   whys: { people: 'There were people on that barge' },
@@ -23,7 +23,7 @@ export const SEAFIRE = {
   bar: 'The line', barOnly: true, near: 60,
   goal: { island: 'The Mouths', reach: 6000 },
   start: { at: { ...G(4600, 21300), y: 620, toward: G(9700, 18900) } },
-  dark: { near: { easy: 950, normal: 780, hard: 640 }, light: 1050, burns: { easy: 13, normal: 10.5, hard: 9 } },
+  dark: { near: { easy: 1250, normal: 1050, hard: 850 }, light: 2100, burns: { easy: 27, normal: 23, hard: 19 } },
   line: { long: 1500, cells: 14, wide: { easy: 120, normal: 92, hard: 74 }, high: { easy: 80, normal: 62, hard: 48 }, fades: { easy: 95, normal: 70, hard: 58 } },
   calls: { win: 'a45Win' },
   phases: [
@@ -67,9 +67,11 @@ export class Fire extends Reed {
     if (n === 0) { B.clear(); this.list = B.put([k('tug', 3700, 0, 0.45), k('barge', 3500), k('barge', 3290), k('gunboat', 3620, 170, 0.35), k('gunboat', 3230, -170, 0.35)]); this.want = this.list.slice(1, 3); }
     if (n === 1) { B.clear(); this.list = B.put([k('tug', 2700, 0, 0.45), k('barge', 2480), k('barge', 2230, 0, 0.12, { crew: 1, people: true, theirs: false, armour: 1.25 }), k('barge', 1980), k('gunboat', 2380, -190, 0.35), k('gunboat', 2050, 190, 0.35)]); this.want = [this.list[1], this.list[3]]; this.people = this.list[2]; this.list[2].people = true; }
     if (n === 2) {
-      if (!this.people || this.people.dead) { B.clear(); this.people = B.put([k('barge', 2700, 0, 0.12, { crew: 1, theirs: false })])[0]; this.people.people = true; } this.boats.off(this.people); this.list = [this.people]; this.people.speed = 0; this.people.wave = 1; this._strip(); this.after3(16, () => this._gunners());
+      if (!this.people || this.people.dead) { B.clear(); this.people = B.put([k('barge', 2700, 0, 0.12, { crew: 1, theirs: false })])[0]; this.people.people = true; } for (const b of this.boats.list) if (b !== this.people && !b.dead) { this.boats.off(b); b.speed = 9; }          // (whoever of theirs is left makes off in the dark)
+      this.boats.off(this.people); this.list = [this.people]; this.people.speed = 0; this.people.wave = 1; this._strip(); this.after3(16, () => this._gunners());
     }
-    for (const b of this.list) if (b !== this.people || n === 1) { B.arm(b); if (b.people && b.e) { b.e.k = this._pk ??= { ...b.e.k, shy: (C, e) => { this._not(); return 0.5; } }; } B.dark(b, true); b.known = false; }
+    for (const b of this.list) if (b !== this.people || n === 1) { B.arm(b); if (b.people && b.e) { b.e.k = this._pk ??= { ...b.e.k, shy: (C, e) => { this._not(); return 0.5; } }; } b.known = false; }
+    for (const b of this.list) B.dark(b, true);          // (all of them are given their places in the fight first: one in the dark would lose his to the next)
   }
   // Which way Drover comes in, and the line that he needs: from the open sea in the south up to the barge
   _strip() {
@@ -81,7 +83,7 @@ export class Fire extends Reed {
   lit(p) { for (const f of this.lights) if (Math.hypot(p.x - f.p.x, p.z - f.p.z) < this.D.light) return true; return false; }
   _lamps(dt) {
     const C = this.C, P = C.player; if ((P.flareNo ?? 0) !== this.flareNo) { this.flareNo = P.flareNo ?? 0; if (!P.dead) { this.lights.push({ p: P.pos.clone(), t: this.pick(this.D.burns), k: 0 }); this.lit2 = true; } }
-    let near = null, bd = 7000; for (let i = this.lights.length - 1; i >= 0; i--) { const f = this.lights[i]; f.p.y = Math.max(90, f.p.y - 14 * dt); if ((f.t -= dt) <= 0) { this.lights.splice(i, 1); continue; } const d = f.p.distanceTo(P.pos); if (d < bd) { bd = d; near = f; } if ((f.k -= dt) > 0) continue; f.k = 0.07; const s = 11 + 3 * Math.random(); C._spawn?.('flare', f.p, 0, -8, 0, 0.16, s, s); if (Math.random() < 0.35) C._spawn?.('smoke', f.p, 2, 5, 1, 3, 3, 12); }
+    let near = null, bd = 7000; for (let i = this.lights.length - 1; i >= 0; i--) { const f = this.lights[i]; f.p.y = Math.max(110, f.p.y - 9 * dt); if ((f.t -= dt) <= 0) { this.lights.splice(i, 1); continue; } const d = f.p.distanceTo(P.pos); if (d < bd) { bd = d; near = f; } if ((f.k -= dt) > 0) continue; f.k = 0.07; const s = 11 + 3 * Math.random(); C._spawn?.('flare', f.p, 0, -8, 0, 0.16, s, s); if (Math.random() < 0.35) C._spawn?.('smoke', f.p, 2, 5, 1, 3, 3, 12); }
     const S = C.jet?.moment?.blasts?.[3]; if (S) { if (near) { S.seed = -7; S.born = C.now; S.k = 9 * Math.min(1, near.t / 2.5) * (0.94 + 0.06 * Math.random()); S.pos.copy(near.p); } else if (S.seed === -7) { S.seed = -1; S.born = -9; } }
   }
   // The sea burns behind him as well when he is low over it
@@ -106,7 +108,7 @@ export class Fire extends Reed {
     const N = this.N, P = this.C.player, p = this.people, u = this.run1, L = N.long, c = this.cells; if (p.dead) { f.failed = 'people'; return; } this.here(this.sx, this.sz, 0, this.spot); const dx = P.pos.x - this.spot.x, dz = P.pos.z - this.spot.z, on = -(dx * u[0] + dz * u[1]) - 60, side = Math.abs(dx * -u[1] + dz * u[0]);
     if (!P.dead && P.pos.y < this.pick(N.high) && side < this.pick(N.wide) && on > -40 && on < L + 40) { const i = clamp(Math.floor(on / L * c.length), 0, c.length - 1); c[i] = 1; } let lit = 0; for (let i = 0; i < c.length; i++) { c[i] = Math.max(0, c[i] - dt / this.pick(N.fades)); if (c[i] > 0.12) lit++; } const part = lit / c.length; this.sure = part; this.good = true; this.word = part > 0.9 ? 'He can see it' : part > 0.35 ? 'The line' : 'No line yet';
     for (const h of this.gunners ?? []) if (!h.dead) { const d = Math.hypot(h.pos.x - p.pos.x, h.pos.z - p.pos.z); h.speed = d < 620 ? 0 : h.speed; if (d < 900) { this.beat = (this.beat ?? 0) + dt; if ((this.shootT = (this.shootT ?? 0) - dt) <= 0) { this.shootT = 0.22; this.shoot(_v.copy(h.pos).setY(h.y + 5), { pos: _w.copy(p.pos).setY(p.y + 2), vel: p.vel }, 0, 24); } if (this.beat > 9) this.once('v45Beat', 8, 0, 6); if (this.beat > this.pick({ easy: 60, normal: 44, hard: 32 })) { this.boats.sink(p, 1.2); f.failed = 'people'; return; } } }
-    if (part >= 0.92 && !this.boat) { this.boat = new FlyingBoat(this.C, { spot: this.spot, run: u, load: 15, away: { x: -0.4, z: 1 }, armour: 900 }, w => this._drover(w)); this.boat.call(); this.tell.toast('Drover sees the line: he comes in', 'good'); this.once('d45Pretty', 7, 0, 8); }
+    if (part >= 0.92 && !this.boat) { this.boat = new FlyingBoat(this.C, { spot: this.spot, run: u, load: 15, away: { x: -0.4, z: 1 }, armour: 900 }, w => this._drover(w)); this.boat.call(); if (this.boat.f) { this.boat.f.pos.x += u[0] * 1700; this.boat.f.pos.z += u[1] * 1700; } this.tell.toast('Drover sees the line: he comes in', 'good'); this.once('d45Pretty', 7, 0, 8); }
     const B = this.boat; if (!B?.f) { f.done = Math.round(part * 100); f.total = 0; f.complete = false; return; } if (!B.alive) { f.failed = 'people'; return; }
     if (B.stage === 'in' && B.s > -5200 && part < 0.55) this.once('d45Again', 7, 0, 8);
     if (B.stage === 'in' && B.s > -2500 && B.s < -1600 && part < 0.5 && !(this.rounds > 2)) { this.rounds = (this.rounds ?? 0) + 1; this.tell.toast('He has lost the line: he goes round', 'bad'); if (!this.once('d45Round', 7, 0, 7)) this.tell.say('d45Round', 6, 0, 6); const g = B.f; g.pos.set(this.spot.x - u[0] * 5600, 420, this.spot.z - u[1] * 5600); B.stage = 'in'; }

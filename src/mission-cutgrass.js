@@ -11,7 +11,7 @@ const G = at('Cutgrass'), xz = (x, z) => p2(G(x, z)), end = q => xz(q.x, q.z), s
 // the way it comes: over the forest from the west, round by the East Mouth, and in from the south
 const WAY = [xz(-4900, 6700), xz(-1500, 9900), xz(2200, 11600), xz(5600, 9600), xz(8000, 6500), xz(10600, 7100), xz(12200, 9500), xz(13500, 9300), spot(2500, 0), spot(760, 0)];
 export const CUTGRASS = {
-  id: 'cutgrass', name: 'Cutgrass', place: 'Cutgrass', sky: 'storm', kind: 'chase', act: 4, area: 'delta',
+  id: 'cutgrass', name: 'Cutgrass', place: 'Cutgrass', sky: 'rain', kind: 'chase', act: 4, area: 'delta',
   blurb: 'An airstrip that opens its nets for forty seconds.',
   medal: { name: 'Cutgrass', text: 'Find the strip under the nets, and burn what is there.' },
   checkpoints: true,
