@@ -3,7 +3,7 @@
 import { AIR_GLSL } from '../air.js';
 import { HEIGHTS_GLSL } from './heights.js';
 const CELL = 820, SIDE = 13;      // metres to a cell; cells a side: out to five kilometres
-export const AIR_BY = { dawn: 0.85, mist: 0.9, rain: 1, storm: 0.7, deluge: 0.55, overcast: 0.45, dusk: 0.42, night: 0.35, noon: 0 };      // (how many of the cells have one)
+export const AIR_BY = { dawn: 0.85, mist: 0.9, rain: 1, storm: 0.7, deluge: 0.55, overcast: 0.45, dusk: 0.42, night: 0.35, moonless: 0.2, rainbow: 1, noon: 0 };      // (how many of the cells have one)
 export const RAG_VERT = /* glsl */`
 precision highp float; precision highp int;
 uniform vec3 uEye; uniform float uTime, uHazeB, uSunK, uAmbK, uMany; uniform sampler2D uSkyLut, uOpen; uniform vec3 uSunDir, uSunLow, uAmbSky; uniform vec2 uSunAz; uniform float uHalf;

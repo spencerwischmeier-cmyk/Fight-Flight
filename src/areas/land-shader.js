@@ -34,6 +34,21 @@ vec3 skyLow(vec2 d, float e) {
   float u = acos(clamp(dot(d / max(length(d), 1e-4), uSunAz), -1.0, 1.0)) * 0.31830989;
   return textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb;
 }
+#ifdef RIVERS
+// ---- the walls of trees along a river (AREA.water). The heights have a point every twenty metres and the far squares are 40 to 160: a wall drawn from those alone ran along its river like the teeth of a saw. The picture of shores knows to the metre
+// where the water ends, and it is smooth: so whatever stands within one square of a bank is drawn to it, on the land's side to the top of the wall, on the water's side to its foot
+uniform sampler2D uOpen; uniform float uHalf;
+float shoreV(vec2 p) { return (textureLod(uOpen, p / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).g - 0.50196) * 255.0; }
+float evenAt(vec2 p) { vec2 q = (p + uGrid.z) / (2.0 * uGrid.z / uGrid.w), f = floor(q), t = q - f; ivec2 i = ivec2(f); return uGrid.y + uGrid.x * mix(mix(near1(i), near1(i + ivec2(1, 0)), t.x), mix(near1(i + ivec2(0, 1)), near1(i + ivec2(1, 1)), t.x), t.y); }
+bool banked(inout vec2 at, float cell, out float h) {
+  float s0 = shoreV(at), reach = clamp(cell, 24.0, 112.0), u = s0 + 9.0; if (abs(u) > reach || max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return false;
+  vec2 g = vec2(shoreV(at + vec2(30.0, 0.0)) - shoreV(at - vec2(30.0, 0.0)), shoreV(at + vec2(0.0, 30.0)) - shoreV(at - vec2(0.0, 30.0))); float l = length(g); if (l < 24.0) return false; g /= l;
+  if (textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).a > 0.01) return false;      // (a fall has its own edge)
+  float foot = evenAt(at + g * (14.0 - s0)), top = evenAt(at + g * (-36.0 - s0)), wall = smoothstep(7.0, 15.0, top - foot), near = 1.0 - smoothstep(0.72, 1.0, abs(u) / reach); if (wall <= 0.0) return false;
+  float to = (u < 0.0 ? -16.0 : -2.0) - s0, go = to * near * wall * smoothstep(9.0, 20.0, cell); at += g * go; s0 += go;
+  h = mix(foot, top, smoothstep(-1.5, -16.0, s0)); float k = wall * near; if (k < 1.0) h = mix(landAt(at), h, k); return true;
+}
+#endif
 void main() {
   vec2 at = position.xy; float h;
   if (aPiece.w > 9.5) { at = position.xz; h = position.y; }      // (a tall rock seen from far off: land.js, _tall)
@@ -44,6 +59,9 @@ void main() {
     float cell = aPiece.z; at = aPiece.xy + position.xy * cell;
     vec2 d = at - uEye.xz; float far = sqrt(dot(d, d) + uEye.y * uEye.y) / (cell * uReach), k = clamp((far - ${BEGIN}) / ${(END - BEGIN).toFixed(2)}, 0.0, 1.0);
     at -= fract(position.xy * 0.5) * 2.0 * cell * k;
+#ifdef RIVERS
+    if (!banked(at, cell * (1.0 + k), h))
+#endif
     h = landAt(at);
   }
   vec3 from = vec3(at.x - uEye.x, h - cameraPosition.y, at.y - uEye.z);
