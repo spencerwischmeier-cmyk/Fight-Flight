@@ -75,7 +75,7 @@ export class Under extends Reed {
   begin(n) {
     const f = this.facts, E = this.eyes; this.road = n === 2 ? this.out : this.up; this.k0 = 0;
     if (n < 2 && !this.laid) {
-      this.laid = true; this._lay(this.up, this.m); const pool = G(-300, 6150), loop = Array.from({ length: 13 }, (_, i) => [pool.x + 170 * Math.cos(i * Math.PI / 6), pool.z + 330 * Math.sin(i * Math.PI / 6)]);          // (it goes round and round on the pool's eastern half: the west is open)
+      this.laid = true; E.shy(9); this._lay(this.up, this.m); const pool = G(-300, 6150), loop = Array.from({ length: 13 }, (_, i) => [pool.x + 170 * Math.cos(i * Math.PI / 6), pool.z + 330 * Math.sin(i * Math.PI / 6)]);          // (it goes round and round on the pool's eastern half: the west is open)
       this.gun = this.boats.put([{ kind: 'gunboat', road: new Road(loop.map(([x, z]) => [x + 330, z])), s: 0, speed: 5, looked: true, theirs: true, nets: 0, lamp: 1, deep: 0.4 }])[0]; E.add({ x: 0, z: 0, boat: this.gun, name: 'The gun boat', say: 'The gun boat sees you', reach: 2200, low: 560, h: 9 });
       const list = this.come(2, 'fighter', G(-1500, 3500).x + 2500, G(-1500, 3500).z, 520, G(-1500, 6000), { hold: 999 }); for (const e of list) { e.kWas = e.k; e.k = { ...e.k, own: this.round, tag: 'PATROL' }; E.add({ e, name: 'The patrol', say: 'The patrol sees you', reach: 2300 }); } this.patrol = list;
     }

@@ -33,7 +33,7 @@ function toward(p) { const f = flight; v.set(p.x - f.pos.x, p.y - f.pos.y, p.z -
 const SKILLS = { sharp: { stick: 1, wait: 0 }, fair: { stick: 0.8, wait: 2.5 }, slow: { stick: 0.6, wait: 5 } }; let skill = SKILLS.sharp, shot = -99;
 const pilots = await mouthsPilots({ game, combat, flight, inp, toward, skill: () => skill, fire: () => { if (combat.now - shot >= skill.wait) { shot = combat.now; combat.fireMissile(); } }, flares: () => { if (combat.inbound > 0 && combat.player.flares > 0) for (const m of combat.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(flight.pos) < 1100) { combat.flare(); break; } } });
 
-function fly(id, dice, { by = 'sharp', how = null, from = null, idle = false, limit = 900, each = null, lv = level } = {}) {
+function fly(id, dice, { by = 'sharp', how = null, from = null, idle = false, limit = +(process.env.LIMIT || 900), each = null, lv = level } = {}) {
   const m = ACT.find(x => x.id === id); combat.setLevel(lv); seed(dice); said.length = toasts.length = 0; shot = -99; skill = SKILLS[by]; Object.assign(inp, still); pilots.reset(); game.begin({ mode: 'mission', mission: id, from });
   const c = combat, f = flight, run = game.missions.run, fn = pilots.of(m, how), parts = [], why = {}; let now = 0, was = -1, died = 0;
   while (!run.over && now < limit) {
