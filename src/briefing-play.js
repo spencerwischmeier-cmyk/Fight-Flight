@@ -39,6 +39,7 @@ const trailOf = (pts, u) => { const r = ribbons([pts], COLOUR.me, u, { w: 2.6, f
 export function playWarmers(u) { const L = lights(u); return [...L.all.map(p => p.m), trailOf([new V(), new V(0.01, 0, 0)], u)]; }
 
 // ---- which of the things on the list are hit, and which he only goes to. By the words of the objective: what flies, swims or rolls and is theirs is hit unless the words say to follow it or let it be; a place is hit where they say so.
+const W_ = { Guns: /gun|turret/i, Turrets: /open|gun|turret/i, Launchers: /launcher|gun/i, Radar: /radar|echo/i, 'Her radar': /radar|open/i, Arms: /crane/i, Cranes: /crane/i, Plates: /plate|engine/i, Engines: /engine/i, Wheels: /paddle/i, 'The furnace': /furnace/i, 'The great gun': /great gun/i, 'Signal arms': /roof|gun/i, 'Two radar domes': /dome/i };
 const LETS = /follow|behind|time to turn|hold while|wait for/i, OWN = /^The books$/, HITS = /destroy|sink|stop|break|wreck|burn|bring down|blind|guns|cranes|silence|put out|shut|open the|drop|clear the (?!sky|town|gorge)|beat|shoot|knock|charges|launch|chain|\bhit\b|two more|shell/i, SPARES = /nothing may|not this one|lantern island/i;
 export function stopsOf(plan, texts) {      // [{ i: which objective, hits: [cue, ...], goes: [cue, ...] }, ...]
   const done = new Set(), out = []; (plan.aims ?? []).forEach((L, i) => { const t = texts[i] ?? '', hits = [], goes = [];
@@ -94,6 +95,8 @@ export function installPlay(u, root) {
     for (const b of blows) { const i = F.at[b.stop]; for (let k = -30; k < 14; k++) if (slow[i + k]) slow[i + k] = Math.max(slow[i + k], 1.25 - 0.3 * Math.abs(k) / 30); } for (let k = 0; k < 4; k++) for (let i = 1; i < n - 1; i++) slow[i] = (slow[i - 1] + slow[i] * 2 + slow[i + 1]) / 4;
     for (let i = 1; i < n; i++) t[i] = t[i - 1] + slow[i]; const whole = clamp(boss ? 5.6 + 0.65 * blows.length : 4.4 + 0.75 * stops.length, 6, 9), k = whole / t[n - 1]; for (let i = 0; i < n; i++) t[i] *= k;
     for (const b of blows) { b.t = Math.max(0.7, t[Math.max(0, F.at[b.stop] - Math.round((b.boss != null ? 0 : b.early) / STEP))] + (b.also ? b.also : 0)); b.shot = Math.max(0.15, b.t - 0.5); } for (let i = 1; i < blows.length; i++) { const gap = blows[i].last ? 0.85 : 0.12; if (blows[i].t < blows[i - 1].t + gap) { blows[i].t = blows[i - 1].t + gap; blows[i].shot = Math.max(blows[i].shot, blows[i].t - 0.5); } }
+    // (a great foe's weak places have their own lines in the list: found by their names; what has none belongs to the one before, or the last)
+    if (boss) { const end = Math.max(0, T.texts.findLastIndex(t => /core|furnace|lamp|sink|great gun|shoot down|domes|bring down/i.test(t))); let o = -1; for (const b of blows) { const k = b.last ? end : T.texts.findIndex(t => W_[boss.weak[b.i]?.name]?.test(t)); b.o = o = k >= 0 ? k : o < 0 ? end : o; } }
     return { T, F, t, n, whole, begin, blows, stops, boss, G, first, end: boss ? Math.max(whole, blows.at(-1).t + 2.3) : Math.max(whole, (blows.at(-1)?.t ?? 0) + 1.6) };
   }
   const play = {
@@ -117,7 +120,7 @@ export function installPlay(u, root) {
       const seen = ease(now / 0.35) * (1 - ease((now - whole + 0.45) / 0.45)); g.rotation.set(mix(F.B), -mix(F.H, 2), mix(F.U)); g.scale.setScalar(clamp(0.55 + T.eye.d * 0.45, 0.9, 2) * 1.2); g.userData.show(seen); S.trail.material.uniforms.uRun.value = (a + f) / (n - 1); S.trail.material.uniforms.uOn.value = Math.min(1, now * 4) * (1 - ease((now - whole) / 0.9));
       S.names.clear(); let obj = -1;
       for (const b of blows) {
-        const near = b.boss != null ? 1.0 : 1.5; if (now > b.shot - near && now < b.t + 0.45 && b.m) S.names.add(b.m); if (now > b.shot - near && (obj < 0 || now > b.shot - 0.5)) obj = b.boss != null || b.last ? Math.min(T.texts.length - 1, Math.floor(T.texts.length * (blows.indexOf(b) + 0.3) / blows.length)) : b.i;
+        const near = b.boss != null ? 1.0 : 1.5; if (now > b.shot - near && now < b.t + 0.45 && b.m) S.names.add(b.m); if (now > b.shot - near && (obj < 0 || now > b.shot - 0.5)) obj = b.o ?? b.i;
         if (b.flies) { const A = b.m.act; if (now < b.t) { A.f = b.f0 + (b.f1 - b.f0) * now / b.t; A.k = Math.min(1, A.k + dt * 2.2); } else { A.fell = (now - b.t) / 1.25; A.f = b.f1; } }
         // (the shots go off half a second before, from where he is then to where it will be)
         if (!b.shots && now >= b.shot) { b.shots = targets(b); b.shots.forEach((q, k) => L.shot(p.clone().add(new V((k % 2 - 0.5) * 0.012, -0.004, 0)), q, Math.max(0.2, b.t - now + k * 0.07))); }
