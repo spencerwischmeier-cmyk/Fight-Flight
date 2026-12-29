@@ -36,6 +36,16 @@ export function coverAt(lie, x, z, h, slope, out, north) {
   for (let i = 0; i < 3; i++) { let c = HOLO.rock[i]; c += (HOLO.grass[i] - c) * grass; c += (HOLO.forest[i] - c) * wood; out[i] = c + (SHORE[i] - c) * beach; } out[3] = wood; return out;
 }
 
+// ---- the sea of cloud in the valleys of the Highstair (src/areas/peaks-sky.js: `firstlight` with its one hole over the Door, `thin`, `lantern`). top: metres over the sea, a little lower than it is, so that what is spoken of
+// stands out of it; until: from which line on it thins out and is gone, or what lies under it could never be shown
+const LIDS = { firstlight: { top: 1560, hole: [1400, 8000, 1500], until: 2 }, thin: { top: 2210 }, lantern: { top: 1440 } };
+export const lidOf = (area, sky) => (area === 'peaks' ? LIDS[sky] ?? null : null);
+// at x, z (metres from the country's middle): out[0] how high it lies there, out[1] how much of it there is
+export function lidAt(L, x, z, out) { const n = patch(x + 9000, z, 7300), m = patch(x, z + 4000, 2100), H = L.hole; out[0] = L.top + 150 * (n - 0.5) + 110 * (m - 0.5); out[1] = H ? smooth(0.72, 1.22, Math.hypot(x - H[0], z - H[1]) / H[2] + 0.42 * (m - 0.5)) : 1; return out; }
+// how dark it is outside: at night the land stands darker, and windows and lamps brighter
+const DARK = { night: 1, moonless: 1, lantern: 0.8, deluge: 0.8, storm: 0.45, cloudburst: 0.35, redsnow: 0.4, dusk: 0.3, blizzard: 0.35 };
+export const darkOf = sky => DARK[sky] ?? 0;
+
 // ---- box blur, both ways (r points to either side), stopping for breath
 export function* blur(from, to, S, r, tmp) {
   const R = 1 / (r * 2 + 1);
