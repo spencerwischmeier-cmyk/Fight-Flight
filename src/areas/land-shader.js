@@ -145,7 +145,7 @@ const RIVER_LIGHT = (A, L) => /* glsl */`
     // (the moon's road by night: narrow, long, broken by the ripples into dashes that lie across it, gone where trees stand before the moon, and never whiter than six times the sky it lies in: as the sun's glitter is made it was a burnt white blot)
     if (night9 > 0.0) { float up9 = max(-rd.y, 1e-3), len9 = max(length(rd.xz), 1e-3); vec2 on9 = rd.xz / len9, side9 = vec2(-on9.y, on9.x); float az9 = dot(uSunAz, side9), el9 = up9 / len9 - uSunDir.y / max(length(uSunDir.xz), 0.05), road1 = 0.0;
       if (dot(on9, uSunAz) > 0.0 && abs(az9) < 0.30) { vec2 q9 = vec2(dot(p, side9) / 61.0, dot(p, on9) / 13.0); float m9 = max(0.0, log2(metres * 128.0 / 26.0)), d9 = 0.62 * textureLod(uNoise, q9 + vec2(0.02, -0.11) * uTime, m9).r + 0.38 * textureLod(uNoise, q9 * 2.3 + vec2(-0.03, 0.17) * uTime, m9 + 1.0).g, wide1 = 0.035 + 0.075 * d9 + 0.05 * smoothstep(0.0, 0.5, up9 / len9);
-        road1 = exp(-az9 * az9 / (wide1 * wide1)) * exp(-el9 * el9 * (el9 > 0.0 ? 9.0 : 22.0)) * mix(smoothstep(0.44, 0.62, d9), 0.42, smoothstep(2.0, 9.0, metres)); }
+        road1 = exp(-az9 * az9 / (wide1 * wide1)) * exp(-el9 * el9 * (el9 > 0.0 ? 7.0 : 11.0)) * mix(smoothstep(0.44, 0.62, d9), 0.42, smoothstep(2.0, 9.0, metres)); }
       road9 = mix(road9, normalize(sunE + 1e-6) * 1.732 * dot(max(vSkyA + vSkyB, 0.0), vec3(0.30, 0.60, 0.10)) * 6.0 * min(road1, 1.0) * vCloud * (1.0 - block9) * smoothstep(2.0, 40.0, shoreM) * (1.0 - vVeil.x), night9); }
     col = mix(col, col * (1.0 - f9) + far9 * f9 + road9, river * (1.0 - clamp(foam9, 0.0, 1.0)) * (1.0 - fallK));
   }
