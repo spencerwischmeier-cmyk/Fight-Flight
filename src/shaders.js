@@ -53,6 +53,11 @@ uniform vec4 uCloudLook;
 #define LOOK uCloudLook
 #endif
 uniform vec3 uDrift;          // how far the wind has carried the weather map, in metres (the drift of a sky in sky.js; 0 under dusk); z: see lumps()
+uniform vec4 uCloudSea;       // a sea of cloud in the valleys of a country: its foot, its top, how much it dims what lies under it, 1 if there is one (areas/cloud-sea.js)
+// (the big noise is a lattice of cells, square to the world. A heap cuts through many layers of it and shows nothing of that; a sea two hundred metres thick is one level slice, and lay there like a tiled floor. So under it the
+// noise is turned aslant, about no axis: a level cut through it meets no row twice. World.cloudAt turns it alike)
+const mat3 ASLANT = mat3(0.5850, 0.7351, -0.3426, -0.4110, 0.6330, 0.6561, 0.6991, -0.2430, 0.6725);
+vec3 aslant(vec3 p) { if (uCloudSea.w < 0.5) return p; vec3 q = ASLANT * p; return q + 110.0 * sin(q.yzx * 0.0041 + vec3(0.0, 1.7, 3.1)); }      // (and pulled about: a turned lattice is still a lattice to who looks down on ten miles of it)
 
 const float CLOUD_BASE = 1400.0;
 const float CLOUD_THICK = 5000.0;
@@ -68,7 +73,8 @@ const float SOFT_K = 0.06;           // how much of the noise's swing is lost fo
 float fillAt(float h) { return LOOK.z * (1.0 - smoothstep(0.24, 0.42, h)) * (LOOK.w > 0.0 ? smoothstep(0.0, LOOK.w, h) : 1.0); }
 // (a cover so thin that no heap ever stands in it is open sky; a filled deck or torn cloud may be there with less)
 #define BARE (uDrift.z > 0.84 && LOOK.z < 0.31 ? 0.035 : 0.004)
-vec4 weatherAt(vec2 xz) { return textureLod(uWeather, (xz - uDrift.xy) * INV_WORLD, 0.0); }
+// (a byte for the top of a cloud is steps of twenty metres: nothing in a heap, but on a level sea by a low sun every point of the map was a tile. There its third number, the way to the nearest cloud, has nothing to say inside of cloud, and carries the rest of the height: finely() in sky-clouds.js)
+vec4 weatherAt(vec2 xz) { vec4 w = textureLod(uWeather, (xz - uDrift.xy) * INV_WORLD, 0.0); if (uCloudSea.w > 0.5 && w.r > 0.004) w.g += w.b * 0.00392157; return w; }
 // The wind is stronger higher up, so every cloud leans down it, a third as far as it is tall: one side overhangs, the other lies back. (The map only knows
 // heights, and drew tents. A slice at one height is the map, moved: how far it is to the nearest cloud stays true. World.cloudAt leans them too)
 const vec2 LEAN = vec2(0.295, 0.123);
@@ -114,7 +120,7 @@ float soft1 = 0.0;      // (how close to the eye this look is, 0 to 1: from ther
 float firm(float d) { return saturate(d * (1.0 + 5.2 * uDrift.z * (1.0 - 0.72 * soft1))); }
 // (the fine noise, knobs outward on top, threads and holes at the foot; read a little to one side by the coarse one, so that it curls instead of tiling)
 float fine(vec3 p, vec4 n, float hr, float lod) {
-  float hf = saturate((textureLod(uDetail, p * DETAIL_SCALE + uWind * 5.0 + (n.bga - 0.6) * 0.35, max(lod - 0.5, 0.0)).r - 0.42) * 2.3);
+  float hf = saturate((textureLod(uDetail, aslant(p) * DETAIL_SCALE + uWind * 5.0 + (n.bga - 0.6) * 0.35, max(lod - 0.5, 0.0)).r - 0.42) * 2.3);
   return mix(hf, 1.0 - hf, saturate(hr * 6.0));
 }
 
@@ -122,7 +128,7 @@ float cloudDensity(vec3 p, vec4 w, float lod, bool detail) {
   float h = (p.y - CLOUD_BASE - LOOK.x) * INV_THICK;
   float hr = h / max(w.g, 0.04);                 // 0 at the base, 1 at the top of this column
   if (h <= 0.0 || hr >= 1.0) return 0.0;
-  vec4 n = textureLod(uShape, p * SHAPE_SCALE + uWind, lod);
+  vec4 n = textureLod(uShape, aslant(p) * SHAPE_SCALE + uWind, lod);
   vec2 x = solid(n, w, h, hr, lod);
   if (x.x <= 0.0) return 0.0;
   float d = min(x.x / x.y, 1.0);
@@ -143,7 +149,7 @@ vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
   float hr = h / max(w.g, 0.04);
   if (h <= 0.0) return vec3(0.0);
   if (hr >= 1.0) return vec3(0.0, (max(w.g, 0.04) - h) * CLOUD_THICK * 1.1, 0.0);      // (over this column's own top: about as far as down to it)
-  vec4 n = textureLod(uShape, p * SHAPE_SCALE + uWind + jit * (exp2(lod) / 128.0), lod);
+  vec4 n = textureLod(uShape, aslant(p) * SHAPE_SCALE + uWind + jit * (exp2(lod) / 128.0), lod);
   vec2 at = solid(n, w, h, hr, lod);
   float soft = SOFT_K * max(lod, 0.7 * soft1), x = at.x;
   if (x <= -soft || w.r < 0.002) return vec3(0.0, 160.0 * min(x + soft, 0.0), 0.0);
@@ -151,7 +157,7 @@ vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
   float d = min((x < soft ? 0.5 * (x + soft) : x) / at.y, 1.0);
   // the knobs and wisps along the edges, for as long as they are big enough to see; further off, their average
   float m = 0.5, far = smoothstep(0.7, 1.7, lod);
-  float f2 = 0.0; if (near > 0.01 && (d < 0.7 || soft1 > 0.4)) f2 = near * (0.70 - textureLod(uDetail, p * (DETAIL_SCALE * 2.6) + uWind * 9.0 + n.agb * (0.25 * soft1), 0.0).r);
+  float f2 = 0.0; if (near > 0.01 && (d < 0.7 || soft1 > 0.4)) f2 = near * (0.70 - textureLod(uDetail, aslant(p) * (DETAIL_SCALE * 2.6) + uWind * 9.0 + n.agb * (0.25 * soft1), 0.0).r);
   if (far < 1.0 && d < 0.7 && near > -0.98) m = mix(fine(p, n, hr, lod) + 0.45 * f2, 0.45, far);      // (deeper in than that they change nothing: a read saved)
   if (near < 0.0) m = mix(m, 0.45, -near);      // (right before the eye a stride is as long as a knob: they came out as a spray of dots)
   d = remap(d, m * eaten(hr) * (1.0 - 0.5 * far), 1.0, 0.0, 1.0);
@@ -163,7 +169,7 @@ vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
 export const CLOUDS_FRAG = COMMON + /* glsl */`
 vec4 look;                     // the layer this stretch of the ray is in: uCloudLook, or beyond a front uLookB
 #define LOOK look
-uniform vec4 uCloudSea;          // (a sea of cloud in the valleys of a country is lit and walked through as the mist on the sea is, but high up: areas/cloud-sea.js)
+// (a sea of cloud in the valleys of a country is lit and walked through as the mist on the sea is, but high up: areas/cloud-sea.js)
 #define MIST (look.x < -1000.0 || uCloudSea.w > 0.5)
 ` + CLOUD_FIELD + /* glsl */`
 // Two layers at once, at two heights (dawn's high sheet giving way to the mist on the sea: World.meetClouds). uCloudLook is the
@@ -408,6 +414,7 @@ void main() {
       // (the underside of a deck: its hollows let the grey light through, the bellies of its rolls are dark, their flanks lit from aside, where the sun is behind it all)
       if (below && look.w > 0.0) amb *= (mix(0.92, 0.66, uUnder.x) + 1.8 * max(0.95 - w.r, 0.0) * smoothstep(0.05, 0.4, w.r)) * clamp(1.0 + 1.9 * aside, 0.55, 1.6) * (0.72 - 0.17 * uUnder.x + (0.56 + 0.38 * uUnder.x) * smoothstep(0.40, 0.86, sd.z));
       vec3 L = uSunE * (sun * 1.7 + back1 * mass * hs * (dim / (dim + 1.6)) * (1.0 - 0.10 * odFar)); if (lowSun > 0.0) L *= exp(-low3 * (exp(p.y * -0.000526316) - 0.17)); L += amb;
+      if (uCloudSea.w > 0.5 && below) L = mix(L, vec3(dot(L, vec3(0.30, 0.55, 0.15))) * vec3(0.95, 1.0, 1.06), 0.92);      // (from a valley under it a grey lid, whatever colour the morning has above)
       if (uTownA.w > 0.0) {                    // (warm from below, strongest at the bottom of the cloud)
         vec2 a = (p.xz - uTownA.xy) * uTownA.z, b = (p.xz - uTownB.xy) * uTownB.z;
         L += vec3(1.0, 0.60, 0.27) * ((uTownA.w * exp(-dot(a, a)) + uTownB.w * exp(-dot(b, b))) * exp(-h * 14.0));
@@ -455,6 +462,7 @@ void main() {
   if (mu > 0.55) S += uSunE * low3b * (max(open, 0.0) * T * (1.0 - T) * 4.0 * (1.0 - within) * (0.04 + 0.15 * smoothstep(0.80, 1.0, mu)) * smoothstep(0.55, 1.0, mu) * exp(-dist / 11000.0));
   vec3 fog = wsum > 1e-5 ? 1.0 - fsum / wsum * exp(-AIR_BLUE * thinAir(dist, ro.y)) : vec3(0.0);      // (and the blue of the air itself: src/air.js)
   vec3 inAir = skyLut(normalize(vec3(rd.x, max(rd.y, 0.0) * 0.85 + 0.004, rd.z)));
+  if (uCloudSea.w > 0.5 && below) inAir = vec3(dot(inAir, vec3(0.30, 0.55, 0.15))) * vec3(0.80, 0.86, 0.93);      // (and the air under it has none of the morning's colour)
   // (round 28: over a storm's deck, where its fights are, the towers stand before the bright gap (gapAt in atmosphere.js) and not in it: they took its light as if it were haze, down to the horizon and not a hair below, a ruled bright line across every
   // tower. There the haze goes over from the horizon's to that of the sky above the gap, slowly, from the deck's far tops to the towers' heads)
   if (uUnder.x > 0.0 && ro.y > low) inAir = mix(inAir, mix(hazeColor(rd), skyLut(normalize(vec3(rd.x, max(rd.y * 0.85, 0.12), rd.z))), smoothstep(-0.16, 0.12, rd.y)), uUnder.x * smoothstep(low, low + 600.0, ro.y));

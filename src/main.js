@@ -609,7 +609,7 @@ let wasGoing = 0, wasAt = 0;                      // which way the jet was going
 // Is the ground most of the picture? (for the governor: land near below, asked for four times a second)
 let lowIs = false, lowIn = 0;
 function lowDown() {
-  if (--lowIn <= 0) { lowIn = 15; const p = flight.pos, g = p.y < 1500 ? game.scenery?.heightAt?.(p.x, p.z) ?? 0 : 0; lowIs = g > 1 && p.y - g < 450; }
+  if (--lowIn <= 0) { lowIn = 15; const p = flight.pos, g = p.y < 4200 ? game.scenery?.heightAt?.(p.x, p.z) ?? 0 : 0; lowIs = g > 1 && p.y - g < 450; }
   return lowIs;
 }
 function lowOverLand() {
@@ -796,7 +796,7 @@ function tick(now) {
     if (landing?.on) landing.step(dt, input);              // replay: the landing flies the jet itself (src/landing.js) end replay
     else if (filming) { input = still; film.step(dt); }
     else if (down) flight.update(dt, still);               // shot down: the controls go dead until the jet is back
-    else if (started) { flight.gust = game.scenery?.gust ?? null; aimer.step(dt, flight, combat.enemies, combat.level.id, input.level); flight.update(dt, input); }
+    else if (started) { flight.gust = game.scenery?.gust ?? null; flight.air = game.scenery?.air ?? null; aimer.step(dt, flight, combat.enemies, combat.level.id, input.level); flight.update(dt, input); }
     else if (replay?.step(dt));                            // replay: the recording moves the jet end replay
     else if (covered || table?.on);                        // (nothing behind a page or the briefing's table moves either: it is found where it was left)
     else if (game.visit?.step(dt)) { if (game.visit.fresh) gov.pause(30); }      // (what stands behind the title: src/hangar-visit.js; the first frames of a new place are long ones)
