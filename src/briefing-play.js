@@ -42,7 +42,7 @@ export function playWarmers(u) { const L = lights(u); return [...L.all.map(p => 
 const LETS = /follow|behind|time to turn|hold while|wait for/i, OWN = /^The books$/, HITS = /destroy|sink|stop|break|wreck|burn|bring down|blind|guns|cranes|silence|put out|shut|open the|drop|clear the (?!sky|town|gorge)|beat|shoot|knock|charges|launch|chain|\bhit\b|two more|shell/i, SPARES = /nothing may|not this one|lantern island/i;
 export function stopsOf(plan, texts) {      // [{ i: which objective, hits: [cue, ...], goes: [cue, ...] }, ...]
   const done = new Set(), out = []; (plan.aims ?? []).forEach((L, i) => { const t = texts[i] ?? '', hits = [], goes = [];
-    for (const c of L) { if (c.units && (c.side === 'foe' || c.side === 'goal') && !LETS.test(t) && !OWN.test(c.units.name ?? '') || c.sites && c.side !== 'friend') { if (!done.has(c)) hits.push(c); } }
+    for (const c of L) { if (c.units && (c.side === 'foe' || c.side === 'goal') && !LETS.test(t) && !OWN.test(c.units.name ?? '') || c.sites && c.side !== 'friend' && HITS.test(t)) { if (!done.has(c)) hits.push(c); } }
     for (const c of L) { if (hits.includes(c)) continue; if (!hits.length && (c.ring || c.dome) && !c.units && HITS.test(t) && c.side !== 'friend' && c.side !== 'me' && !SPARES.test(c.ring?.name ?? '')) hits.push(c); else if (!hits.length) goes.push(c); }
     for (const c of hits) done.add(c); if (hits.length || goes.length) out.push({ i, hits, goes }); }); return out;
 }
@@ -75,16 +75,17 @@ export function installPlay(u, root) {
   function* script(T_) {      // (in three pieces, one a frame)
     const T = T_, plan = T.plan, G = T.great, boss = G?.g && G.G.stays && !G.G.veil ? G.g.userData : null, mine = plan.lines.flat().filter(c => c.side === 'me' && c.path && c.path.length > 1), first = mine.find(c => c.units && !c.units.round) ?? mine.find(c => c.units) ?? mine[0]; let way = null;
     { const m = first && T.marks.find(m => m.c === first); if (m?.way) { way = m.way.c.map(p => p.clone()); if (first.units?.round) way = way.slice(0, Math.max(4, way.length >> 1)); } } if (!way) way = [new V(-0.72, 0.09, 0.62), new V(-0.4, 0.08, 0.34)];
-    const start = way[0].clone(), stops = [], blows = []; let long = 0; for (let i = 1; i < way.length; i++) long += way[i].distanceTo(way[i - 1]);
+    const start = way[0].clone(), stops = [], blows = []; let long = 0, begin = null; for (let i = 1; i < way.length; i++) long += way[i].distanceTo(way[i - 1]);
     if (boss) {
       // round it once, a group of its weak places at each side of the way round, and then straight at it
       const C = new V(G.G.at.x, G.G.at.y, G.G.at.z), size = boss.unit, r = clamp(size * 0.60, 0.22, 0.46), W = boss.weak.length ? boss.weak.slice(0, 5).map((w, i) => ({ i, w, P: w.anchors.slice(0, 3) })) : [0, 1].map(i => ({ i: -1, P: [boss.spots[i]] })), n = W.length, cut = way.findIndex(p => Math.hypot(p.x - C.x, p.z - C.z) < r * 1.25); if (cut > 1) way = way.slice(0, cut); const e = way.at(-1), b = way[Math.max(0, way.length - 5)], a0 = Math.atan2(e.z - C.z, e.x - C.x), turn = (e.x - b.x) * (C.z - e.z) - (e.z - b.z) * (C.x - e.x) > 0 ? -1 : 1, by = Math.min(1.35, 4.6 / n);
       for (let j = 0; j < n; j++) { const a = a0 + turn * by * (j + 0.7), h = C.y + boss.high * (j & 1 ? 0.95 : 0.55) + 0.02; stops.push({ at: new V(C.x + Math.cos(a) * r, h, C.z + Math.sin(a) * r) }); blows.push({ boss: j, i: W[j].i, P: W[j].P, stop: stops.length - 1, early: 0.55 }); }
       stops.push({ at: new V(C.x, C.y + boss.high * 1.15 + 0.03, C.z) }); blows.push({ last: true, stop: stops.length - 1, early: 0.42, at: new V(C.x, C.y + boss.high * 0.5, C.z) });
     } else {
-      let n = 0, prev = null; const list = stopsOf(plan, T.texts); let secs = 1.6 + Math.min(1.6, long * 0.8);
+      let n = 0, prev = null; begin = (plan.aims ?? []).findIndex(L => L.includes(first)); if (begin < 0) begin = null; const list = stopsOf(plan, T.texts); let secs = 1.6 + Math.min(1.6, long * 0.8);
       for (const s of list) { let any = false; for (const c of s.hits) { if (n >= 7) break; const b = blow(T, c, secs); if (!b || Math.hypot(b.at.x, b.at.z) > 1.05) continue; b.i = s.i; const near = any && prev && Math.hypot(b.at.x - prev.x, b.at.z - prev.z) < 0.14; if (!near) { stops.push({ at: b.at.clone().setY(b.at.y + (b.flies ? 0.03 : 0.07)) }); secs += 1.05; } b.stop = stops.length - 1; b.also = near ? 0.22 : 0; b.early = 0.15; blows.push(b); prev = b.at; any = true; n++; }
-        if (!any) for (const c of s.goes.slice(0, 1)) { if (c === first || stops.length > 8) continue; const m = T.marks.find(m => m.c === c), F = m?.fly; let at = c.side === 'me' && m?.way ? null : F ? F.g.position.clone() : c.path && m?.way ? null : spotOf(T, c); if (m?.way && !at) { const w = m.way, k = c.units?.round ? [0.3] : [0.35, 0.95]; for (const q of k) { const p = T.along(w, q, new V()); if (Math.hypot(p.x, p.z) < 1) stops.push({ at: p, i: s.i, goes: m }); } secs += 0.9; continue; } if (!at || Math.hypot(at.x, at.z) > 1 || prev && Math.hypot(at.x - prev.x, at.z - prev.z) < 0.05) continue; at.y += 0.05; stops.push({ at, i: s.i, goes: m }); prev = at; secs += 0.9; } }
+        if (!any) for (const c of s.goes.slice(0, 1)) { if (c === first || stops.length > 8) continue; const m = T.marks.find(m => m.c === c), F = m?.fly; let at = c.side === 'me' && m?.way ? null : F ? F.g.position.clone() : c.path && m?.way ? null : spotOf(T, c); if (m?.way && !at) { const w = m.way, k = c.units?.round ? [0.3] : [0.35, 0.95]; for (const q of k) { const p = T.along(w, q, new V()); if (Math.hypot(p.x, p.z) < 1) stops.push({ at: p, i: s.i, goes: m }); } secs += 0.9; continue; } if (at && way.some(p => Math.hypot(p.x - at.x, p.z - at.z) < 0.09)) { begin ??= s.i; continue; }      // (his way in leads by it already)
+          if (!at || Math.hypot(at.x, at.z) > 1 || prev && Math.hypot(at.x - prev.x, at.z - prev.z) < 0.05) continue; at.y += 0.05; stops.push({ at, i: s.i, goes: m }); prev = at; secs += 0.9; } }
       if (!blows.length && !stops.length) return null;
     }
     // home: his own way out where the plan has one, else back the way he came, over the rim
@@ -93,10 +94,11 @@ export function installPlay(u, root) {
     for (const b of blows) { const i = F.at[b.stop]; for (let k = -30; k < 14; k++) if (slow[i + k]) slow[i + k] = Math.max(slow[i + k], 1.25 - 0.3 * Math.abs(k) / 30); } for (let k = 0; k < 4; k++) for (let i = 1; i < n - 1; i++) slow[i] = (slow[i - 1] + slow[i] * 2 + slow[i + 1]) / 4;
     for (let i = 1; i < n; i++) t[i] = t[i - 1] + slow[i]; const whole = clamp(boss ? 5.6 + 0.65 * blows.length : 4.4 + 0.75 * stops.length, 6, 9), k = whole / t[n - 1]; for (let i = 0; i < n; i++) t[i] *= k;
     for (const b of blows) { b.t = Math.max(0.7, t[Math.max(0, F.at[b.stop] - Math.round((b.boss != null ? 0 : b.early) / STEP))] + (b.also ? b.also : 0)); b.shot = Math.max(0.15, b.t - 0.5); } for (let i = 1; i < blows.length; i++) { const gap = blows[i].last ? 0.85 : 0.12; if (blows[i].t < blows[i - 1].t + gap) { blows[i].t = blows[i - 1].t + gap; blows[i].shot = Math.max(blows[i].shot, blows[i].t - 0.5); } }
-    return { T, F, t, n, whole, blows, stops, boss, G, first, end: boss ? Math.max(whole, blows.at(-1).t + 2.3) : Math.max(whole, (blows.at(-1)?.t ?? 0) + 1.6) };
+    return { T, F, t, n, whole, begin, blows, stops, boss, G, first, end: boss ? Math.max(whole, blows.at(-1).t + 2.3) : Math.max(whole, (blows.at(-1)?.t ?? 0) + 1.6) };
   }
   const play = {
-    on: false, hush: 1, get age() { return S?.now ?? 0; }, get whole() { return S?.end ?? 0; }, get names() { return S?.names ?? null; }, get script() { return S; }, get times() { return times; },
+    on: false, hush: 1, get age() { return S?.now ?? 0; }, get whole() { return S?.end ?? 0; }, get names() { return S?.names ?? null; }, get script() { return S; }, get dark() { return !!S?.blows.some(b => b.hit && !b.flies && b.boss == null); },      // (dark: something on the ground has been hit: what hangs on it goes out too)
+    get times() { return times; },
     // (called again every frame until it says yes or no: null: not yet)
     start(T_) {
       if (play.on) return false; job ??= script(T_); const r = job.next(); if (!r.done) return null; job = null; const s = r.value; if (!s) return false; S = s; T = s.T; times++; L ??= lights(u); for (const p of L.all) { root.add(p.m); p.m.visible = true; } L.clear();
@@ -123,6 +125,7 @@ export function installPlay(u, root) {
         if (b.last && b.hit && !b.ash && now > b.t + 0.55) { b.ash = true; L.ash(b.at, boss.unit * 0.42, 150); }
         if (b.hit && b.m) { if (b.sites) b.m.act = { f: null, k: 1, fell: Math.max(0, (now - b.t - 0.12) / 1.1) }; if (b.spot && !b.c.ring) b.m.hush = Math.max(0, 1 - (now - b.t) * 1.6); }
       }
+      if (now < t[F.wayIn - 1] && obj < 0 && S.begin != null) obj = S.begin;
       if (obj < 0) for (let k = 0; k < stops.length; k++) if (stops[k].i != null && now > t[Math.max(0, F.at[k] - 60)] - 0.2) obj = stops[k].i; for (let k = 0; k < stops.length; k++) if (stops[k].goes && Math.abs(now - t[F.at[k]]) < 0.9) S.names.add(stops[k].goes); if (stops.some((s, k) => s.home && now > t[F.at[k - 1] ?? 0] + 0.5) && !blows.some(b => now < b.t + 0.4)) obj = T.home; if (obj !== S.obj) T.list(S.obj = obj);
       // (what looks out of a dome goes blind with what stands under it)
       for (const m of dead) m.hush = Math.max(0, (m.hush ?? 1) - dt * 1.8);
