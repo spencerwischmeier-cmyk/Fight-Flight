@@ -11,8 +11,25 @@ export const LINES_FIVE = {};
 
 // ======================================================================== 51: Above the Weather (CLIMB)
 Object.assign(LINES_FIVE, {
-  a51Brief1: a('This is the Highstair, Ember One. What you see is the top of it.'),
-  a51Brief2: a('The rest lies under the cloud. There is one hole in it.'),
+  a51Brief1: a('This is the Highstair, Ember One. What you see is the top of it. The rest is under the cloud.'),
+  v51Brief2: v('Their interceptors wait in the cloud, and come up when somebody goes by. They call it fishing.'),
+  a51Brief3: a('There is one hole in it, over a place called the Door. Down there, and along the railway to Stairfoot.'),
+  a51Go: a('Good morning, Ember One. Take a moment. We do not often send you anywhere like this.', 'quiet, almost gentle'),
+  w51View: w('And people live here. On purpose.', 'awed, quiet'),
+  w51Jump: w('Straight out of the white! And there he goes, back in.', 'startled, delighted'),
+  v51Fish: v('Look at the cloud, not at the sky. Where it swells, somebody is coming up.'),
+  v51Three: v('They come up together now. Alone it was not a success.'),
+  a51Under: a('Not into the cloud, Ember One. It has mountains in it.', 'quick, dry'),
+  a51Hole: a('That was all of them. Now the hole, Ember One. Straight down, and pull out early.'),
+  v51Two: v('Two more, on their way up through the hole. You will meet them in the middle.'),
+  w51Down: w('It is still night down here. They have the lamps lit.', 'hushed'),
+  a51Valley: a('That is the Stair. Follow the railway south, and stay low. Their guns are looking up.'),
+  e51Where: e('He was to come from above! They said from above!', 'a gunner, shouting, frightened'),
+  v51See: v('They have seen you. All of them, and all at once.'),
+  a51Train: a('The long train in the yard is ammunition. You need only hit it once.'),
+  w51Chain: w('One. Two. Three. I think that was a train.', 'counting, impressed'),
+  v51Phone: v('A telephone is ringing down there, and nobody is left to pick it up. Let me.', 'curious, soft'),
+  a51Win: a('That was the bottom step, Ember One. There are a good many more.'),
 });
 
 // ======================================================================== 52: The Timetable (CLIMB)
@@ -23,8 +40,21 @@ Object.assign(LINES_FIVE, {
 
 // ======================================================================== 53: Thin Air (CLIMB)
 Object.assign(LINES_FIVE, {
-  a53Brief1: a('There are five of them, they are white, and they are above you.'),
-  a53Brief2: a('Up there whoever is lower has lost.'),
+  a53Brief1: a('Over the pass we are at three and a half thousand metres. The air is thin, and every turn is wide.'),
+  v53Brief2: v('Rime. Five of them, in white. They wait with the sun behind them, and then they fall.'),
+  a53Brief3: a('Whoever is lower has lost. But the wind goes up along the ridges, Ember One. So can you.'),
+  a53Go: a('Look for their trails. Up here nobody can hide one.'),
+  r53Below: r('There is somebody below. Quietly, now. One after the other.'),
+  a53Fall: a('One of them is falling. Turn in under him!', 'quick, sharp'),
+  v53Low: v('Now he is below you, and slow. That is the moment. It is always the same moment.', 'quiet, quick'),
+  w53Wind: w('See the snow going straight up over that ridge? That is wind. Use it like a stair.', 'easy, helpful'),
+  a53Uphill: a('A missile does not climb well in this air. Shoot downhill.'),
+  r53One: r('One of us is gone. Nobody shouts, please.'),
+  v53Pair: v('They will come two at a time now. One out of the sun, and one from the other side.'),
+  r53Lead: r('Stay where you are, all of you. I will go down myself.'),
+  v53Hang: v('He goes straight up again, and at the top he hangs. Only for a breath. Then.', 'quiet, exact'),
+  r53Enough: r('Enough. It was quiet up here before we came. Let us leave it quiet.', 'very quiet, tired, no anger'),
+  a53Win: a('He is going home. Let him. The pass is ours, Ember One, and it is a long way down.'),
 });
 
 // ======================================================================== 54: The Bore (BORE)

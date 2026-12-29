@@ -8,13 +8,13 @@ import { JOBS } from './mission-act2.js';
 import { LINES_FIVE, CLOSING_FIVE } from './mission-lines-5.js';
 
 // ---- 41 Above the Weather: CLIMB
-import { WEATHER, Stub as Weather } from './mission-stubs5.js';
+import { WEATHER, Weather } from './mission-weather.js';
 
 // ---- 42 The Timetable: CLIMB
 import { TIMETABLE, Stub as Timetable } from './mission-stubs5.js';
 
 // ---- 43 Thin Air: CLIMB
-import { THINAIR, Stub as ThinAir } from './mission-stubs5.js';
+import { THINAIR, ThinAir } from './mission-thinair.js';
 
 // ---- 44 The Bore: BORE
 import { BORE, Stub as Bore } from './mission-stubs5.js';
