@@ -186,9 +186,6 @@ void main() {
     float thin9 = 0.6 * textureLod(uNoise, w.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, w.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; thin9 = (CROWN == 4 ? 1.45 : 1.02) * smoothstep(0.46, 0.64, thin9) - 0.24; float tw9 = max(dot(from.xz / max(length(from.xz), 1e-3), uSunAz), 0.0); tw9 *= tw9; vAmb *= (1.0 + vCov * (thin9 + 1.15 * tw9 * tw9 * smoothstep(300.0, 3500.0, dist))) * mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vCov * clamp(thin9 + 0.24, 0.0, 1.0)); }
 #endif
   vAmb += uBounce * sunE * (max(uSunDir.y, 0.0) * sun * 0.22); vTone = 0.72 + 0.56 * own.z;
-#if defined(CROWN) && CROWN != 4
-  vTone = log2(1000.0 * dist / (wide * projectionMatrix[1][1] * uVeilRes.y));      // (how many points of the picture of its leaves lie under one of ours, as a power of two: below)
-#endif
   float haze = uHazeB * airShare(cameraPosition.y, ground); vLeft = airLeft(haze * dist, thinAir(dist, cameraPosition.y)); vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); vAmb *= sea1.y; vAir *= sea1.y;
 #ifdef MISTY
   // (the mist in the valleys, as the land has it: land-shader.js; what stands in it stands half out of it)
@@ -198,6 +195,9 @@ void main() {
     float low8 = max(dot(from / dist, uSunDir), 0.0); vAir = mix(vAir, vAir * (0.92 + 0.42 * late) + sunE * (sun * (0.012 + 0.04 * low8 * low8 * low8)), 1.0 - clear8);
 #endif
   }
+#endif
+#if defined(CROWN) && CROWN != 4
+  vTone = log2(1000.0 * dist / (wide * projectionMatrix[1][1] * uVeilRes.y));      // (how many points of the picture of its leaves lie under one of ours, as a power of two: below)
 #endif
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
 }`;

@@ -139,13 +139,7 @@ void main() {
   vSunE = mix(uSunLow, uSunHigh, clamp(h / 1400.0, 0.0, 1.0)) * uSunK;
 #ifdef RIVERS
   { vec3 grey = vec3(0.30, 0.60, 0.10); vVeil.x = smoothstep(1.1, 0.35, dot(uSunHigh, grey) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, grey) * uAmbK * 3.0, 1e-5));
-    float thin9 = 0.6 * textureLod(uNoise, vWorld.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, vWorld.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; 
-#ifdef RELIEF
-    const float MUCH9 = 1.02;      // (over a leaf forest: with 1.45 the thin places bleached it: scatter.js has the same)
-#else
-    const float MUCH9 = 1.45;
-#endif
-    vVeil.y = 1.0 + vVeil.x * (MUCH9 * smoothstep(0.46, 0.64, thin9) - 0.24); vVeil.z = textureLod(uNoise, vWorld.xz / 790.0 + 0.37, 0.0).g; }
+    float thin9 = 0.6 * textureLod(uNoise, vWorld.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, vWorld.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; vVeil.y = 1.0 + vVeil.x * (1.45 * smoothstep(0.46, 0.64, thin9) - 0.24); vVeil.z = textureLod(uNoise, vWorld.xz / 790.0 + 0.37, 0.0).g; }
 #endif
 }`;
 
@@ -378,7 +372,7 @@ ${TRAIL_GLSL}  vec3 sunE = vSunE; float shadow = 1.0;
   vec3 amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * lowSun) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open);
   amb = dayShade(amb, sunE, up, open, vCloud) * vUnder;${rivers ? ` amb *= mix(vec3(1.0), vec3(0.80, 0.97, 1.24), night9);
   // (under a closed sky there is still one side the light comes from: where the cloud is thinnest before the sun. Crowns and hills lean toward it or away from it, thin places go over the forest as pools of light, and all the land that way is paler)
-  float toward9 = max(dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz), 0.0); toward9 *= toward9; amb *= mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vVeil.x * clamp(vVeil.y - 0.76, 0.0, 1.0)) * vVeil.y * max(1.0 + vVeil.x * (1.30 * dot(N.xz, uSunAz) + 1.15 * toward9 * toward9 * smoothstep(300.0, 3500.0, dist)), 0.25);` : ''}
+  float toward9 = max(dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz), 0.0); toward9 *= toward9; amb *= mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vVeil.x * clamp(vVeil.y - 0.76, 0.0, 1.0)) * ${relief ? '(1.0 + 0.703 * (vVeil.y - 1.0) - 0.071 * vVeil.x)' : 'vVeil.y'} * max(1.0 + vVeil.x * (1.30 * dot(N.xz, uSunAz) + 1.15 * toward9 * toward9 * smoothstep(300.0, 3500.0, dist)), 0.25);` : ''}
 #ifdef SHORE
   float rocky1 = rocky; vec2 bump = vec2(0.0);
 ${SEA_BED}${A.silt ? `  alb = mix(alb, ${v3(A.silt)} * (0.86 + 0.28 * fine)${rivers ? ' * (1.0 - 0.84 * night9)' : ''}, smoothstep(0.05, 0.7, depth));      // (a brown sea: nobody sees its bed)
