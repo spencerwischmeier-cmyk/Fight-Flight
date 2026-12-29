@@ -154,7 +154,7 @@ export const FRONT = (() => {
   for (let a = -2.6; a < 0.9; a += 0.088) {                 // round the end of the Sound, where ice stands behind the water
     const x = c[0] + Math.cos(a) * (c[2] + 16), z = c[1] + Math.sin(a) * (c[2] + 16);
     if (toIce(x + Math.cos(a) * 60, z + Math.sin(a) * 60).d > -20) continue;
-    out.push(makeBerg(x + (rnd() - 0.5) * 22, z + (rnd() - 0.5) * 22, 42 + rnd() * 17, 56 + rnd() * 24, rnd() < 0.88 ? 0 : 1, 900 + out.length));
+    out.push(makeBerg(x + (rnd() - 0.5) * 22, z + (rnd() - 0.5) * 22, 42 + rnd() * 17, 56 + rnd() * 24, rnd() < 0.88 ? 0 : 1, 900 + out.length)); out[out.length - 1].front = a;      // (which way the ice lies behind it)
   }
   return out;
 })();
@@ -196,7 +196,7 @@ export function bergMesh() {
     for (let k = 0; k < K; k++) {
       const q = k + 1, c0 = corner[k], c1 = corner[q % K], m0 = b.mid[k], m1 = b.mid[q % K], t0 = b.top[k], t1 = b.top[q % K];
       const c = [b.x, b.peak, b.z], i0 = on(k, INNER, m0), i1 = on(q, INNER, m1), s0 = on(k, SHOULDER, t0), s1 = on(q, SHOULDER, t1), w0 = on(k, 1, 0), w1 = on(q, 1, 0), d0 = on(k, 1.22, -9), d1 = on(q, 1.22, -9);
-      tri(c, i1, i0, 255); tri(i0, i1, s0, 245); tri(i1, s1, s0, 245); tri(s0, s1, w0, 215, [c0, c1, c0]); tri(s1, w1, w0, 215, [c1, c1, c0]); tri(w0, w1, d0, 190); tri(w1, d1, d0, 190);
+      tri(c, i1, i0, 255); tri(i0, i1, s0, 245); tri(i1, s1, s0, 245); tri(s0, s1, w0, 215, [c0, c1, c0]); tri(s1, w1, w0, 215, [c1, c1, c0]); if (!b.front || Math.cos((k + 0.5) / K * 6.2832 - b.front) < 0.35) { tri(w0, w1, d0, 190); tri(w1, d1, d0, 190); }      // (the foot of a tower of the glacier stands in its ice, but for the side to the water)
     }
   }
   const idx = new Uint16Array(pos.length / 3); for (let i = 0; i < idx.length; i++) idx[i] = i;

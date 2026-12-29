@@ -81,10 +81,7 @@ export const NORTH_GROUND = /* glsl */`
           glow9 = uCandle * (560.0 / (z9 * sqrt(z9)) + 520.0 / (y9 * sqrt(y9)) + 0.035 * ends9 * smoothstep(-60.0, 0.0, t9.y) * (1.0 - smoothstep(150.0, 230.0, t9.y))); }
       } else {
         float round9 = length((inTown9(THOLE_AT, vIsle) - vec2(0.0, -56.0)) * vec2(0.80, 1.10));
-        if (round9 < 150.0) {      // (ways as feet and one sledge have found them: where a slow noise has its middle value)
-          float n9 = textureLod(uNoise, vIsle / 410.0 + 0.23, 0.0).b, m9 = textureLod(uNoise, vIsle.yx / 530.0 + 0.61, 0.0).r, g9 = metres / max(length(vec2(dFdx(n9), dFdy(n9))), 1e-5), j9 = metres / max(length(vec2(dFdx(m9), dFdy(m9))), 1e-5), sp9 = min(abs(n9 - 0.5) * g9, 0.6 * abs(m9 - 0.5) * j9);
-          trod9 = max((1.0 - smoothstep(0.7, 1.1 + soft9, sp9)) * min(1.0, 1.4 / (0.4 + metres)), 0.55 * smoothstep(0.53, 0.62, 0.6 * fine + 0.4 * mid)) * (1.0 - smoothstep(80.0, 145.0, round9 + 30.0 * (mid - 0.5)));
-        }
+        if (round9 < 150.0) trod9 = 0.55 * smoothstep(0.50, 0.60, 0.6 * fine + 0.4 * mid + 0.10 * (1.0 - round9 / 150.0)) * (1.0 - smoothstep(80.0, 145.0, round9 + 30.0 * (mid - 0.5)));      // (gone over by many feet, in patches. Its ways are shapes of their own: north-built.js)
       }
     }
     // snow lies where the stone gives it a hold. On a face it runs down in gullies, wide ones and fingers, the less of them the steeper it is; its edge is asked of every facet's own lean, crisp from near by; and a dusting lies on the ledges of the steepest wall

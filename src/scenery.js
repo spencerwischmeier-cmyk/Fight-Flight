@@ -1383,7 +1383,7 @@ export function install() {
       }
       const seen = fade > 0.004 && ready > 0, near = seen && d < NEARBY && ready === 2;
       frost.mesh.visible = seen && !near; if (seen) frost.mesh.geometry = d < 17000 ? frost.mid : frost.far;
-      if (world.qualityName === 'smooth') showParts(frost, c, near, BESIDE, 1500); else showParts(frost, c, near, 1700, 5000);
+      if (world.qualityName === 'smooth') showParts(frost, c, near, BESIDE, 1500); else showParts(frost, c, near, 1560, 5000);
       bergs.visible = seen && ready === 2 && d < 20000; bergs.position.copy(p);
       drift.visible = seen && ready === 2 && d < 16000; drift.position.copy(p);
       const flies = airOf(sky); flying.uniforms.uMany.value.set(flies[0], flies[1]); windy.visible = seen && ready === 2 && d < 15000 && flies[0] > 0; windy.position.copy(p);

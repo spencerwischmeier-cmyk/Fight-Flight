@@ -167,10 +167,10 @@ export function wander(a, b, step, bow, rnd) {
 }
 
 // a shadow for a house that stands outside the map: four walls that the vertex shader lays along the ground. The frame is the house's own.
-export function shadowOf(T, q, w, d, high, ground, x = 0, z = 0) {
+export function shadowOf(T, q, w, d, high, ground, x = 0, z = 0, on = 8.5) {      // (on 8.75: it lies on snow, and is blue)
   const G = (a, b) => ground(q.u + a * q.c - b * q.s, q.v + a * q.s + b * q.c), at = (a, b) => [a, G(a, b) - q.g + 0.35, b], f = T.f, gu = (ground(q.u + 6, q.v) - ground(q.u - 6, q.v)) / 12, gv = (ground(q.u, q.v + 6) - ground(q.u, q.v - 6)) / 12, gx = gu * f.ax - gv * f.az, gz = gu * f.az + gv * f.ax;
   T.solid(x, 1, z); const P = [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]];
-  for (let k = 0; k < 4; k++) { const a = at(...P[k]), b = at(...P[(k + 1) % 4]), up = p => [p[0], p[1] + 1, p[2]], B = T.B; T.pad(); B.face([a, b, up(b), up(a)], [0, 0, 0], 0); T.own.push(gx, gz, 0, 8.5, gx, gz, 0, 8.5, gx, gz, high, 8.5, gx, gz, high, 8.5); }
+  for (let k = 0; k < 4; k++) { const a = at(...P[k]), b = at(...P[(k + 1) % 4]), up = p => [p[0], p[1] + 1, p[2]], B = T.B; T.pad(); B.face([a, b, up(b), up(a)], [0, 0, 0], 0); T.own.push(gx, gz, 0, on, gx, gz, 0, on, gx, gz, high, on, gx, gz, high, on); }
 }
 
 // ---- the church on its square: white walls and tall windows, a square tower, and on it a timber lantern with a copper cap, green with age
