@@ -336,6 +336,7 @@ export const ice = (x, z) => { for (let i = 0; i < ICE.length; i++) { const g = 
 export const bare = (x, z) => {
   let k = LINE.bare(x, z);          // (the bed, and before the mouths as wide as the cutting is: RAIL)
   const list = padNear.get(Math.floor(z / PQ) * 1000 + Math.floor(x / PQ)); if (list) for (const q of list) { const dx = x - q.x, dz = z - q.z, d = Math.max(Math.abs(dx * q.c + dz * q.s) - q.half[0], Math.abs(dz * q.c - dx * q.s) - q.half[1]); k = Math.max(k, smooth(40, 0, d)); }
-  if (x > -2420 && x < -2020 && Math.abs(z - L0.z) < 330) k = 1; if (Math.hypot(x - BELLS.x, z - BELLS.z) < 200) k = 1; if (x < -10900 && x > -11500 && Math.abs(z - 3200) < 330) k = 1;
+  if (x > -2420 && x < -1960 && Math.abs(z - L0.z) < 400) {      // (the shelf of Underledge: open where the houses stand; below and beside them the wood comes in tongues, and was cut off by a ruler)
+    const a = Math.abs(z - L0.z), n = noise(z / 74 + 3, x / 74), m = noise(z / 23, x / 23 + 7); k = Math.max(k, x < -2150 && a < 300 ? 1 : smooth(14, -14, Math.max(x + 2035 + 85 * n, a - 318 - 80 * n) + 16 * m)); } if (Math.hypot(x - BELLS.x, z - BELLS.z) < 200) k = 1; if (x < -10900 && x > -11500 && Math.abs(z - 3200) < 330) k = 1;
   for (const D of DAMS) if (Math.abs(x - D.x) < D.half + 40 && Math.abs(z - D.z) < 170) k = 1; const L = lakeIn(x, z); if (L && height(x, z) < L.level + 6) k = 1; return k;
 };

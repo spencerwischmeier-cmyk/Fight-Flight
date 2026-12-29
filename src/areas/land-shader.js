@@ -276,7 +276,9 @@ ${A.glsl?.seamless ? /* glsl */`    // (where one way of laying it gives way to 
         if (flat9) { t9 = rockAt(p - falls9 * vWorld.y, oneX, oneY, far, 0.0); cut9 = vec3(t9.x, 0.0, t9.y) * 5.0; } else { t9 = rockAt(vec2(dot(p, run9), vWorld.y - dot(p, falls9)), oneX, oneY, far, turn9 * 0.13); cut9 = vec3(run9.x * t9.x, t9.y, run9.y * t9.x) * 5.0; }
         t = mix(t, t9, k9); cut = mix(cut, cut9, k9); }
     }
-` : ''}    cut *= 0.62 * (1.0 - 0.30 * smoothstep(0.20, 0.60, uSunDir.y)); face = t.b; float wall1 = smoothstep(0.22, 0.55, steep), px9 = max(fwidth(vWorld.y), metres * steep);
+` : ''}    ${A.glsl?.seamless ? `// (from nearer than a hundred metres the picture is drawn larger than it was taken, and rock was cloth: two finer looks at it, of which only the cracks and the sharp edges count)
+    if (metres < 0.55 && uPlain < 0.5 && !level) { float k9 = smoothstep(0.55, 0.16, metres), a9 = dot(p, run), u9 = vWorld.y - dot(p, falls); vec4 v9 = textureGrad(uCliff, vec2(a9, u9) / 27.0 + 0.4, vec2(metres, 0.0) / 27.0, vec2(0.0, metres) / 27.0) - 0.50196, w9 = textureGrad(uCliff, TURN2 * vec2(a9, u9) / 8.3 + 0.7, TURN2 * vec2(metres, 0.0) / 8.3, TURN2 * vec2(0.0, metres) / 8.3) - 0.50196; float split9 = smoothstep(-0.10, -0.26, v9.b), split8 = smoothstep(-0.10, -0.28, w9.b) * smoothstep(0.30, 0.12, metres); t.b = t.b * (1.0 - 0.25 * k9) - k9 * (0.42 * split9 + 0.26 * split8) + k9 * 0.16 * smoothstep(0.10, 0.24, v9.b); cut += vec3(run.x * v9.x, v9.y, run.y * v9.x) * (3.2 * k9); }
+    ` : ''}cut *= 0.62 * (1.0 - 0.30 * smoothstep(0.20, 0.60, uSunDir.y)); face = t.b; float wall1 = smoothstep(0.22, 0.55, steep), px9 = max(fwidth(vWorld.y), metres * steep);
     ledge = (beds.a - 0.5) * wall1;
     // hard beds stand out and soft ones are worn back: a lip that catches the light, the dark under it, crumbs on the shelf. Asked of the beds themselves, here and a step down
     if (px9 < 7.0 && uPlain < 0.5) {

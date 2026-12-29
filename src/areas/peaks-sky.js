@@ -95,5 +95,5 @@ Object.assign(SKY, { noon: SKY.clear, overcast: SKY.sleet, night: SKY.lantern })
 const G = (of, more) => ({ ...GRADES[of], ...more });
 Object.assign(GRADES, {
   firstlight: G('dawn', { cloudy: 0.3, exposure: 0.80, meter: 0.24, sat: 1.0, others: 0.85, black: 0.045, power: 0.93 }), lakemist: G('dawn', { exposure: 0.90 }), clear: G('noon', { exposure: 0.66, sat: 1.0, black: 0.045, power: 0.96, meter: 0.34 }), thin: G('noon', { exposure: 0.62, sat: 1.02, meter: 0.5 }), haze: G('noon', { exposure: 0.68, sat: 0.92, black: 0.11 }),
-  sleet: G('overcast', { exposure: 0.80, meter: 0.36 }), cloudburst: G('storm', { exposure: 0.70, black: 0.036, power: 0.82 }), lantern: G('night', { exposure: 0.60 }), blizzard: G('night', { exposure: 0.62, sat: 0.70 }), greymorning: G('overcast', { exposure: 0.70, meter: 0.40 }), redsnow: G('dusk', { exposure: 0.72, air: 4.5e-5, sat: 1.04, black: 0.022, power: 0.82, s: [0.9, 0.6] }),
+  sleet: G('overcast', { exposure: 0.80, meter: 0.36 }), cloudburst: G('storm', { exposure: 0.70, black: 0.036, power: 0.82 }), lantern: G('night', { exposure: 0.60 }), blizzard: G('night', { exposure: 0.76, sat: 0.62 }), greymorning: G('overcast', { exposure: 0.70, meter: 0.40 }), redsnow: G('dusk', { exposure: 0.72, air: 4.5e-5, sat: 1.04, black: 0.022, power: 0.82, s: [0.9, 0.6] }),
 });

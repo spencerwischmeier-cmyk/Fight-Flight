@@ -102,12 +102,12 @@ const GROUND_WORDS = /* glsl */`
     // (most of a wall is one stone from end to end, with no layer in it: only here and there do the beds come through, and then half as strong as the picture of them has it)
     float solid8 = smoothstep(0.48, 0.62, 0.45 * whole8 + 0.55 * drawn(side8, vec2(90.0 * (mid - 0.5), 0.35), 1700.0, 950.0, y8, 2, 0.0) + 0.10 * (mid - 0.5)); alb = mix(alb, vec3(0.152, 0.156, 0.163) * clamp(1.0 + 1.35 * face, 0.35, 1.7) * (0.80 + 0.40 * mid), (0.28 + 0.72 * solid8) * rocky);
     N = normalize(mix(N, Ng, 0.55 * max(whole8, solid8) * wall8 * smoothstep(0.25, 1.6, metres)) + vec3(side8 < 0.5 ? 1.0 : 0.0, 0.0, side8 < 0.5 ? 0.0 : 1.0) * (j8 - j9) * (9.0 - 4.0 * whole8) * wall8); alb *= 1.0 - 0.26 * in8; open *= 1.0 - 0.30 * in8;
-    alb *= mix(vec3(1.0), mix(vec3(0.83, 0.90, 1.01), vec3(1.24, 1.05, 0.79), warm8), rocky);
+    alb *= mix(vec3(1.0), mix(vec3(0.89, 0.92, 0.97), vec3(1.24, 1.05, 0.79), warm8), rocky);
     // (ledges go through all of it, up and down with the beds, and most of what a wall shows begins at one: what seeps out there and darkens the stone below, in some places and not in others; and turf, or higher up snow, on the shelf itself)
     float bend8 = 1.6 * textureLod(uNoise, p / 2900.0 + 0.2, 3.0).g + 0.10 * (mid - 0.5), wetter8 = smoothstep(0.40, 0.62, 0.5 * big + 0.5 * mid), big8 = seeps(side8, bend8, 230.0, 270.0, y8), small8 = seeps(side8, 1.7 * bend8 + 0.4 * f8.g, 71.0, 131.0, y8); alb *= 1.0 - wall8 * max((0.10 + 0.40 * wetter8) * big8, 0.26 * small8 * (0.25 + 0.75 * wetter8));
     { float y9 = y8 / 270.0 + bend8, on9 = (y9 - floor(y9)) * 270.0; shelf8 = (1.0 - smoothstep(4.0, 9.0 + 90.0 * max(fine - 0.44, 0.0) + metres, on9)) * smoothstep(0.44, 0.56, drawn(side8, vec2(0.0, floor(y9) * 0.37), 610.0, 90000.0, y8, 1, 0.0)) * wall8; }
     alb = mix(alb, vec3(0.052, 0.060, 0.026) * (0.55 + 0.9 * fine), 0.85 * shelf8 * smoothstep(2050.0, 1750.0, h));
-    alb = mix(alb, vec3(0.262, 0.250, 0.226) * (0.70 + 0.6 * t8), 0.55 * wall8 * smoothstep(0.60, 0.72, u8 + 0.16 * (fine - 0.5)));
+    alb = mix(alb, vec3(0.262, 0.250, 0.226) * (0.70 + 0.6 * t8), 0.55 * wall8 * smoothstep(0.62, 0.70, u8 + 0.16 * (fine - 0.5) + 0.34 * face));
     alb *= 1.0 + 0.95 * wall8 * (textureLod(uNoise, vec2(p.x + p.y, y8 * 1.3) / 1100.0 + 0.7, lodAt(1100.0)).r - 0.5);
   }
   // ---- scree: tongues of it down the hill, coarse and dark, fine and pale; and turf that holds on between them below the snow
@@ -122,13 +122,13 @@ const GROUND_WORDS = /* glsl */`
   // ---- grass, at every size: hollows where it is lush and dark, humps grazed pale, tufts, blades; on a slope the steps that cattle have trodden, and rills
   if (w.z > 0.02 && h < 2050.0) {
     float t1 = textureLod(uNoise, p / 97.0 + 0.3, lodAt(97.0)).r - 0.5, t2 = textureLod(uNoise, p / 23.0, lodAt(23.0)).g - 0.5, t3 = metres < 2.0 ? (textureLod(uNoise, p / 6.1 + 0.4, lodAt(6.1)).b - 0.32) * (1.0 - smoothstep(0.7, 2.0, metres)) : 0.0, t4 = metres < 0.5 ? (textureLod(uNoise, p / 1.9, lodAt(1.9)).g - 0.5) * (1.0 - smoothstep(0.2, 0.5, metres)) : 0.0, hang9 = smoothstep(0.03, 0.10, steep), rill9 = hang9 > 0.0 ? drawn(side8, vec2(wave1, 0.0), 61.0, 260.0, y8, 0, 0.0) - 0.5 : 0.0;
-    vec3 green9 = mix(vec3(0.052, 0.070, 0.024), vec3(0.108, 0.104, 0.046), smoothstep(-0.16, 0.20, t1 + 0.5 * (mid - 0.5) + 0.35 * t2 + 0.25 * back + 0.5 * rill9 * hang9)); float blade9 = clamp(1.0 + 0.9 * t2 + 1.1 * t3 + 0.9 * t4 + 0.8 * tone.z, 0.35, 1.8);
+    vec3 green9 = mix(vec3(0.056, 0.068, 0.027), vec3(0.106, 0.101, 0.047), smoothstep(-0.16, 0.20, t1 + 0.5 * (mid - 0.5) + 0.35 * t2 + 0.25 * back + 0.5 * rill9 * hang9)); float blade9 = clamp(1.0 + 0.9 * t2 + 1.1 * t3 + 0.9 * t4 + 0.8 * tone.z, 0.35, 1.8);
     float field9 = smoothstep(0.085, 0.035, steep) * smoothstep(1520.0, 1380.0, h) * smoothstep(-26.0, -44.0, SHORE_M) * inside, edge9 = 0.0, bush9 = 0.0, wall9 = 0.0;
     if (field9 > 0.02) {
       vec4 m9, f9 = fieldAt(land, m9); float own9 = f9.y, e9 = f9.x + 1.6 * t2 + 0.7 * (fine - 0.5), side9 = edgeOf(f9), swath9 = sin(f9.w * 0.92 + 1.5 * t1) * (1.0 - smoothstep(0.9, 2.6, metres)); vec3 crop9 = green9;
       // (mown and drying in swaths; left to grow for the second cut, with yellow in it; grazed; a strip of earth or barley among them here and there)
       if (own9 < 0.30) crop9 = mix(vec3(0.112, 0.112, 0.046), green9, 0.30) * (1.0 + 0.10 * swath9);
-      else if (own9 < 0.58) crop9 = mix(green9 * vec3(0.72, 0.84, 0.74), vec3(0.150, 0.130, 0.030), 0.55 * smoothstep(0.08, 0.22, t1 + 0.8 * t2));
+      else if (own9 < 0.58) crop9 = mix(green9 * vec3(0.76, 0.83, 0.78), vec3(0.150, 0.130, 0.030), 0.55 * smoothstep(0.08, 0.22, t1 + 0.8 * t2));
       else if (own9 > 0.95) crop9 = vec3(0.104, 0.084, 0.052) * (1.0 + 0.9 * t2 + 0.10 * sin(f9.w * 5.2) * (1.0 - smoothstep(0.15, 0.45, metres)));
       else if (own9 > 0.86) crop9 = vec3(0.178, 0.142, 0.066) * (1.0 + 0.6 * t1);
       green9 = mix(green9, crop9, field9);
@@ -165,7 +165,7 @@ const GROUND_WORDS = /* glsl */`
     snow = max(snow, smoothstep(0.0, 0.05 + 0.5 * soft8, gully8 - 0.42 - 0.34 * smoothstep(0.25, 0.75, steep) + 0.16 * hollow8 + 0.12 * thin8) * smoothstep(${(SNOW_LINE - 460).toFixed(1)}, ${(SNOW_LINE - 60).toFixed(1)}, hs8) * smoothstep(0.80, 0.60, steep));
     snow = max(snow, smoothstep(0.55, 0.55 + soft8, hollow8 + 1.1 * (gully8 - 0.5) + 0.8 * torn8 + 0.10) * smoothstep(${(SNOW_LINE - 800).toFixed(1)}, ${(SNOW_LINE - 250).toFixed(1)}, h - 160.0 * south8 + 300.0 * (mid - 0.5)) * smoothstep(0.52, 0.34, steep) * (1.0 - roof));
     // (the wind blows the backs of the ridges bare on its own side, and stones come through there)
-    float blown8 = smoothstep(0.35, 0.90, back) * smoothstep(0.03, 0.12, steep) * smoothstep(-0.2, 0.5, dot(Ng.xz, vec2(-0.80, -0.60)) * 2.0) * inside; snow *= 1.0 - 0.75 * blown8 * smoothstep(0.50, 0.60, 0.6 * fine + 0.4 * mid);
+    float blown8 = smoothstep(0.35, 0.90, back) * smoothstep(0.03, 0.12, steep) * smoothstep(-0.2, 0.5, dot(Ng.xz, vec2(-0.80, -0.60)) * 2.0) * inside; if (blown8 > 0.01) snow *= 1.0 - 0.80 * blown8 * smoothstep(0.52, 0.60, 0.72 * textureLod(uNoise, vec2(dot(p, vec2(0.80, 0.60)) / 610.0, dot(p, vec2(-0.60, 0.80)) / 190.0) + 0.37, lodAt(190.0)).r + 0.14 * fine + 0.14 * mid);
     snow *= 1.0 - RIVER_M;
     // on trees: a dusting that gets thicker as he climbs
     if (roof > 0.02) snow = mix(snow, smoothstep(1660.0, 2000.0, h + 260.0 * (mid - 0.5) - 120.0 * south8) * mix(0.55, 0.30, smoothstep(2.0, 7.0, metres)) * smoothstep(0.25, 0.75, reach5 * 0.4 + 0.6 * fine), roof);
