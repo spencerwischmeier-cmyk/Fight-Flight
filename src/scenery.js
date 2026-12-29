@@ -281,6 +281,7 @@ ${WORN_PARS}
 varying vec2 vSlow;
 varying vec3 vAir, vSkyA, vSkyB, vSkyC;
 uniform sampler2D uCliff;
+#define CRISP9
 ${ROCK_PARS}#endif
 // (the edge of a wood is ragged by the size of a tree)
 // (and it runs up the gullies and leaves the backs of the ridges bare)
