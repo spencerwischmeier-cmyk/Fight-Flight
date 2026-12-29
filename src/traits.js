@@ -196,6 +196,7 @@ export function installTraits(game, on, emit) {
   on('launch', m => { if (T.here) T._call('launched', m); });
   on('end', () => { T.end(); refresh(); });
   on('down', () => { T.halt('down'); refresh(); });
+  on('respawn', () => { T.full = Math.max(T.full, 1); T.dry = false; refresh(); });          // (a new aircraft: it has all it had)
   on('landing:begin', () => { T.halt('landing'); refresh(); });
   on('pause', v => { if (v) T.release(); });
   on('progress:change', () => { if (!game.started) { fit(); refresh(); } });

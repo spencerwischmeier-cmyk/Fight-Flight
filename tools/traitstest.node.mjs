@@ -2,27 +2,14 @@
 // another aircraft chosen; a trait whose script comes late; Easy, Normal and Hard; a world that comes round; nothing left behind and nothing made in flight.
 // usage: node tools/traitstest.node.mjs [trait id, ...]
 import * as THREE from 'three';
-import { setup, step, seed, pilot } from './pilotwatch.node.mjs';
-import { Traits, TRAIT_IDS, installTraits, wantTrait, giveTrait, hasButton } from '../src/traits.js';
+import { seed, pilot } from './pilotwatch.node.mjs';
+import { table, settle, dt } from './traitstable.mjs';
+import { TRAIT_IDS, wantTrait, giveTrait, hasButton } from '../src/traits.js';
 import { AIRFRAMES } from '../src/airframes.js';
 import { PLAYER_TARGET } from '../src/combat.js';
 let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 const wrong = [], was = console.error; console.error = (...a) => { wrong.push(a.map(x => x?.stack ?? String(x)).join(' ').slice(0, 400)); };
-const only = process.argv.slice(2), dt = 1 / 60;
-// a small game round a real fight and a real flight
-function table(row, level = 'normal', id = row?.id ?? 'none') {
-  const F = setup(level, [3000, 3000, 9000]), hear = {}, news = [], heard = [], toasts = [], on = (n, f) => (hear[n] ??= []).push(f), emit = (n, ...a) => { news.push([n, ...a]); for (const f of hear[n] ?? []) f(...a); };
-  const kept = new Map(), controls = { on: {}, pad: true, held() {} }, plane = { id, trait: row }, scene = new THREE.Scene();
-  const G = { combat: F.combat, flight: F.flight, jet: { scene, model: { anchors: {}, size: { span: 12, length: 17 } }, group: new THREE.Group() }, controls, store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) }, progress: { flying: plane }, started: false, paused: false, mode: 'free',
-    sound: { play: (n, o) => { heard.push(n); return { src: { playbackRate: { value: 1 } }, gain: { gain: { value: 1, setTargetAtTime() {} } } }; }, click() {} }, haptics: { pulse() {} }, rig: { knock() {}, punch() {}, mode: 'chase' }, toast: t => toasts.push(t), takeoff: { on: false }, landing: { on: false }, boss: { filming: false } };
-  F.combat.onToast = t => toasts.push(t); const say = F.combat.onEvent; F.combat.onEvent = (n, ...a) => { say(n, ...a); emit(n, ...a); };
-  const T = installTraits(G, on, emit), S = { G, F, T, news, heard, toasts, emit, plane, scene, controls };
-  S.begin = (mode = 'free') => { G.started = true; G.mode = mode; F.combat.reset(); F.combat.enabled = false; emit('begin', { mode }); };
-  S.end = () => { G.started = false; F.combat.reset(); emit('end'); };
-  S.run = (secs, each) => { for (let i = 0; i < secs * 60; i++) { each?.(i); step(F); emit('tick', dt, F.inp, F.now); } };
-  return S;
-}
-const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 0)); };
+const only = process.argv.slice(2);
 // ---- the frame itself, on made-up traits
 if (!only.length) {
   const calls = [], made = how => T => ({ build() { calls.push('build'); }, gone() { calls.push('gone'); }, begin() { calls.push('begin'); }, end() { calls.push('end'); }, press() { calls.push('press'); return made.no ? false : undefined; }, release() { calls.push('release'); }, stop(w) { calls.push('stop ' + w); }, tick() {}, shift() { calls.push('shift'); }, get slow() { return made.slow ?? 1; } });
@@ -60,7 +47,7 @@ for (const a of rows) {
     });
     war(45); check(`${t}, ${level}: 45 s of a fight`, !wrong.length && (r.how === 'self' || uses > 0), `${uses} times, ${c.player.kills} down, ${c.player.damage}% hurt${wrong.length ? ': ' + wrong[0] : ''}`);
     made0 = S.scene.children.length; check(`${t}, ${level}: nothing put into the scene in flight`, made0 === base, `${base} to ${made0}`);
-    if (hasButton(r)) { S.T.full = 1; S.T.down = false; S.controls.on.trait(true); } c._hurt(200, 'hit'); S.run(1); check(`${t}, ${level}: shot down while it works`, !S.T.on && S.T.slow === 1 && !(S.F.flight.trait > 0) && !wrong.length, wrong[0] ?? ''); S.run(4); check(`${t}, ${level}: back in the fight, and there again`, S.T.here && !c.player.dead);
+    if (hasButton(r)) { S.T.full = 1; S.T.down = false; S.controls.on.trait(true); } c._hurt(200, 'hit'); S.run(1); check(`${t}, ${level}: shot down while it works`, !S.T.on && S.T.slow === 1 && !wrong.length, wrong[0] ?? ''); S.run(4); check(`${t}, ${level}: back in the fight, and there again, whole`, S.T.here && !c.player.dead && !(S.F.flight.trait > 0));
     S.end(); check(`${t}, ${level}: ended, nothing left behind`, S.T.slow === 1 && !(S.F.flight.trait > 0) && c.friendsAlive === 0 && !wrong.length && Object.keys(S.F.flight.tune).every(k => Number.isFinite(S.F.flight.tune[k])), wrong[0] ?? '');
     S.plane.trait = null; S.emit('progress:change'); await settle(); check(`${t}, ${level}: another aircraft chosen: its shapes are gone`, S.scene.children.every(x => !x.userData.trait) && !S.T.kit);
   }
