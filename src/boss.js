@@ -301,7 +301,8 @@ export class Stage {
   _over() { const b = this.b, F = this.F; this.b = null; this.gap = b.B.gap ?? GAP; F.hush = this.gap; F.lampsOut = false; F.blown?.(b.B.kind); this.blowIn = (this.T.blow.every + rnd(4)) * ({ easy: 1.3, normal: 1, hard: 0.85 }[game.combat.level?.id] ?? 1); game.combat.toast(F.afterWord?.() ?? b.B.after, 'good'); const says = this.guns++ < 2 ? (b.hit ? b.B.hits : b.B.misses) : null; if (says) word(...says, 6, 0.6); emit('boss', 'over', this); if (this.look) this.look.rays.count = 0; }
 
   // It has gone by behind him: until it is before him again he turns up to three quarters tighter than his jet does by itself (T.swing), so that a fight with something this large is one he has before his eyes
-  _swing(dt, F, P) { const f = game.flight; if (!f || !this.T?.swing) return; const want = !P.dead && F.up && !this.film && F.dist > 380 && F.dist < 5500 && !F.hidden ? 1 + (this.T.swing - 1) * smooth(0.80, 0.35, this._facing(f)) : 1; f.swing = (f.swing ?? 1) + (want - (f.swing ?? 1)) * Math.min(1, dt * 3); }
+  _swing(dt, F, P) { const f = game.flight; if (!f || !this.T?.swing) return; const want = !P.dead && F.up && !this.film && F.dist > 380 && F.dist < 5500 && !F.hidden ? 1 + (this.T.swing - 1) * smooth(0.80, 0.35, this._facing(f)) * (1 + 0.45 * smooth(800, 1500, F.dist)) : 1;          // (the further off the more: what is over a kilometre behind him is soon before him again)
+    f.swing = (f.swing ?? 1) + (want - (f.swing ?? 1)) * Math.min(1, dt * 3); }
 
   // ---------------------------------------------------------------- every frame of the flight, after the fight
   tick(dt) {
@@ -353,8 +354,8 @@ export class Stage {
   }
   // What the display aims at by itself is what the step is about (T.guide): the moment a door opens the wheel behind it is his target, and not whatever gun stands nearer his nose. What he has chosen himself stays, and a fighter close by too
   _guide(dt) {
-    if ((this.guideT = (this.guideT ?? 0) - dt) > 0) return; this.guideT = 0.2; const C = game.combat, F = this.F, t = C.target, f = game.flight; if (t && (t.own === F ? this.about(t) || C.picked && this.guided !== t : C.picked || t.dist < 2600 || F.dist > 4200)) return;
-    let best = null, most = -9; for (const e of F.slots) if (e.alive && !e.shut && this.about(e)) { const c = _a.subVectors(e.pos, f.pos).normalize().dot(f.forward) - e.dist / 6000; if (c > most) { most = c; best = e; } } if (!best || best === t) return; C.target = this.guided = best; C.lock = 0; C.locked = false; C.picked = true;
+    if ((this.guideT = (this.guideT ?? 0) - dt) > 0) return; this.guideT = 0.2; const C = game.combat, F = this.F, t = C.target, f = game.flight; if (t && (t.own === F ? this.about(t) && !t.shut || C.picked && this.guided !== t : C.picked || t.dist < 2600 || F.dist > 4200)) return;
+    let best = null, most = -9; for (const e of F.slots) if (e.alive && this.about(e)) { const c = _a.subVectors(e.pos, f.pos).normalize().dot(f.forward) - e.dist / 6000 - (e.shut ? 4 : 0); if (c > most) { most = c; best = e; } } if (!best || best === t) return; C.target = this.guided = best; C.lock = 0; C.locked = false; C.picked = true;
   }
   about(e) { const s = this.T?.steps[this.now]; return !s || (s.heart ? e.fort.kind === 'core' : s.kinds ? s.kinds.includes(e.fort.kind) : true); }
   _fight(dt) {
