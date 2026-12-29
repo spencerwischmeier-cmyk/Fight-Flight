@@ -86,7 +86,7 @@ const code = '#include "' + path.join(root, 'tools/skysoft.h') + '"\n' + convert
 const id = crypto.createHash('md5').update(code + fs.readFileSync(path.join(root, 'tools/skysoft.h'))).digest('hex').slice(0, 10), exe = path.join(dir, 'soft-' + id);
 if (!fs.existsSync(exe)) {
   fs.writeFileSync(exe + '.cc', code);
-  const r = spawnSync('clang++', ['-std=c++17', '-O3', '-march=native', '-ffast-math', '-w', '-o', exe, exe + '.cc'], { encoding: 'utf8' });
+  const r = spawnSync('clang++', ['-std=c++17', '-O2', process.env.ANYCPU ? '-mavx2' : '-march=native', '-ffast-math', '-w', '-o', exe, exe + '.cc'], { encoding: 'utf8' });
   if (r.status) { console.log(r.stderr.split('\n').filter(l => /error/.test(l)).slice(0, 20).join('\n')); process.exit(1); }
 }
 const f3 = path.join(dir, 'shape.bin'), f1 = path.join(dir, 'detail.bin');

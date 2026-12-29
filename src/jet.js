@@ -88,8 +88,9 @@ const IN_CLOUD = share => /* glsl */`
     ${share}
   } }`;
 const CLOUD_SKIN = IN_CLOUD(/* glsl */`float rim = 1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0);
-    reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * open + light * uDay.x * diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor);
-    reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * open + light * uDay.x * (mix(vec3(0.05), diffuseColor.rgb, metalnessFactor) + 0.25 * rim * rim * rim * rim * (1.0 - roughnessFactor));`);
+    light *= 1.4 + 0.5 * uDay.x;      // (round 39: a photographer opens up for him: at the paint's own few tenths of the mist he was a black cut-out in every cloud)
+    reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * open + light * diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor);
+    reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * open + light * (mix(vec3(0.05), diffuseColor.rgb, metalnessFactor) + 0.25 * rim * rim * rim * rim * (1.0 - roughnessFactor));`);
 // (the inside of the cockpit, src/cockpit-look.js: the deeper in the tub, the less; and a breath of white over all of it, from the glass and the eye)
 const CLOUD_SEAT = IN_CLOUD(/* glsl */`float tub = mix(0.22, 1.0, smoothstep(-1.0, -0.1, vSeatAt.y)) * mix(0.65, 1.0, smoothstep(-0.5, 0.5, sN.y));
     reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * open + light * (1.5 * tub) * diffuseColor.rgb;
@@ -188,7 +189,7 @@ uniform float uStruck;      // 1 while a stroke of lightning stands in for the s
 uniform float uHill;        // 1 while a hill stands between the jet and the sun (Jet._hill)
 uniform sampler2D uSeen;    // the last finished picture, and...
 uniform float uMeter, uOpen; // ...how bright this sky's pictures are as a rule (meter in grade.js); 0: do not measure, the iris stands at uOpen (1; wider for a moment on coming out of the hangar)
-uniform sampler2D uWas; uniform vec2 uEase;      // the dot of the frame before, and how much of the way the iris goes in one frame: closing, and opening
+uniform sampler2D uWas, uWasMist; uniform vec2 uEase;      // the dot of the frame before, and how much of the way the iris goes in one frame: closing, and opening
 float remap(float x, float a, float b, float c, float d) { return c + (x - a) / (b - a) * (d - c); }
 ` + CLOUD_FIELD + /* glsl */`
 float thick(vec3 p) { vec4 w = weatherAt(leant(p)); return w.r > 0.004 ? cloudDensity(p, w, 0.0, true) : 0.0; }
@@ -200,6 +201,8 @@ void main() {
     for (int i = 0; i < 3; i++) { vec3 r = uReach[i]; float half1 = 0.125 * (thick(uJetPos + r) + thick(uJetPos + 0.5 * r) - thick(uJetPos - r) - thick(uJetPos - 0.5 * r)) * 1.3333; fragMist.xyz += r * (half1 / dot(r, r)); most = max(most, abs(half1)); }
     fragMist.w = max(mean, most);
   }
+  // (round 39: eased over a sixth of a second, as is all the rest of what the cloud does to him: at five hundred knots the lumps go by twenty a second, and his aircraft was a grey ghost, a black cut-out and a ghost again)
+  float soon = min(2.5 * uEase.x, 1.0); fragMist = mix(texelFetch(uWasMist, ivec2(0), 0), fragMist, soon);
   // how much sun reaches the jet, and how thick the air is at the camera
   float od = 0.0, s = 40.0, t = 0.0;
   for (int i = 0; i < 9; i++) {
@@ -219,6 +222,8 @@ void main() {
   }
   vec4 wc = weatherAt(uCamPos.xz);
   float dc = wc.r > 0.004 ? cloudDensity(uCamPos, wc, 0.0, true) : 0.0;
+  // (and round about the aircraft, six ways and eighty metres off: in a hollow of a cloud, or half out of it, its light still comes from the cloud and not from the open sky. By the one place alone he turned black there)
+  float about = 0.0; for (int i = 0; i < 6; i++) { vec3 q = uJetPos + normalize(uReach[i / 2]) * ((i & 1) == 0 ? 80.0 : -80.0); vec4 w = weatherAt(leant(q)); if (w.r > 0.004) about += min(cloudDensity(q, w, 1.0, false), 0.5); } dc = max(dc, max(about - 0.6, 0.0) * 0.13);      // (two of the six at the least: beside a cloud he is still under the sky)
   // ...and how much cloud lies under the jet to light its belly: straight down, and the four sides out
   float deck = 0.0;
   for (int i = 0; i < 5; i++) {
@@ -240,8 +245,8 @@ void main() {
     }
     if (all > 0.0) iris = clamp(exp2(-0.34 * sum / all), 0.76, 1.36);
   }
-  float had = 2.0 * texelFetch(uWas, ivec2(0), 0).a, ease = iris < had ? uEase.x : uEase.y; if (ease < 1.0) iris = mix(had, iris, ease);
-  fragColor = vec4(max(sunIn * (1.0 - uHill), uStruck), saturate(dc * 4.0), saturate(deck), 0.5 * iris);
+  vec4 was = texelFetch(uWas, ivec2(0), 0); float had = 2.0 * was.a, ease = iris < had ? uEase.x : uEase.y; if (ease < 1.0) iris = mix(had, iris, ease);
+  fragColor = vec4(max(mix(was.r, sunIn * (1.0 - uHill), min(4.0 * uEase.x, 1.0)), uStruck), mix(was.g, saturate(dc * 4.0), soon), saturate(deck), 0.5 * iris);
 }`;
 
 const AIR_NOW = [0, 0, 0], RIDGE = [0, 0, 0], OVER = [1.35, 1.55, 0.8];
@@ -1094,7 +1099,7 @@ export class Jet {
 
     const dot = () => { const t = new THREE.WebGLRenderTarget(1, 1, { count: 2, depthBuffer: false, type: THREE.HalfFloatType }); for (const x of t.textures) x.minFilter = x.magFilter = THREE.NearestFilter; return t; };      // (one dot; half floats, or the iris could not move by less than a step that is seen)
     this.probeRT = dot(); this.probeWas = dot();       // (two of them, turn about: each frame's reads the one before, _meter)
-    this.probe = new Pass(PROBE_FRAG, { uSunDir: world.shared.uSunDir, uCamPos: world.shared.uCamPos, uJetPos: { value: new THREE.Vector3() }, uReach: { value: new THREE.Matrix3() }, uMistOn: { value: 0 }, uHill: { value: 0 }, uStruck: { value: 0 }, uSeen: { value: null }, uMeter: { value: 0 }, uOpen: { value: 1 }, uWas: { value: null }, uEase: { value: new THREE.Vector2(1, 1) }, ...world.field });
+    this.probe = new Pass(PROBE_FRAG, { uSunDir: world.shared.uSunDir, uCamPos: world.shared.uCamPos, uJetPos: { value: new THREE.Vector3() }, uReach: { value: new THREE.Matrix3() }, uMistOn: { value: 0 }, uHill: { value: 0 }, uStruck: { value: 0 }, uSeen: { value: null }, uWasMist: { value: null }, uMeter: { value: 0 }, uOpen: { value: 1 }, uWas: { value: null }, uEase: { value: new THREE.Vector2(1, 1) }, ...world.field });
     this.moment = new Moment(); this.burnNow = 0;      // what else throws light: blasts, motors, lightning (src/moment.js)
     this.hill = 0; this.hillIn = 0;
     this.shared = { uCloudTex: { value: null }, uProbe: { value: this.probeRT.texture }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uVeilOn: { value: 1 }, uGround: { value: new THREE.Vector3() }, uAloft: { value: new THREE.Vector3() }, uDeck: { value: new THREE.Vector3() }, uMist: { value: this.probeRT.textures[1] }, uMistOn: { value: 0 }, uMistAt: { value: new THREE.Vector3() }, ...(this.nooks = new Nooks()).uniforms, ...world.field };
@@ -1810,7 +1815,7 @@ export class Jet {
     const out = this.inHall && !studio && game.started, jump = out || dt > 0.5 || !(dt >= 0); this.inHall = studio; u.uOpen.value = out ? 1.55 : 1;
     // (round 21: it closes in four tenths of a second and opens in a little over one. Out of a cloud into the sun the picture is white for a blink; into shade it comes up slowly)
     if (jump) u.uEase.value.set(1, 1); else u.uEase.value.set(1 - Math.exp(-dt / 0.4), 1 - Math.exp(-dt / 1.1));
-    const was = this.probeRT; this.probeRT = this.probeWas; this.probeWas = was; u.uWas.value = was.texture;
+    const was = this.probeRT; this.probeRT = this.probeWas; this.probeWas = was; u.uWas.value = was.texture; u.uWasMist.value = was.textures?.[1] ?? null;
     if (this.shared.uProbe.value === was.texture) this.shared.uProbe.value = this.probeRT.texture; const F = game.post?.final?.u; if (F?.uProbe) F.uProbe.value = this.probeRT.texture;
     u.uSeen.value = world.hdr?.texture ?? null; u.uMeter.value = jump ? 0 : key * (inside ? 0.6 : 1); this.meterT = this.time;
   }

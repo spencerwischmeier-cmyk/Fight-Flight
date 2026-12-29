@@ -120,7 +120,7 @@ export class World {
     this.prev = { uPrevPos: { value: new THREE.Vector3() }, uPrevRight: { value: new THREE.Vector3(1, 0, 0) }, uPrevUp: { value: new THREE.Vector3(0, 1, 0) }, uPrevFwd: { value: new THREE.Vector3(0, 0, -1) } };
     this.accumPass = new Pass(CLOUD_ACCUM_FRAG, {
       ...this.shared, ...this.prev,
-      uCurr: { value: null }, uDist: { value: null }, uHist: { value: null }, uTexel: { value: new THREE.Vector2() }, uRays: { value: new THREE.Vector4() }, uReset: { value: 1 }, uFresh: { value: 0.1 }, uEven: { value: 0.5 },
+      uCurr: { value: null }, uDist: { value: null }, uHist: { value: null }, uTexel: { value: new THREE.Vector2() }, uRays: { value: new THREE.Vector4() }, uReset: { value: 1 }, uFresh: { value: 0.1 }, uEven: { value: 0.5 }, uMisty: { value: 0 },
     });
     this.accum = []; this.accIdx = 0; this.reset = true;
     this.still = 0; this.seen = 0;                         // how much the view holds still, 0 to 1, and how many frames the clouds' picture has in it (_still)
@@ -187,7 +187,7 @@ export class World {
     this.cloudRT = this.fineRT && this.seen < FIRST ? this.fineRT : this.rayRT;
     const a = this.accumPass.u, wide = this.cloudRT === this.fineRT ? null : this.cloudRays; if (wide) { u.uShake.value.x = SHAKE[i][0] * wide.x; u.uShake.value.y = SHAKE[i][1] * wide.y; a.uRays.value.set(wide.x, wide.y, u.uShake.value.x, u.uShake.value.y); } else a.uRays.value.x = 0;
     this._march(k * (1 - 0.2 * s) * this.pace, this.q.steps * (1 + 0.15 * s) / this.pace);      // (pace: a sky with hardly a cloud asks for longer strides: `pace` in its cloud block)
-    const L = this.field.uCloudLook.value.x, B = this.cloudPass.u.uSplit.value.w > 0 ? this.cloudPass.u.uLookB.value.x : L; this.bgPass.u.uFeet.value = 1400 + Math.min(L, B) - 20;
+    const L = this.field.uCloudLook.value.x, B = this.cloudPass.u.uSplit.value.w > 0 ? this.cloudPass.u.uLookB.value.x : L; this.bgPass.u.uFeet.value = 1400 + Math.min(L, B) - 20; this.accumPass.u.uMisty.value = Math.min(L, B) < -1000 || this.field.uCloudSea?.value.w > 0.5 ? 1 : 0;
     this.accumPass.u.uFresh.value = Math.max(1 / (this.seen + 1), (wide ? 0.068 : 0.08) - 0.025 * s); this.accumPass.u.uEven.value = Math.max(wide ? 0.2 - 0.18 * s : 0.5 - 0.25 * s, 1 / (this.seen + 1));      // (rays further apart are evened out over a wider patch: so less of it)
   }
 
@@ -239,7 +239,9 @@ export class World {
     // (round 37: and a sun at the horizon is not brick red on them: what comes round it from the whole bright sky there is gold. All of dusk's clouds were one salmon)
     const low = 0.27 * (1 - Math.min(1, Math.max(0, (a.sunDir.y - 0.03) / 0.12))) * (a.sunDir.y > 0 ? 1 : 0);
     c.uSunE.value.set(e[0] + (y - e[0]) * high + (1.12 * y - e[0]) * low, e[1] + (y - e[1]) * high + (1.04 * y - e[1]) * low, e[2] + (y - e[2]) * high + (0.78 * y - e[2]) * low).multiplyScalar(this.cloudSun);
-    c.uAmbTop.value.set(a.ambSky[0], a.ambSky[1], a.ambSky[2]).multiplyScalar(1.0 * this.cloudAmb);
+    // (round 39: under a covered sky what lights a cloud is the cover, not the blue: in the greys of the delta, the sands and the peaks its clouds were blue paper before white)
+    const S = a.ambSky, grey = this.covered = look ? 0.7 * Math.max(0, 1 - look.disc / 60) * Math.max(0, 1 - 4 * look.stars) : this.covered ?? 0, l = (0.2126 * S[0] + 0.7152 * S[1] + 0.0722 * S[2]) * grey, k = 1 - grey;
+    c.uAmbTop.value.set(S[0] * k + 0.985 * l, S[1] * k + l, S[2] * k + 1.035 * l).multiplyScalar(this.cloudAmb);
     c.uAmbBot.value.set(a.ambHorizon[0], a.ambHorizon[1], a.ambHorizon[2]).multiplyScalar(0.3 * this.cloudAmb);
     const eh = a.sunIrradiance(10.5);
     b.uSunEHigh.value.set(eh[0], eh[1], eh[2]);
@@ -399,8 +401,8 @@ export class World {
     const h = (y - 1400 - L.cloudLift - (L.cloudRag > 0 || L.cloudLift < -1000 ? 0 : heave(x - (this.field.uDrift?.value.x ?? 0), z - (this.field.uDrift?.value.y ?? 0)))) / 5000;
     if (h <= 0 || y >= 6400) return 0;
     const w = this.weather, N = w.N, M = N - 1, gone = this.field.uDrift?.value;
-    const rise = h * 5000, qx = x - 0.295 * rise, qz = z - 0.123 * rise, sway = Math.min(rise * 0.35, 95);          // (leant() in shaders.js: it leans, and swells out here and draws in there)
-    const lx = qx + sway * (Math.sin(qz * 0.0046019 + rise * 0.0050) + 0.25 * Math.sin(qx * 0.0111215 - rise * 0.0121 + 1.7)), lz = qz + sway * (Math.sin(qx * 0.0046019 - rise * 0.0043) + 0.25 * Math.sin(qz * 0.0111215 + rise * 0.0133 + 1.7));
+    const rise = h * 5000, qx = x - 0.295 * rise, qz = z - 0.123 * rise, deck = L.cloudRag > 0, sway = deck ? 45 : Math.min(rise * 0.35, 95), bent = deck ? 20 : 0;          // (leant() in shaders.js: it leans, and swells out here and draws in there)
+    const lx = qx + sway * (Math.sin(qz * 0.0046019 + rise * 0.0050) + 0.25 * Math.sin(qx * 0.0111215 - rise * 0.0121 + 1.7)) + bent * Math.sin(qz * 0.0263 + 1.1 + 0.8 * Math.sin(qx * 0.0107)), lz = qz + sway * (Math.sin(qx * 0.0046019 - rise * 0.0043) + 0.25 * Math.sin(qz * 0.0111215 + rise * 0.0133 + 1.7)) + bent * Math.sin(qx * 0.0263 + 2.7 + 0.8 * Math.sin(qz * 0.0107));
     const fx = (lx - (gone?.x ?? 0)) / 128 - 0.5, fz = (lz - (gone?.y ?? 0)) / 128 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
     const i00 = (z0 & M) * N + (x0 & M), i10 = (z0 & M) * N + ((x0 + 1) & M), i01 = ((z0 + 1) & M) * N + (x0 & M), i11 = ((z0 + 1) & M) * N + ((x0 + 1) & M);
     // (read from the very bytes the picture reads. The tables they were made from, 2 MB a sky, need not be kept for this)
@@ -419,7 +421,7 @@ export class World {
     const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9;
     const xt = Math.min(1, Math.max(0, torn) + cov * fill) - 1 + covH;
     const big = ss(0.08, 0.55, top), dk = L.cloudRag > 0.02, bump = Math.min(1, Math.max(0, 0.5 + ((dk ? n[1] * 0.62 + n[2] * 0.26 + n[3] * 0.12 : n[1] * (0.05 + 0.51 * big) + n[2] * (0.35 - 0.07 * big) + n[3] * (0.60 - 0.44 * big)) - 0.65) * (4.2 - 0.6 * big)));      // (dk: DECK in shaders.js)
-    const foot = 0.76 + 0.44 * Math.min(1, Math.max(0, 1.455 - 1.82 * cov)), bite = (foot + (1 - foot) * ss(0.02, 0.55, hh)) * (1 - 1.5 * fill) + 2 * Math.max(L.cloudRag, 0) * (1 - ss(0, 0.2, hh));
+    const foot = 0.76 + 0.44 * Math.min(1, Math.max(0, 1.455 - 1.82 * cov)), bite = (foot + (1 - foot) * ss(0.02, 0.55, hh)) * (1 - 1.5 * fill * ss(0.30, 0.72, cov)) + 2 * Math.max(L.cloudRag, 0) * (1 - ss(0, 0.2, hh));
     const side = 1 - Math.min(Math.max(cov - big * hr * (0.86 - 0.80 * n[1]), 0) * (1.5 - 0.38 * big), 1), roof = ss(1 - Math.min(0.75, 0.155 / Math.max(top, 0.04)), 1, hr);
     const xh = Math.max(1 - Math.sqrt(side * side + roof * roof), 0) * ss(0, 0.03 + 0.45 * Math.min(1, Math.max(0, 0.74 - n[2])), hh) * (0.6 + 0.4 * thin) * 1.28 - 0.19 * roof - bite * (1 - bump), deep = 1.05 - 0.57 * big;
     const eaten = 0.42 * (0.30 + (dk ? 0.25 : 0.92) * b), d = (Math.min(1, (xt + (xh - xt) * b) / (covH + (deep - covH) * b)) - eaten) / (1 - eaten);        // (what the fine noise eats off the edges, on average)
