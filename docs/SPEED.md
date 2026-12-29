@@ -510,6 +510,7 @@ Counted as `pixelcost` counts (looks at a picture / sums, a point of the whole p
   uniforms worked out in the vertex shader. In the land: whatever is only wanted at dusk goes inside its `if`, and a function that gives nought most of the time says so in its first line.
 - **The twenty aircraft** (`tools/twentycost.node.mjs`): 10 to 15 draws and 16,100 (HD-90) to 26,100 (PA-60) triangles with the wheels up, 13 to 20 and 23,600 to 31,400 down, the first ten and the new ten alike; their moving parts take 4 to 7 millionths
   of a second a frame to place (6 to 10 with the wheels down). 1.4 to 2.1 MB of shapes each.
+  The twenty-four of round 42 stay inside that: 11 draws and 17,900 (HL-12) to 25,200 (WR-35) triangles up, 14 to 19 and 24,700 to 31,000 down, 1.4 to 1.9 MB; the dearest: FT-83 and TS-19 down, LF-66 in moving parts (63; the old ones have 53 at most).
 - **The land's script in flight**: over a flight round the whole country no frame's is over 1.5 ms (a profile of `roam`; its own clock counts the compiler's and the collector's threads too, and says 18).
 - Rubbish in the worst fight 42 KB a frame (25 in round 12): all of it numbers V8 puts in boxes (`_fly`, `bendWake`), which an iPhone's engine does not. No objects, lists or functions are made every frame there.
 

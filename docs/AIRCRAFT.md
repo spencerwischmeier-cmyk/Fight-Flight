@@ -483,6 +483,10 @@ cockpit opening the painter cuts out of the skin under the glass, `[x, z]` point
 is the first jet's); `more` (optional extra lines: `[{ pts: [[x, z], ...], closed: true, mirror: true }]`, for
 booms, a second tail, gloves, hinge lines of your movers). `src/airframe-dl9.js` shows a full `paint` block.
 
+Two things of `paint` are not for the painter but for a wing man's own shade (round 42, `src/foe-shade.js`, which lays thin sheets over the outlines): `bends` `[[x, y], ...]`, where a wing with a knee in it bends, from the
+root out, four points at most, y the middle of its thickness (one straight sheet lay over a gull's wing and put half of it in the dark); `finStands` `[foot x, foot y, cant]`, how its fins stand, for fins that lean far.
+`strokes` may use `chips(g, R, line, {...})` of `src/aircraft/leaf.js`: flecks of wear in nests along an edge.
+
 ## Undercarriage (round 6: `src/aircraft/gear.js`, for all ten)
 
 `gearFor(id, shape)` returns the same kind of pieces a shape does, for the legs, wheels and doors: named
