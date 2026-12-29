@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { AIR_GLSL } from '../air.js';
 import { CLOUD_SUN, DAY_SHADE } from '../land-worn.js';
+import { SEA_SUN, SEA_VEILS } from './cloud-sea.js';
 import { BIG_PARS } from '../moment.js';
 import { HEIGHTS_GLSL } from './heights.js';
 
@@ -38,7 +39,7 @@ uniform vec3 uDrift, uSunDir, uSunLow, uSunHigh, uAmbSky; uniform vec2 uSunAz; u
 #define DAY_K uDayK.z
 #define SHADE_GREY 0.58
 uniform vec3 uBounce;      // (the colour of the open ground, if the country says it among its uniforms: in the sun it lights what stands on it from below)
-${CLOUD_SUN}${DAY_SHADE}${HEIGHTS_GLSL}${AIR_GLSL}${BIG_PARS}
+${CLOUD_SUN}${SEA_SUN}${DAY_SHADE}${HEIGHTS_GLSL}${AIR_GLSL}${BIG_PARS}
 vec3 skyLow(vec2 d, float e) { float u = acos(clamp(dot(d / max(length(d), 1e-4), uSunAz), -1.0, 1.0)) * 0.31830989; return textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb; }
 uvec3 dice(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
 vec3 throwOf(ivec2 c, int k) { return vec3(dice(uvec3(uint(c.x + 32768), uint(c.y + 32768), uint(k))) & 65535u) / 65535.0; }
@@ -103,7 +104,7 @@ void main() {
   vec2 card = vec2(position.x, position.y * 0.5 + 0.5); from = foot + right * card.x * wide * 0.5 + up * (card.y - 0.09) * high; vUv = card; vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz + 1e-5)));
   float pic = uPicOf[int(own.y * 3.999)], top = fract(pic) > 0.4 ? 1.0 : 0.0, kind = floor(pic); vPic = vec4(kind, (LOWER) ? 0.485 : 0.985, 0.004 + 0.508 * top, own.x < 0.5 ? 1.0 : -1.0);
 #endif
-  vFrom = from; vOwn = own; vec3 w = cameraPosition + from; float dist = length(from); vec2 uv = at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w; float open = textureLod(uOpen, uv + 0.5 / uGrid.w, 0.0).r, sun = clamp((textureLod(uShade, uv, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0) * cloudSun(w.xz); if (uBigAt.w > 0.0) sun *= bigShade(w, uSunDir).x;
+  vFrom = from; vOwn = own; vec3 w = cameraPosition + from; float dist = length(from); vec2 uv = at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w; float open = textureLod(uOpen, uv + 0.5 / uGrid.w, 0.0).r, sun = clamp((textureLod(uShade, uv, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0); vec2 sea1 = seaOver(w, cloudSun(w.xz)); sun *= sea1.x; if (uBigAt.w > 0.0) sun *= bigShade(w, uSunDir).x;
   // (lit as the islands' trees are, trees.js: the last red of the sun softened, and with a low sun more of the sky, for the eye gets used to the dark)
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(ground / 1400.0, 0.0, 1.0)) * uSunK; float late = uDayK.w; sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * late);
   vLit = sunE * (sun * 0.3183); vAmb = (uAmbSky * 1.61 + vec3(0.8, 0.95, 1.15) * (uFill * 0.72)) * (uAmbK * mix(0.45, 1.0, open) * (1.0 + 1.5 * late)); vAmb = dayShade(vAmb, sunE, 0.75, open, sun) * LOWLY; 
@@ -113,7 +114,7 @@ void main() {
     float thin9 = 0.6 * textureLod(uNoise, w.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, w.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; thin9 = 1.45 * smoothstep(0.46, 0.64, thin9) - 0.24; float tw9 = max(dot(from.xz / max(length(from.xz), 1e-3), uSunAz), 0.0); tw9 *= tw9; vAmb *= (1.0 + vCov * (thin9 + 1.15 * tw9 * tw9 * smoothstep(300.0, 3500.0, dist))) * mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vCov * clamp(thin9 + 0.24, 0.0, 1.0)); }
 #endif
   vAmb += uBounce * sunE * (max(uSunDir.y, 0.0) * sun * 0.22); vTone = 0.72 + 0.56 * own.z;
-  float haze = uHazeB * airShare(cameraPosition.y, ground); vLeft = airLeft(haze * dist, thinAir(dist, cameraPosition.y)); vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y);
+  float haze = uHazeB * airShare(cameraPosition.y, ground); vLeft = airLeft(haze * dist, thinAir(dist, cameraPosition.y)); vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); vAmb *= sea1.y; vAir *= sea1.y;
 #ifdef MISTY
   // (the mist in the valleys, as the land has it: land-shader.js; what stands in it stands half out of it)
   { vec4 at4 = textureLod(uOpen, uv + 0.5 / uGrid.w, 0.0); float lies = at4.b * mix(0.6, 1.0, smoothstep(10.0, 40.0, abs(at4.g - 0.502) * 255.0)), wisp = 0.55 * textureLod(uNoise, w.xz / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, w.xz / 390.0 - uTime * vec2(0.0019, -0.0008), 1.0).g; vLeft *= exp(-min(45.0 / max(abs(from.y) / dist, 0.02), min(dist, 380.0)) * smoothstep(0.34, 0.80, lies * 0.62 + wisp * 0.72) * lies * uMistK * MISTY); }
@@ -126,7 +127,7 @@ export const BODY_FRAG = /* glsl */`
 #else
 #define ACROSS 12.0
 #endif
-precision highp float; uniform sampler2D uNoise, uCloudTex, uPics; uniform vec3 uSunDir, uColour; uniform vec2 uVeilRes; uniform float uCloudLow;
+precision highp float; uniform sampler2D uNoise, uCloudTex, uPics; uniform vec3 uSunDir, uColour; uniform vec2 uVeilRes; uniform float uCloudLow;${SEA_VEILS}
 varying vec3 vFrom, vLit, vAmb, vLeft, vAir, vOwn, vSun, vTop; varying vec4 vPic; varying vec2 vUv; varying float vTone;
 #ifdef CROWN
 varying float vCov;
@@ -166,7 +167,7 @@ void main() {
   col = alb * c * 2.17 * (vLit * sun * 0.64 + vAmb * open);
 #endif
   col = mix(vAir, col, vLeft);
-  if (cameraPosition.y > uCloudLow) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = col * cl.a + cl.rgb; }
+  if (uCloudSea.w > 0.5) col = throughSea(col, cameraPosition + vFrom, length(vFrom)); else if (cameraPosition.y > uCloudLow) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = col * cl.a + cl.rgb; }
   gl_FragColor = vec4(col, 1.0);
 }`;
 // ...and the dark beside each: a soft patch on the ground, drawn out away from a low sun
