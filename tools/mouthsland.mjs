@@ -4,7 +4,7 @@ import { keepOut } from '../src/gorge.js';
 import { layRiver } from '../src/river-run.js';
 import { Scrape } from '../src/scrape.js';
 export const it = areaOf('delta'), MID = 32768, islands = it.islands, G = it.heightAt, between = it.landBetween, isReal = true;
-export const scenery = () => ({ islands, base: null, area: it, heightAt: G, landBetween: between, onWater: it.onWater, walled: it.walled, setSky() { return true; }, changeSky() { return true; }, prepareSky() {} });
+export const scenery = () => ({ islands, base: null, area: it, heightAt: G, landBetween: between, onWater: it.onWater, walled: it.walled, setSky() { return true; }, changeSky() { return true; }, prepareSky() {}, ropes: { put() {}, gone() {}, cut() {} } });          // (ropes: there, so that they are in the way)
 // flight and combat of a test: ground, walls, water; call the answer every frame before combat.update (what src/main.js does with a scrape)
 export function lay(flight, combat, S) {
   flight.ground = combat.ground = G; combat.landBetween = between; const all = { x: MID, z: MID, radius: it.heights.half }; flight.walls = f => keepOut(f, all, G, 40, false); const R = layRiver(it, flight, S), rock = new Scrape(); let n = 0, now = 0; const seen = { touch: 0, grind: 0, crash: 0, cost: 0 };

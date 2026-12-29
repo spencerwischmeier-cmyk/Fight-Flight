@@ -2169,7 +2169,7 @@ export class Combat {
       this.toast(why === 'crash' || why === 'rock' ? 'Crashed' : 'Shot down', 'bad');
     } else if (why === 'hit') this.toast(this._hitWords(), 'bad');
     else if (why === 'crash') this.toast('Too low: armour damaged', 'bad');
-    else if (why === 'rock') { if (this.now >= P.fireT) { P.fireT = this.now + 4; this.toast('Scraping the rock', 'bad'); } }      // (src/scrape.js)
+    else if (why === 'rock') { if (this.now >= P.fireT) { P.fireT = this.now + 4; this.toast(this.flight.rub?.soft ? 'Into the leaves' : 'Scraping the rock', 'bad'); } }      // (src/scrape.js)
     else if (this.now >= P.fireT) { P.fireT = this.now + 4; this.toast(why === 'flak' ? 'Flak' : 'Taking fire', 'bad'); }      // (not a notice a round)
     // a round or a flak burst that only takes a little off is a graze: no flash and shake for every one of them,
     // and the news says so with a third detail (true), so the sound can be a rattle and not a missile's bang

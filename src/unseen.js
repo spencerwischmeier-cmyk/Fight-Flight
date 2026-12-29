@@ -11,6 +11,7 @@
 //   .by       who sees him just now, or null;  .shy(seconds)  nobody looks for so long;  .off = true: the whole of it is over (no bar)
 //   .add(eye), .drop(eye)    an eye may follow somebody: { e: an enemy } goes where he goes and is gone when he is; { on: false } is asleep; `low`: so near (m) it sees him under the edge as well
 //   .flock(i)                puts a flock up by hand;  news to the class: `J.herons?.(i)` and `J.warned?.(eye)` (the first moment somebody has him in his eyes)
+//   .add(...) with `pace`: how quickly this one makes up his mind, 1 as usual
 // Sums only, no page: it runs in Node (tools/mouthsunseen.node.mjs).
 import { water, height } from './areas/delta-shape.js';
 
@@ -44,7 +45,7 @@ export class Unseen {
       else { if (q.y == null || ask) { const w = J.here(q.x, q.z, 0, C._eyeAt ??= P.pos.clone()); q.wx = w.x; q.wz = w.z; if (q.y == null) q.y = J.land(w.x, w.z) + q.h; } }
       if (!q.on) { q.clear = false; continue; } const d = q.d = Math.hypot(q.wx - P.pos.x, q.wz - P.pos.z), out = this.under ? q.low : q.reach; if (d < near) near = d;
       if (d > out) { q.clear = false; continue; } if (ask) { const a = this._from ??= P.pos.clone(); a.set(q.wx, q.y + 3, q.wz); q.clear = !C.landBetween?.(a, P.pos); } if (!q.clear) continue;
-      const w = this.under ? (1 + 0.8 * (1 - d / q.low)) / o.slow : clamp(0.28 + 0.72 * (this.over - o.room) / o.warn, 0.28, 1) * (1 + 0.5 * (1 - d / q.reach)) / o.quick; if (w > most) { most = w; by = q; }
+      const w = this.under ? (1 + 0.8 * (1 - d / q.low)) / o.slow : clamp(0.28 + 0.72 * (this.over - o.room) / o.warn, 0.28, 1) * (1 + 0.5 * (1 - d / q.reach)) / o.quick * (q.pace ?? 1); if (w > most) { most = w; by = q; }
     }
     this.near = near; let birds = null;
     for (let i = 0; i < this.herons.length; i++) { const h = this.herons[i]; if (h.up || P.dead) continue; const w = J.here(h.x, h.z, 0, this._h ??= P.pos.clone()); if (Math.hypot(w.x - P.pos.x, w.z - P.pos.z) < (h.r ?? o.near) && P.pos.y - Math.max(0, height(lap(P.pos.x - J.goal.x + (J.mid?.[0] ?? 0)), lap(P.pos.z - J.goal.z + (J.mid?.[1] ?? 0)))) < o.high) { this.flock(i); birds = h; } }

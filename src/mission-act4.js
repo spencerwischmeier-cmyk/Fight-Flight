@@ -8,7 +8,7 @@ import { LINES_FOUR, CLOSING_FOUR } from './mission-lines-4.js';
 import { stub, Stub } from './mission-stub-4.js';
 // ---- MOUTHS
 import { BROWN, Brown } from './mission-brown.js';
-const UNDER = stub('under-the-edge', 'Under the Edge', 42, { island: 'Lantern Island', place: 'The Amber', sky: 'noon', kind: 'low run', blurb: 'Up the river below the trees, with a camera.' }), Under = Stub;
+import { UNDER, Under } from './mission-under.js';
 const CUTGRASS = stub('cutgrass', 'Cutgrass', 43, { island: 'Cutgrass', place: 'Cutgrass', sky: 'overcast', kind: 'chase', blurb: 'An airstrip that opens for forty seconds.' }), Grass = Stub;
 const TEETH = stub('the-teeth', 'The Teeth', 44, { island: 'The Teeth', place: 'The Teeth', sky: 'noon', kind: 'dogfight', blurb: 'Four aces behind fifty-eight stones.' }), Teeth = Stub;
 const SEAFIRE = stub('sea-fire', 'Sea Fire', 45, { island: 'The Mouths', place: 'The Mouths', sky: 'night', kind: 'night raid', blurb: 'No moon and no lamps. The water shows them.' }), Fire = Stub;

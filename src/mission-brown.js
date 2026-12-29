@@ -22,7 +22,7 @@ export const BROWN = {
   hints: { fishers: 'Look first: low and close past every boat. And no missile while a fisherman is near.', leak: 'Look at the ones nearest the sea first.', down: 'Their guns are small. Come in along the river, low, and go on past.' },
   goal: { island: 'The Mouths', reach: 5200 },
   start: { at: { ...D(5700, 19600), y: 170, toward: D(5000, 16700) } },
-  look: { wide: { easy: 135, normal: 112, hard: 95 }, high: { easy: 125, normal: 102, hard: 85 }, wave: 1300 }, near: 42, spare: { easy: 4, normal: 3, hard: 2 },
+  look: { wide: { easy: 170, normal: 142, hard: 115 }, high: { easy: 130, normal: 110, hard: 92 }, wave: 1300 }, near: 42, spare: { easy: 4, normal: 3, hard: 2 },
   calls: { leak: 'a41Leak', lastLeak: 'a41Last', win: 'a41Win' },
   phases: [
     {
