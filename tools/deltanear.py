@@ -21,6 +21,12 @@ P('camp','noon',[270,66,-500,-32,-10,0],"D.camp.people?.(1);",60),
 P('bridge','noon',[2350,15,9042,-90,0,0],"D.market.people(1);",20),
 P('bridge 2','noon',[2440,17,9080,-52,-3,0],"D.market.people(1);",30),
 P('steps','noon',[-9160,60,4420,28,-2,0],"D.temple.people(1);",30),
+P('steps from 700 m','dusk',[-9010,70,4840,24,0,0],"D.temple.people(1);",30),
+P('market from 300 m','storm',[2250,34,9100,-65,-3,0],"D.market.people(1);",30),
+P('camp by night','night',[640,34,-690,20,-9,0],"",30),
+P('camp from 2 km','night',[-300,60,900,-22,0,0],"",30),
+P('landing by night','night',[-1500,26,120,-140,-3,0],"",4),
+P('herons near','noon',[-1470,16,170,-150,-8,0],"",4),
 P('landing 3','dawn',[-3315,24,2965,-99,-6,0],"",4),
 ]
 want=sys.argv[1].split(',') if len(sys.argv)>1 else None
