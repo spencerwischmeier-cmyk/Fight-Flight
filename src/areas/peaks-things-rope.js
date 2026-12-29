@@ -8,6 +8,7 @@ import { Movers } from '../peaks-moving.js';
 import { Ropeway } from '../peaks-ropeway.js';
 import { people } from '../delta-people.js';
 import { MID, wrap } from '../delta-air.js';
+import { game } from '../game.js';
 const SHELL = [0.075, 0.085, 0.075], NOSE = [0.11, 0.04, 0.03];
 
 export function* ironside(kit) {
@@ -53,12 +54,15 @@ export function* ropeway(kit) {
     T.solid(0, 9, 0).face([[-L / 2 + 1.6, -H / 2, -W / 2 + 1.3], [L / 2 - 1.6, -H / 2, -W / 2 + 1.3], [L / 2 - 1.6, -H / 2, W / 2 - 1.3], [-L / 2 + 1.6, -H / 2, W / 2 - 1.3]], mul(c, 0.5), 0, [[0, 0], [L, 0], [L, W], [0, W]], 0, 19.4).solid(0, -9, 0).face([[-L / 2, H / 2 - 1.6, -W / 2 + 0.3], [L / 2, H / 2 - 1.6, -W / 2 + 0.3], [L / 2, H / 2 - 1.6, W / 2 - 0.3], [-L / 2, H / 2 - 1.6, W / 2 - 0.3]], [0.05, 0.045, 0.04], 0, [[0, 0], [L, 0], [L, W], [0, W]], 0, 1);
     T.box(0, 0, hang - 2.2, hang - 0.3, 5.5, 1.2, IRON, 19.4); for (const u of [-1.9, 1.9]) T.tube([[u, hang + 0.35, -0.5], [u, hang + 0.35, 0.5]], 0.85, DARK, 6, 19.4);
     for (const [u, v, y] of [[0, -2.5, 0], [0, 0, 0.5], [0, 2.5, 0]]) T.tube([[-L * 0.42, H / 2 - 0.4 + y, v], [L * 0.22, H / 2 - 0.4 + y, v]], 1.25, SHELL, 5, 7.4).tube([[L * 0.22, H / 2 - 0.4 + y, v], [L * 0.44, H / 2 - 0.4 + y, v]], 0.85, NOSE, 5, 7.4); }); if (k % 5 === 4) yield; }
+  let said = 0; const v = new kit.THREE.Vector3(), hear = (name, b, gain, ref) => { try { game.sound?.play?.(name, { pos: v.set(b.x + MID, b.y, b.z + MID), gain, ref }); } catch (e) { /* only silence */ } };
   yield* F.done(); yield* B.done(); const far0 = F.q?.see, near0 = B.q?.see; void WARM; void RUST; void PANEL;
   kit.each((camera, time, dt) => {
     R.step(dt); if (R.torn >= 0) { down.value = Math.min(400, 4.9 * R.tornFor * R.tornFor); rope.see = R.tornFor > 9 ? -1e6 : far; } else if (down.value) { down.value = 0; rope.see = far; }
     for (const [k, p] of R.pylons.entries()) { const [x, z, a] = mid(p); P.put(k, x, p.foot, z, a, 0, p.lean * (k % 2 ? 1.45 : -1.45)); p.solid.top = p.lean > 0.3 ? 0 : p.top; }
     // (the six nearest of them are drawn whole, the others as a tub on two arms; none at all if nobody is near enough)
     const cx = wrap(camera.position.x - MID), cz = wrap(camera.position.z - MID); let m = 0, near = 1e12; for (const b of R.buckets) { b.d2 = b.on ? (b.x - cx) ** 2 + (b.z - cz) ** 2 : 1e12; near = Math.min(near, b.d2); }
+    // (the rope that parts, and what comes down: heard from here, whoever cut it)
+    for (const b of R.buckets) { if (b.falling && !b.cut1) { b.cut1 = true; if (R.torn < 0 || said < time) { said = time + 0.8; hear('ropeCut', b, 0.9, 900); } } if (b.landed && !b.down1) { b.down1 = true; hear('bucketDown', b, 1, 1100); } }
     for (const b of R.buckets) { const a = Math.atan2(-Math.cos(b.h), -Math.sin(b.h)); if (!b.on) { F.hide(b.i); continue; } if (b.d2 < 1.0e6 && m < NEAR) { B.put(m++, b.x, b.y, b.z, a, b.tip, b.roll, b.load === 'empty'); F.hide(b.i); } else F.put(b.i, b.x, b.y, b.z, a, b.tip, b.roll); }
     while (m < NEAR) B.hide(m++); if (F.q) F.q.see = near < 3.6e7 ? far0 : -1e6; if (B.q) B.q.see = near < 1.0e6 ? near0 : -1e6;
   });
