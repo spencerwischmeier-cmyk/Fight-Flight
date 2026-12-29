@@ -549,7 +549,7 @@ ${NORTH_GROUND}#endif
   float depth = max(-h, 0.0);
 #ifdef NORTH
   if (depth > 0.0) {      // (stones and weed under clear cold water, pale and green close to the shore. All one black it was a moat round the snow)
-    vec3 bed9 = mix(vec3(0.180, 0.215, 0.205), vec3(0.050, 0.078, 0.072), smoothstep(0.44, 0.58, 0.6 * mid + 0.4 * fine)) * (0.75 + 0.5 * soil.a); bed9 = mix(bed9, vec3(0.215, 0.375, 0.385), smoothstep(1.6, 0.2, depth + 1.5 * (fine - 0.5)));
+    vec3 bed9 = mix(vec3(0.140, 0.160, 0.156), vec3(0.046, 0.066, 0.064), smoothstep(0.44, 0.58, 0.6 * mid + 0.4 * fine)) * (0.75 + 0.5 * soil.a); bed9 = mix(bed9, vec3(0.190, 0.310, 0.325), smoothstep(1.6, 0.2, depth + 1.5 * (fine - 0.5)));
     alb = mix(alb, mix(bed9, vec3(0.24, 0.62, 0.68), vIce), smoothstep(0.0, 1.0, depth));
   }
 #else
