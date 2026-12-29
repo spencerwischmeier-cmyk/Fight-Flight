@@ -73,6 +73,11 @@ function soup(T, part, keep) { const P = T.B?.pos ?? T.pos, I_ = T.B?.idx ?? T.B
 const { JET_IDS } = await src('airframes.js'), JETS = Object.fromEntries(JET_IDS.map(id => [`jet-${id}`, async () => {
   const { buildAircraft, carried, cruisePose, wantShape } = await src('aircraft/index.js'); await wantShape(id); const { middle } = await src('friend-shape.js'), g = middle(buildAircraft(id, { plain: true }), 1500); let r; do r = g.next(); while (!r.done); void carried; void cruisePose; return { list: [[r.value, I]], most: 1500, edges: 420, weak: [] }; }]));
 
+// (the rivals' own, large, and the enemy's kinds as large as that: for the one that is spoken of)
+const { DUELS } = await src('mission-rivals.js'), big = id => async () => { const { buildAircraft, wantShape } = await src('aircraft/index.js'); await wantShape(id); const { middle } = await src('friend-shape.js'), g = middle(buildAircraft(id, { plain: true }), 9000); let r; do r = g.next(); while (!r.done); return { list: [[r.value, I]], most: 9000, edges: 3000, weak: [] }; };
+const LARGE = { ...Object.fromEntries(DUELS.map(d => [`rival-${d.rival.aircraft}`, big(d.rival.aircraft)])), ...Object.fromEntries(['fighter', 'ace', 'drone', 'heavy', 'gunship', 'transport', 'heli', 'skimmer', 'winged'].map(k => [`big-${k}`, async () => ({ list: rotor(k, [[E.buildEnemyShape(k), I]]), most: 9000, edges: 1600, weak: [] })])),
+  async 'big-cargo'() { const H = await src('ships-shape.js'); return { list: [[H.cargoShape(), I]], edges: 1900, weak: [] }; }, async 'big-escort'() { const H = await src('ships-shape.js'); return { list: [[H.escortShape(false), I]], edges: 1500, weak: [] }; } };
+
 // ---- the work: one skin, out of sight away, thinned, light, edges
 const { thin } = await src('friend-shape.js');
 function gather(list) {
@@ -121,15 +126,15 @@ function make({ list, weak = [], most = 24000, edges = 9000 }) {
 // Whole numbers of a half unit's 1/32767, each told by how far it is from the one before; high bytes apart from low ones: they pack to a third.
 function pack(m) {
   // (corners in the order in which the faces ask for them, so that the numbers of the faces are small steps)
-  const n = m.V.length / 3, to = new Int32Array(n).fill(-1), order = []; for (const i of m.idx) if (to[i] < 0) { to[i] = order.length; order.push(i); } const v = order.length, q = Math.round, clamp = x => Math.max(-32767, Math.min(32767, q(x * 65534 / 1.02))), S = [];
+  const n = m.V.length / 3, to = new Int32Array(n).fill(-1), order = []; for (const i of m.idx) if (to[i] < 0) { to[i] = order.length; order.push(i); } const v = order.length, q = Math.round, big = m.V.reduce((a, x) => Math.max(a, Math.abs(x)), m.lines.reduce((a, p) => Math.max(a, Math.abs(p[0]), Math.abs(p[1]), Math.abs(p[2])), 0.5)), clamp = x => q(x / big * 32767), S = [];
   const two = a => { let p = 0; const lo = Buffer.alloc(a.length), hi = Buffer.alloc(a.length); a.forEach((x, i) => { let d = ((x - p) << 16) >> 16; p = x; d = d < 0 ? -2 * d - 1 : 2 * d; lo[i] = d & 255; hi[i] = d >> 8; }); S.push(lo, hi); }, one = a => { let p = 0; const b = Buffer.alloc(a.length); a.forEach((x, i) => { b[i] = (x - p) & 255; p = x; }); S.push(b); };
-  for (let k = 0; k < 3; k++) two(order.map(i => clamp(m.V[i * 3 + k]))); for (let k = 0; k < 3; k++) one(order.map(i => q(m.NN[i * 3 + k] * 127))); one(order.map(i => q(m.ao[i] * 255)));
+  for (let k = 0; k < 3; k++) two(order.map(i => clamp(m.V[i * 3 + k]))); for (let k = 0; k < 3; k++) one(order.map(i => q(m.NN[i * 3 + k] * 127))); one(order.map(i => q(m.ao[i] * 127)));
   { const a = Array.from(m.idx, i => to[i]); let top = 0; const d = a.map(i => { const r = top - i; if (i === top) top++; return r; }); const lo = Buffer.alloc(d.length), hi = Buffer.alloc(d.length); d.forEach((x, i) => { lo[i] = x & 255; hi[i] = x >> 8; }); S.push(lo, hi); }
-  for (let k = 0; k < 3; k++) two(m.lines.map(p => clamp(p[k]))); one(m.lines.map(p => q(p[3] * 255)));
-  const head = Buffer.from(JSON.stringify({ v, i: m.idx.length, e: m.lines.length / 2, ...m.meta })), len = Buffer.alloc(4); len.writeUInt32LE(head.length); return Buffer.concat([len, head, ...S]);
+  for (let k = 0; k < 3; k++) two(m.lines.map(p => clamp(p[k]))); one(m.lines.map(p => q(p[3] * 127)));
+  const head = Buffer.from(JSON.stringify({ v, k: +big.toFixed(6), i: m.idx.length, e: m.lines.length / 2, ...m.meta })), len = Buffer.alloc(4); len.writeUInt32LE(head.length); return Buffer.concat([len, head, ...S]);
 }
 
-const LISTED = path.join(root, 'src/briefing-figure-files.js'), had = fs.existsSync(LISTED) ? (await import(LISTED)).FIGURES : {}, ALL = { ...GREAT, ...SMALL, ...JETS }, ask = process.argv.slice(2).filter(a => !a.startsWith('-')), now = { ...had };
+const LISTED = path.join(root, 'src/briefing-figure-files.js'), had = fs.existsSync(LISTED) ? (await import(LISTED)).FIGURES : {}, ALL = { ...GREAT, ...SMALL, ...JETS, ...LARGE }, ask = process.argv.slice(2).filter(a => !a.startsWith('-')), now = { ...had };
 for (const [name, f] of Object.entries(ALL)) {
   if (ask.length && !ask.includes(name)) continue; const t0 = performance.now(); let m; try { m = make(await f()); } catch (e) { console.log(name, 'FAILED', String(e.stack).slice(0, 400)); continue; }
   const z = zlib.deflateRawSync(pack(m), { level: 9 }), file = `art/holo-${name}-${crypto.createHash('sha256').update(z).digest('hex').slice(0, 8)}.bin`; if (now[name] && now[name] !== file) fs.rmSync(path.join(root, now[name]), { force: true }); fs.writeFileSync(path.join(root, file), z); now[name] = file; console.log(name.padEnd(12), `${(z.length / 1024).toFixed(0)} KB`.padStart(7), m.told, `${Math.round(performance.now() - t0)} ms`);
