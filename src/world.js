@@ -236,7 +236,9 @@ export class World {
     const e = a.sunIrradiance(3.4);
     // (by a high sun a cloud is white, whatever the air has taken out of the light on its way: in the sunlight's own cream a noon heap was the colour of wool)
     const high = Math.min(1, Math.max(0, (a.sunDir.y - 0.25) / 0.35)) * 0.6, y = 0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2];
-    c.uSunE.value.set(e[0] + (y - e[0]) * high, e[1] + (y - e[1]) * high, e[2] + (y - e[2]) * high).multiplyScalar(this.cloudSun);
+    // (round 37: and a sun at the horizon is not brick red on them: what comes round it from the whole bright sky there is gold. All of dusk's clouds were one salmon)
+    const low = 0.27 * (1 - Math.min(1, Math.max(0, (a.sunDir.y - 0.03) / 0.12))) * (a.sunDir.y > 0 ? 1 : 0);
+    c.uSunE.value.set(e[0] + (y - e[0]) * high + (1.12 * y - e[0]) * low, e[1] + (y - e[1]) * high + (1.04 * y - e[1]) * low, e[2] + (y - e[2]) * high + (0.78 * y - e[2]) * low).multiplyScalar(this.cloudSun);
     c.uAmbTop.value.set(a.ambSky[0], a.ambSky[1], a.ambSky[2]).multiplyScalar(1.0 * this.cloudAmb);
     c.uAmbBot.value.set(a.ambHorizon[0], a.ambHorizon[1], a.ambHorizon[2]).multiplyScalar(0.3 * this.cloudAmb);
     const eh = a.sunIrradiance(10.5);
@@ -415,11 +417,11 @@ export class World {
     const fill = L.cloudFill * (1 - ss(0.24, 0.42, h - up)) * (L.cloudRag > 0 ? ss(0, L.cloudRag, h - up) * ss(0.02, 0.40, cov) : 1);
     const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9;
     const xt = Math.min(1, Math.max(0, torn) + cov * fill) - 1 + covH;
-    const big = ss(0.08, 0.55, top), dk = L.cloudRag > 0.02 ? Math.min(1, Math.max(0, 1 - 1.6 * big)) : -1, bump = Math.min(1, Math.max(0, 0.5 + ((dk < 0 ? n[1] * (0.05 + 0.41 * big) + n[2] * (0.35 - 0.04 * big) + n[3] * (0.60 - 0.37 * big) : n[1] * (0.42 + 0.20 * dk) + n[2] * (0.33 - 0.07 * dk) + n[3] * (0.25 - 0.13 * dk)) - 0.68) * 2.7));      // (dk: DECK in shaders.js)
+    const big = ss(0.08, 0.55, top), dk = L.cloudRag > 0.02 ? Math.min(1, Math.max(0, 1 - 1.6 * big)) : -1, bump = Math.min(1, Math.max(0, 0.5 + ((dk < 0 ? n[1] * (0.05 + 0.51 * big) + n[2] * (0.35 - 0.07 * big) + n[3] * (0.60 - 0.44 * big) : n[1] * (0.42 + 0.20 * dk) + n[2] * (0.33 - 0.07 * dk) + n[3] * (0.25 - 0.13 * dk)) - 0.68) * 2.7));      // (dk: DECK in shaders.js)
     const foot = 0.76 + 0.44 * Math.min(1, Math.max(0, 1.455 - 1.82 * cov)), bite = (foot + (1 - foot) * ss(0.02, 0.55, hh)) * (1 - 1.5 * fill) + 2 * Math.max(L.cloudRag, 0) * (1 - ss(0, 0.2, hh));
     const side = 1 - Math.min(cov * (1.5 - 0.38 * big), 1), roof = ss(1 - Math.min(0.75, 0.155 / Math.max(top, 0.04)), 1, hr);
     const xh = Math.max(1 - Math.sqrt(side * side + roof * roof), 0) * ss(0, 0.03 + 0.45 * Math.min(1, Math.max(0, 0.74 - n[2])), hh) * (0.6 + 0.4 * thin) * 1.28 - 0.19 * roof - bite * (1 - bump), deep = 1.05 - 0.57 * big;
-    const eaten = 0.42 * (0.30 + 0.75 * b), d = (Math.min(1, (xt + (xh - xt) * b) / (covH + (deep - covH) * b)) - eaten) / (1 - eaten);        // (what the fine noise eats off the edges, on average)
+    const eaten = 0.42 * (0.30 + (dk < 0 ? 0.75 : 0.25) * b), d = (Math.min(1, (xt + (xh - xt) * b) / (covH + (deep - covH) * b)) - eaten) / (1 - eaten);        // (what the fine noise eats off the edges, on average)
     return d <= 0 ? 0 : Math.min(1, d * (1 + 5.2 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * L.cloudDense;
   }
 
