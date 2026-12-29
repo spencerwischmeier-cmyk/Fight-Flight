@@ -35,6 +35,8 @@ export const roofWords = (leaf, colour, scale) => /* glsl */`
 // like the teeth of a saw. So the squares are only the screen that this is painted on. A look goes in a straight line; where it comes down through the height of the tree tops (vRel.y over the water), is there forest? Then that is what he sees, and not what lies behind it. If
 // not, it goes on down until it meets the side of the forest, or the mud, or the water. The picture of shores says to the metre where they are, and it is smooth. p, land, uv, uv2, flat1, metres, goX, goY, mid and fine are moved to the place that is really seen.
 export const BANK_PARS = /* glsl */`
+uniform highp usampler2D uHeights; uniform vec4 uGrid;
+float topAt(vec2 at) { ivec2 i = clamp(ivec2(floor((at + uGrid.z) / (2.0 * uGrid.z / uGrid.w))), ivec2(0), ivec2(int(uGrid.w) - 2)); return uGrid.y + uGrid.x * float(max(max(texelFetch(uHeights, i, 0).r, texelFetch(uHeights, i + ivec2(1, 1), 0).r), max(texelFetch(uHeights, i + ivec2(1, 0), 0).r, texelFetch(uHeights, i + ivec2(0, 1), 0).r))); }      // (the highest of the four places round it)
 float wall9 = 0.0, high9 = 0.0, side9 = 0.0, shade9 = 1.0;      // (1: this is the side of the forest; how high up it, 0 at the water to 1 at the tops)
 float forestAt(vec2 at, vec2 at0, float up) {      // metres to the edge of the forest: over 0 in it (up: how high over the water, 0 to 1: heads hang out over it, and under them it stands back)
   vec2 u = at / (2.0 * uHalf) + 0.5 + 0.5 / UGRID; float s = (textureLod(uOpen, u + 0.5 / UGRID, max(0.0, log2(metres / 60.0))).g - 0.50196) * 255.0; if (s > 22.0) return -8.0 - s; float f = textureLod(uGround, u, max(0.0, log2(metres / 30.0))).r; vec2 n = textureLod(uNoise, (at0 + up * vec2(31.0, -23.0)) / 71.0, max(0.0, log2(metres * 128.0 / 71.0))).rg - 0.5;
@@ -49,6 +51,7 @@ export const BANK_GLSL = /* glsl */`
       float t0 = m9 < -1e-4 ? (a9 - top9) / -m9 : -1e6; bool over9 = t0 > -0.98 * far9; t0 = max(t0, -0.98 * far9); if (a9 < 0.5 && -t0 < s9 - 16.0) over9 = false;      // (so far out in the river no tree can stand before it)
       // (only the strip between the squares' wall and the true edge: what stands deeper in the forest hides by itself what is behind it, or it is lower than was thought)
       float c0 = over9 ? forestAt(land + go9 * t0, p + go9 * t0, 1.0) : -1.0;
+      if (c0 > 0.0 && t0 < -45.0 && dist < 6000.0 && topAt(land + go9 * t0) < vWorld.y - a9 + top9 - 5.0) c0 = -1.0;      // (over lower trees he sees farther)
       if (c0 > 0.0 && (t0 > -9.0 || c0 < mix(42.0, 200.0, smoothstep(3800.0, 6200.0, dist)))) { hit9 = 1; moved9 = t0; }
       else {
         float low9 = a9 * smoothstep(5.0, 11.0, a9), t1 = m9 < -1e-4 ? min(low9 / -m9, 200.0) : 200.0, t = 0.0, c = t0 > -0.01 ? -1.0 : forestAt(land, p, a9 / top9);

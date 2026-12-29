@@ -96,7 +96,12 @@ void main() {
     // (every other one hangs in the wall behind and above those: curtains of lianas and heads that lean out over the water, or the wall over the first row is a painted slope)
     if (fract(own.x * 11.7 + own.z * 5.1) < 0.5) { float foot0 = landAt(at + g * 8.0), top0 = landAt(at - g * 40.0); if (top0 - foot0 < 16.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } at -= g * (9.0 + 14.0 * own.y); hung = mix(foot0, top0, 0.24 + 0.46 * own.y); } }
 #endif
-  float ground = hung > -1e3 ? hung : landAt(at), high = wide * uHigh * (0.8 + 0.4 * own.y); vec3 foot = vec3(at.x - uEye.x, ground - cameraPosition.y, at.y - uEye.z), from;
+  float ground = hung > -1e3 ? hung : landAt(at);
+#if defined(CROWN) && CROWN == 0
+  // (at the edge of the forest over a river the heights, a point every twenty metres, slope down to the water. The trees do not: they stand as high there as those behind them, or their lower halves were cut off by the river)
+  { vec2 q = at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w; float s0 = (textureLod(uOpen, q, 0.0).g - 0.50196) * 255.0; if (s0 > -36.0) { if (s0 > -8.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } float d = 24.0 / (2.0 * uHalf); vec2 g = vec2(textureLod(uOpen, q + vec2(d, 0.0), 0.0).g - textureLod(uOpen, q - vec2(d, 0.0), 0.0).g, textureLod(uOpen, q + vec2(0.0, d), 0.0).g - textureLod(uOpen, q - vec2(0.0, d), 0.0).g); ground = max(ground, landAt(at - g / max(length(g), 1e-3) * (38.0 + s0)) - 1.5); } }
+#endif
+  float high = wide * uHigh * (0.8 + 0.4 * own.y); vec3 foot = vec3(at.x - uEye.x, ground - cameraPosition.y, at.y - uEye.z), from;
 #ifdef STONE
   float turn = own.z * 6.2832, c = cos(turn), s = sin(turn); vec3 q = position * (0.78 + 0.44 * fract(own.yzx * 7.3 + position.zxy * 3.1)); q.xz *= vec2(1.0, 0.62 + 0.5 * own.y);
   from = foot + vec3((c * q.x - s * q.z) * wide * 0.5, (q.y * 0.5 + 0.30) * high, (s * q.x + c * q.z) * wide * 0.5); vUv = q.xz;
@@ -107,10 +112,10 @@ void main() {
   vec3 in1 = normalize(foot), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = cross(right, in1); float pick1 = fract(own.x * 7.13 + own.y * 3.71), down1 = smoothstep(0.42, 0.66, -in1.y + 0.10 * (own.z - 0.5)), row1 = float(CROWN);
 #if CROWN == 0
   // (a round head: from wherever it is seen it turns to the eye, and lies a little nearer than its place, or the roof it stands in would cut it)
-  // (which make: by the dice, and by what grows here. No tree stands in a creek, and none nearer than twenty metres to a river: that is the bank's own row, and a head of the roof was cut off by the water there)
-  if (open1.g > 0.4157 || grows1.z > 0.5 || grows1.w > 0.5 || (grows1.y > 0.5 && fract(own.z * 17.3) < 0.30)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } int make1 = 0; while (make1 < 7 && pick1 > UPTO[make1]) make1++; if (fract(pick1 * 13.7) < 0.55 * grows1.x) make1 = WETS[int(fract(pick1 * 57.3) * 3.999)]; else if (make1 > 4 && make1 != 6 && grows1.y > 0.5) make1 = 0;
+  // (which make: by the dice, and by what grows here. No tree stands in a creek)
+  if (grows1.z > 0.5 || grows1.w > 0.5 || (grows1.y > 0.5 && fract(own.z * 17.3) < 0.30)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } int make1 = 0; while (make1 < 7 && pick1 > UPTO[make1]) make1++; if (fract(pick1 * 13.7) < 0.55 * grows1.x) make1 = WETS[int(fract(pick1 * 57.3) * 3.999)]; else if (make1 > 4 && make1 != 6 && grows1.y > 0.5) make1 = 0;
   wide *= mix(MAKE[make1].x, MAKE[make1].y, pow(own.x, 1.7)) / mix(uSize.x, uSize.y, own.x * own.x) * (1.0 + 0.30 * grows1.y);
-  from = foot + vec3(0.0, (-0.05 + 0.22 * own.y) * wide, 0.0) - in1 * wide * 0.36 + (right * position.x + up * position.y) * wide * 0.5; float col1 = float(make1 % 4); row1 = float(make1 / 4); tone1 = mix(MAKE[make1].z, MAKE[make1].w, own.z);
+  from = foot + vec3(0.0, (-0.07 + 0.17 * own.y + 0.26 * pow(own.y, 9.0)) * wide, 0.0) - in1 * wide * 0.36 + (right * position.x + up * position.y) * wide * 0.5; float col1 = float(make1 % 4); row1 = float(make1 / 4); tone1 = mix(MAKE[make1].z, MAKE[make1].w, own.z);
 #elif CROWN == 2
   // (a giant: upright, its trunk in the roof)
   if (max(grows1.z, grows1.w) > 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
@@ -208,6 +213,10 @@ void main() {
   if (vPic.z < 0.5)
 #endif
   if (vPic.y > 0.0) t = mix(t, texture2D(uPics, vec2(at1.x, (vUv.y * 0.494 + 1.5) / 4.0), FINER), vPic.y);
+#endif
+#if CROWN != 4
+  // (from near by one point of the picture covers several of ours: smaller leaves, light and dark, and an edge that is not cut out with scissors)
+  float near8 = 1.0 - smoothstep(90.0, 330.0, length(vFrom)); if (near8 > 0.0) { vec2 at8 = vUv * 1.3 + vOwn.xy * 7.0; vec3 m8 = texture2D(uNoise, at8).rgb - 0.5, k8 = texture2D(uNoise, at8.yx * 3.1).rgb - 0.5; t.b += near8 * (0.75 * m8.g + 0.85 * k8.r); t.rg += near8 * (0.30 * m8.rg + 0.42 * k8.gr); t.a += near8 * (0.45 * k8.g + 0.25 * m8.r); }
 #endif
   if (t.a < 0.36) discard;
   vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.05))) + vTop * 0.30); float tone = vOwn.z, up1 = dot(n, vTop), sky1 = t.b, tall1 = vUv.y * vTop.y + 0.7 * vTop.z;
