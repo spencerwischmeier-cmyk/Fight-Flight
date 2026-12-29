@@ -127,7 +127,7 @@ export const NORTH_GROUND = /* glsl */`
     }
     float calm8 = smoothstep(1.8, 0.7, metres); vec3 white = vec3(0.532, 0.560, 0.604) * (0.88 + 0.12 * mix(streak, 0.5 * mid + 0.25, calm8) + 0.14 * mid) * (0.90 + 0.20 * big) * (1.0 + 0.05 * plate9 + 0.10 * clamp(ridge9, -1.0, 1.0));
     white *= mix(1.0, 0.90 + 0.20 * soil.b, close9);      // (grain, from low down)
-    if (thin9 > 0.0) white = mix(white, stone * 0.9 + 0.12 * white, 0.62 * thin9 * smoothstep(0.62, 0.36, soil.b + 0.4 * (fine - 0.5)));
+    if (thin9 > 0.0) white = mix(white, stone * 0.9 + 0.12 * white, 0.62 * thin9 * smoothstep(0.50, 0.70, soil.b + 0.5 * (fine - 0.5)));      // (thin snow lies in the joints, and the backs of the stones look out of it)
     white *= mix(vec3(1.0), vec3(0.82, 0.91, 1.02), min(smoothstep(-0.05, -0.55, spur) + 0.75 * calm8 * smoothstep(0.50, 0.34, mid + 0.25 * (grit9 - 0.5)), 1.0));      // (hollows see less of the sky's white and more of its blue; so do the dips between the drifts)
     alb = mix(stone, white, snow); rocky = 1.0 - snow; lift = snow * clamp(ridge9 + 0.10 * plate9, -0.75, 0.75) + (lift9 - 0.35 * chimney9) * rocky;
     bump *= mix(1.0, 0.35, snow);
