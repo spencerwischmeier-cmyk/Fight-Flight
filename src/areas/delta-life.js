@@ -44,7 +44,8 @@ export function* life(kit) {
   kit.each((camera, time) => { if (time < next && time > next - 1) return; next = time + 0.2; const c = camera.position, x = wrap(c.x - MID), z = wrap(c.z - MID), low = 1 - smooth(50, 420, c.y - Math.max(0, h(x, z))), night = kit.night?.() ?? 0, ashore = smooth(-300, 300, inland(x, z)), shore = kit.land.A?.water ? kit.land.A.water(x, z, W) : -999; let fall = 0; for (const f of FALLS) fall = Math.max(fall, clamp01(1 - Math.hypot(x - f.x, z - f.z, (c.y - 200) * 0.7) / (700 + 6 * f.wide)) * Math.min(1, 0.45 + f.wide / 600));
     // (the frogs stop, all of them at once, as something that size gets up in the water; they begin again by and by when it is gone)
     if (game.boss?.omenK > 0 || game.boss?.on) still = 1; else if (still > 0) still = Math.max(0, still - 0.01); const alive = still > 0.6 ? 0 : 1 - still / 0.6;
-    HEARD.jungle = low * ashore * (1 - night) * alive; HEARD.frogs = low * night * ashore * smooth(-260, -20, shore) * alive; HEARD.jungleNight = low * ashore * night * alive * 0.62 + HEARD.frogs * 0.38; HEARD.greatFall = fall * fall; HEARD.market = clamp01(1.3 - Math.hypot((x - MARKET.x) / 700, (z - 8900) / 420)) * low; });
+    const day = 1 - 0.6 * clamp01(game.scenery?.rain ?? 0) - 0.3 * fall * fall;          // (birds sing little in heavy rain, and nobody hears them by the great fall)
+    HEARD.jungle = low * ashore * (1 - night) * alive * day; HEARD.frogs = low * night * ashore * smooth(-260, -20, shore) * alive; HEARD.jungleNight = low * ashore * night * alive * 0.62 + HEARD.frogs * 0.38; HEARD.greatFall = fall * fall; HEARD.market = clamp01(1.3 - Math.hypot((x - MARKET.x) / 700, (z - 8900) / 420)) * low; });
   yield* fireflies(kit);
 }
 // Fireflies: points of green gold that breathe, in a net of cells round the eye wherever a bank is (the land's own heights say so: a metre to nine over water that is near), by night and lower than 260 m
