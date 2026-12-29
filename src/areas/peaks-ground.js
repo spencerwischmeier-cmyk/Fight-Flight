@@ -105,7 +105,7 @@ const GROUND_WORDS = /* glsl */`
     // (its great forms, buttresses and gullies, are in the heights themselves since round 38: peaks-shape.js, troughs. One wall is broken, the next one smooth and whole, with nothing on it but what water has drawn)
     float whole8 = smoothstep(0.42, 0.60, 0.65 * vSlow.y + 0.35 * f8.g);
     // (most of a wall is one stone from end to end, with no layer in it: only here and there do the beds come through, and then half as strong as the picture of them has it)
-    float solid8 = smoothstep(0.48, 0.62, 0.45 * whole8 + 0.55 * drawn(side8, vec2(90.0 * (mid - 0.5), 0.35), 1700.0, 950.0, y8, 2, 0.0) + 0.10 * (mid - 0.5)); alb = mix(alb, vec3(0.152, 0.156, 0.163) * clamp(1.0 + 1.35 * face, 0.35, 1.7) * (0.80 + 0.40 * mid), (0.42 + 0.58 * solid8) * rocky); alb *= 1.0 - 0.66 * rocky * smoothstep(-0.10, -0.40, face);      // (into a crack no light comes, from whatever sky)
+    float solid8 = smoothstep(0.48, 0.62, 0.45 * whole8 + 0.55 * f8.b + 0.10 * (mid - 0.5)); alb = mix(alb, vec3(0.152, 0.156, 0.163) * clamp(1.0 + 1.35 * face, 0.35, 1.7) * (0.80 + 0.40 * mid), (0.42 + 0.58 * solid8) * rocky); alb *= 1.0 - 0.66 * rocky * smoothstep(-0.10, -0.40, face);      // (into a crack no light comes, from whatever sky)
    
     N = normalize(mix(N, Ng, 0.30 * max(whole8, solid8) * wall8 * smoothstep(0.8, 3.0, metres)));
     alb *= mix(vec3(1.0), mix(vec3(0.89, 0.92, 0.97), vec3(1.24, 1.05, 0.79), warm8), rocky);
