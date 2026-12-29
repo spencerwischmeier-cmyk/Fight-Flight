@@ -19,14 +19,14 @@ export const SKY = {
     cloud: { kind: 'sheet', pace: 1.35, family: 1, rags: 0.9, lift: 3200, dense: 0.4, fill: 0.2, billow: 0.5, clear: 0.66, whole: 0.95, cover: 0.55, thick: [0.05, 0.09] },
   },
   overcast: {
-    sat: 0.42, tint: [0.82, 0.73, 0.60], lift: 1.5, sunTint: [0.16, 0.135, 0.10], veilTint: [0.90, 0.80, 0.66], caps: NONE, air: 1.4, under: [0, 0.8, 0], damp: 0.7, landAmb: 1.6,
+    sat: 0.42, tint: [0.82, 0.73, 0.60], lift: 1.5, sunTint: [0.16, 0.135, 0.10], veilTint: [0.90, 0.80, 0.66], caps: NONE, air: 1.4, under: [0, 0.8, 0], damp: 0.7, landAmb: 2.2,
     cloud: { kind: 'deck', lift: 1100, dense: 0.9, fill: 0.34, ragged: 0.03, billow: 0.7, drift: 7, clear: 0.18, whole: 0.55, cover: 0.96, thick: [0.08, 0.18] },
   },
-  night: { landAmb: 2.1, landSun: 3.2, sunTint: [0.82, 0.96, 1.22], mie: 0.55, stars: 2.0, sat: 0.85, tint: [1.45, 1.9, 2.7], veilK: 0.08, caps: NONE, air: 0.7, under: [0, 0, 0], cloud: { kind: 'few', pace: 1.3, lift: 2200, dense: 0.6, fill: 0, billow: 0.9, from: 0.80, to: 0.99, family: 0.4, open: AWAY } },
+  night: { landAmb: 2.9, landSun: 9, sunTint: [0.62, 0.95, 1.85], mie: 0.55, stars: 3.0, sat: 0.85, tint: [1.45, 1.9, 2.7], veilK: 0.08, caps: NONE, air: 0.7, under: [0, 0, 0], cloud: { kind: 'few', pace: 1.3, lift: 2200, dense: 0.6, fill: 0, billow: 0.9, from: 0.80, to: 0.99, family: 0.4, open: AWAY } },
   // the hour of the storm: the sun a white coin behind high dust, the horizon the colour of a lion (dust.js brings the wall)
   dust: {
-    el: 33, az: 65, E0: 16, mie: 2.2, ms: 1.7, dust: 0.75, dustTo: [1.36, 0.96, 0.60], sat: 0.98, tint: [1.0, 0.85, 0.66], lift: 0.25, sunTint: [1.05, 0.86, 0.60], air: 0.95, disc: 160, discSize: [0.0040, 0.0100], stars: 0,
-    trails: 0.3, ice: 0, veil: [0.30, 0.60, 0.20, 0.70], veilK: 0.55, veilTint: [1.08, 0.94, 0.72], water: [0.020, 0.050, 0.050], glint: 0.4, sea: [1.2, 0.3], under: [0, 0, 0], damp: 1, cloudSun: 0.8, cloudAmb: 0.9, landSun: 1.6, landAmb: 0.72, env: 2.0, caps: NONE,
+    el: 33, az: 65, E0: 16, mie: 2.2, ms: 1.7, dust: 0.75, dustTo: [1.36, 0.96, 0.60], sat: 0.98, tint: [1.0, 0.87, 0.70], lift: 0.25, sunTint: [1.10, 0.95, 0.74], air: 0.80, disc: 160, discSize: [0.0040, 0.0100], stars: 0,
+    trails: 0.3, ice: 0, veil: [0.30, 0.60, 0.20, 0.70], veilK: 0.55, veilTint: [1.08, 0.94, 0.72], water: [0.020, 0.050, 0.050], glint: 0.4, sea: [1.2, 0.3], under: [0, 0, 0], damp: 1, cloudSun: 0.8, cloudAmb: 0.9, landSun: 1.6, landAmb: 0.50, env: 2.0, caps: NONE,
     cloud: { kind: 'heaps', pace: 1.35, lift: 2600, dense: 0.4, fill: 0.2, billow: 0.9, drift: 9, thick: [0.03, 0.12], bare: 0.16 }, lamps: 0.55,
   },
 };
