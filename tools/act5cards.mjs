@@ -1,0 +1,7 @@
+// The ten missions of the fifth act as small cards (src/act5-cards.js): what the lists, the medals and the counts need to know of a mission before anybody opens one. Everything else of the act is fetched with the first of its
+// briefings (src/acts.js, `whole`). Run it after changing a name, a place, a sky, a blurb, a medal or a rank of 41 to 50; tools/act5cards.mjs check says whether it was forgotten.
+import fs from 'node:fs';
+const { ACT_FIVE } = await import('../src/mission-act5.js'), KEEP = ['id', 'name', 'place', 'sky', 'hour', 'kind', 'act', 'area', 'blurb', 'medal', 'ranks'], file = new URL('../src/act5-cards.js', import.meta.url).pathname;
+const text = `// Written by tools/act5cards.mjs: run it, do not edit. The ten missions of the fifth act as the lists know them; the rest of each comes with the first briefing of the act (src/acts.js, \`whole\`).\nexport const CARDS_FIVE = [\n${ACT_FIVE.map(m => '  ' + JSON.stringify(Object.fromEntries(KEEP.filter(k => m[k] !== undefined).map(k => [k, m[k]])))).join(',\n')},\n];\n`;
+if (process.argv[2] === 'check') { const same = fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text; console.log(same ? 'PASS the cards of act five are those of its missions' : 'FAIL the cards of act five are old: node tools/act5cards.mjs'); process.exit(same ? 0 : 1); }
+fs.writeFileSync(file, text); console.log(`${ACT_FIVE.length} cards, ${text.length} letters`);
