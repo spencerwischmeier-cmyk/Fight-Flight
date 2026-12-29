@@ -95,14 +95,14 @@ export class LastTrain extends Deep {
   get coaches() { return Math.ceil(this.T.hp / this.T.maxHp * this.B.coaches - 1e-6); }
   _coaches(quiet = false) { const n = this.coaches, T = this.T; if (n === this.co) return; const was = this.co ?? this.B.coaches; this.co = n; if (quiet || n >= was || n <= 0) return; this.tell.toast(n === 1 ? 'One coach still has its lamps' : `A coach is dark: ${n} left`, 'bad'); const c = T.cars[2 + n]; if (c && !c.inside) { _v.copy(c.pos).y += 5; this.C.groundBlast?.(_v, 0.5); } this.once(n > 4 ? 'b59Hit' : 'w59Hit', 7, 0.3, 6); }
   begin(n) {
-    if (!this.laid) { this.laid = true; this._look(); import('./keeper-slide.js').then(m => { this.mountain = m.mountain; }, () => {}); }
+    if (!this.laid) { this.laid = true; this._look(); import('./keeper-slide.js').then(m => { this.mountain = m.mountain; }, e => console.warn('The mountainside did not come:', e)); }
     this.todo = []; this.sure = null; const lv = this.level;
     if (n === 0) { this.T.want = this.B.v; this.after3(2.5, () => this.tell.boom?.(this.T.pos, 0.9, 'trainFar')); this.todo.push({ t: 26, f: () => this._helis(HALT - 2600, 900, lv === 'easy' ? 1 : 2) }); }
     if (n === 1) this._block();
     if (n === 2) { this.todo.push({ t: 5, f: () => this._jets(lv === 'hard' ? 3 : 2, 'fighter', LOWER - 2600, 5200) }, { t: 34, f: () => this._helis(TURN + 1500, -900, 2) }); }
     if (n === 3) { this._searchlights(); this.todo.push({ t: 24, f: () => this._jets(2, lv === 'easy' ? 'drone' : 'fighter', NORTH - 300, 5600) }); }
     if (n === 4) { this._wash(); }
-    if (n === 5) { this._wash(); this.T.want = 24; this.great = null; this.tell.scenery?.()?.changeSky?.(this.m.after ?? 'overcast', 22); }
+    if (n === 5) { this._wash(); this.T.want = 24; this.great = null; this.tell.scenery?.()?.changeSky?.('greymorning', 30); }
   }
   _look() { if (this.tell.scenery?.() && globalThis.document?.body?.classList?.contains) import('./bore-look.js').then(L => { if (!this.over1) this.look = L.lineLook?.(this) ?? null; }, () => {}); }
   _wash() { for (const e of this.C.enemies) if (e.alive && !e.site && !e.ship) this.home(e, e.pos.x - this.T.pos.x || 1, e.pos.z - this.T.pos.z); for (const r of this.lights) if (!r.dead) this.hide(r); this.beams?.hide?.(); }
