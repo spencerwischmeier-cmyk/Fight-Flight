@@ -7,7 +7,7 @@ import { SeaLight, seaUniforms } from './sea-light.js';
 import { BACK_VERT, BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG, HEAVE } from './shaders.js';
 import { MixedMap, TALL, Standing } from './sky-front.js';
 import { Aurora, LIGHT, GLOW } from './aurora.js';
-import { DUSK_CLOUD, DUSK_CAPS } from './sky.js';
+import { DUSK_CLOUD, DUSK_CAPS, DUSK_SUN } from './sky.js';
 import { drawWisps, WISPS } from './sky-wisps.js';
 import { makeSkyClouds } from './sky-clouds.js';
 import { makeGrain } from './sky-grain.js';
@@ -143,7 +143,7 @@ export class World {
     this.wall = null; this.wallIn = 1;                     // a front that stands (_walled)
     this.meet = null;                                      // two skies' clouds at once, while one gives way to the other (meetClouds)
     this._blown = {}; this.windFrom = [0, 0];              // where the noise stood when this sky's wind took it over
-    this.cloudSun = 1; this.cloudAmb = 1;                  // a preset's own strength for sun and skylight on the clouds
+    this.cloudSun = DUSK_SUN; this.cloudAmb = 1;                  // a preset's own strength for sun and skylight on the clouds
     this.shafts = 1; this.caps = DUSK_CAPS;                                 // how much cloud clings to the hills: [ridges, valleys] (sky-caps.js)
     this.setQuality(this.qualityName);
     this.applyAtmosphere();

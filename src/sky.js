@@ -34,6 +34,7 @@
 export const FRONT = { at: [38400, 35500], wide: 12500 };
 
 // Dusk's clouds. world.js begins with these numbers: the game starts under dusk without setSky ever having been called for it
+export const DUSK_SUN = 1.45;      // (the sun on dusk's clouds: cloudSun)
 export const DUSK_CLOUD = { kind: 'towers', lift: 0, dense: 1, fill: 0, billow: 0.85, family: 1 }, DUSK_CAPS = [0.55, 0.35];
 
 // 'dusk' is the sky the game was tuned under. Its sun comes from the atmosphere as main.js built it (so the page
@@ -46,7 +47,7 @@ export function duskFrom(atmo) {
     trails: 0.7, ice: 0, flakes: 0.6,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.30, veilTint: [1, 1, 1],
     water: [0.010, 0.060, 0.085], glint: 1, sea: [1, 0], under: [0, 0, 1], damp: 0,
-    cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1.25, env: 2.6,      // (land with the sun behind the hills has the whole sky to be lit by: it was as dark as at night)
+    cloudSun: DUSK_SUN, cloudAmb: 1, landSun: 1, landAmb: 1.25, env: 2.6,      // (land with the sun behind the hills has the whole sky to be lit by: it was as dark as at night)
     cloud: DUSK_CLOUD, caps: DUSK_CAPS,     // scattered and tall: the map the game was tuned with
     lamps: 0.7,
   };
@@ -64,7 +65,7 @@ export const SKIES = {
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
     // thin broken sheets high up (4,000 m), letting the light through
     caps: [0.75, 0.9],
-    cloud: { kind: 'sheet', family: 1, rags: 0.85, lift: 2600, dense: 0.5, fill: 0.2, billow: 0.5, clear: 0.45, whole: 0.8, cover: 0.8, thick: [0.07, 0.12] },
+    cloud: { kind: 'sheet', family: 1, rags: 0.85, lift: 2600, dense: 0.6, fill: 0.2, billow: 0.82, clear: 0.45, whole: 0.8, cover: 0.8, thick: [0.07, 0.12] },
     lamps: 0.45,
   },
   // first light on a still sea: mist lies on the water to about 220 m, gold where the sun reaches it, and the hilltops and
