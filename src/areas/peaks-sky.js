@@ -53,7 +53,7 @@ export const SKY = {
     trails: 0.8, ice: 0.5, flakes: 0.5, veil: [0.52, 0.80, 0.44, 0.88], veilK: 0.30, veilTint: [1.05, 0.95, 0.95], cloudSun: 1.2, cloudAmb: 1.15, lamps: 0.75, cloud: sea('holed', { shade: 0.22 }) },
   // 42: noon, hard and blue: every fir and every rail to be seen for miles, short black shadows, one small cloud in the whole sky; behind the last ridges the cloud still lies in the low country
   clear: { el: 41, az: 152, E0: 16.5, mie: 0.35, ms: 1.45, dust: 0, sat: 0.98, tint: [0.92, 0.95, 1.0], sunTint: [1.02, 1, 0.97], air: 0.7, landSun: 0.84, landAmb: 1.05, env: 1.8, caps: NONE, under: [0, 0, 0],
-    trails: 0.9, ice: 0.1, veil: [0.62, 0.86, 0.50, 0.92], veilK: 0.22, cloudSun: 0.86, cloudAmb: 0.85, lamps: 0, cloud: sea('outer') },
+    trails: 0.9, ice: 0.1, veil: [0.62, 0.86, 0.50, 0.92], veilK: 0.22, cloudSun: 0.86, cloudAmb: 0.85, lamps: 0, cloud: sea('outer', { shade: -0.9 }) },
   // 43: high noon in thin air: a zenith nearly black, white over white, trails that stay in the sky for an hour
   thin: { el: 50, az: 168, E0: 17, mie: 0.22, ms: 1.15, dust: 0, sat: 0.98, tint: [0.66, 0.74, 0.90], sunTint: [1.04, 1, 0.95], air: 0.45, landSun: 0.80, landAmb: 0.72, env: 1.7, caps: NONE, under: [0, 0, 0],
     trails: 1, ice: 0.8, veil: [0.66, 0.90, 0.56, 0.94], veilK: 0.16, cloudSun: 0.95, cloudAmb: 0.52, lamps: 0, cloud: sea('whole', { lift: 1880 - 1400, thick: [0.054, 0.166], shade: -2.6 }) },      // (it lies higher than elsewhere, to 2,350 m: only summits stand out of it, islands in a white sea)

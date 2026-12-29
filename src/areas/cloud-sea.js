@@ -17,12 +17,12 @@ vec2 seaOver(vec3 p, float was) {
   if (uCloudSea.w < 0.5) return vec2(was, 1.0);
   float clear = smoothstep(uCloudSea.y - 130.0, uCloudSea.y + 10.0, p.y), low = max(uCloudSea.y - 150.0 - p.y, 0.0);
   float sun = textureLod(uWeather, (p.xz - uDrift.xy + uSunDir.xz * (low / max(uSunDir.y, 0.09))) / 65536.0, 0.0).r, here = textureLod(uWeather, (p.xz - uDrift.xy) / 65536.0, 0.0).r;
-  return mix(vec2(1.0 - 0.94 * smoothstep(0.05, 0.55, sun), 1.0 - uCloudSea.z * smoothstep(0.05, 0.75, here)), vec2(1.0), clear);
+  return vec2(mix(1.0 - 0.94 * smoothstep(0.05, 0.55, sun), 1.0, clear), 1.0 - uCloudSea.z * smoothstep(0.05, 0.75, here) * (uCloudSea.z < 0.0 ? smoothstep(uCloudSea.y - 130.0, uCloudSea.x + 60.0, p.y) : 1.0 - clear));      // (more light than in the open only right under it: the slopes that stand out of it have the sky's own)
 }
 ${SEA_LIT}`;
 // ...for whoever asks in the script of the points itself (a lake): how much of a lid is over p (the world's metres)
 export const SEA_LID = /* glsl */`${SEA_LIT}
-float seaLid(vec3 p) { return uCloudSea.w < 0.5 ? 0.0 : smoothstep(0.05, 0.75, textureLod(uWeather, (p.xz - uDrift.xy) / 65536.0, 0.0).r) * smoothstep(uCloudSea.y + 10.0, uCloudSea.y - 130.0, p.y); }
+float seaLid(vec3 p) { return uCloudSea.w < 0.5 ? 0.0 : smoothstep(0.05, 0.75, textureLod(uWeather, (p.xz - uDrift.xy) / 65536.0, 0.0).r) * smoothstep(uCloudSea.y - 130.0, uCloudSea.x + 60.0, p.y); }
 `;
 // in the script of the points: the cloud before a thing at p, `dist` metres off, laid over its colour
 export const SEA_VEILS = /* glsl */`
@@ -43,6 +43,7 @@ float leftBySea(vec3 p, float dist) { vec2 at = gl_FragCoord.xy / uVeilRes; floa
 // already ask for the cloud's picture (`uCloudTex`) are left as they are. (Under a lid of cloud, and he in it or over it, the same: a lake lay in the white like a black hole, round 37.) The material's own words are not touched, but `main` is called `main0`
 const WANTS = { uWeather: 'sampler2D', uCloudTex: 'sampler2D', uDrift: 'vec3', uCloudSea: 'vec4', uVeilRes: 'vec2', uCloudLow: 'float' }, MAIN = /void\s+main\s*\(\s*(?:void)?\s*\)/, once = t => t.split(MAIN).length === 2;
 export function veiledText(vert, frag, how) {
+  for (const [n, t] of Object.entries(WANTS)) frag = frag.replace(`uniform ${t} ${n};`, '');      // (one that has some of these of its own: they have to stand before what is put before it)
   const lacks = Object.entries(WANTS).filter(([n]) => !new RegExp(`\\b${n}\\b`).test(frag)), words = lacks.map(([n, t]) => `uniform ${t} ${n};`).join(' '), body = SEA_VEILS.slice(SEA_VEILS.indexOf('float beforeSea'));
   return [
     `varying vec3 vSeaP;\n${vert.replace(MAIN, 'void main0()')}\nvoid main() { main0(); vec3 v0 = vec3(gl_Position.x / projectionMatrix[0][0], gl_Position.y / projectionMatrix[1][1], -gl_Position.w); vSeaP = cameraPosition + v0 * mat3(viewMatrix); }\n`,
