@@ -71,7 +71,7 @@ if (process.env.PICS) {
   }
   await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await page.evaluate(() => { document.querySelector('#br-tabs [data-br="plan"]').click(); document.getElementById('br-back').click(); document.getElementById('mission-close').click(); }); await sleep(600);
 }
-await tap('#campaign'); if (await page.$eval('#mission-acts', e => !e.hidden)) { await tap('#ac-row [aria-pressed="true"]'); await page.waitForSelector('[data-mission="harrow-watch"]', { visible: true, timeout: 30000 }).catch(() => {}); } await tap('[data-mission="harrow-watch"]'); if (await page.$eval('#mission-brief', e => e.hidden)) await tap('[data-mission="harrow-watch"]');
+await tap('#campaign'); await sleep(500); await page.evaluate(() => window.__game.missions.showAct(1)); await page.waitForSelector('[data-mission="harrow-watch"]', { visible: true, timeout: 30000 }).catch(() => {}); await tap('[data-mission="harrow-watch"]'); await sleep(700); if (await page.$eval('#mission-brief', e => e.hidden)) await tap('[data-mission="harrow-watch"]');
 await page.waitForFunction('window.__game.table.on', { timeout: 20000 }).catch(() => {});
 check('a campaign briefing brings up the table', await T('t.on') && await page.evaluate(() => document.body.classList.contains('holo')));
 check('with nothing on it yet', await T('t.marks') === 0, await T('t.marks'));
@@ -94,8 +94,7 @@ await tap('#br-next'); await sleep(1200); await page.waitForFunction('!window.__
 await tap('#pk-back'); await page.waitForFunction('window.__game.table.on', { timeout: 20000 }).catch(() => {}); await sleep(300);
 check('and Back finds it as it was left', await T('t.over') && await T('t.marks') === n, `${await T('t.over')} ${await T('t.marks')}`);
 // ---- every mission, at every size: its facts whole beside the table, nothing over anything
-const ids = await page.evaluate(() => { const m = window.__game.missions; return [...m.list, ...m.extras].map(x => x.id); });
-check('fourteen missions, nineteen with the second act, twenty with White Water', [14, 19, 20].includes(ids.length), ids.length); ids.push('rival-magpie', 'rival-tollgate', 'rival-wren', 'rival-lamplighter', 'rival-daybreak', 'rival-oldseven', 'daily');
+const ids = (await import('../src/acts.js')).story().map(m => m.id); check('all fifty of the story, and the extras', ids.length >= 50, ids.length); ids.push('rival-magpie', 'rival-tollgate', 'rival-wren', 'rival-lamplighter', 'rival-daybreak', 'rival-oldseven', 'daily');
 for (const [w, h] of [[844, 390], [667, 375], [390, 844]]) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(600); const bad = [];
   for (const id of ids) {
