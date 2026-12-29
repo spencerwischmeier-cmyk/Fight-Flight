@@ -103,7 +103,7 @@ export const NORTH_GROUND = /* glsl */`
       stone = mix(stone, mix(vec3(0.085, 0.092, 0.100), vec3(0.270, 0.320, 0.350), smoothstep(0.40, 0.60, fine + 0.5 * (soil.a - 0.5))), smoothstep(4.0, 1.5, tide9)); }
     snow *= 1.0 - 0.8 * fall9;
     // (the wind blows the backs of the ridges bare, stones come through there; what it takes it lays down in the hollows, smooth and blue)
-    float close9 = 1.0 - smoothstep(0.35, 0.65, metres); if (spur > 0.28 && vIce < 0.99) { float bare9 = smoothstep(0.28, 0.85, spur) * smoothstep(0.02, 0.10, steep) * (1.0 - vIce) * smoothstep(0.53, 0.62, 0.5 + 0.55 * (fine - 0.5) + 0.80 * (mid - 0.5)); if (bare9 > 0.0) { snow *= 1.0 - bare9 * mix(0.80, 0.42 + 0.58 * smoothstep(0.42, 0.60, 0.6 * soil.b + 0.4 * fine), close9); stone *= mix(1.0, (0.45 + 0.75 * fine) * (0.40 + 1.2 * soil.b), smoothstep(0.32, 0.02, rocky)); } }
+    float close9 = 1.0 - smoothstep(0.35, 0.65, metres); if (spur > 0.28 && vIce < 0.99) { float bare9 = smoothstep(0.28, 0.85, spur) * smoothstep(0.02, 0.10, steep) * (1.0 - vIce) * smoothstep(0.53, 0.62 + 0.09 * smoothstep(0.5, 2.0, metres), 0.5 + 0.55 * (fine - 0.5) + 0.80 * (mid - 0.5)); if (bare9 > 0.0) { snow *= 1.0 - bare9 * mix(0.68, 0.42 + 0.58 * smoothstep(0.42, 0.60, 0.6 * soil.b + 0.4 * fine), close9); stone *= mix(1.0, (0.45 + 0.75 * fine) * (0.40 + 1.2 * soil.b), smoothstep(0.32, 0.02, rocky)); } }
     // what the wind has cut into it: long low ridges, each lit on one side; from near by small ones across them, and the crust between, broken off in plates
     float ridge9 = 0.0, plate9 = 0.0;
     if (snow > 0.02 && metres < 12.0) {
