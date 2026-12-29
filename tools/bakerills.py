@@ -16,12 +16,12 @@ Y, X = np.mgrid[0:N, 0:N].astype(float)
 def bend(v, dx, dy): return map_coordinates(v, [Y + dy, X + dx], order=1, mode='grid-wrap')
 
 # rain on a slope that goes round: it leans to the bottom of the picture, and where water gathers it cuts
-h = cloud(1.9, 2) * 5.0; tilt = 0.55; W = [(0, 1, 1), (1, 0, 1), (0, -1, 1), (-1, 0, 1), (1, 1, 2 ** .5), (1, -1, 2 ** .5), (-1, 1, 2 ** .5), (-1, -1, 2 ** .5)]; idx = np.arange(N * N).reshape(N, N); A = np.ones(N * N)
+h = cloud(1.7, 3) * 3.6; tilt = 0.62; W = [(0, 1, 1), (1, 0, 1), (0, -1, 1), (-1, 0, 1), (1, 1, 2 ** .5), (1, -1, 2 ** .5), (-1, 1, 2 ** .5), (-1, -1, 2 ** .5)]; idx = np.arange(N * N).reshape(N, N); A = np.ones(N * N)
 for it in range(60):
     slope = np.stack([(h - np.roll(h, (-dy, -dx), (0, 1)) + tilt * dy) / l * (0.75 + 0.5 * rng.random((N, N))) for dy, dx, l in W]); to = np.stack([np.roll(idx, (-dy, -dx), (0, 1)) for dy, dx, _ in W]); best = slope.argmax(0)[None]; s = np.take_along_axis(slope, best, 0)[0]; rcv = np.take_along_axis(to, best, 0)[0].ravel(); ok = (s > 0).ravel()
     for _ in range(50): A = 1 + np.bincount(rcv[ok], (A * 0.9975)[ok], N * N)
     h = h - np.minimum(0.020 * np.sqrt(A.reshape(N, N)) * np.maximum(s, 0.02), np.maximum(s, 0.02) * 0.40); h = h + 0.08 * (soft(h, 1.0) - h) + (0.12 * (np.roll(h, 1, 0) + np.roll(h, -1, 0) + np.roll(h, 1, 1) + np.roll(h, -1, 1) - 4 * h) * (s <= 0)); h -= h.mean()
-dx, dy = 3.2 * cloud(1.2, 9, 34), 3.2 * cloud(1.2, 9, 34); flow = bend(np.log2(A.reshape(N, N)), dx, dy); h = bend(h, dx, dy)
+dx, dy = 1.5 * cloud(1.2, 7, 26), 1.5 * cloud(1.2, 7, 26); flow = bend(np.log2(A.reshape(N, N)), dx, dy); h = bend(h, dx, dy)
 chan = np.clip((soft(flow, 0.8) - 3.4) / 5.2, 0, 1); great = np.clip((soft(flow, 1.6) - 6.0) / 3.2, 0, 1); wash = np.clip(soft(chan, 3.0) * 2.2, 0, 1)
 stones = np.maximum(cloud(0.0, 90) - 1.5, 0) - 0.8 * np.maximum(-cloud(0.1, 70) - 1.6, 0); between = np.tanh(1.2 * cloud(1.3, 3, 60))
 low = np.tanh(1.1 * (soft(h, 14) - h) / (soft(h, 14) - h).std()); plain = 1.15 * low + 0.8 * chan ** 1.2 + 1.2 * great + 0.40 * between * (low < 0.3) + 0.16 * stones + 0.10 * cloud(0.5, 30)      # (the lower it lies the paler: silt)

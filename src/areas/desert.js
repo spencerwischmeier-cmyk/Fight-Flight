@@ -2,7 +2,7 @@
 // Runs in Node: plain numbers. Metres from the country's middle, x to the east, z to the south.
 import { over, HALF_SPAN, TOP } from './desert-arch-shape.js';
 import { SKY } from './desert-sky.js';
-import { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, LINE, LONG, ARCH, meander, water, streamBank, pan, bareness, hollow, hilly, footOf, canyonAt, saltOut, duneIn, wayAt, inland, noise, TILT, SALT } from './desert-shape.js';
+import { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, LINE, LONG, ARCH, meander, water, pan, bareness, hollow, hilly, footOf, canyonAt, saltOut, duneIn, wayAt, inland, noise, TILT, SALT } from './desert-shape.js';
 export { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, ARCH, SALT, canyonAt, wayAt, water };
 export const CANYON = { line: LINE, long: LONG };          // line: [x, z, half the width of its floor, metres from the mouth, height of the floor], a point every 60 m
 
@@ -15,7 +15,7 @@ const inRiver = (x, z) => { canyonAt(x, z, c0); return c0.along > 40 && Math.abs
 export function ground(x, z, h, slope, out) {
   let sand = 0, rock = 0, salt = 0;
   const dx = x - 11000, dz = z - 7500;
-  if (dx * dx + dz * dz < 4.6e7) { const o = saltOut(x, z) + 90 * noise(x / 170, z / 170); salt = smooth(60, -190, o); if (salt >= 1) { out[0] = out[1] = out[2] = 0; out[3] = 1; return out; } }
+  if (dx * dx + dz * dz < 4.6e7) { const far = smooth(300, 1500, Math.max(Math.abs(dx) - 2350, 3150 - z, z - 6000)), o = saltOut(x, z) + 90 * noise(x / 170, z / 170) + far * (420 * noise(x / 640 + 9, z / 640) + 190 * noise(x / 290, z / 290 + 9) + 50 * noise(x / 75, z / 75)); salt = smooth(60, -190 - 260 * far, o); if (salt >= 1) { out[0] = out[1] = out[2] = 0; out[3] = 1; return out; } }
   const u = x * 0.927 + z * 0.375, v = z * 0.927 - x * 0.375, patch = noise(u / 2100 + 3, v / 620 + 90) + 0.55 * noise(u / 640, v / 170 + 12) + 0.3 * noise(u / 200, v / 60);      // sheets of sand, drawn out by the wind, thin at every edge
   sand = Math.max(smooth(0.02, 0.95, patch) * 0.62, smooth(0.30, 0.62, water(x, z) + 0.05 * noise(x / 110, z / 110)) * 0.9, smooth(0.8, 4, hollow(x, z)) * 0.8);
   // fans of sand and rubble at the feet of the tables: tongues of it, long as the slope is long, thinning out over the plain
@@ -65,7 +65,7 @@ const WORDS = /* glsl */`
     float lake = max(1.0 - how.r - how.g - how.b, 0.0) * inside, white = lake > 0.99 ? 1.0 : smoothstep(0.20, 0.70, lake + 0.30 * (fine - 0.5) + 0.5 * (mid - 0.5)) * step(0.01, lake), damp = smoothstep(0.02, 0.24, lake) * smoothstep(1.0, 0.62, lake);
     vec3 dry = vec3(0.0); float loose = w.x + w.z + w.w, dune4 = smoothstep(0.84, 0.99, how.r); if (loose > 0.02) {
       // the plain. What water has done to it is told by the numbers (AREA.tells: how much has gone by; the floor of a wadi; a clay pan); what it has done by the ten metres stands in a picture (uRills), laid so that its rills run the way the ground falls
-      float gone4 = lies.g * inside, floor4 = smoothstep(0.30, 0.62, lies.b * inside + 0.42 * (fine - 0.5) + 0.24 * (mid - 0.5)) * step(0.02, lies.b), pan4 = smoothstep(0.34, 0.60, lies.a * inside + 0.5 * (mid - 0.5) + 0.3 * (fine - 0.5)) * step(0.02, lies.a), slow4 = vSlow.y;
+      float gone4 = lies.g * inside, floor4 = smoothstep(0.445, 0.520, gone4 + 0.055 * (fine - 0.5)) * (1.0 - dune4), pan4 = smoothstep(0.30, 0.66, lies.b * inside + 0.55 * (mid - 0.5) + 0.35 * (fine - 0.5)) * step(0.02, lies.b), slow4 = vSlow.y;
       vec4 r4 = vec4(0.0); vec2 fall4 = 0.50196 - textureLod(uLean, uv, 3.0).rg; float turn4 = atan(fall4.y, fall4.x + 1e-5) * 1.2732395, k4 = floor(turn4), t4 = smoothstep(0.30, 0.70, turn4 - k4), step4 = max(1.5, metres * 1.3), shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(9.0, 26.0, metres)), lit4 = 0.0;
       if (shown4 > 0.0) { if (t4 < 1.0) { r4 += (1.0 - t4) * rill(k4, 640.0, vec2(0.0)); if (metres < 7.0) lit4 += (1.0 - t4) * rill(k4, 640.0, uSunAz * step4).g; } if (t4 > 0.0) { r4 += t4 * rill(k4 + 1.0, 640.0, vec2(0.0)); if (metres < 7.0) lit4 += t4 * rill(k4 + 1.0, 640.0, uSunAz * step4).g; }
         r4 *= shown4; lit4 = metres < 7.0 ? (r4.g - lit4 * shown4) * (1.0 - smoothstep(4.0, 7.0, metres)) : 0.0; }
@@ -76,9 +76,11 @@ const WORDS = /* glsl */`
       earth = mix(earth, vec3(0.455, 0.285, 0.165) * (0.9 + 0.5 * d2.x), 0.62 * smoothstep(0.05, 0.26, r4.r + 0.25 * (gone4 - 0.25)));      // (silt in the rills)
       float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * max(tone.z, -0.2) + 0.9 * r4.r) * mix(0.75, 1.0, dune4);
       dry = mix(earth, ${v3(SAND)} * clamp(1.0 + 0.95 * tone.x + 0.26 * (mid - 0.5) + 0.2 * (big - 0.5), 0.4, 1.6), s1);
-      if (floor4 > 0.0) { float b4 = r4.a, bar4 = smoothstep(0.02, -0.16, b4 + 0.3 * (fine - 0.5)); vec3 bed4 = mix(vec3(0.500, 0.335, 0.205), vec3(0.265, 0.160, 0.100) * (0.8 + 1.4 * (0.5 + d2.x)), 0.70 * bar4) * (1.0 + 0.9 * b4); dry = mix(dry, bed4, 0.92 * floor4); float edge4 = floor4 * (1.0 - floor4) * 4.0; dry = mix(dry, vec3(0.110, 0.088, 0.044), 0.60 * edge4 * smoothstep(0.46, 0.62, fine)); }
-      if (pan4 > 0.0) { float c4 = metres < 3.0 ? photo1(uOwn, 3, p / 61.0, goX / 61.0, goY / 61.0) : 0.0; dry = mix(dry, vec3(0.470, 0.345, 0.230) * (1.0 - 1.6 * c4 + 0.35 * (mid - 0.5)), 0.85 * pan4); }
-      N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * (lit4 * 7.0 / step4) * (1.0 - floor4) * (1.0 - pan4) * (w.x + w.z));
+      if (floor4 > 0.0) {      // (threads of pale sand round bars of gravel, along the wadi: what has gone by is the same all along a bank, so its lines run as the water did; and brush under the banks)
+        float up4 = metres * 0.008, l4 = max(0.0, log2(up4 * 512.0)); vec2 at4 = vec2(gone4 * 1.9 + 0.16 * (mid - 0.5) + 0.05 * (fine - 0.5), dot(p, vec2(0.6, 0.8)) / 1900.0); float b4 = textureLod(uRills, at4, l4).a - 0.5, bar4 = smoothstep(0.03, -0.13, b4 + 0.35 * (fine - 0.5));
+        vec3 bed4 = mix(vec3(0.440, 0.262, 0.146), vec3(0.262, 0.142, 0.082), 0.75 * bar4) * (1.0 + 1.1 * b4 + 1.1 * d2.x + 0.5 * (mid - 0.5)); dry = mix(dry, bed4, 0.94 * floor4); float edge4 = floor4 * (1.0 - floor4) * 4.0; dry = mix(dry, vec3(0.110, 0.088, 0.044), 0.55 * edge4 * smoothstep(0.42, 0.62, fine)); }
+      if (pan4 > 0.0) { float c4 = metres < 3.0 ? photo1(uOwn, 3, p / 61.0, goX / 61.0, goY / 61.0) : 0.0; dry = mix(dry, mix(vec3(0.270, 0.158, 0.095), vec3(0.430, 0.285, 0.172), smoothstep(0.25, 0.95, pan4 + 0.5 * (fine - 0.5))) * (1.0 - 1.6 * c4 + 0.6 * (mid - 0.5)), 0.88 * pan4); }
+      N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * clamp(lit4 * 5.0 / step4, -0.22, 0.22) * (1.0 - floor4) * (1.0 - pan4) * (w.x + w.z));
       if (dune4 > 0.0 && metres < 12.0) {      // the back of a dune: ripples as long as a lorry and as a man, across the wind
         const mat2 a4 = mat2(0.927, -0.375, 0.375, 0.927); float st5 = max(2.2, metres * 1.3), st6 = max(0.35, metres * 1.3), near6 = 1.0 - smoothstep(0.9, 2.2, metres); vec2 q4 = a4 * p, q5 = a4 * goX, q6 = a4 * goY, sun4 = a4 * uSunAz;
         float l5 = (photo1(uRills, 2, q4 / 830.0, q5 / 830.0, q6 / 830.0) - photo1(uRills, 2, (q4 + sun4 * st5) / 830.0, q5 / 830.0, q6 / 830.0)) * 11.0 / st5 * (1.0 - smoothstep(6.0, 12.0, metres)); if (near6 > 0.0) l5 += (photo1(uRills, 2, q4 / 97.0, q5 / 97.0, q6 / 97.0) - photo1(uRills, 2, (q4 + sun4 * st6) / 97.0, q5 / 97.0, q6 / 97.0)) * 1.3 / st6 * near6;
@@ -119,6 +121,7 @@ const WORDS = /* glsl */`
     float run1 = max(uBlown, 0.30 * w.x * smoothstep(0.0, 1.0, back + 0.4)) * smoothstep(12.0, 3.0, metres); if (run1 > 0.01) { vec2 g1 = vec2(dot(land, vec2(0.927, 0.375)), dot(land, vec2(-0.375, 0.927))); float s2 = textureLod(uNoise, vec2(g1.x / 330.0 - uTime * 0.058, g1.y / 41.0 + 0.35 * mid), max(0.0, log2(metres * 4.0))).r * 0.6 + textureLod(uNoise, vec2(g1.x / 120.0 - uTime * 0.13, g1.y / 13.0 + 0.8 * mid), max(0.0, log2(metres * 12.0))).g * 0.4; alb = mix(alb, vec3(0.50, 0.30, 0.165), run1 * smoothstep(0.47, 0.66, s2) * 0.75); }
     // a low sun: every rim of the salt and every grain stands in it, lit on one side; so flat ground is brighter and warmer than flat ground should be, and what lies in shadow is blue
     float late1 = 1.0 - smoothstep(0.08, 0.34, uSunDir.y); if (late1 > 0.0 && uSunDir.y > 0.0) {
+      open *= 1.0 - 0.45 * late1;      // (and what the sun does not reach is dark: the land's own sum gives a low sun two and a half skies, for the green islands)
       N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * late1 * (0.15 * white + 0.02 * (1.0 - w.y)));
       if (white > 0.05) { vec2 d5 = uSunAz * max(0.22, metres * 1.3), d6 = uSunAz * max(2.6, metres * 1.3); float rim1 = photo1(uOwn, 3, p / 34.0, goX / 34.0, goY / 34.0) - photo1(uOwn, 3, (p + d5) / 34.0, goX / 34.0, goY / 34.0); mat2 t5 = mat2(0.94, 0.342, -0.342, 0.94); rim1 = rim1 * smoothstep(0.55, 0.10, metres) + 1.3 * (photo1(uOwn, 3, t5 * p / 390.0, t5 * goX / 390.0, t5 * goY / 390.0) - photo1(uOwn, 3, t5 * (p + d6) / 390.0, t5 * goX / 390.0, t5 * goY / 390.0)); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * clamp(rim1 * 0.75, -0.13, 0.22) * white * late1); }
     }
@@ -171,8 +174,8 @@ export const AREA = {
   id: 'desert', name: 'The Cinnabar', size: 40960, cell: 20, range: [-80, 1000],
   height, ground, shape: Shape,                            // (shape.making(): a generator to be carried in steps before the first height is asked for; 1.3 s here. Without it the first height waits for all of it)
   picture: 'art/desert-ground-2.webp', drawn: 'art/desert-rills.webp',      // (tools/bakedesert.py, tools/bakerills.py)
-  // (what the ground's shader is told besides: how much water has gone by, how far a place lies on the floor of a wadi, how much of a clay pan it is)
-  tells: (x, z, out) => { out[0] = Math.min(1, water(x, z) / 0.6); out[1] = streamBank(x, z); out[2] = pan(x, z); },
+  // (what the ground's shader is told besides: how much water has gone by, how much of a clay pan a place is, how near the foot of the tables it lies. Round the salt lies a broad ragged belt of clay, that the lake covers once in ten years)
+  tells: (x, z, out) => { out[0] = Math.min(1, water(x, z) / 0.6); const dx = x - 11000, dz = z - 7500; let k = pan(x, z); if (dx * dx + dz * dz < 5.6e7) { const o = saltOut(x, z); if (o < 1500) k = Math.max(k, smooth(620, 90, o + 520 * noise(x / 610, z / 610 + 3) + 210 * noise(x / 210, z / 210 + 3))); } out[1] = k; out[2] = Math.min(1, 2 * footOf(x, z)); },
   grounds: [
     { name: 'sand', colour: SAND, rough: 0.95, picture: 'own', scale: 11, lean: 0.5, strong: 0.55, patchy: 0.8 },
     { name: 'rock', colour: [0.34, 0.115, 0.05], rough: 0.85, picture: 'rock', scale: 26, lean: 1 },

@@ -405,9 +405,9 @@ function pillars(x, z, h) {
 // The stream beds of the open plain. The water's way is known every 40 m; between those it goes crooked, as water does. `ran`: how much has gone by, 0 to about 0.6
 const ran = (x, z) => { const a = 46 * noise(x / 230 + 17, z / 230) + 17 * noise(x / 88, z / 88 + 17), b = 46 * noise(x / 230 + 51, z / 230) + 17 * noise(x / 88 + 51, z / 88); return byte2(flow, N, clamp((x + bent(bendX, x, z) + a + HALF) / CELL, 0, N - 2), clamp((z + bent(bendZ, x, z) + b + HALF) / CELL, 0, N - 2)) / 255; };
 // ...and what it has made of the plain: the ground between two beds is a low back, some metres higher than the beds are; the greater ones have banks a man could not climb and a level floor of sand. Under a sun that stands on the horizon each throws a shadow
-const bankOf = (x, z, f) => smooth(0.255, 0.335, f + 0.05 * noise(x / 75, z / 75 + 40));      // (1: on the floor of a wadi)
+const bankOf = f => smooth(0.255, 0.335, f);      // (1: on the floor of a wadi. The ground's shader reckons the same: desert.js, floor4)
 function worn(x, z) {
-  const f = ran(x, z), bank = bankOf(x, z, f);
+  const f = ran(x, z), bank = bankOf(f);
   return 7.5 * (1 - smooth(0, 0.27, f)) + 2.6 * noise(x / 310 + 9, z / 310) + 1.1 * noise(x / 118, z / 118 + 9) * (1 - bank) - bank * (1.8 + 11 * clamp(f - 0.28, 0, 0.4)) - 3;
 }
 
@@ -465,6 +465,5 @@ export const bareness = (x, z) => { if (!ways) Shape.build(); const u = clamp((x
 export const hollow = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / CELL, 4, N - 6), v = clamp((z + bent(bendZ, x, z) + HALF) / CELL, 4, N - 6), i = u | 0, j = v | 0, a = u - i, b = v - j, c = j * N + i, d = o => (land[o - 3] + land[o + 3] + land[o - 3 * N] + land[o + 3 * N]) * 0.25 - land[o]; return (d(c) * (1 - a) + d(c + 1) * a) * (1 - b) + (d(c + N) * (1 - a) + d(c + N + 1) * a) * b; };
 export const hilly = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / CELL, 0, N - 2), v = clamp((z + bent(bendZ, x, z) + HALF) / CELL, 0, N - 2); return byte2(hills, N, u, v) / 255; };
 export const canyonAt = (x, z, out) => { if (!ways) Shape.build(); const u = clamp((x + HALF) / C2, 0, N2 - 2), v = clamp((z + HALF) / C2, 0, N2 - 2); out.side = byte2(side, N2, u, v); out.along = byte2(along, N2, u, v); return out; };
-export const streamBank = (x, z) => bankOf(x, z, water(x, z));
 export const pan = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / C2 - 0.25, 0, N2 - 2), v = clamp((z + bent(bendZ, x, z) + HALF) / C2 - 0.25, 0, N2 - 2); return byte2(pans, N2, u, v) / 255; };
 export const LOOK = { get land() { return land; }, get flow() { return flow; }, get rock() { return rock; } };       // (for the painter)
