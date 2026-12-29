@@ -54,7 +54,7 @@ export class Weather extends High {
   constructor(...a) { super(...a); this.fish = []; this.leapt = this.was?.leapt ?? 0; this.guns = this.was?.guns ?? 0; this.fly = (C, e, dt) => this._leap(e, dt); this.next = 0; this.wet = 0; }
   // ---- what comes up through the cloud
   begin(n) {
-    const C = this.C; if (n === 0) {
+    const C = this.C; this.tell.scenery?.()?.air?.told?.add?.('lift').add('thin'); if (n === 0) {          // (the wind says its word in 43)
       const many = this.pick(this.m.fish), q = this.map(C.player.pos), list = this.come(many, 'fighter', q.x - this.mid[0], q.z - this.mid[1] - 2600, 400, { x: 0, z: 0 }, { hold: 5 });
       this.fish = list.map((e, i) => ({ e, i, k: { ...e.k, name: 'Interceptor', own: this.fly, evade: false, flareAt: 0, spoof: 0 }, state: 'under', t: 0, leaps: 0, x: 0, z: 0, dead: false })); for (const f of this.fish) { f.e.k = f.k; this._under(f); }
       this.next = 11; this.total = this.fish.length;
@@ -64,15 +64,17 @@ export class Weather extends High {
     if (n === 2) this._yard();
   }
   _under(f) { const e = f.e, C = this.C; e.alive = false; e.on = false; e.spLock = 0; C._trailsOff?.(e); if (C.target === e) { C.target = null; C.lock = 0; C.locked = false; } f.state = 'under'; f.t = 0; }
+  // how high the cloud stands there (it has swells in it), as the picture has it
+  _top(x, z) { const W = this.C.world; for (let y = 1900; y > 1380; y -= 24) if (W?.cloudAt?.(x, y, z) > 0.05) return y; return SEA; }
   // Where he will be in a moment, and the cloud before him: there it swells
   _swell(f) {
     const P = this.C.player, h = Math.hypot(P.fwd.x, P.fwd.z) || 1, ux = P.fwd.x / h, uz = P.fwd.z / h, n = this.leapt, against = n > 2 && Math.random() < this.pick({ easy: 0.2, normal: 0.4, hard: 0.55 }), ahead = P.speed * SWELL + (against ? 2500 : 1050 + 250 * Math.random()), side = (against ? 260 : 380) * (Math.random() < 0.5 ? -1 : 1) * (0.5 + 0.5 * Math.random());
-    f.x = P.pos.x + ux * ahead - uz * side; f.z = P.pos.z + uz * ahead + ux * side; const turn = (against ? Math.PI : 0) + (against ? 0.12 : 0.55) * -Math.sign(side) * (0.3 + 0.7 * Math.random()), c = Math.cos(turn), s = Math.sin(turn); f.dx = ux * c - uz * s; f.dz = uz * c + ux * s; f.against = against; f.state = 'swell'; f.t = 0; f.shot = false;
+    f.x = P.pos.x + ux * ahead - uz * side; f.z = P.pos.z + uz * ahead + ux * side; const turn = (against ? Math.PI : 0) + (against ? 0.12 : 0.55) * -Math.sign(side) * (0.3 + 0.7 * Math.random()), c = Math.cos(turn), s = Math.sin(turn); f.dx = ux * c - uz * s; f.dz = uz * c + ux * s; f.top = this._top(f.x, f.z); f.against = against; f.state = 'swell'; f.t = 0; f.shot = false;
   }
   _white(x, y, z, vx, vy, vz, life, r0, r1, thick = 1) { const A = this.air; if (A?.puff) A.puff(x, y, z, vx, vy, vz, life, r0, r1, thick, 0.8, 0.16); else this.C._spawn?.('foam', _u.set(x, y, z), vx, vy, vz, life, r0 * 0.7, r1); }
-  _burst(f, up) { const n = up ? 9 : 6; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random(), k = 10 + 16 * Math.random(); this._white(f.e.pos.x + Math.cos(a) * 14, SEA - 6, f.e.pos.z + Math.sin(a) * 14, Math.cos(a) * k + f.dx * (up ? 30 : 12), (up ? 44 : 24) + 26 * Math.random(), Math.sin(a) * k + f.dz * (up ? 30 : 12), 3.4 + Math.random() * 1.6, 20, 84, 0.9); } this.tell.boom?.(f.e.pos, up ? 0.35 : 0.2, 'cloudPop'); }
+  _burst(f, up) { const n = up ? 9 : 6; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random(), k = 10 + 16 * Math.random(); this._white(f.e.pos.x + Math.cos(a) * 14, f.top + 4, f.e.pos.z + Math.sin(a) * 14, Math.cos(a) * k + f.dx * (up ? 30 : 12), (up ? 44 : 24) + 26 * Math.random(), Math.sin(a) * k + f.dz * (up ? 30 : 12), 3.4 + Math.random() * 1.6, 20, 84, 0.9); } this.tell.boom?.(f.e.pos, up ? 0.35 : 0.2, 'cloudPop'); }
   _rise(f) {
-    const e = f.e, C = this.C; e.alive = true; e.state = 'attack'; e.mv = ''; e.jink = 0; e.mood = null; e.k = f.k; e.pos.set(f.x, SEA - 30, f.z); e.vel.set(f.dx * 205, JUMP, f.dz * 205); e.fwd.copy(e.vel).normalize(); e.speed = e.vel.length(); e.bank = 0; e.burn = 1; e.cooldown = 0.6; f.state = 'out'; f.t = 0; f.leaps++; this.leapt++; f.side = Math.random() < 0.5 ? 1 : -1; C._pose?.(e); this._burst(f, true);
+    const e = f.e, C = this.C; e.alive = true; e.state = 'attack'; e.mv = ''; e.jink = 0; e.mood = null; e.k = f.k; e.pos.set(f.x, f.top - 30, f.z); e.vel.set(f.dx * 205, JUMP, f.dz * 205); e.fwd.copy(e.vel).normalize(); e.speed = e.vel.length(); e.bank = 0; e.burn = 1; e.cooldown = 0.6; f.state = 'out'; f.t = 0; f.leaps++; this.leapt++; f.side = Math.random() < 0.5 ? 1 : -1; C._pose?.(e); this._burst(f, true);
     if (this.leapt === 1) this.once('w51Jump', 6, 0.9, 6);
   }
   // Its own flying: a leap and nothing else; or, when it has had enough of the cloud, up in the light like everybody
@@ -83,7 +85,7 @@ export class Weather extends High {
     // (it may shoot at whoever is before it, by the same rules as everybody: first a lock, then the missile)
     e.cooldown -= dt; const to = _w.subVectors(P.pos, e.pos), c = to.dot(e.fwd) / Math.max(1, e.dist), good = !P.dead && P.invuln <= 0 && e.dist > 800 && e.dist < 3600 && c > 0.72 && f.t > 1.2 && !f.shot;
     if (C._ask?.(e, e.dist, to, good, good, dt) && e.cooldown <= 0) { f.shot = true; e.fired = true; C.threat = null; e.cooldown = 6; C._offRail(C._launch(_u.copy(e.pos).addScaledVector(e.fwd, 9), e.fwd, e.speed + 40, C.playerTarget, false)); }
-    if (e.vel.y < 0 && e.pos.y < SEA - 40) { f.dx = e.vel.x / 205; f.dz = e.vel.z / 205; this._burst(f, false); this._under(f); this.next = Math.max(this.next, 1.4); }
+    if (e.vel.y < 0 && e.pos.y < f.top - 40) { f.dx = e.vel.x / 205; f.dz = e.vel.z / 205; f.top = this._top(e.pos.x, e.pos.z); this._burst(f, false); this._under(f); this.next = Math.max(this.next, 1.4); }
   }
   _fish(dt) {
     const f0 = this.facts, C = this.C, P = C.player; let left = 0, busy = 0; if (!P.dead) this.next -= dt;
@@ -92,7 +94,7 @@ export class Weather extends High {
       if ((f.state === 'out' || f.state === 'stay') && !e.alive) { f.dead = true; this.next = Math.min(this.next, 3); continue; } left++;
       if (f.state !== 'under') busy++;
       if (f.state === 'swell') {          // a line of the cloud lifts, and runs to where he will come out
-        f.t += dt; const u = Math.min(1, f.t / SWELL), back = (1 - u) * 760; if ((f.puff = (f.puff ?? 0) - dt) <= 0) { f.puff = 0.1; const x = f.x - f.dx * back, z = f.z - f.dz * back; this._white(x + rnd(12), SEA - 14 + 22 * u, z + rnd(12), f.dx * 18, 7 + 16 * u, f.dz * 18, 2.6, 26 + 14 * u, 62 + 34 * u, 0.8); }
+        f.t += dt; const u = Math.min(1, f.t / SWELL), back = (1 - u) * 760; if ((f.puff = (f.puff ?? 0) - dt) <= 0) { f.puff = 0.1; const x = f.x - f.dx * back, z = f.z - f.dz * back; this._white(x + rnd(12), f.top + 2 + 14 * u, z + rnd(12), f.dx * 18, 9 + 18 * u, f.dz * 18, 3, 26 + 16 * u, 66 + 44 * u, 0.95); }
         if (f.t >= SWELL) { if (P.dead || P.pos.y < SEA - 100) this._under(f); else this._rise(f); }
       }
     }
@@ -108,8 +110,8 @@ export class Weather extends High {
   _mind(dt) { const P = this.C.player, h = this.map(P.pos), hole = Math.hypot(h.x - 1400, h.z - 8000) < 1500; this.wet = !P.dead && !hole && P.pos.y < SEA - 60 ? this.wet + dt : 0; if (this.wet > 1.2 && (this.told9 ?? -99) < this.t - 12) { this.told9 = this.t; this.tell.toast('Up again: there is rock in the cloud', 'bad'); this.once('a51Under', 8, 0, 5); } }
   // ---- the yard: guns on the terraces and among the tracks, and a train that is just being made up
   _yard() {
-    if (this.posts) return; const G = FOOT.guns.map(([u, v]) => foot(u, v)), pick = this.pick({ easy: [1, 2, 4], normal: [0, 1, 2, 4], hard: [0, 1, 2, 3, 4] });
-    this.posts = this.stand([...pick.map(i => ({ kind: 'gun', ...G[i] })), { kind: 'missile', ...foot(-560, 420) }, { kind: 'missile', ...foot(430, 235) }]); this.cars = this.stand([0, 1, 2, 3].map(i => ({ kind: 'fuel', ...foot(-190 + i * 92, 262), k: { name: 'Ammunition train', tag: 'TRAIN', chain: 125, blast: 3, armour: 70 }, even: true })));
+    if (this.posts) return; const G = FOOT.guns.map(([u, v]) => foot(u, v)), pick = this.pick({ easy: [1, 4], normal: [0, 1, 4], hard: [0, 1, 2, 4] });
+    this.posts = this.stand([...pick.map(i => ({ kind: 'gun', ...G[i] })), { kind: 'missile', ...foot(-255, 330) }, { kind: 'missile', ...foot(165, 330) }]); this.cars = this.stand([0, 1, 2, 3].map(i => ({ kind: 'fuel', ...foot(-190 + i * 92, 262), k: { name: 'Ammunition train', tag: 'TRAIN', chain: 125, blast: 3, armour: 70 }, even: true })));
     for (const r of this.posts) this.sleep(r); this.awake = 0; this.seen = 0;
   }
   _look(dt) {
@@ -124,7 +126,7 @@ export class Weather extends High {
     f.total = this.posts.length; f.done = f.total - left; f.complete = left === 0; if (left <= 1) this.once('v51Phone', 6, 0.5, 9); if (this.awake && this.t - this.awake > 14 && wag === 4) this.once('a51Train', 5, 0, 9);
   }
   points(put, n) {
-    if (n <= 0) { for (const f of this.fish) if (f.state === 'swell') put(f.x, SEA + 20, f.z, 'Coming up'); return; }
+    if (n <= 0) { for (const f of this.fish) if (f.state === 'swell') put(f.x, f.top + 30, f.z, 'Coming up'); return; }
     if (n === 1) { const p = this.here(0, 0); put(p.x, SEA - 40, p.z, 'The hole'); return; }
     const c = this.here(...p2(foot(0, 200))); if (this.far(c) > 3400) { const m = this.map(this.C.player.pos); for (const [x, z] of RAILS) if (z > m.z + 700) { const p = this.world(x, z); put(p.x, this.land(p.x, p.z) + 120, p.z, 'The railway'); break; } put(c.x, FOOT.y + 60, c.z, 'Stairfoot'); }
   }

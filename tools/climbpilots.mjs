@@ -10,6 +10,17 @@ export function pilots(T) {
     const e = near(jets(), P, 2400); if (e) { dog(e); hills(); return; } const m = J.map(P), L = [[1400, 8000], [500, 9400], [-300, 11000], [-800, 12600], [-1500, 14200]], r = near((J.posts ?? []).filter(r => !r.dead).map(r => r.e), P);
     const next = L.find(q => q[1] > m.z + 500); if (next && m.z < 12600) { const q = J.world(...next); toward({ x: q.x, y: G(P.x, P.z) + 230, z: q.z }); inp.boost = 0; hills(110); } else if (r) strafe(r, { back: 2300 }); else { go(J.world(-1900, 15500), 900); hills(); }
   };
+  // to the next place on the timetable, over it a little before the time; and the ammunition, or the gun wagon if there is nothing else. At the end: the rock, when the last coach is in ('early': at once)
+  by['the-timetable'] = how => {
+    const J = M().job, run = M().run; if (run.phase < 0) return; const cars = J.runs.filter(r => !r.done && r.state === 'out').flatMap(r => r.T.cars).filter(q => q.real?.alive), am = near(cars.filter(q => q.kind === 'ammo').map(q => q.real), P, 5200) ?? near(cars.map(q => q.real), P, 5200), jet = near(jets(), P, 1800);
+    if (jet && run.phase === 1) { dog(jet); hills(); return; }
+    if (run.phase === 2 && J.doors) {
+      const d = J.doors[J.door]; if (J.early) { const x = J.last.cars.find(q => q.real?.alive && q.kind === 'ammo')?.real; if (x) strafe(x); else { go(J.last.cars[0].pos, 1500); hills(); } return; } if (J.shut || !d?.e?.alive) { go(J.last.cars[0].pos, 1500); hills(); return; }
+      const free = how === 'early' || J.state3 === 'now', e = d.e, dist = e.pos.distanceTo(P); pick(e); if (free || dist > 3300) { if (dist < 800 && !free) s1.away = 6; const a = toward({ x: e.pos.x, y: e.pos.y + (dist > 1500 ? 250 : 5), z: e.pos.z }); inp.boost = dist > 3500 ? 1 : 0; if (free && c.locked) fire(); inp.gun = free && dist < 1000 && Math.hypot(a.ex, a.ey) < 0.05; if (dist < 420) toward({ x: P.x + f.forward.x * 500, y: P.y + 500, z: P.z + f.forward.z * 500 }); hills(60, dist - 200); return; }
+      const w = J.world(-900, 12800), dw = Math.hypot(w.x - P.x, w.z - P.z); if (dw > 700) s1.back = true; else s1.back = false; toward(s1.back ? { x: w.x, y: 1500, z: w.z } : { x: e.pos.x, y: 1300, z: e.pos.z }); inp.boost = 0; hills(); return;
+    }
+    if (am) { strafe(am, { back: 2200, close: 420 }); return; } const r = J.table.find(x => x.s && !x.off); if (r) { const p = J.world(...(() => { const q = J.at(r.s); return [q.x, q.z]; })()), d = Math.hypot(p.x - P.x, p.z - P.z); toward({ x: p.x, y: Math.max(1150, G(P.x, P.z) + 350), z: p.z }); inp.boost = d > 3000 && r.in < 20 ? 1 : 0; inp.brake = d < 1500 && f.speed > 200 ? 1 : 0; } else go(M().goal, 1500); hills();
+  };
   // over the pass: in under whoever falls; down after whoever is spent; else to where the wind goes up
   by['thin-air'] = how => {
     const J = M().job, L = J.rime.filter(r => r.on && !r.dead), fall = L.find(r => r.state === 'fall' && r.e.dist < 2800), low = L.filter(r => (r.state === 'spent' || r.state === 'hang') && r.e.alive).sort((a, b) => a.e.dist - b.e.dist)[0];

@@ -119,6 +119,9 @@ void main() {
   // (lit as the islands' trees are, trees.js: the last red of the sun softened, and with a low sun more of the sky, for the eye gets used to the dark)
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(ground / 1400.0, 0.0, 1.0)) * uSunK; float late = uDayK.w; sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * late);
   vLit = sunE * (sun * 0.3183); vAmb = (uAmbSky * 1.61 + vec3(0.8, 0.95, 1.15) * (uFill * 0.72)) * (uAmbK * mix(0.45, 1.0, open) * (1.0 + 1.5 * late)); vAmb = dayShade(vAmb, sunE, 0.75, open, sun) * LOWLY; 
+#if defined(CROWN) && CROWN == 4
+  vAmb *= 2.15 - 1.15 * clamp((textureLod(uShade, uv, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0);      // (a wood in the shade of a mountain is not black: the wall across the valley is in the light. The land has the same: peaks-ground.js)
+#endif
 #ifdef CROWN
   vAmb *= mix(vec3(1.0), vec3(0.80, 0.97, 1.24), smoothstep(6.5, 10.0, uAmbK));      // (leaves by night, and under a closed sky, as the land has them: land-shader.js)
   { vec3 grey = vec3(0.30, 0.60, 0.10); vCov = smoothstep(1.1, 0.35, dot(uSunHigh, grey) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, grey) * uAmbK * 3.0, 1e-5));
@@ -228,7 +231,7 @@ export class Scatter {
     const lay = (s, k, S, per, size, reach0, near) => {
       const crown = S.form === 'crown', most = crown ? MANY : TILES, colour = s.colour ?? S.colour ?? (crown ? leafy : null) ?? stone.map(v => v * 0.92 + 0.01), n = Math.min(crown ? 220 : 66, Math.ceil(2 * reach0 / per)), reach = n * per / 2 - per;
       const cells = { value: new THREE.Vector4(0, 0, per, n) }, tiles = { value: Array.from({ length: most / 2 }, () => new THREE.Vector4()) }, u = { ...land.u, uGrows: { value: land.T.grows }, uCells: cells, uTiles: tiles, uSize: { value: new THREE.Vector4(size[0], size[1], near ? 1 : 0, 0) }, uWhich: { value: k }, uHigh: { value: S.high }, uReachOut: { value: reach }, uColour: { value: new THREE.Vector3(...colour) }, uPics: crown ? { value: land.T.heads ?? null } : S.form === 'palm' ? { value: this.palms } : land.lend.leaves ?? { value: null }, uPicOf: { value: [0, 1, 2, 3].map(i => (S.pics ?? [0])[i % (S.pics?.length ?? 1)]) } };
-      const look = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader, ...more }), stony = S.form === 'stone', tag = near ? ' small' : '';
+      const look = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: A.drown?.(vertexShader) ?? vertexShader, fragmentShader, ...more }), stony = S.form === 'stone', tag = near ? ' small' : '';
       const body = this._mesh(stony ? stoneShape(near) : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: { ...(A.mist ? { MISTY: ((A.mistThick ?? 0.0042) * (crown ? 0.5 : 0.75)).toFixed(5) } : {}), ...(stony ? { STONE: 1 } : crown ? { CROWN: S.row, TILES: MANY } : S.form === 'palm' ? { PALM: 1 } : {}) }, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
       const dark = crown && !(S.row === 4 && per > 20) ? null : this._mesh(card(), 0, look(DARK_VERT, DARK_FRAG, { name: 'their dark', defines: crown ? { CONIFER: 1, TILES: MANY } : {}, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
       this.kinds.push({ body, dark, most, out: u.uReachOut, tiles: tiles.value, per, reach, near, wet: crown ? (S.row === 3 ? 1 : 2) : 0, bit: 1 << k, level: 1 + Math.max(0, Math.ceil(Math.log2(per * SIDE / 160))) });

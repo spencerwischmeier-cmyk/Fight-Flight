@@ -9,7 +9,7 @@ import { bridge } from './peaks-things-foot.js';
 import { Movers } from '../peaks-moving.js';
 import { Birds } from '../peaks-birds.js';
 import { Lanterns } from '../peaks-lanterns.js';
-import { Gleam } from '../delta-gleam.js';
+import { CarriedLights } from '../peaks-lights.js';
 import { SHADERS as PEOPLE, people } from '../delta-people.js';
 import { shore } from './peaks-shape.js';
 import { MID, wrap, clamp01, smooth } from '../delta-air.js';
@@ -63,19 +63,19 @@ function* meadows(kit) {
     { x: -2700, z: -1200, y: 2150, r: 210, n: 3 }, { x: 900, z: 6500, y: 1750, r: 240, n: 2 }, { x: -6000, z: -4300, y: 2320, r: 190, n: 3 }, { x: -5900, z: 2700, y: 2470, r: 200, n: 2 }, { x: 3400, z: -11700, y: 2650, r: 220, n: 2 }, { x: 8200, z: 2600, y: 1900, r: 230, n: 3 }, { x: -3400, z: 14500, y: 1500, r: 260, n: 2 }, { x: 1100, z: -8900, y: 2700, r: 220, n: 2 }, { x: -11800, z: 6000, y: 1950, r: 240, n: 2 }]); kit.each((c, t, dt) => B.update(c, t, dt)); yield;
 }
 
-// the four hundred: a lamp each, a pool of its light on the snow under every other one, and somebody who carries it when one is near enough to see
+// the four hundred: a lamp each (src/peaks-lights.js), and somebody who carries it when one is near enough to see
 function* lights(kit) {
-  const L = kit.scenery.lanterns = new Lanterns(kit.heightAt); yield; if (!kit.land.u) return; const G = new Gleam(kit), [name, V, F] = PEOPLE[0], N = 400, spots = Array.from({ length: N }, () => ({ x: 0, y: 0, z: 0, h: 0 })), men = spots.map((_, i) => ({ x: L.path[0].x, y: L.path[0].y, z: L.path[0].z, to: null, col: [[0.10, 0.085, 0.07], [0.16, 0.10, 0.06], [0.07, 0.08, 0.11], [0.20, 0.17, 0.13], [0.13, 0.05, 0.045]][i % 5] }));
+  const L = kit.scenery.lanterns = new Lanterns(kit.heightAt); yield; if (!kit.land.u) return; const N = 400, W = new CarriedLights(kit, N), [name, V] = PEOPLE[0], p = { x: 0, y: 0, z: 0, h: 0 }, first = L.path[0], men = Array.from({ length: N }, (_, i) => ({ x: first.x, y: first.y, z: first.z, to: null, col: [[0.045, 0.040, 0.035], [0.07, 0.045, 0.03], [0.03, 0.035, 0.05], [0.09, 0.075, 0.06], [0.06, 0.02, 0.02]][i % 5] }));
   const C = people(kit, 'the four hundred', men, { see: 1600 }), q = kit.list.at(-1), from = C.mesh.geometry.attributes.aFrom, to = C.mesh.geometry.attributes.aTo, was = 'vec3 at = aFrom.xyz + aTo.xyz * f;'; if (!V.includes(was)) console.warn('The four hundred stand still: delta-people.js has changed.'); C.mesh.material.vertexShader = V.replace(was, 'vec3 at = aFrom.xyz; dir = aTo.xz; way1 = aTo.w;'); C.mesh.material.name = name + ', on the way'; const T = kit.THREE; from.setUsage(T.DynamicDrawUsage); to.setUsage(T.DynamicDrawUsage); q.see = -1e6;
-  G.moving(() => {}); let n = 0;
-  G.movers[0] = () => { if (!L.on) return; const lift = L.lift, k = G.dark * L.lit; for (let i = 0; i < n; i++) { const p = spots[i]; if (!p.on || L.out[p.i] || k < 0.01) continue; const flick = 0.86 + 0.14 * Math.sin(L.time * (5 + (p.i % 7)) + p.i * 2.1), sway = lift ? Math.sin(L.time * 3.1 + p.i * 0.9) * 0.6 * lift : 0; if (G.see(p.x, p.y, p.z, 20, 9000) < 0) continue; G._put(p.x + Math.cos(p.h) * (0.4 + sway), p.y + 0.95 * lift, p.z - Math.sin(p.h) * (0.4 + sway), LAMP, 0.42, k * 1.5 * flick, 0, 1); if (p.i % 2 === 0) G._put(p.x, p.y - 1.0, p.z, LAMP, 5.5, k * 0.24 * flick, 0, 2); } };
+  for (const o of L.path) o.lean = kit.lie(o.x, o.z, 8); yield;
   kit.each((camera, time, dt) => {
-    L.step(dt); if (!L.on) { q.see = -1e6; if (G.mesh.visible) { G.n = 0; G.mesh.visible = false; } return; } const cx = wrap(camera.position.x - MID), cz = wrap(camera.position.z - MID); n = 0; let near = 1e9, sx = 0, sz = 0, m = 0;
-    for (let i = 0; i < Math.min(N, L.n); i++) { const p = spots[n]; p.on = !!L.spot(i, p); if (!p.on) continue; p.i = i; const o = n * 4, A = from.array, B = to.array; A[o] = p.x + MID; A[o + 1] = p.y - 1.05; A[o + 2] = p.z + MID; A[o + 3] = ((i * 0.618034) % 1) * 0.98; B[o] = -Math.sin(p.h); B[o + 1] = 0; B[o + 2] = -Math.cos(p.h); B[o + 3] = L.halt || L.v < 0.1 ? 0 : 1; n++; if (i % 16 === 0) { sx += p.x; sz += p.z; m++; const dx = p.x - cx, dz = p.z - cz; near = Math.min(near, dx * dx + dz * dz); } }
-    if (m) { q.x = sx / m; q.z = sz / m; q.r = 1700; q.see = near < 1700 * 1700 ? 1e5 : -1e6; } C.mesh.geometry.instanceCount = n; C.share = 1; if (q.see > 0) { from.clearUpdateRanges(); from.addUpdateRange(0, n * 4); from.needsUpdate = true; to.clearUpdateRanges(); to.addUpdateRange(0, n * 4); to.needsUpdate = true; } G.update(camera);
+    L.step(dt); if (!L.on) { q.see = -1e6; if (W.n) { W.n = 0; W.sent(); } return; } const cx = wrap(camera.position.x - MID), cz = wrap(camera.position.z - MID), dark = clamp01((kit.lamps?.value ?? 0) / 4.5) * L.lit; let n = 0, near = 1e9, sx = 0, sz = 0, m = 0, at = 0; const A = from.array, B = to.array, P = L.path;
+    for (let i = Math.min(N, L.n) - 1; i >= 0; i--) { if (!L.spot(i, p)) continue; const s = L.s - i * L.gap; while (at < P.length - 1 && P[at + 1].s < s) at++; const lean = P[at].lean, o = n * 4, sway = L.lift ? Math.sin(L.time * 3.1 + i * 0.9) * 0.6 * L.lift : 0;
+      W.put(n, i, p.x + Math.cos(p.h) * (0.4 + sway), p.y + 0.95 * L.lift, p.z - Math.sin(p.h) * (0.4 + sway), L.out[i] ? 0 : dark, lean[0], lean[1]); A[o] = p.x + MID; A[o + 1] = p.y - 1.05; A[o + 2] = p.z + MID; A[o + 3] = ((i * 0.618034) % 1) * 0.98; B[o] = -Math.sin(p.h); B[o + 1] = 0; B[o + 2] = -Math.cos(p.h); B[o + 3] = L.halt || L.v < 0.1 ? 0 : 1; n++;
+      if (i % 16 === 0) { sx += p.x; sz += p.z; m++; const dx = p.x - cx, dz = p.z - cz; near = Math.min(near, dx * dx + dz * dz); } }
+    W.n = n; W.sent(); if (m) { q.x = sx / m; q.z = sz / m; q.r = 1700; q.see = near < 1700 * 1700 ? 1e5 : -1e6; } C.mesh.geometry.instanceCount = n; C.share = 1; if (q.see > 0) { from.clearUpdateRanges(); from.addUpdateRange(0, n * 4); from.needsUpdate = true; to.clearUpdateRanges(); to.addUpdateRange(0, n * 4); to.needsUpdate = true; }
   });
 }
-const LAMP = [1, 0.62, 0.24];
 
 // ---- what is heard where he is
 function* sounds(kit) {

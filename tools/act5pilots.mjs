@@ -1,7 +1,6 @@
 // The stand-in pilots of the fifth act (tools/act5test.node.mjs). Each mission bot keeps his in a file of his own: tools/climbpilots.mjs, borepilots.mjs, stepspilots.mjs, bellspilots.mjs:
 //   export function pilots(tools) { return { 'the-bore': how => { ... }, ... }; }          (tools: below, and what tools/sandspilots.mjs gives: dog, go, strafe, hills, near, jets, plain, pick, calm)
 // A mission that has none yet is flown by `any`: whoever is near, then what stands on the ground, then the mark. A stub: only to the mark.
-import fs from 'node:fs';
 import { sandPilots } from './sandspilots.mjs';
 import { it, MID } from './act5land.mjs';
 import { wrap } from '../src/mission-logic.js';
@@ -12,6 +11,6 @@ export async function act5Pilots(ctx) {
   const mark = () => { const k = M().marks[0]; if (k) { T.go(k, Math.max(k.y ?? 0, T.G(k.x, k.z) + 500)); inp.boost = 0; T.hills(); } else { T.go(M().goal, 2600); T.hills(); } };
   by.any = () => { const e = T.near(T.jets(), P, 6000); if (e) { T.dog(e); T.hills(); } else if (M().targets.some(e => e.alive)) T.plain(); else mark(); };
   tools.mark = mark; tools.any = by.any;
-  for (const who of ['climb', 'bore', 'steps', 'bells']) if (fs.existsSync(new URL(`./${who}pilots.mjs`, import.meta.url))) Object.assign(by, (await import(`./${who}pilots.mjs`)).pilots(tools));
+  for (const who of ['climb', 'bore', 'steps', 'bells']) { const own = await import(`./${who}pilots.mjs`).catch(e => { if (!/Cannot find|Failed to fetch|error loading/i.test(e.message)) throw e; return null; }); if (own) Object.assign(by, own.pilots(tools)); }          // (no file system here: the real page loads this too)
   return { ...base, reset() { base.reset(); for (const k in s1) delete s1[k]; }, of: (m, how = null) => () => { T.calm(); inp.highG = false; const fn = m.stub ? mark : by[m.id] ?? by.any; fn(how); if (!s1.keepFlares) flares(); } };
 }

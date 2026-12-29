@@ -22,5 +22,21 @@ export function pilots(T) {
     if (n === 1 && B && !B.r.dead && B.seen && how !== 'boxes') { pass('boat', B.r.e, [spot(2, 0, 700, 1240 + 90), { x: 9060 + MID, y: 1330, z: 1500 + MID }], { high: 220, fall: 0.24, aim: 0.04 }); return; }
     const X = J.next; if (!X) { hills(); return; } pass(`box${J.n}`, X.r.e, lake(J.n, 20), {}); void G; void near;
   };
+  // The Flood: low over the three quarters with the burner lit; at the weights from below the walls, with missiles; ahead of the lorries down the gorge
+  by['the-flood'] = how => {
+    const J = M().job; if (!J) return; const n = J.phase, W = (x, z, y) => ({ x: x + MID, y, z: z + MID }); if (n < 0) { hills(60); return; }
+    if (n === 0) {      // (up the valley from the south, low over the houses, up over the wall, round above the lake and back)
+      const H = [[8790, -300], [9010, -120], [8850, 60]], i = J.awake.findIndex(a => !a), z = P.z - MID; if (i < 0 || J.gone) { toward(W(8960, 1900, 1640)); inp.boost = 1; hills(110); return; } if (s1.mode !== 'low' && z > 1500) s1.mode = 'low'; else if (z < -420) s1.mode = 'back';
+      if (s1.mode === 'low') { const h = H[i], d = Math.hypot(h[0] + MID - P.x, h[1] - z), a = toward({ x: h[0] + MID, y: 1290 + 100 + Math.max(0, d - 500) * 0.12, z: h[1] + MID }); inp.boost = Math.abs(a.ex) < 0.25 ? 1 : 0; if (d < 1800 && a.d > 100 && f.forward.z > 0) s1.mode = 'back'; return; }
+      const a = toward(W(9020, 2100, 1760)); inp.boost = 0; inp.brake = a.d < 900 ? 1 : 0; hills(120); return;
+    }
+    if (n === 1 || n === 2) {
+      const dam = n === 1 ? 2 : 1, D = damOf(dam), L = J.weights.filter(r => !r.dead).map(r => r.e), low = spot(dam, 0, 1750, D.crest + 190), beyond = (P.z - MID - D.z) * D.c - (P.x - MID - D.x) * D.s; if (s1.dam !== n) { s1.dam = n; s1.mode = 'down'; }
+      if (s1.mode === 'down') { const a = toward(low); inp.boost = a.d > 2000 && Math.abs(a.ex) < 0.4 ? 1 : 0; if (beyond > 1150) s1.mode = 'at'; hills(110); return; }
+      const e = near(L, P); if (!e) { const q = J.water?.at(Math.min(J.water.L.long, J.water.s + 2600), {}), a = q ? toward(W(q.x, q.z, q.y + 420)) : null; void a; hills(140); return; } if (beyond < 260) { s1.mode = 'down'; hills(110); return; }
+      T.pick(e); const a = toward({ x: e.pos.x, y: e.pos.y, z: e.pos.z }), d = a.d; inp.gun = how !== 'missiles' && d < 950 && Math.hypot(a.ex, a.ey) < 0.035; T.ctx.combat.locked && T.fire(); inp.brake = d < 1500 ? 1 : 0; hills(60, Math.max(0, d - 200)); return;
+    }
+    const b = J.bars.find(b => !b.open); if (b) { const c = b.cars.find(c => !c.dead && c.e.alive); if (c) { T.strafe(c.e, { close: 300, back: 1700 }); return; } } const l = J.lorries.find(r => !r.dead && !r.safe) ?? J.lorries[0]; if (l) toward({ x: l.e.pos.x, y: l.e.pos.y + 500, z: l.e.pos.z }); hills(200);
+  };
   return by;
 }

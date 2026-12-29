@@ -97,3 +97,29 @@ export function* floodSteps(heightAt) {
   for (const a of [L.left, L.right]) for (let r = 0; r < 2; r++) for (let i = 1; i < n - 1; i++) a[i] = Math.max(a[i], (a[i - 1] + 2 * a[i] + a[i + 1]) / 4);
   line = L; lineOf = heightAt; return L;
 }
+
+// ---- what the flood has been over: a picture of the Ladder's floor and the feet of its walls, a point every 24 m, that says when the front comes there (0 to 250: how far along the line; 255: never). The land's shader turns to wet mud where it has passed,
+// and no tree stands there any more. `drown(AREA)` puts the words into the country (peaks.js); peaks-dams.js bakes the picture; `uDrownK`: how far the front is, as the picture counts (0: there is no flood)
+export const DROWN = { x: -1400, z: -2200, w: 12000, d: 22000, nx: 512, nz: 928, peak: s => 66 - 26 * Math.min(1, s / 22000) };
+const PARS = `uniform sampler2D uDrown; uniform vec4 uDrownAt; uniform float uDrownK;
+float drowned(vec2 at) { vec2 q = (at - uDrownAt.xy) * uDrownAt.zw; if (uDrownK <= 0.0 || q.x <= 0.0 || q.y <= 0.0 || q.x >= 1.0 || q.y >= 1.0) return 0.0; return smoothstep(uDrownK, uDrownK - 0.006, textureLod(uDrown, q, 0.0).r); }
+`;
+const MUD = `
+  { float wet9 = drowned(land); if (wet9 > 0.0) { float silt9 = smoothstep(0.42, 0.66, 0.6 * fine + 0.4 * mid), run9 = smoothstep(0.52, 0.66, textureLod(uNoise, vec2(p.x + p.y, vWorld.y * 2.0) / 61.0, max(0.0, log2(metres * 2.1))).g);
+    vec3 mud9 = mix(vec3(0.034, 0.025, 0.017), vec3(0.092, 0.070, 0.048), silt9) * (0.75 + 0.5 * fine); mud9 = mix(mud9, vec3(0.17, 0.155, 0.135) * (0.6 + 0.8 * fine), 0.45 * run9 * smoothstep(0.15, 0.4, steep)); alb = mix(alb, mud9, wet9 * (0.93 - 0.35 * smoothstep(0.35, 0.7, steep))); gloss = mix(gloss, 0.75, wet9); } }
+`;
+export function drown(AREA) {
+  AREA.uniforms = { ...(AREA.uniforms ?? {}), uDrown: { value: null }, uDrownAt: { value: { x: DROWN.x, y: DROWN.z, z: 1 / DROWN.w, w: 1 / DROWN.d } }, uDrownK: { value: 0 } };
+  AREA.glsl = { ...(AREA.glsl ?? {}), pars: PARS + (AREA.glsl?.pars ?? ''), ground: (AREA.glsl?.ground ?? '') + MUD };
+  // (and what the thousand small things ask before they stand anywhere: scatter.js)
+  AREA.drown = v => v.replace('bool stands(', PARS + 'bool stands(').replace('  wide = mix(uSize.x, uSize.y', '  if (uDrownK > 0.0 && own.y > 0.05 && drowned(at) > 0.5) return false;\n  wide = mix(uSize.x, uSize.y');
+}
+export function* drownSteps(heightAt, L) {
+  const { x, z, w, d, nx, nz, peak } = DROWN, out = new Uint8Array(nx * nz).fill(255), torn = []; let n = 0, dice = 7; const r = () => (dice = (dice * 16807) % 2147483647) / 2147483647;
+  for (let i = 2; i < L.n - 3; i++) for (const half of [0, 0.5]) {
+    const q = i + half, s = q * FLOOD_STEP, X = L.x[i] + (L.x[i + 1] - L.x[i]) * half, Z = L.z[i] + (L.z[i + 1] - L.z[i]) * half, dx = L.x[i + 3] - L.x[i - 2], dz = L.z[i + 3] - L.z[i - 2], l = Math.hypot(dx, dz) || 1, nX = -dz / l, nZ = dx / l, lake = L.lake[i] ? lakeOf(L.lake[i]).level : 0, base = Math.max(L.y[i], lake), top = base + peak(s) * Math.max(0.82, Math.min(1.3, Math.sqrt(660 / (L.left[i] + L.right[i])))), v = Math.round(250 * s / L.long);
+    for (const side of [-1, 1]) { const room = side < 0 ? L.left[i] : L.right[i], tree = r() < 0.14 ? top - (0.12 + 0.5 * r()) * (top - base) : 0; let laid = !tree; for (let o = side < 0 ? 12 : 0; o < room + 40; o += 12) { const px = X + nX * o * side, pz = Z + nZ * o * side, h = heightAt(px, pz), wave = 5 * Math.sin(s / 47 + o * 0.03) + 4 * Math.sin(s / 19); if (h > top + wave) { if (o > 60) break; continue; } if (!laid && h > tree) { laid = true; torn.push(px, h, pz, s); } const a = Math.round((px - x) / w * nx - 0.5), b = Math.round((pz - z) / d * nz - 0.5); if (a < 0 || b < 0 || a >= nx || b >= nz) continue; if (out[b * nx + a] > v) out[b * nx + a] = v; } }
+    if (++n % 24 === 0) yield;
+  }
+  return { out, torn: new Float32Array(torn) };
+}

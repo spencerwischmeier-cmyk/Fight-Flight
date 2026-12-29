@@ -61,12 +61,12 @@ bool banked(inout vec2 at, float cell, out float h, out float bank) {
 #endif
 #ifdef BEDDED
 // ---- a bed cut into a hillside (AREA.bed: a railway's). It is 84 metres wide and the far squares are 40 to 160: from those alone the mountain came through it in teeth. A small picture tells every corner how far it is to the bed's middle, and
-// which way: a corner about the bed's edge is put on it, one that lies in the bed is as high as the bed is
+// which way: a corner about the bed's edge is put on it (sixteen metres past it, where the wall has begun to be steep), one that lies in the bed is as high as the bed is
 uniform sampler2D uBedWay;
 void bedded(inout vec2 at, float cell, inout float h) {
-  if (max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return; vec4 b = textureLod(uBedWay, at / (2.0 * uGrid.z) + 0.5, 0.0); float d = b.z, c = min(cell, 160.0), most = max(40.0 + 0.5 * min(c, 80.0), c), in1 = 40.0 - 0.5 * c; if (d > most || d < 0.01) return;
+  if (max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return; vec4 b = textureLod(uBedWay, at / (2.0 * uGrid.z) + 0.5, 0.0); float d = b.z, c = min(cell, 160.0), most = max(56.0 + 0.5 * min(c, 112.0), c), in1 = 56.0 - 0.5 * c; if (d > most || d < 0.01) return;
   vec2 n = b.xy / max(length(b.xy), 0.001); float bed = landAt(at + n * d), go = smoothstep(9.0, 20.0, cell) * (1.0 - smoothstep(0.92, 1.0, d / most)) * (in1 > 2.0 ? smoothstep(in1 - 2.0, in1 + 2.0, d) : 1.0), on = 1.0 - smoothstep(40.5, 44.0, d);
-  at += n * (d - 40.0) * go; h = mix(landAt(at), bed, max(on, go));
+  at += n * (d - 56.0) * go; h = mix(landAt(at), bed, max(on, go));
 }
 #endif
 void main() {
@@ -190,7 +190,7 @@ export function greatFrag(A) {
   const rivers = !!A.water, mist = !!A.mist, over = Object.values(A.sky ?? {}).some(s => s.cloud?.sea), leaf = G.findIndex(g => g.picture === 'crowns'), L = G[leaf];      // (what only some countries have: rivers that lie higher than the sea, mist in the valleys, a closed roof of trees)
   return /* glsl */`
 precision highp float; precision highp int;
-uniform sampler2D uSkyLut, uNoise, uCloudTex, uLean, uGround, uShade, uOpen, uSoil, uOwn, uCliff, uBeds, uGrows${L ? ', uCrowns' : ''};
+uniform sampler2D uSkyLut, uNoise, uCloudTex, uLean, uGround, uShade, uOpen, uSoil, uOwn, uCliff, uBeds, uGrows${L ? ', uCrowns' : ''}${A.stream ? ', uStream' : ''};
 uniform vec2 uSunAz, uVeilRes;
 uniform vec3 uSunDir, uAmbSky, uFront;
 uniform float uTime, uAmbK, uFill, uHazeB, uCloudLow, uHalf, uPlain, uEase, uShadeK, uRimLand, uLamps;
@@ -239,7 +239,8 @@ void main() {
   }
 ${rivers ? /* glsl */`
   // rivers: how many metres it is to the shore (over nought: in the water); the water lies level, and what the picture of leans says there is which way it runs
-  float shoreM = (lies.g - 0.50196) * 255.0, river = smoothstep(-0.5 - 0.6 * metres, 0.5 + 0.6 * metres, shoreM - 1.5 + 4.0 * (mid - 0.5) + 3.0 * (fine - 0.5)) * inside, fallZ = smoothstep(0.02, 0.15, lies.a), wide9 = smoothstep(mix(30.0, 0.0, fallZ), mix(46.0, 7.0, fallZ), shoreM), fallK = smoothstep(0.10, 0.34, 1.0 - flat1.y) * wide9 * smoothstep(0.02, 0.15, lies.a);
+${A.stream ? `  { vec4 st9 = textureLod(uStream, uv2, 0.0) * 255.0; float far9 = st9.a > 96.0 ? st9.a : length(st9.xy - 128.0); if (st9.b < 250.0) lies.g = 0.50196 + clamp(st9.b * 0.25 - far9, -127.0, 127.0) / 255.0; }      // (a river narrower than that picture is fine: AREA.stream)
+` : ''}  float shoreM = (lies.g - 0.50196) * 255.0, river = smoothstep(-0.5 - 0.6 * metres, 0.5 + 0.6 * metres, shoreM - 1.5 + 4.0 * (mid - 0.5) + 3.0 * (fine - 0.5)) * inside, fallZ = smoothstep(0.02, 0.15, lies.a), wide9 = smoothstep(mix(30.0, 0.0, fallZ), mix(46.0, 7.0, fallZ), shoreM), fallK = smoothstep(0.10, 0.34, 1.0 - flat1.y) * wide9 * smoothstep(0.02, 0.15, lies.a);
   // (the heights have a point every twenty metres: the foot of a steep bank stands out into the water by some of that, and is bank)
   float bank9 = smoothstep(0.012, 0.06, 1.0 - flat1.y) * (1.0 - wide9) * step(-30.0, shoreM) * inside * (1.0 - vBank * smoothstep(-1.0, 4.0, shoreM)); river *= 1.0 - bank9; Ng = normalize(mix(Ng, flat1, max(river, smoothstep(-26.0, -4.0, shoreM) * inside)));` : ''}
   vNormal = Ng; float steep = 1.0 - Ng.y, back = (how.a - 0.5) * 2.0;
