@@ -12,7 +12,6 @@ import { Lanterns } from '../peaks-lanterns.js';
 import { CarriedLights } from '../peaks-lights.js';
 import { SHADERS as PEOPLE, people } from '../delta-people.js';
 import { shore } from './peaks-shape.js';
-import { game } from '../game.js';
 const LAMPS = [1, 0.60, 0.27], FIRE = [1, 0.40, 0.13];
 import { MID, wrap, clamp01, smooth } from '../delta-air.js';
 import { game } from '../game.js';
