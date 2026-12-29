@@ -1,7 +1,7 @@
 // What a train of the Highstair looks like (act 5, RAIL): one shape a kind of car, all of a kind in one draw; its lamps; its smoke and steam. What it does: src/train.js. Asked for by the country's things (src/areas/peaks-rail.js): show(kit).
 // A car's own metres: x to the right, y over the rails, its nose at -z. Everything on this line is large: a coach has two floors.
 import { shapes, DARK, STEEL, RUST } from './areas/desert-kit.js';
-import { railLook, lampMesh } from './areas/peaks-rail-look.js';
+import { railLook, lampMesh, litHigh } from './areas/peaks-rail-look.js';
 import { CARS, line } from './train.js';
 import { LINE } from './areas/peaks-line.js';
 import { LIT, lightFor, many, sent, over, lens, clamp01, wrap, MID } from './delta-air.js';
@@ -100,7 +100,7 @@ export async function show(kit) {
     for (const t of line.trains) {
       const cols = t.ours ? PAINT.ours : PAINT.theirs;
       for (const q of t.cars) {
-        const d = see(q.x, q.y + 4, q.z, 22, 9000); if (d < 0) continue; const X = q.pos.x, Z = q.pos.z, burnt = q.alive ? clamp01(0.55 - q.hp / q.maxHp) : 1; if ((q.askT = (q.askT ?? q.seed) - dt) <= 0) { q.askT = 0.8; q.lit1 = q.inside ? 0 : land.litAt?.(q.x, q.z) ?? 1; q.open1 = q.inside ? 0.12 : land.openAt?.(q.x, q.z) ?? 1; }
+        const d = see(q.x, q.y + 4, q.z, 22, 9000); if (d < 0) continue; const X = q.pos.x, Z = q.pos.z, burnt = q.alive ? clamp01(0.55 - q.hp / q.maxHp) : 1; if ((q.askT = (q.askT ?? q.seed) - dt) <= 0) { q.askT = 0.8; q.lit1 = q.inside ? 0 : litHigh(kit, q.x, q.y + 8, q.z); q.open1 = q.inside ? 0.12 : land.openAt?.(q.x, q.z) ?? 1; }
         const e = q.real ?? q.own, flash = now < (e.hitT ?? 0) ? 1 : 0; put(q.kind, q, X, q.y, Z, q.h, q.pitch, q.roll, cols[q.kind === 'coach' || t.ours ? 0 : (q.i * 7 + t.id) % 3], burnt, flash);
         if ((q.kind === 'gun' || q.kind === 'rack') && !q.fall) { const c = cos(q.h), s = sin(q.h), o = q.kind === 'gun' ? -1.5 : -1.2; put(q.kind === 'gun' ? 'turret' : 'launcher', q, X + s * o, q.y + 5.3, Z + c * o, q.real ? e.aimH ?? q.h : q.h, q.real ? e.aimV ?? 0.4 : 0.35, 0, cols[0], burnt, flash); }
         const c = cos(q.h), s = sin(q.h), w = (x, y, z, size, r, g, b, k) => lamp(X + x * c + z * s, q.y + y, Z - x * s + z * c, size, r, g, b, k);
