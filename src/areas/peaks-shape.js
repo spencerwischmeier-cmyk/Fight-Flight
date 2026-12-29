@@ -332,7 +332,7 @@ export const over = (x, z) => (at2(floors, FN, FC, x, z) - 128) * 12;
 export const ice = (x, z) => { for (let i = 0; i < ICE.length; i++) { const g = ICE[i], dx = x - g[0], dz = z - g[1]; if (dx * dx + dz * dz < g[2] * g[2]) { const o = over(x, z), h = height(x, z); return smooth(70, -50, o + 60 * noise(x / 260, z / 260)) * smooth(g[3] - 40, g[3] + 60, h) * smooth(g[2], g[2] * 0.85, Math.sqrt(dx * dx + dz * dz)); } } return 0; };
 // where no wood may grow: the line, the towns, the dams, the bed of a lake
 export const bare = (x, z) => {
-  const b = LINE.beside(x, z); let k = 0; if (b) { const kind = LINE.kind(b.s).kind; if (kind !== 'tunnel') k = smooth(kind === 'viaduct' ? 90 : 78, 46, Math.abs(b.side)); }
+  let k = LINE.bare(x, z);          // (the bed, and before the mouths as wide as the cutting is: RAIL)
   const list = padNear.get(Math.floor(z / PQ) * 1000 + Math.floor(x / PQ)); if (list) for (const q of list) { const dx = x - q.x, dz = z - q.z, d = Math.max(Math.abs(dx * q.c + dz * q.s) - q.half[0], Math.abs(dz * q.c - dx * q.s) - q.half[1]); k = Math.max(k, smooth(40, 0, d)); }
   if (x > -2420 && x < -2020 && Math.abs(z - L0.z) < 330) k = 1; if (Math.hypot(x - BELLS.x, z - BELLS.z) < 200) k = 1; if (x < -10900 && x > -11500 && Math.abs(z - 3200) < 330) k = 1;
   for (const D of DAMS) if (Math.abs(x - D.x) < D.half + 40 && Math.abs(z - D.z) < 170) k = 1; const L = lakeIn(x, z); if (L && height(x, z) < L.level + 6) k = 1; return k;
