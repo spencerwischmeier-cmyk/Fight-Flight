@@ -156,8 +156,11 @@ const WORDS = /* glsl */`
     // sand that runs over the ground before the wind: snakes of it, in the storm (on any other day it comes off the dunes' crests: desert-life.js)
     float run1 = uBlown * smoothstep(12.0, 3.0, metres); if (run1 > 0.01) { vec2 g1 = vec2(dot(land, vec2(0.927, 0.375)), dot(land, vec2(-0.375, 0.927))); float s2 = textureLod(uNoise, vec2(g1.x / 330.0 - uTime * 0.058, g1.y / 41.0 + 0.35 * mid), max(0.0, log2(metres * 4.0))).r * 0.6 + textureLod(uNoise, vec2(g1.x / 120.0 - uTime * 0.13, g1.y / 13.0 + 0.8 * mid), max(0.0, log2(metres * 12.0))).g * 0.4; alb = mix(alb, vec3(0.50, 0.30, 0.165), run1 * smoothstep(0.47, 0.66, s2) * 0.75); }
     // a low sun: every rim of the salt and every grain stands in it, lit on one side; so flat ground is brighter and warmer than flat ground should be, and what lies in shadow is blue
-    float late1 = 1.0 - smoothstep(0.08, 0.34, uSunDir.y); if (late1 > 0.0 && uSunDir.y > 0.0) {
-      open *= 1.0 - 0.72 * late1;      // (and what the sun does not reach is dark: the land's own sum gives a low sun two and a half skies, for the green islands)
+    float late1 = 1.0 - smoothstep(0.08, 0.34, uSunDir.y);
+    // (a plain is never as smooth as its twenty-metre heights: every long back is a hundred small ones, that all lean the same way. So gentle slopes take the light as if they were steeper, the lower the sun the more)
+    N = normalize(N + vec3(Ng.x, 0.0, Ng.z) * ((0.9 + 2.0 * late1) * (1.0 - smoothstep(0.004, 0.05, steep)) * (1.0 - rocky)));
+    if (late1 > 0.0 && uSunDir.y > 0.0) {
+      open *= 1.0 - 0.64 * late1;      // (and what the sun does not reach is dark: the land's own sum gives a low sun two and a half skies, for the green islands)
       // (whoever has the sun behind him sees the lit side of every stone and tussock; whoever looks into it sees their shadows)
       float from1 = dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * late1 * (0.12 * white + 0.14 * (1.0 - w.y)) * (1.0 - 0.60 * from1));
       gloss = max(gloss, 0.55 * white * late1);      // (salt is damp when the sun is low: it shines toward it)
