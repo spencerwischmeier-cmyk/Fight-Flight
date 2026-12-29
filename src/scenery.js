@@ -374,7 +374,7 @@ void main() {
   float big = vSlow.x, fine = textureLod(uNoise, laid / 41.0, (lodM + 2.632268)).g;
   vec2 step9 = vec2(0.0);      // (from here to a place 1.7 m nearer the sun, in points of the picture across and up)
 #ifndef NORTH
-  { float up8 = 2.6 * (fine - 0.5) * dry9, one9 = goX.x * goY.y - goX.y * goY.x; one9 = 1.0 / (abs(one9) < 1e-7 ? 1e-7 : one9); laid -= way9.xz * up8; if (fwidth(how9) == 0.0) up9 += up8;      // (not where it is laid another way next door: a line ran down the hill there)
+  { float up8 = (how9 == 0.0 ? 2.6 : 5.0) * (fine - 0.5) * dry9, one9 = goX.x * goY.y - goX.y * goY.x; one9 = 1.0 / (abs(one9) < 1e-7 ? 1e-7 : one9); laid -= way9.xz * up8; if (fwidth(how9) == 0.0) up9 += up8;      // (not where it is laid another way next door: a line ran down the hill there)
     vec2 a9 = vec2(dFdx(up9), dFdy(up9)) * one9, g9 = clamp(vec2(a9.x * goY.y - a9.y * goX.y, a9.y * goX.x - a9.x * goY.x), -0.8, 0.8) * 0.85; lean9 = how9 == 0.0 ? vec3(g9.x, 0.0, g9.y) : how9 == 1.0 ? vec3(0.0, g9.y, g9.x) : vec3(g9, 0.0);
     step9 = 1.7 * one9 * vec2(sunLaid.x * goY.y - sunLaid.y * goY.x, goX.x * sunLaid.y - goX.y * sunLaid.x); }
 #endif
@@ -508,7 +508,9 @@ ${ROCK}#ifndef NORTH
     green = mix(green, vec3(0.166, 0.138, 0.074), 0.70 * smoothstep(0.46, 0.70, 0.5 + 0.60 * (mid - 0.5) + 0.42 * tuft + 0.26 * (fine - 0.5) + 0.20 * spur + 0.40 * (big - 0.5) + 0.30 * clamp((h - 250.0) / 650.0, 0.0, 1.0) * (0.6 + spur)));
     if (damp > 0.01) green = mix(green, vec3(0.046, 0.066, 0.027), 0.75 * damp * smoothstep(0.30, 0.55, mid + 0.4 * tuft + 0.35 * damp));
     float heather = heathN - 0.535 + 0.34 * tuft + 0.22 * (fine - 0.5) + 0.06 * spur, heath = smoothstep(0.015, 0.120, heather);
-    if (heath > 0.0) { heath *= smoothstep(14.0, 60.0, h) * (1.0 - smoothstep(700.0, 1000.0, h)); green = mix(green, vec3(0.070, 0.049, 0.038) * (0.75 + 0.5 * mid), 0.80 * heath); }
+    if (heath > 0.0) { heath *= smoothstep(14.0, 60.0, h) * (1.0 - smoothstep(700.0, 1000.0, h)); 
+      // (a moor is never one brown: old heather nearly black in clumps, what was burnt off some years ago paler and redder beside it, and grass coming through. All one tone it was a ploughed field, round 39)
+      green = mix(green, mix(vec3(0.034, 0.029, 0.021), vec3(0.112, 0.074, 0.046), clamp(0.5 + 2.6 * (fine - 0.5) + 1.6 * tuft + 1.4 * (mid - 0.5), 0.0, 1.0)), heath * clamp(0.80 + 1.8 * (0.52 - fine) - 0.9 * tuft, 0.35, 0.90)); }
     green *= 1.0 + 1.25 * tuft + 0.9 * (mid - 0.5) + 0.5 * (heathN - 0.5);
     // meadows are never one green: buttercup, sorrel and clover in drifts a few metres wide, on the lower ground
     if (metres < 2.0 && h < 330.0 && steep < 0.24 && heather < 0.02) {
@@ -517,8 +519,8 @@ ${ROCK}#ifndef NORTH
     }
     // where sheep have gone along the slope for longer than anybody knows: narrow treads one above the other, worn through here and there
     if (metres < 0.9 && steep > 0.055 && steep < 0.24) {      // (they run along the slope. With seven parts of noise to one of height in them they ran along the noise, and were worms all over the hill, round 38)
-      float tread = abs(fract(vWorld.y / 2.3 + 0.75 * mid + 0.30 * fine) - 0.5) * 2.0;
-      green *= 1.0 + (0.11 * smoothstep(0.50, 0.85, tread) - 0.17 * (1.0 - smoothstep(0.10, 0.45, tread))) * smoothstep(0.40, 0.56, fine + 0.3 * tuft) * smoothstep(0.055, 0.10, steep) * smoothstep(0.24, 0.17, steep) * (1.0 - smoothstep(0.35, 0.9, metres)) * smoothstep(0.42, 0.60, heathN + 0.5 * (mid - 0.5));
+      float tread = abs(fract(vWorld.y / 2.3 + 1.30 * mid + 0.75 * fine) - 0.5) * 2.0;
+      green *= 1.0 + 0.7 * (0.11 * smoothstep(0.50, 0.85, tread) - 0.17 * (1.0 - smoothstep(0.10, 0.45, tread))) * smoothstep(0.40, 0.56, fine + 0.3 * tuft) * smoothstep(0.055, 0.10, steep) * smoothstep(0.24, 0.17, steep) * (1.0 - smoothstep(0.35, 0.9, metres)) * smoothstep(0.42, 0.60, heathN + 0.5 * (mid - 0.5));
     }
     // scree: grey stones under the steep places and down the gullies out of them, coarser and paler the longer they have lain
     float scree = smoothstep(0.125, 0.180, steep + 0.12 * (fine - 0.5) + 0.12 * tuft);
@@ -900,7 +902,7 @@ ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), ind
 #endif
   amb = dayShade(amb, sunE, up, open, vShade.z);
 #if !defined(STRUCT) && !defined(NORTH)
-  amb *= 1.0 + 0.45 * rocky * uDayK.z * smoothstep(1.5, 4.0, sunE.g);      // (a crag's shady side at noon is grey stone, not a hole: round 38. Under cloud there is no such side)
+  amb *= 1.0 + 0.50 * max(rocky, clamp(7.0 * steep - 1.8, 0.0, 1.0)) * uDayK.z * smoothstep(1.5, 4.0, sunE.g);      // (a crag's shady side at noon is grey stone, not a hole: round 38. Under cloud there is no such side)
 #endif
   vec3 col;
 #ifndef NORTH
