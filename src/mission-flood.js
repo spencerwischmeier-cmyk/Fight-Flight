@@ -23,7 +23,7 @@ export const FLOOD = {
   brief: ['a56Brief1', 'v56Brief2', 'a56Brief3'],
   expect: 'Low over the roofs of Overwater with the burner lit, until they wake. Then it breaks, and you fly. At each of the lower dams shoot down the three red counterweights: open gates make the wave smaller. In the gorge clear the barriers for the lorries.',
   suits: { by: 'speed', text: 'One that is fast, and carries many missiles.' },
-  lives: 4, leaks: 3, par: 320, ranks: { S: 9900, A: 8900, B: 6500, easy: { S: 7900, A: 7000, B: 5000 }, hard: { S: 12400, A: 11000, B: 8000 } },
+  lives: 4, leaks: 3, par: 320, ranks: { S: 11300, A: 9700, B: 7000, easy: { S: 8300, A: 7200, B: 5000 }, hard: { S: 13000, A: 11200, B: 8000 } },
   through: { one: 'A lorry', many: 'lorries', did: 'is lost', row: 'Lorries lost', why: 'The water took the lorries' },
   hints: { leak: 'The lorries stop at every barrier. Go ahead of them and have the next one open before they come to it.', down: 'The water is as high as a church tower and throws its spray higher. Keep a kilometre before it, or stay above it.' },
   goal: { island: 'Second Step', reach: 3000 },
