@@ -113,7 +113,7 @@ export class TableGround {
 
   // Works for about so many milliseconds; true when the land stands there and may come up (`ready`). Its skin, and what is built on it, may still be on their way then: go on until `whole`.
   work(ms) {
-    if (!this.job || !this.plan) return this.ready;
+    if (!this.job || !this.plan) { const S = this.u.uSkinT, t = this.u.uT.value - S.value; if (this.ready && S.value > -9 && (t > 0.7 || t < 0)) S.value = -9; return this.ready; }          // (its skin has come through: from here on it is simply there, though the clock begins again after an hour)
     const end = performance.now() + ms; do { const r = this.job.next(); if (r.done) { this.job = null; return this.ready = true; } if (r.value === 'up') return this.ready = true; if (r.value === 'frame') break; } while (performance.now() < end); return this.ready;      // (a 'frame': what is ready now goes to the chip with this picture, the rest with the next)
   }
   get whole() { return this.ready && !this.job; }
