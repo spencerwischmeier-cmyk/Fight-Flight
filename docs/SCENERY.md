@@ -610,6 +610,13 @@ A pixel of open snow takes 8 texture reads, of rock 12 (as the gorge's), of a br
 In the land's shader `NORTH` is the snow, `aIce` how much of a spot is ice. Snow lies where the ground is not too steep; its brightness (`white`) is set so that noon stays below white. `world.chill(k)` darkens
 the water, from 17 km out to 9. To move an iceberg or add one, change a line of `BERGS`; `driftAt` says where the plates lie. `node tools/scenerynorthtest.node.mjs` checks all of it (23 checks).
 
+**What the ground is made of** (round 37, `src/north-ground.js`: words of the land's shader, `NORTH_PARS`, `NORTH_BEDS`, `NORTH_GROUND`): stone in one piece, its beds folded and faulted (`bed9`) and seen only where `solid9` is low; water that
+runs down out of a joint, black or frozen (`seep9`, `fall9`); chimneys and gullies out of one look (`down9`); hoar to windward. Snow lies by the ground's lean, moved by the gullies; what decides its edge may not jump from one triangle to the next,
+or it is cut with a ruler (`vHeath` is asked at the mesh's corners for that). The wind lies along (0.80, 0.60) everywhere: ridges, snakes of drifting snow, banners. In the shelter of the Sound ice has grown out from the shore (`fast9`, `sound9`).
+Candle Bay's streets, yards and pools of lamplight are drawn there too, by the same numbers as `buildNorth` and `northLamps` (rows of 38 m from 34 m inland, `townBend`): move one, move the other. `uCandle` 0: its lamps are out.
+`src/north-air.js`: snow off the sharpest crests and the smoke of the stoves, one draw of some forty cards; none under a grey sky (in "White Silence" smoke means a listening post). An overcast's snow closes the air in 0.30 as much as it did, but for a
+mission whose `light` says `overcast: { snows: 1 }`. The hidden harbour is left out while the mountains hide it (`walled` in `scenery.js`). `node tools/northeye.chrome.mjs <folder>`: thirty looks in the lights of the ten missions, with draws and triangles.
+
 **Far parts joined** (round 13, `joinFar`): all parts of the coarsest grade are one mesh and one draw call; its list of triangles is written again when a part joins or leaves (once in several seconds). Looking in
 at the fjord's mouth took 31 draw calls and takes 16, with the same triangles and, pixel for pixel, the same picture.
 
