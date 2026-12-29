@@ -213,7 +213,7 @@ export function greatFrag(A) {
   const look = G.map((g, i) => {
     const isles = names.indexOf(g.picture), own = isles < 0 && !!A.picture, chan = own ? i : isles >= 0 ? isles : plain[g.picture] ?? -1; if (isRock(g) || chan < 0) return 'vec2(0.0)';
     // (once at its own size, and once some five times as large and turned: the one takes over from the other as a point outgrows it, and between them no square of the picture is ever seen to come again)
-    if (g.once) return `(metres < ${f((g.scale ?? 14) / 80)} ? vec2(photo1(${own ? 'uOwn' : 'uSoil'}, ${chan}, p / ${f(g.scale ?? 14)}, goX / ${f(g.scale ?? 14)}, goY / ${f(g.scale ?? 14)}) * (1.0 - smoothstep(${f((g.scale ?? 14) / 160)}, ${f((g.scale ?? 14) / 80)}, metres)), 0.0) : vec2(0.0))`;      // (`once`: at its own size alone, by a country that draws the larger things itself)
+    if (g.once) return `(metres < ${A.lower ? `mix(${f((g.scale ?? 14) / 80)}, ${f((g.scale ?? 14) / 58)}, low1)` : f((g.scale ?? 14) / 58)} ? vec2(photo1(${own ? 'uOwn' : 'uSoil'}, ${chan}, p / ${f(g.scale ?? 14)}, goX / ${f(g.scale ?? 14)}, goY / ${f(g.scale ?? 14)}) * (1.0 - smoothstep(${f((g.scale ?? 14) / 140)}, ${f((g.scale ?? 14) / 58)}, ${A.lower ? 'metres * mix(1.38, 1.0, low1)' : 'metres'})), 0.0) : vec2(0.0))`;      // (`once`: at its own size alone, by a country that draws the larger things itself)
     return `(metres < ${f((g.scale ?? 14) * 0.0352)} ? photo(${own ? 'uOwn' : 'uSoil'}, ${chan}, ${f(g.scale ?? 14)}) : vec2(0.0))`;      // (farther off it says nothing: photo, far1)
   });
   const rock = Math.max(0, G.findIndex(isRock)), hasRock = G.some(isRock);
@@ -254,7 +254,7 @@ vec2 speck(vec2 at, float size, float r, float many) {
 ${rivers ? RIVER_PARS : ''}${A.glsl?.pars ?? ''}
 void main() {
   vec3 toFrag = vWorld - cameraPosition; float dist = length(toFrag); vec3 rd = toFrag / dist;
-  p = vWorld.xz; vec2 land = vLand; vec3 goX3 = dFdx(vWorld), goY3 = dFdy(vWorld); goX = goX3.xz; goY = goY3.xz;
+  p = vWorld.xz; vec2 land = vLand;${A.lower ? ` float low1 = smoothstep(${f(-1.25 * A.lower)}, ${f(-0.75 * A.lower)}, toFrag.y);` : ''} vec3 goX3 = dFdx(vWorld), goY3 = dFdy(vWorld); goX = goX3.xz; goY = goY3.xz;
   { float wide = max(length(fwidth(p)), 0.02); metres = max(sqrt(abs(goX.x * goY.y - goX.y * goY.x)), 0.26 * wide); } lodM = log2(metres);
   vec2 q = p + vWorld.y * vec2(0.30, 0.20);
   float mid = texture2D(uNoise, q / 330.0).r, big = vSlow.x, fine = textureLod(uNoise, q / 41.0, lodM + 2.632268).g;
@@ -356,8 +356,8 @@ ${rivers ? RIVER_GLSL(A) + `  // (by night: the land is lit far more than a nigh
   alb *= mix(vec3(1.0), vec3(0.15, 0.19, 0.25), night9 * river * (1.0 - 0.7 * clamp(foam9, 0.0, 1.0)));
 ` : ''}${A.glsl?.ground ?? ''}
   float specks = 0.0;
-${A.scatter?.length ? `  if (metres < ${f(A.specks ?? 3.5)} && steep < 0.35 && inside > 0.9 && uPlain < 0.5 && uEase < 0.9) {      // (scrub and stones farther off than they stand as things of their own, scatter.js, and the smaller ones between them)
-    vec4 g = texture2D(uGrows, uv2) * smoothstep(${f(A.specks ?? 3.5)}, ${f((A.specks ?? 3.5) * 0.43)}, metres)${A.clumps ? ' * (0.10 + 1.9 * smoothstep(0.38, 0.62, 0.65 * fine + 0.35 * mid))' : ''} * smoothstep(90.0, 320.0, dist);      // (near by they would be seen to lie flat)
+${A.scatter?.length ? `  if (metres < ${A.lower ? 'mix(1.05, 3.5, low1)' : '3.5'} && steep < 0.35 && inside > 0.9 && uPlain < 0.5 && uEase < 0.9) {      // (scrub and stones farther off than they stand as things of their own, scatter.js, and the smaller ones between them)
+    vec4 g = texture2D(uGrows, uv2) * smoothstep(3.5, 1.5, ${A.lower ? 'metres * mix(3.3, 1.0, low1)' : 'metres'})${A.clumps ? ' * (0.10 + 1.9 * smoothstep(0.38, 0.62, 0.65 * fine + 0.35 * mid))' : ''} * smoothstep(90.0, 320.0, dist);      // (near by they would be seen to lie flat)
 ${A.scatter.slice(0, 2).map((s, k) => { if (SHAPES[s.kind]?.form === 'crown') return ''; const d = SHAPES[s.kind] ?? SHAPES.bush, col = s.colour ?? d.colour ?? (G[rock]?.colour ?? [0.2, 0.18, 0.16]).map(v => v * 0.9), size = Math.max(s.per * 0.30, 3.6 * ((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)); return `    if (g[${k}] > 0.03) { vec2 s1 = speck(p + ${f(k * 311 + 17)}, ${f(size)}, ${f((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)}, g[${k}]); specks = max(specks, s1.y - s1.x); alb = mix(alb, ${v3(col)} * (0.7 + 0.6 * fine), s1.x * 0.85); }`; }).join('\n')}
   }` : ''}
 ${TRAIL_GLSL}  vec3 sunE = vSunE; float shadow = 1.0;
