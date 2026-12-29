@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""What stands and floats at the river's edge, from as near as he passes it (some 100 m), at the size of his phone, for tools/areareal.chrome.mjs:
+   VW=844 VH=390 DPR=2 AREA=delta node tools/areareal.chrome.mjs shots/near.jpg "$(python3 tools/deltanear.py [names])" 2"""
+import json, sys
+STEP="const K=G.areas.up.kit, D=G.scenery, STEP=n=>{for(let i=0;i<n;i++)for(const f of K.every)f(G.camera,12+i*0.1,0.1);}; D.fires.clear(); D.boats.clear(); D.watch.gone(); D.ropes.gone(); D.herons.gone(); K.list.forEach(q=>{q.o.visible=true;}); "
+def P(name,sky,at,js="",n=2,**k): return dict(name=name,sky=sky,at=at,cam="nose",sea=0,js=STEP+js+f"STEP({n});",frames=16,**k)
+def B(l): return "for (const [k,x,z,h,v,deep,o] of "+json.dumps(l)+") D.boats.put(k,{x,z,h:h*Math.PI/180,v,deep,...o});"
+SMALL=[['fisher',5222,9225,-60,3,0.3,{'wave':1}],['longboat',5238,9262,-20,9,0.5,{'load':'people','nets':0}],['dugout',5210,9246,-100,1,0.3,{}],['fisher',5262,9240,160,3,0.4,{'paint':0.8}],['longboat',5255,9290,120,8,0.6,{'load':'crates','paint':0.4}]]
+BIG=[['barge',5250,9262,-30,5,0.9,{}],['tug',5262,9225,-160,5,0.5,{}],['gunboat',5310,9275,-60,9,0.6,{}],['ferry',5340,9240,-20,6,0.4,{}]]
+L=[
+P('small boats','noon',[5150,26,9225,-105,-10,0],B(SMALL),8),
+P('large boats','dawn',[5150,30,9225,-105,-8,0],B(BIG),8),
+P('boats by night','night',[5150,30,9225,-105,-8,0],B([[*q[:6],{**q[6],'lamp':1}] for q in SMALL+BIG[1:2]]),8),
+P('market','noon',[2560,30,9010,-20,-6,0],"D.market.people(1);",40),
+P('market by night','night',[2560,30,9010,-20,-6,0],"D.market.people(1);",40),
+P('landing','noon',[-1453,26,169,-151,-8,0],"",4),
+P('landing 2','overcast',[4313,26,13622,-76,-8,0],"",4),
+P('herons','noon',[1061,22,7786,-53,-8,0],"",4),
+P('herons up','noon',[1061,22,7786,-53,-4,0],"D.herons.flocks.forEach((f,i)=>{ if (Math.hypot(f.x-1141,f.z-7726)<80) { D.herons.rise(i,{x:1061,z:7786}); } });",35),
+P('camp','noon',[430,40,-690,-38,-12,0],"D.camp.people?.(1);",60),
+]
+want=sys.argv[1].split(',') if len(sys.argv)>1 else None
+print(json.dumps([x for x in L if (not want or x['name'] in want)]))
