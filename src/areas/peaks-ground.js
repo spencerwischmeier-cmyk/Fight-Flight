@@ -79,7 +79,7 @@ const GROUND_WORDS = /* glsl */`
     // (joints from top to bottom part a wall into pillars: a lit side and a dark one to each)
     float j8 = drawn(side8, vec2(wet1 * 2.0, 0.8), 340.0, 1000.0, y8, 0, 2.4), j9 = drawn(side8, vec2(wet1 * 2.0 + 11.0, 0.8), 340.0, 1000.0, y8, 0, 2.4); 
     // (one wall is all pillars, the next one smooth and whole, with nothing on it but what water has drawn; and a few deep chimneys run down all of them, dark to the ground)
-    float whole8 = smoothstep(0.42, 0.60, 0.65 * vSlow.y + 0.35 * textureLod(uNoise, p / 1300.0 + 0.4, lodAt(1300.0)).g), c8 = drawn(side8, vec2(1.5 * wet1, 0.45), 640.0, 7000.0, y8, 1, 1.0), deep8 = (1.0 - smoothstep(0.006, 0.030 + 0.0004 * metres, abs(c8 - 0.5))) * wall8 * smoothstep(0.40, 0.56, drawn(side8, vec2(0.0, 0.15), 420.0, 610.0, y8, 2, 0.0));
+    float whole8 = smoothstep(0.42, 0.60, 0.65 * vSlow.y + 0.35 * textureLod(uNoise, p / 1300.0 + 0.4, lodAt(1300.0)).g), c8 = drawn(side8, vec2(1.5 * wet1, 0.45), 640.0, 7000.0, y8, 1, 1.0), c9 = drawn(side8, vec2(1.5 * wet1 + 8.0, 0.45), 640.0, 7000.0, y8, 1, 1.0), off8 = abs(c8 - 0.5) / max(abs(c9 - c8) * 0.125, 2.5e-4), deep8 = (1.0 - smoothstep(4.0, 15.0 + metres, off8)) * wall8 * smoothstep(0.40, 0.56, drawn(side8, vec2(0.0, 0.15), 420.0, 610.0, y8, 2, 0.0));
     // (most of a wall is one stone from end to end, with no layer in it: only here and there do the beds come through, and then half as strong as the picture of them has it)
     float solid8 = smoothstep(0.48, 0.62, 0.45 * whole8 + 0.55 * drawn(side8, vec2(90.0 * (mid - 0.5), 0.35), 1700.0, 950.0, y8, 2, 0.0) + 0.10 * (mid - 0.5)); alb = mix(alb, vec3(0.152, 0.156, 0.163) * clamp(1.0 + 1.35 * face, 0.35, 1.7) * (0.80 + 0.40 * mid), (0.28 + 0.72 * solid8) * rocky);
     N = normalize(mix(N, Ng, 0.55 * max(whole8, solid8) * wall8 * smoothstep(0.25, 1.6, metres)) + vec3(side8 < 0.5 ? 1.0 : 0.0, 0.0, side8 < 0.5 ? 0.0 : 1.0) * (j8 - j9) * (8.0 - 6.5 * whole8) * wall8); alb *= 1.0 - 0.58 * deep8; open *= 1.0 - 0.55 * deep8;
@@ -87,6 +87,12 @@ const GROUND_WORDS = /* glsl */`
     float seep8 = smoothstep(0.44, 0.60, drawn(side8, vec2(20.0 * (mid - 0.5), 0.2), 760.0, 480.0, y8, 0, 0.0) + 0.10 * (mid - 0.5)); alb *= 1.0 - (0.10 + 0.52 * seep8) * wall8 * smoothstep(0.49, 0.66, 0.6 * s8 + 0.4 * t8);      // (it seeps out of some ledges and not out of others)
     alb = mix(alb, vec3(0.262, 0.250, 0.226) * (0.70 + 0.6 * t8), 0.55 * wall8 * smoothstep(0.60, 0.72, u8 + 0.16 * (fine - 0.5)));
     alb *= 1.0 + 0.95 * wall8 * (textureLod(uNoise, vec2(p.x + p.y, y8 * 1.3) / 1100.0 + 0.7, lodAt(1100.0)).r - 0.5);
+  }
+  // ---- in a few of the chimneys a brook comes down from the snow: a white thread that sways, and tears into veils as it falls
+  float brook8 = 0.0; if (rocky > 0.3 && steep > 0.2 && h < 2050.0) {
+    float c8 = drawn(side8, vec2(1.5 * wet1, 0.45), 640.0, 7000.0, y8, 1, 1.0), some8 = smoothstep(0.585, 0.60, textureLod(uNoise, p / 5300.0 + 0.27, 0.0).r); if (some8 > 0.0 && abs(c8 - 0.5) < 0.06) {
+      float c9 = drawn(side8, vec2(1.5 * wet1 + 8.0, 0.45), 640.0, 7000.0, y8, 1, 1.0), off8 = abs(c8 - 0.5) / max(abs(c9 - c8) * 0.125, 2.5e-4), torn9 = drawn(side8, vec2(0.0, 0.0), 13.0, 90.0, y8 + 26.0 * uTime, 0, 0.0), wide9 = 1.6 + 3.0 * torn9;
+      brook8 = (1.0 - smoothstep(wide9, wide9 + 1.4 + 0.7 * metres, off8)) * min(1.0, 5.0 / (2.5 + metres)) * some8 * smoothstep(0.20, 0.34, steep) * smoothstep(2050.0, 1930.0, h + 160.0 * (big - 0.5)) * (0.55 + 0.75 * torn9); alb = mix(alb, vec3(0.60, 0.63, 0.66), clamp(brook8, 0.0, 1.0)); rocky *= 1.0 - brook8; }
   }
   // ---- scree: tongues of it down the hill, coarse and dark, fine and pale; and turf that holds on between them below the snow
   if (w.w > 0.02) {
