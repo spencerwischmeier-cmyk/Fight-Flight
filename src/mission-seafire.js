@@ -22,7 +22,7 @@ export const SEAFIRE = {
   hints: { people: 'Look at the wake first. The one that hardly glows carries no ammunition.', down: 'They shoot at what they see. When your flare has burnt out, so has theirs.' },
   bar: 'The line', barOnly: true, near: 60,
   goal: { island: 'The Mouths', reach: 6000 },
-  start: { at: { ...G(8700, 23100), y: 640, toward: G(9250, 18750) } },          // (from the open sea in the south: the row lies across his way, and its wakes are long lines and not points)
+  start: { at: { ...G(8700, 24700), y: 640, toward: G(9250, 18750) } },          // (from the open sea in the south: the row lies across his way, and its wakes are long lines and not points)
   dark: { near: { easy: 1500, normal: 1250, hard: 1000 }, light: 2300, burns: { easy: 32, normal: 27, hard: 22 } },
   line: { long: 1500, cells: 14, wide: { easy: 190, normal: 155, hard: 120 }, high: { easy: 130, normal: 105, hard: 82 }, fades: { easy: 160, normal: 135, hard: 105 } },
   calls: { win: 'a45Win' },
@@ -63,7 +63,7 @@ export class Fire extends Reed {
     this.gleam = { pts: new Float32Array(TRAIL * 4), n: TRAIL, head: 0, x: 0, z: 0, on: false, last: this.pick(this.N.fades) * 0.45 }; this.boats.stir = 1; import('./mouths-show.js').catch(e => console.warn('The light on the water did not come:', e));
   }
   begin(n) {
-    const B = this.boats, r = this.road; this.thing('boats')?.seafire?.(1); this.sure = null; const k = (kind, s, side = 0, deep = 0.95, more = {}) => ({ kind, road: r, s, side, speed: 5, now: 5, theirs: true, looked: true, deep, nets: 0, lamp: 0, crew: 0, ...(kind === 'barge' ? { armour: this.pick({ easy: 0.4, normal: 0.5, hard: 0.8 }) } : {}), ...more });          // (full of ammunition: one that sits is enough, but on Hard)
+    const B = this.boats, r = this.road; this.thing('boats')?.seafire?.(1.5); this.sure = null; const k = (kind, s, side = 0, deep = 0.95, more = {}) => ({ kind, road: r, s, side, speed: 5, now: 5, theirs: true, looked: true, deep, nets: 0, lamp: 0, crew: 0, ...(kind === 'barge' ? { armour: this.pick({ easy: 0.4, normal: 0.5, hard: 0.8 }) } : {}), ...more });          // (full of ammunition: one that sits is enough, but on Hard)
     if (n === 0) { B.clear(); this.list = B.put([k('tug', 3700, 0, 0.45), k('barge', 3500), k('barge', 3290), k('barge', 3080), k('gunboat', 3620, 170, 0.35), k('gunboat', 3130, -170, 0.35)]); this.want = this.list.slice(1, 4); }
     if (n === 1) { B.clear(); this.list = B.put([k('tug', 2700, 0, 0.45), k('barge', 2480), k('barge', 2230, 0, 0.12, { crew: 1, people: true, theirs: false, armour: 1.25 }), k('barge', 1980), k('gunboat', 2380, -190, 0.35), k('gunboat', 2050, 190, 0.35)]); this.want = [this.list[1], this.list[3]]; this.people = this.list[2]; this.list[2].people = true; }
     if (n === 2) {
@@ -120,7 +120,7 @@ export class Fire extends Reed {
   points(put, n) {
     if (n < 0) { const p = this.here(...xz(9300, 18900)); put(p.x, 40, p.z, 'Somewhere here'); return; }
     if (n === 2 && this.spot) { const u = this.run1, a = this.spot, L = this.N.long, c = this.cells, first = c?.findLastIndex?.(x => x < 0.12) ?? 0; put(a.x - u[0] * (L + 60), 8, a.z - u[1] * (L + 60), 'Line: from here'); put(a.x - u[0] * 60, 8, a.z - u[1] * 60, 'Line: to here'); void first; return; }
-    let some = false; for (const b of this.list ?? []) if (b.kind === 'barge' && !b.dead && b.known && (b.dark || !b.e)) { some = true; put(b.pos.x, 5, b.pos.z, b.people ? 'Thin wake' : 'Bright wake'); } if (!some && !(this.list ?? []).some(b => b.known && b.kind === 'barge')) { const b = this.want?.[0]; if (b) put(b.pos.x + 300, 40, b.pos.z + 200, 'Somewhere here'); }
+    let some = false; for (const b of this.list ?? []) if (b.kind === 'barge' && !b.dead && b.known && (b.dark || !b.e)) { some = true; put(b.pos.x, 5, b.pos.z, b.people ? 'Thin wake' : 'Bright wake'); } if (!some && !(this.list ?? []).some(b => b.known && b.kind === 'barge')) { const b = this.want?.[0]; if (b && this.pt > 9) put(b.pos.x + 300, 40, b.pos.z + 200, 'Somewhere here'); }
   }
   has(f) { return this.boat?.f === f; } shot() {}
   rows() { return [['Boats sunk', String(this.sunk), this.sunk * 550], ['The people', this.aboard ? 'All forty aboard' : 'Still out there', this.aboard ? 2800 : 0], ...(this.holed ? [['Their barge hit', String(this.holed), -500 * this.holed]] : [])]; }
