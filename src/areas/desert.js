@@ -54,13 +54,15 @@ uniform sampler2D uRills; const float RISE = 512.0 / 2.5;      // (tools/bakeril
 // what water has drawn, laid to run one of eight ways (k: eighths of a turn from the east toward the south), so many metres to a picture. x: how pale it is; y: how fast it rises toward the sun, metre for metre (the picture holds how it
 // rises both ways: one look, and not two a step apart). From far off, where a picture's point is as large as what is seen of it, asked for as it lies and not several times along the slant
 vec2 rill(float k, float size) {
-  float a = k * 0.7853982, c = cos(a), s = sin(a); mat2 t = mat2(-s, c, c, s) / size; vec2 at = t * p + vec2(0.37, 0.61) * mod(k, 8.0), to = t * uSunAz; vec4 q = (metres > 1.6 ? textureLod(uRills, at, max(0.0, log2(metres * 512.0 / size) + 0.25)) : textureGrad(uRills, at, t * goX, t * goY)) - 0.5;
+  float a = k * 0.7853982, c = cos(a), s = sin(a); mat2 t = mat2(-s, c, c, s) / size; vec2 at = t * p + vec2(0.37, 0.61) * mod(k, 8.0), to = t * uSunAz; vec4 q = (metres > 0.9 ? textureLod(uRills, at, max(0.0, log2(metres * 512.0 / size) + 0.25)) : textureGrad(uRills, at, t * goX, t * goY)) - 0.5;
   return vec2(q.r, dot(q.ga, to) * RISE);
 }
 float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.05) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / max(metres, 0.05)); }
 `;
+// ...and lamps lie in pools under the sheds' doors, among the tanks, in the market: [x, z, how wide, how bright, how warm]
+const POOLS = [[-3030, 12455, 105, 0.16, 0.7], [-13390, 13590, 190, 0.17, 0.5], [-13110, 13775, 70, 0.20, 0.6], [-11490, -9470, 60, 0.30, 1], [-11620, -9640, 60, 0.16, 1], [-11330, -9330, 50, 0.08, 1]];
 const WORDS = /* glsl */`
-  float ripple4 = 0.0;      // (the dunes' ripples, kept for the shade: LIGHT)
+  float ripple4 = 0.0; vec3 glow4 = vec3(0.0);      // (the dunes' ripples, kept for the shade; light that is neither the sun's nor the sky's: LIGHT)
   if (rocky > 0.02) {
     // (in the Organ smoother still, and parted from top to bottom by joints: one stone, that comes away in slabs, with the dark that rain has drawn down it)
     vec2 o6 = land - vec2(4000.0, -14500.0); float mono6 = dot(o6, o6) < 1.7e7 ? smoothstep(0.25, 0.6, steep) : 0.0;
@@ -81,8 +83,8 @@ const WORDS = /* glsl */`
       // the plain. What water has done to it is told by the numbers (AREA.tells: how much has gone by; the floor of a wadi; a clay pan); what it has done by the ten metres stands in a picture (uRills), laid so that its rills run the way the ground falls
       float by5 = max(lies.g * inside - 0.7, 0.0) / 0.3, gone4 = lies.g > 0.69 ? 0.0 : lies.g * inside * 1.515, floor4 = smoothstep(0.445, 0.520, gone4 + 0.055 * (fine - 0.5)) * (1.0 - dune4), pan4 = smoothstep(0.30, 0.66, clay4 + 0.55 * (mid - 0.5) + 0.35 * (fine - 0.5)) * step(0.02, clay4), slow4 = vSlow.y;
       // (level ground is smooth, a slope is gullied; and some country more than other)
-      float r4 = 0.0, lit4 = 0.0, shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(20.0, 48.0, metres)) * mix(0.55, 1.15, smoothstep(0.38, 0.62, 0.6 * vSlow.x + 0.4 * mid));
-      if (shown4 > 0.01) { vec2 fall4 = 0.50196 - textureLod(uLean, uv, 3.0).rg, a4 = abs(fall4) + 1e-6; shown4 *= 0.22 + 0.78 * smoothstep(0.005, 0.026, length(fall4));
+      float r4 = 0.0, lit4 = 0.0, shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(20.0, 48.0, metres)) * 1.15 * smoothstep(0.36, 0.58, 0.6 * vSlow.x + 0.4 * mid);
+      if (shown4 > 0.01) { vec2 fall4 = 0.50196 - textureLod(uLean, uv, 3.0).rg, a4 = abs(fall4) + 1e-6; shown4 *= 0.15 + 0.85 * smoothstep(0.005, 0.024, length(fall4));
         // (which way it falls, in eighths of a turn from the east toward the south; near enough to an arc's tangent)
         float s4 = min(a4.x, a4.y) / max(a4.x, a4.y), turn4 = s4 * (1.3476 - 0.3476 * s4); if (a4.y > a4.x) turn4 = 2.0 - turn4; if (fall4.x < 0.0) turn4 = 4.0 - turn4; if (fall4.y < 0.0) turn4 = 8.0 - turn4;
         float k4 = floor(turn4), t4 = smoothstep(0.42, 0.58, turn4 - k4), wide4 = 0.9 * smoothstep(3.6, 5.6, metres), near4 = 1.0 - smoothstep(3.8, 6.4, metres), low4 = uEase < 0.6 ? 1.0 - smoothstep(1.7, 2.9, metres) : 0.0;      // (from high up the great ones, that are drawn after the same laws)
@@ -90,7 +92,7 @@ const WORDS = /* glsl */`
         if (t4 > 0.0) { if (near4 > 0.0) { vec2 q4 = rill(k4 + 1.0, 640.0) * t4; r4 += near4 * q4.x; lit4 += q4.y; } if (wide4 > 0.0) r4 += t4 * wide4 * rill(k4 + 1.0, 2700.0).x; }
         lit4 *= -low4 * shown4; r4 *= shown4; }
       // (whatever the distance, there is something as small as can just be seen: stones, brush, boulders, and with a low sun the long shadow behind each. Noise a point of the picture wide, one size taking over from the other as he comes nearer)
-      float grain4 = 0.0; if (metres > 1.0 && dune4 < 1.0) { vec2 p = uDayK.w > 0.5 ? vec2(dot(p, vec2(-uSunAz.y, uSunAz.x)), dot(p, uSunAz) * 0.20) : p; float size4 = log2(metres), s4 = floor(size4), at5 = size4 - s4, e4 = exp2(-s4) / 230.0, k5 = smoothstep(0.55, 0.95, at5); if (k5 < 1.0) grain4 = (1.0 - k5) * (textureLod(uNoise, p * e4, at5).g - 0.5); if (k5 > 0.0) grain4 += k5 * (textureLod(uNoise, p * e4 * 0.5, 0.0).g - 0.5); grain4 *= smoothstep(1.0, 1.9, metres); }
+      float grain4 = 0.0; if (metres > 1.0 && dune4 < 1.0) { vec2 pg = uDayK.w > 0.5 ? vec2(dot(p, vec2(-uSunAz.y, uSunAz.x)), dot(p, uSunAz) * 0.20) : p; float size4 = log2(metres), s4 = floor(size4), at5 = size4 - s4, e4 = exp2(-s4) / 230.0, k5 = smoothstep(0.55, 0.95, at5); if (k5 < 1.0) grain4 = (1.0 - k5) * (textureLod(uNoise, pg * e4, at5).g - 0.5); if (k5 > 0.0) grain4 += k5 * (textureLod(uNoise, pg * e4 * 0.5, 0.0).g - 0.5); grain4 *= smoothstep(1.0, 1.9, metres); }
       // old ground, high between the beds, that no water has touched for ten thousand years: its stones lie close as a pavement and are nearly black. Lower down red earth, or gravel the colour of a lion, by the kilometre
       float kind4 = smoothstep(0.40, 0.60, 0.62 * slow4 + 0.38 * big + 0.16 * (mid - 0.5)), old4 = smoothstep(0.34, 0.17, gone4 + 0.30 * (mid - 0.5) + 0.22 * (fine - 0.5) + 1.0 * r4 + 0.30 * grain4) * smoothstep(0.43, 0.60, 0.70 * big + 0.30 * (1.0 - slow4) + 0.12 * (mid - 0.5)) * (1.0 - floor4) * (1.0 - smoothstep(0.012, 0.06, steep));
       vec3 earth = mix(vec3(0.300, 0.128, 0.062), vec3(0.352, 0.205, 0.116), kind4) * clamp(1.0 + 1.5 * (d2.x) + 1.25 * r4 + 0.40 * (mid - 0.5) + 0.30 * (big - 0.5) + 0.55 * grain4, 0.35, 1.8);
@@ -152,9 +154,9 @@ const WORDS = /* glsl */`
     float run1 = uBlown * smoothstep(12.0, 3.0, metres); if (run1 > 0.01) { vec2 g1 = vec2(dot(land, vec2(0.927, 0.375)), dot(land, vec2(-0.375, 0.927))); float s2 = textureLod(uNoise, vec2(g1.x / 330.0 - uTime * 0.058, g1.y / 41.0 + 0.35 * mid), max(0.0, log2(metres * 4.0))).r * 0.6 + textureLod(uNoise, vec2(g1.x / 120.0 - uTime * 0.13, g1.y / 13.0 + 0.8 * mid), max(0.0, log2(metres * 12.0))).g * 0.4; alb = mix(alb, vec3(0.50, 0.30, 0.165), run1 * smoothstep(0.47, 0.66, s2) * 0.75); }
     // a low sun: every rim of the salt and every grain stands in it, lit on one side; so flat ground is brighter and warmer than flat ground should be, and what lies in shadow is blue
     float late1 = 1.0 - smoothstep(0.08, 0.34, uSunDir.y); if (late1 > 0.0 && uSunDir.y > 0.0) {
-      open *= 1.0 - 0.62 * late1;      // (and what the sun does not reach is dark: the land's own sum gives a low sun two and a half skies, for the green islands)
+      open *= 1.0 - 0.80 * late1;      // (and what the sun does not reach is dark: the land's own sum gives a low sun two and a half skies, for the green islands)
       // (whoever has the sun behind him sees the lit side of every stone and tussock; whoever looks into it sees their shadows)
-      float from1 = dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * late1 * (0.13 * white + 0.085 * (1.0 - w.y)) * (1.0 - 0.60 * from1));
+      float from1 = dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * late1 * (0.12 * white + 0.10 * (1.0 - w.y)) * (1.0 - 0.55 * from1));
       if (white > 0.05) { vec2 d5 = uSunAz * max(0.22, metres * 1.3), d6 = uSunAz * max(2.6, metres * 1.3); float rim1 = photo1(uOwn, 3, p / 34.0, goX / 34.0, goY / 34.0) - photo1(uOwn, 3, (p + d5) / 34.0, goX / 34.0, goY / 34.0); mat2 t5 = mat2(0.94, 0.342, -0.342, 0.94); rim1 = rim1 * smoothstep(0.55, 0.10, metres) + 1.3 * (photo1(uOwn, 3, t5 * p / 390.0, t5 * goX / 390.0, t5 * goY / 390.0) - photo1(uOwn, 3, t5 * (p + d6) / 390.0, t5 * goX / 390.0, t5 * goY / 390.0)); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * clamp(rim1 * 0.75, -0.13, 0.22) * white * late1); }
     }
     // (the long shadow of whatever great thing crosses it is LAND's: giant.js, moment.js) that of the six sheds
@@ -196,25 +198,24 @@ ${FLARES.map(q => `      { vec2 q9 = land - vec2(${f1(q.x)}, ${f1(q.z)}); float 
       if (d7 < 9.0) { float wet7 = 1.0 - smoothstep(-max(0.3, metres * 0.7), max(0.3, metres * 0.7), d7); alb = mix(alb, vec3(0.062, 0.043, 0.026) * (0.7 + 0.6 * n9), smoothstep(6.0, 0.8, d7) * 0.92); alb = mix(alb, mix(vec3(0.052, 0.050, 0.020), vec3(0.010, 0.026, 0.020), smoothstep(-0.5, -9.0, d7)), wet7); gloss = mix(max(gloss, 0.35 * smoothstep(4.0, 0.5, d7)), 1.7, wet7); N = normalize(mix(N, vec3(0.03 * (n9 - 0.5), 1.0, 0.03 * (n8 - 0.5)), wet7)); }
     }
   }
-`;
-
-// ...and lamps lie in pools under the sheds' doors, among the tanks, in the market: [x, z, how wide, how bright, how warm]
-const POOLS = [[-3030, 12455, 105, 0.16, 0.7], [-13390, 13590, 190, 0.17, 0.5], [-13110, 13775, 70, 0.20, 0.6], [-11490, -9470, 60, 0.30, 1], [-11620, -9640, 60, 0.16, 1], [-11330, -9330, 50, 0.08, 1]];
-const LIGHT = /* glsl */`
-  // (what the sun does not reach: the sky lights it, blue, and from the sun's side of the sky more than from the other; deep in a canyon the red walls light it)
-  { float shade4 = (1.0 - shadow) * uDayK.w * (1.0 - smoothstep(0.3, 0.6, uLamps - 0.75)); if (shade4 > 0.0) col *= mix(vec3(1.0), mix(vec3(1.42, 0.93, 0.66), vec3(0.72, 0.92, 1.30), smoothstep(0.66, 0.96, shadeAt.y)), 0.85 * shade4) * clamp(1.0 + 2.2 * shade4 * ripple4, 0.6, 1.5); }
   // (at the foot of the storm the ground goes under in what it drives before it: no line where the wall stands on the land. uBigAt, round: dust.js)
-  if (uBigAt.w > 0.0 && uBigUp < 0.0) { vec2 s9 = land + 32768.0 - uBigAt.xz; s9 -= 65536.0 * floor(s9 / 65536.0 + 0.5); float out9 = abs(s9.y * uBigWay.x - s9.x * uBigWay.y) - uBigWay.w / 0.86 + 240.0 + 420.0 * (mid - 0.5) + 160.0 * (fine - 0.5), long9 = abs(s9.x * uBigWay.x + s9.y * uBigWay.y) - uBigWay.z; if (long9 < 0.0) col = mix(col, vec3(0.47, 0.275, 0.140) * (sunE * 0.3183 * 0.42 + amb * 0.62), 0.90 * smoothstep(430.0, 20.0, out9) * smoothstep(-900.0, -200.0, out9) * smoothstep(0.0, -700.0, long9) * uBigAt.w / 0.70); }
+  if (uBigAt.w > 0.0 && uBigUp < 0.0) { vec2 s9 = land + 32768.0 - uBigAt.xz; s9 -= 65536.0 * floor(s9 / 65536.0 + 0.5); float out9 = abs(s9.y * uBigWay.x - s9.x * uBigWay.y) - uBigWay.w / 0.86 + 240.0 + 420.0 * (mid - 0.5) + 160.0 * (fine - 0.5), long9 = abs(s9.x * uBigWay.x + s9.y * uBigWay.y) - uBigWay.z; if (long9 < 0.0) { float k9 = 0.90 * smoothstep(430.0, 20.0, out9) * smoothstep(-900.0, -200.0, out9) * smoothstep(0.0, -700.0, long9) * uBigAt.w / 0.70; alb = mix(alb, vec3(0.34, 0.20, 0.102), k9); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), k9)); } }
   // (what the sunlit sand throws back up into the rock: in its shade a red wall glows, it does not go black)
-  if (rocky > 0.02) { float low9 = 0.5 - 0.5 * N.y; if (low9 > 0.02) col += alb * vec3(0.44, 0.225, 0.115) * sunE * (max(uSunDir.y, 0.0) * vCloud * 0.3183 * low9 * 0.72); }
+  if (rocky > 0.02) { float low9 = 0.5 - 0.5 * N.y; if (low9 > 0.02) glow4 += vec3(0.44, 0.225, 0.115) * vSunE * (max(uSunDir.y, 0.0) * vCloud * 0.3183 * low9 * 0.72); }
   if (uLamps > 0.3) {
-    vec2 g4 = land - vec2(${f1(FIELD.hangars[0][0])}, ${f1(FIELD.hangars[0][1])} + 52.0); if (abs(g4.y) < 160.0 && g4.x > -300.0 && g4.x < 3100.0) { g4.x -= 560.0 * clamp(floor(g4.x / 560.0 + 0.5), 0.0, 5.0); col += alb * vec3(0.92, 0.95, 1.0) * (uLamps * 0.20 / (1.0 + dot(g4, g4) / 900.0) * smoothstep(-34.0, -22.0, g4.y)); }
-${POOLS.map(q => `    { vec2 g5 = (land - vec2(${f1(q[0])}, ${f1(q[1])})) / ${f1(q[2])}; float k5 = dot(g5, g5); if (k5 < 6.0) col += alb * mix(vec3(1.0, 0.94, 0.84), vec3(1.0, 0.62, 0.26), ${f1(q[4])}) * (uLamps * ${v2(q[3])} * exp(-k5 * 1.6) * (0.55 + 0.9 * mid)); }`).join('\n')}
+    vec2 g4 = land - vec2(${f1(FIELD.hangars[0][0])}, ${f1(FIELD.hangars[0][1])} + 52.0); if (abs(g4.y) < 160.0 && g4.x > -300.0 && g4.x < 3100.0) { g4.x -= 560.0 * clamp(floor(g4.x / 560.0 + 0.5), 0.0, 5.0); glow4 += vec3(0.92, 0.95, 1.0) * (uLamps * 0.20 / (1.0 + dot(g4, g4) / 900.0) * smoothstep(-34.0, -22.0, g4.y)); }
+${POOLS.map(q => `    { vec2 g5 = (land - vec2(${f1(q[0])}, ${f1(q[1])})) / ${f1(q[2])}; float k5 = dot(g5, g5); if (k5 < 6.0) glow4 += mix(vec3(1.0, 0.94, 0.84), vec3(1.0, 0.62, 0.26), ${f1(q[4])}) * (uLamps * ${v2(q[3])} * exp(-k5 * 1.6) * (0.55 + 0.9 * mid)); }`).join('\n')}
   }
   if (uLamps > 0.3) { vec2 g3 = land - vec2(-2970.0, 12550.0); if (dot(g3, g3) < 4.0e6) {
 ${FLARES.map((q, i) => `
-    { vec3 d3 = vec3(${f1(q.x)}, ${f1(66 + q.high + 14)}, ${f1(q.z)}) - vec3(land.x, h, land.y); float l3 = dot(d3, d3); col += alb * vec3(1.0, 0.40, 0.10) * (uLamps * 0.42 * (0.86 + 0.10 * sin(uTime * 7.3 + ${i}.0) + 0.06 * sin(uTime * 17.0)) * 9000.0 / (l3 + 9000.0) * max(dot(N, d3) / sqrt(l3), 0.0)); }`).join('')}
+    { vec3 d3 = vec3(${f1(q.x)}, ${f1(66 + q.high + 14)}, ${f1(q.z)}) - vec3(land.x, h, land.y); float l3 = dot(d3, d3); glow4 += vec3(1.0, 0.40, 0.10) * (uLamps * 0.42 * (0.86 + 0.10 * sin(uTime * 7.3 + ${i}.0) + 0.06 * sin(uTime * 17.0)) * 9000.0 / (l3 + 9000.0) * max(dot(N, d3) / sqrt(l3), 0.0)); }`).join('')}
   } }
+`;
+
+const LIGHT = /* glsl */`
+  // (what the sun does not reach: the sky lights it, blue, and from the sun's side of the sky more than from the other; deep in a canyon the red walls light it)
+  { float shade4 = (1.0 - shadow) * uDayK.w * (1.0 - smoothstep(0.3, 0.6, uLamps - 0.75)); if (shade4 > 0.0) col *= mix(vec3(1.0), mix(vec3(1.42, 0.93, 0.66), vec3(0.72, 0.92, 1.30), smoothstep(0.66, 0.96, shadeAt.y)), 0.85 * shade4) * clamp(1.0 + 2.2 * shade4 * ripple4, 0.6, 1.5); }
+  col += alb * glow4;      // (lamps, flares, and what the sunlit sand throws back up: summed where the ground is told, for nothing then has to be kept that long)
 `;
 
 export const AREA = {
