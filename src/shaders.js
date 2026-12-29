@@ -157,8 +157,8 @@ vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
   float soft = SOFT_K * max(lod, 0.7 * soft1), x = at.x;
   if (x <= -soft || w.r < 0.002) return vec3(0.0, 160.0 * min(x + soft, 0.0), 0.0);
   float share = soft > 0.001 ? smoothstep(-soft, soft, x) : 1.0;
-  float d = min((x < soft ? 0.5 * (x + soft) : x) / at.y, 1.0);      // (rag1: the lowest six hundred metres of a deck are torn and soft: smooth and hard-edged its scraps hung there like ink in water. And the smallest heaps, two to seven hundred metres high, are rags, not white pebbles. Round 39)
-  float rag1 = LOOK.w > 0.0 ? 1.0 - smoothstep(0.02, 0.12, h) : 0.9 * uDrift.z * (1.0 - smoothstep(0.04, 0.16, w.g)); d *= 1.0 - 0.30 * rag1;
+  float d = min((x < soft ? 0.5 * (x + soft) : x) / at.y, 1.0);      // (rag1: the lowest six hundred metres of a deck are torn and soft: smooth and hard-edged its scraps hung there like ink in water. And the smallest heaps, two to seven hundred metres high, are rags, not white pebbles; and so is the foot of every other: from below they were cut out of paper. Round 39)
+  float rag1 = LOOK.w > 0.0 ? 1.0 - smoothstep(0.02, 0.12, h) : uDrift.z * max(0.9 - 0.9 * smoothstep(0.04, 0.16, w.g), 1.0 - smoothstep(0.02, 0.10, h)); d *= 1.0 - 0.30 * rag1;
   // the knobs and wisps along the edges, for as long as they are big enough to see; further off, their average
   float m = 0.5, far = smoothstep(0.7, 1.7, lod);
   float f2 = 0.0; if (near > 0.01 && (d < 0.7 || soft1 > 0.4)) f2 = near * (0.70 - textureLod(uDetail, aslant(p) * (DETAIL_SCALE * 2.6) + uWind * 9.0 + n.agb * (0.25 * soft1), 0.0).r);
