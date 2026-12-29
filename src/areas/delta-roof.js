@@ -39,7 +39,7 @@ float blackOf(vec2 at) { return smoothstep(600.0, -600.0, at.x + 5200.0 - (at.y 
 export const WATER_GLSL = /* glsl */`
   if (river > 0.01 && fallK < 0.4 && lies.a < 0.02) {
     // (how far across it a point lies is told by the picture of shores: lines that keep to the banks, wandering, drawn out along it. In the middle of a wide one, where that says nothing more, great slow swirls)
-    float m8 = metres * 0.6, n8 = textureLod(uNoise, p / 570.0 + 0.21, 0.0).g, s8 = shoreM + 90.0 * (n8 - 0.5) + 30.0 * (mid - 0.5), t8 = dot(p, vec2(0.00052, 0.00037)); vec2 x8 = vec2(m8, 0.0), y8 = vec2(0.0, m8 * 0.0006);
+    float m8 = metres * 0.6; vec2 slow8 = textureLod(uNoise, p / 570.0 + 0.21, 0.0).rg; float n8 = slow8.g, s8 = shoreM + 90.0 * (n8 - 0.5) + 30.0 * (mid - 0.5), t8 = dot(p, vec2(0.00052, 0.00037)); vec2 x8 = vec2(m8, 0.0), y8 = vec2(0.0, m8 * 0.0006);
     float a8 = textureGrad(uNoise, vec2(s8 / 410.0, t8), x8 / 410.0, y8).g - 0.5, b8 = textureGrad(uNoise, vec2(s8 / 131.0 + 0.4, t8 * 3.1), x8 / 131.0, y8 * 3.0).r - 0.5; { float mid8 = smoothstep(70.0, 118.0, shoreM); if (mid8 > 0.0) { vec2 q8 = p / 1150.0 + 0.06 * vec2(n8, mid); a8 = mix(a8, 0.62 * (textureLod(uNoise, q8, max(0.0, log2(metres * 128.0 / 1150.0))).r - 0.5), mid8); b8 = mix(b8, 0.42 * (textureLod(uNoise, q8.yx * 3.7, max(0.0, log2(metres * 128.0 / 310.0))).g - 0.5), mid8); } }
     float streak8 = smoothstep(-0.13, 0.13, a8 + 0.7 * b8 + 0.25 * (n8 - 0.5)), clear8 = 1.0 - 0.8 * clamp(foam9 * 3.0, 0.0, 1.0); alb *= mix(vec3(1.0), mix(vec3(0.70, 0.77, 0.86), vec3(1.26, 1.19, 1.06), streak8), river * clear8 * (0.45 + 0.55 * smoothstep(0.4, 2.2, metres)));      // (from near by no man sees that it is streaked)
    
@@ -48,17 +48,16 @@ export const WATER_GLSL = /* glsl */`
     alb = mix(alb, vec3(0.150, 0.119, 0.076) * (1.0 - 0.80 * night9), river * off8 * 0.75 * smoothstep(-0.34, 0.0, high8));
     float sand8 = off8 * river * smoothstep(0.0, 0.03 + 0.01 * metres, high8); if (sand8 > 0.0) { alb = mix(alb, mix(vec3(0.120, 0.086, 0.052), vec3(0.262, 0.208, 0.134), smoothstep(0.05, 0.22, high8)) * ((0.84 + 0.32 * fine) * (1.0 - 0.72 * night9)), sand8);      // (by night the land is lit far more than a night lights it: sand would be snow)
       river *= 1.0 - sand8; N = normalize(mix(N, vec3(0.0, 1.0, 0.0), sand8)); gloss = max(gloss, sand8 * 0.5 * smoothstep(0.16, 0.0, high8)); }
-    float wind8 = smoothstep(-0.10, 0.12, 0.6 * (textureLod(uNoise, p / 1300.0 + 0.7, 0.0).r - 0.5) + 0.35 * (mid - 0.5) + 0.25 * a8); rN = normalize(rN - vec3(rd.x, 0.0, rd.z) * (0.13 + 0.10 * smoothstep(0.30, 0.10, -rd.y)) * wind8);
+    float wind8 = smoothstep(-0.10, 0.12, 0.6 * (slow8.r - 0.5) + 0.35 * (mid - 0.5) + 0.25 * a8); rN = normalize(rN - vec3(rd.x, 0.0, rd.z) * (0.13 + 0.10 * smoothstep(0.30, 0.10, -rd.y)) * wind8);
   }
 `;
 // The wall of the tableland and the teeth: lying beds, some hard and some eaten out from under them, so that ledges throw a shadow and carry green; great faces that came down lately, pale and rusty, beside old black ones; cracks where they will come down next;
 // and from the ledges what the rains have drawn down. (Before that: streaks from the lip to the foot, evenly, a curtain)
 export const CLIFF_GLSL = /* glsl */`
   if (rocky > 0.02 && steep > 0.25) { float turn7 = floor(atan(flat1.z, flat1.x) * 1.2732395 + 0.5) * 0.7853982, run7 = dot(p, vec2(-sin(turn7), cos(turn7))), tall7 = smoothstep(0.25, 0.55, steep) * min(rocky * 1.4, 1.0);
-    float far7 = max(metres, 0.7 * fwidth(vWorld.y)), l7 = max(0.0, log2(far7 * 128.0 / 380.0)), big7 = textureLod(uNoise, vec2(run7, vWorld.y * 0.9) / 380.0 + 0.2, l7).r, y7 = vWorld.y + 46.0 * (textureLod(uNoise, vec2(run7 / 900.0, 0.37), 0.0).r - 0.5) + 9.0 * (mid - 0.5) + 2.0 * (fine - 0.5);
+    float far7 = max(metres, 0.7 * fwidth(vWorld.y)), l7 = max(0.0, log2(far7 * 128.0 / 380.0)), big7 = textureLod(uNoise, vec2(run7, vWorld.y * 0.9) / 380.0 + 0.2, l7).r, y7 = vWorld.y + 60.0 * (vSlow.y - 0.5) + 14.0 * (vVeil.z - 0.5) + 9.0 * (mid - 0.5) + 2.0 * (fine - 0.5);
     float bed7 = textureGrad(uNoise, vec2(run7 / 1500.0, y7 / 210.0), vec2(far7 / 1500.0, 0.0), vec2(0.0, far7 / 210.0)).g, thin7 = textureGrad(uNoise, vec2(run7 / 420.0 + 0.4, y7 / 67.0), vec2(far7 / 420.0, 0.0), vec2(0.0, far7 / 67.0)).r, under7 = textureGrad(uNoise, vec2(run7 / 1500.0, (y7 + 5.0) / 210.0), vec2(far7 / 1500.0, 0.0), vec2(0.0, far7 / 210.0)).g;
-    float ledge7 = clamp((bed7 - under7) * 9.0, -1.0, 1.0), seam7 = abs(textureGrad(uNoise, vec2(run7 / 370.0 + 0.10 * (mid - 0.5), vWorld.y / 1900.0), vec2(far7 / 370.0, 0.0), vec2(0.0, far7 / 1900.0)).r - 0.5);
-    float wet7 = textureGrad(uNoise, vec2(run7 / 160.0, vWorld.y / 1500.0), vec2(far7 / 160.0, 0.0), vec2(0.0, far7 / 1500.0)).g;
+    vec2 down7 = textureGrad(uNoise, vec2(run7 / 270.0 + 0.10 * (mid - 0.5), vWorld.y / 1700.0), vec2(far7 / 270.0, 0.0), vec2(0.0, far7 / 1700.0)).rg; float ledge7 = clamp((bed7 - under7) * 9.0, -1.0, 1.0), seam7 = abs(down7.r - 0.5), wet7 = down7.g;
     vec3 face7 = mix(vec3(0.50, 0.51, 0.50), vec3(0.86, 0.78, 0.63), smoothstep(0.44, 0.60, 0.75 * big7 + 0.25 * bed7)); face7 *= 0.62 + 0.62 * smoothstep(0.38, 0.60, 0.55 * bed7 + 0.45 * thin7); face7 *= 1.0 - 0.45 * max(ledge7, 0.0); face7 *= 1.0 - 0.55 * smoothstep(0.012 + 0.0012 * far7, 0.0, seam7);
     face7 *= mix(vec3(1.0), vec3(0.42, 0.42, 0.44), smoothstep(0.54, 0.66, wet7 + 0.10 * (big7 - 0.5)) * smoothstep(0.62, 0.42, big7)); alb *= mix(vec3(1.0), face7, tall7);
     float green7 = tall7 * smoothstep(0.52, 0.66, 0.42 * thin7 + 0.30 * fine + 0.30 * mid + 0.16 * max(-ledge7, 0.0) + 0.10 * (1.0 - big7)); alb = mix(alb, vec3(0.030, 0.042, 0.016) * (0.6 + 0.8 * fine), 0.92 * green7); N = normalize(N + vec3(0.0, 0.55 * ledge7 * -tall7, 0.0)); }
