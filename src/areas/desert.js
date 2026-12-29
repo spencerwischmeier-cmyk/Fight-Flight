@@ -61,7 +61,7 @@ vec2 rill(float k, float size) {
 float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.05) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / max(metres, 0.05)); }
 `;
 // ...and lamps lie in pools under the sheds' doors, among the tanks, in the market: [x, z, how wide, how bright, how warm]
-const POOLS = [[-3030, 12455, 105, 0.16, 0.7], [-13390, 13590, 190, 0.17, 0.5], [-13110, 13775, 70, 0.20, 0.6], [-11490, -9470, 60, 0.30, 1], [-11620, -9640, 60, 0.16, 1], [-11330, -9330, 50, 0.08, 1]];
+const POOLS = [[-3030, 12455, 115, 0.26, 0.7], [-13390, 13590, 190, 0.26, 0.5], [-13110, 13775, 70, 0.32, 0.6], [-11490, -9470, 150, 0.42, 1], [-11620, -9640, 85, 0.30, 1], [-11330, -9330, 50, 0.14, 1]];
 const WORDS = /* glsl */`
   float grain1 = 0.0; slant = max(metres, 0.5 * max(length(goX), length(goY))); float ripple4 = 0.0; vec3 glow4 = vec3(0.0);      // (the dunes' ripples, kept for the shade; light that is neither the sun's nor the sky's: LIGHT)
   if (rocky > 0.02) {
@@ -168,7 +168,7 @@ const WORDS = /* glsl */`
       // (whoever has the sun behind him sees the lit side of every stone and tussock; whoever looks into it sees their shadows)
       float from1 = dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * late1 * (0.05 * white + 0.14 * (1.0 - w.y) * (1.0 - white)) * (1.0 - 0.60 * from1));
       gloss = max(gloss, 0.55 * white * late1);      // (salt is damp when the sun is low: it shines toward it)
-      if (white > 0.05) { vec2 d5 = uSunAz * max(0.22, metres * 1.3), d6 = uSunAz * max(2.6, metres * 1.3); float rim1 = photo1(uOwn, 3, p / 34.0, goX / 34.0, goY / 34.0) - photo1(uOwn, 3, (p + d5) / 34.0, goX / 34.0, goY / 34.0); mat2 t5 = mat2(0.94, 0.342, -0.342, 0.94); rim1 = rim1 * smoothstep(0.55, 0.10, metres) + 1.3 * (photo1(uOwn, 3, t5 * p / 390.0, t5 * goX / 390.0, t5 * goY / 390.0) - photo1(uOwn, 3, t5 * (p + d6) / 390.0, t5 * goX / 390.0, t5 * goY / 390.0)); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * clamp(rim1 * 1.4 * (1.0 - 0.6 * smoothstep(1.2, 4.0, metres)), -0.20, 0.32) * white * late1); }
+      if (white > 0.05) { vec2 d5 = uSunAz * max(0.22, metres * 1.3), d6 = uSunAz * max(2.6, metres * 1.3); float rim1 = photo1(uOwn, 3, p / 34.0, goX / 34.0, goY / 34.0) - photo1(uOwn, 3, (p + d5) / 34.0, goX / 34.0, goY / 34.0); mat2 t5 = mat2(0.94, 0.342, -0.342, 0.94); rim1 = rim1 * smoothstep(0.55, 0.10, metres) + 1.3 * (photo1(uOwn, 3, t5 * p / 390.0, t5 * goX / 390.0, t5 * goY / 390.0) - photo1(uOwn, 3, t5 * (p + d6) / 390.0, t5 * goX / 390.0, t5 * goY / 390.0)); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * clamp(rim1 * mix(0.75, 1.3, smoothstep(0.2, 0.9, metres)) * (1.0 - 0.6 * smoothstep(1.2, 4.0, metres)), -0.17, 0.28) * white * late1); }
     }
     // (the long shadow of whatever great thing crosses it is LAND's: giant.js, moment.js) that of the six sheds
     { vec2 q7 = land - vec2(${f1(FIELD.hangars[0][0])}, ${f1(FIELD.hangars[0][1])}); if (late1 > 0.0 && q7.y > -140.0 && q7.y < 140.0 && q7.x > -520.0 && q7.x < 3300.0 && uSunDir.y > 0.01) {
