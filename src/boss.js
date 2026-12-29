@@ -228,7 +228,7 @@ export class Stage {
   }
   // can it be brought to bear on him now?
   _bears() {
-    const F = this.F, B = this._next(), P = game.combat.player; if (!B || F.dist > (B.reach ?? 6500) - (B.kind === 'flood' ? 500 : 0) || F.dist < (this.T.blow.by ? 330 : 500) || P.dead || (F.canBlow && !F.canBlow())) return false; if (B.kind === 'flood' || B.kind === 'sky') return true; _a.subVectors(P.pos, F.pos).normalize();
+    const F = this.F, B = this._next(), P = game.combat.player; if (!B || F.dist > (B.reach ?? 6500) - (B.kind === 'flood' || B.kind === 'sky' ? 500 : 0) || F.dist < (this.T.blow.by ? 330 : 500) || P.dead || (F.canBlow && !F.canBlow())) return false; if (B.kind === 'flood' || B.kind === 'sky') return true; _a.subVectors(P.pos, F.pos).normalize();
     if (B.kind === 'side') return Math.abs(_a.y) < 0.55 && Math.abs(_a.dot(F.fwd)) < 0.8; return _a.dot(F.fwd) > Math.cos((B.cone - 12) * DEG);
   }
   // where he stands in the fan of a broadside: -1 (first to be swept) to 1; his height over the plane of it, and how much of that is still in it
@@ -254,7 +254,7 @@ export class Stage {
         const d = Math.hypot(P.pos.x - F.pos.x, P.pos.z - F.pos.z), out = F.front(b.t); b.front = out; if (B.awe && out > d - 40) this._passes(b, F, P); if (Math.abs(d - out) < 60 && d < B.reach && P.pos.y - this._over0() < B.safe && Math.abs(turn(Math.atan2(-(P.pos.x - F.pos.x), -(P.pos.z - F.pos.z)) - b.way)) < B.arc) this._hit(B.share ?? 70);
         if (out > d + 260 || out > B.reach + 300) this._over();
       } else if (B.kind === 'sky') {
-        const y = P.pos.y - this._over0(); if (b.t > 0.4 && b.t < 3.4 && y > B.low && y < B.high && F.dist < B.reach) this._hit(B.share ?? 68);
+        const y = P.pos.y - this._over0(); if (b.t > 0.4 && b.t < 3.4 && y > B.low + 18 && y < B.high && F.dist < B.reach) this._hit(B.share ?? 68);
         while ((b.popT = (b.popT ?? 0) - dt) <= 0 && b.t < 3.4) { b.popT += 0.028; const f = game.flight, w = 700 * Math.random(); _a.copy(P.pos).addScaledVector(f.forward, 160 + 900 * Math.random()).add(_b.set(rnd(700), 0, rnd(700))); _a.y = this._over0() + B.low + 34 + w * w / 900; C._spawn('flash', _a, 0, 0, 0, 0.16, 40, 130); C._spawn('fire', _a, rnd(14), -16 - Math.random() * 20, rnd(14), 0.9 + Math.random() * 0.5, 22, 76); if (Math.random() < 0.6) C._spawn('smoke', _a, rnd(6), -3, rnd(6), 3.6, 24, 110); if (Math.random() < 0.3) play('flak', _a, 1, 1200); }
         if ((b.bigT = (b.bigT ?? 0.05) - dt) <= 0 && b.t < 3) { b.bigT = 0.42; _a.set(F.pos.x + rnd(1500), this._over0() + B.low + 90 + 300 * Math.random(), F.pos.z + rnd(1500)); C.explode(_a, 4 + Math.random() * 2); }
         if (b.t > 3.8) this._over();
@@ -311,7 +311,7 @@ export class Stage {
       this.closeT = 0.05; let t = 0; if (this.off < v * 2.1) for (let q = 0.12; q <= 1.9 && !t; q += 0.12) if (hits(f.forward, q, 9)) t = q; this.close = t; this.way = 0;
       if (t && t < 1.35) { const flat = Math.hypot(f.forward.x, f.forward.z) || 1e-3; for (const a of [0.22, 0.4, 0.62, 0.9]) { for (const w of [1, 2, 3]) { const c = Math.cos(a), s = Math.sin(a), h = w === 2 ? a : -a; if (w === 1) { const u = Math.min(1.45, Math.asin(clamp(f.forward.y, -1, 1)) + a); _d.set(f.forward.x / flat * Math.cos(u), Math.sin(u), f.forward.z / flat * Math.cos(u)); } else _d.set(f.forward.x * Math.cos(h) + f.forward.z * Math.sin(h), f.forward.y, -f.forward.x * Math.sin(h) + f.forward.z * Math.cos(h)); void c; void s; let free = true; for (let q = 0.24; q <= 1.6 && free; q += 0.18) if (hits(_d, q, 14)) free = false; if (free) { this.way = w; break; } } if (this.way) break; } this.way ||= 1; }
     }
-    if (this.close && this.close < 1.35 && this.way && f.heading != null) { const k = (0.5 + 1.1 * (1 - this.close / 1.35)) * dt; if (this.way === 1) { f.pitch = Math.min(1.3, f.pitch + 1.05 * k); f.pos.y += 34 * k; } else f.heading += (this.way === 2 ? 1 : -1) * 1.05 * k; f._sync?.(); }
+    if (this.close && this.close < 1.35 && this.way && f.heading != null) { const k = (0.5 + 1.1 * (1 - this.close / 1.35)) * dt, w = this.way === 2 ? 1 : -1; if (this.way === 1) { f.pitch = Math.min(1.3, f.pitch + 1.05 * k); f.pos.y += 75 * k; } else { f.heading += w * 1.05 * k; f.pos.x -= Math.cos(f.heading) * w * 75 * k; f.pos.z += Math.sin(f.heading) * w * 75 * k; } f._sync?.(); }
   }
   // Its own fighters come out of IT, whoever sent for them and from wherever: so that the fight stays where it is. (hatch: just outside the hangar's mouth, or under the belly.) Looked at five times a second: who is new, and far from him
   _hatch(dt) {

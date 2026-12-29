@@ -23,7 +23,7 @@ const part = (k, id, o) => ({ ...BIG[k], id: 'ferryman-' + id, worth: 0, ...o })
 export const KINDS = {
   turret: part('turret', 'turret', { name: 'Gun', many: 'guns', armour: 125, radius: 24, blast: 2.6, gunHit: 2.4, flakHit: 6, gunSpread: 0.045 }), launcher: part('launcher', 'launcher', { armour: 135, radius: 24 }),
   radar: part('radar', 'crane', { name: 'Crane', many: 'cranes', tag: 'CRANE', armour: 120, score: 300, radius: 27, blast: 2.4 }),
-  engine: part('engine', 'house', { name: 'Paddle house', many: 'paddle houses', tag: 'PADDLE HOUSE', armour: 230, score: 600, radius: 40, blast: 4.4 }),
+  engine: part('engine', 'house', { name: 'Paddle house', many: 'paddle houses', tag: 'PADDLE HOUSE', armour: 175, score: 600, radius: 40, blast: 4.4 }),
   core: part('core', 'lamp', { name: 'Lamp', many: 'lamps', tag: 'LAMP', armour: 820, score: 2500, radius: 34, blast: 6 }),
 };
 export const FERRYMAN_LINES = {
@@ -36,7 +36,7 @@ export const FERRYMAN_LINES = {
 export const BED = { x: -600, z: 6200, heading: 221 }, WAY = [{ x: 250, z: 7150 }, { x: 900, z: 7900 }, { x: 1420, z: 8650 }];
 const GUNS = ['turret', 'launcher', 'radar'], KM = 1 / SCALE, HOT = [1.0, 0.42, 0.14];
 const STAGE = {
-  name: NAME, line: 'An island that was on no map', music: 'ferryman', half: [165, 118, HALF * SCALE], mid: 58, tint: [1.5, 1.42, 1.25], shape: 'box', loop: 'tracksLoop', hatch: [0, 66, 60], leash: 2500, lens: [1.42, 1.95], guard: true, quiet: 11.5, beam: 1700, beamK: 0.45,
+  name: NAME, line: 'An island that was on no map', music: 'ferryman', half: [165, 118, HALF * SCALE], mid: 58, tint: [1.5, 1.42, 1.25], shape: 'box', loop: 'tracksLoop', hatch: [0, 66, 60], leash: 2500, lens: [1.5, 2.1], guard: true, quiet: 11.5, beam: 1700, beamK: 0.45,
   tips: [[0, 62, -206], [0, 50, 202], [65, 70, -97], [-65, 70, -97], [65, 70, 79], [-65, 70, 79], [0, 92, 0], [56, 0, 0], [-56, 0, 0]],
   steps: [{ kinds: GUNS, need: 6 }, { kinds: ['engine'], need: 4 }, { heart: true }], says: [['fySteps1', 'harbourmaster', 'Shut the doors. Shut all of them, and keep her moving.']],
   film: [{ s: 3.9, still: true, from: [-0.46, 0.212, -1.18], look: [0.0, 0.27, -0.1], fov: 60 }, { s: 3.9, still: true, from: [0.60, 0.02, -0.66], look: [0.13, 0.15, 0.02], fov: 66 }, { s: 3.7, his: true, back: 260, fill: 1.0 }], short: [{ s: 3.4, his: true, back: 260, fill: 1.0 }], station: { bow: 50, up: 190, fills: 0.57 },
@@ -192,7 +192,7 @@ export class Ferryman extends Fortress {
   }
   _shellAt(q, out) { const u = clamp(q.t / 1.6), e = 1 - (1 - u) * (1 - u); return out.set(q.x + (q.hx - q.x) * e, q.y + (q.hy - q.y) * e, q.z + (q.hz - q.z) * e); }
   // the streaks they draw as they go up (boss.js lays them with its own)
-  streaks(St, n) { for (const q of this.shells) if (q.t >= 0 && q.t < 1.7) { this._shellAt(q, _a); _b.set(q.hx - q.x, (q.hy - q.y) * 1.3, q.hz - q.z).normalize(); const k = 1 - q.t / 1.7; St.look.ray(n++, _d.copy(_a).addScaledVector(_b, -60 - 260 * k), _b, 60 + 260 * k, 7, 5 * k + 0.6, HOT); } return n; }
+  streaks(St, n) { for (const q of this.shells) if (q.t >= 0 && q.t < 1.7) { this._shellAt(q, _a); _b.set(q.hx - q.x, (q.hy - q.y) * 1.3, q.hz - q.z).normalize(); const k = 1 - q.t / 1.7; St.ray(n++, _d.copy(_a).addScaledVector(_b, -60 - 260 * k), _b, 60 + 260 * k, 7, 5 * k + 0.6, HOT); } return n; }
   watched(out) { const m = this.pose.man?.elements; if (m) return out.set(m[12], this.water, m[14]); this.world(STAND, out); out.y = this.water; return out; }
   canBlow() { return this.risen && !(this.gap > 0) && (this.phase === 'armoured' || this.up2 >= 1); }
   fired(kind, way) {
