@@ -6,7 +6,6 @@ import standIn from './airframe-cd33.js';
 export default {
   id: 'cg66', name: 'CG-66 Changeling', short: 'Changeling', kind: 'Turncoat', price: Infinity, prize: 'act-7-second', serial: 'CG 66-094',
   act: 7, place: 'second',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Whose side are they on? Yours, for a while.',
   won: 'The Changeling is yours. I would not trust it either.',
   trait: { word: 'TURN', how: 'press', say: 'The enemy in your sight changes sides' },
