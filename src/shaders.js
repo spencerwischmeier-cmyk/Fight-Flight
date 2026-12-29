@@ -547,9 +547,11 @@ void main() {
   float young = 1.0 / (min(came.x, came.y) + 1.5), fresh = max(uFresh * hit, young), even = max(uEven, young);
   // (a first look is grainy: it is taken a little softer, over a wider patch, and gives way to finer ones within a tenth of a second)
   float close = 1.0 - smoothstep(100.0, uRays.x > 0.0 ? 760.0 : 360.0, off1), soft = max(max(smoothstep(0.17, 0.5, fresh), close), 1.0 - ok);      // (nor where there is no old picture at all: bursting out of a cloud at five hundred knots it was a sieve of dark squares for a moment. And cloud right before the eye, which has nothing fine in it: seen through its rim, sky and sea were strewn with sand)
-  if (soft > 0.0) {
+  // (round 39: a scrap of mist that comes up a mile ahead is met by some rays and missed by others: where the four beside one agreed by chance the old picture was thrown away for them, and it stood there as confetti. Out to two thousand metres four more are asked whether they agree too)
+  float near2 = 1.0 - smoothstep(900.0, 2300.0, off1);
+  if (soft + near2 > 0.0) {
     vec4 wide = vec4(0.0); for (int i = 0; i < 4; i++) wide += texture(uCurr, mid1 + (vec2(i & 1, i >> 1) * 3.0 - 1.5) * step1);
-    avg = mix(avg, avg * 0.45 + wide * 0.1375, soft); even = max(even, close);
+    dev += abs(wide * 0.25 - avg) * (1.6 * near2); avg = mix(avg, avg * 0.45 + wide * 0.1375, max(soft, 0.7 * near2)); even = max(even, max(close, 0.6 * near2));
     // (round 39: and four more, three rays off: a rim that goes by at five hundred knots has no old picture that fits it, and was a spray of sand)
     if (close > 0.0) { wide = vec4(0.0); for (int i = 0; i < 4; i++) wide += texture(uCurr, mid1 + (i < 2 ? vec2(float(i) * 6.4 - 3.2, 1.1 - float(i) * 2.2) : vec2(float(i) * 2.2 - 5.5, float(i) * 6.4 - 16.0)) * step1); avg = mix(avg, avg * 0.44 + wide * 0.14, close); }
   }
