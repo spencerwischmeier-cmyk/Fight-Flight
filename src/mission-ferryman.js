@@ -91,7 +91,7 @@ export class Ferryman40 extends Veil {
   }
   // Where he stands, metres of the country; and where he is looked at from in the first light: before his face, over the bow on its left side, the open deck behind him (from the side the deck stood before him)
   _man() { const F = this.F, m = F.pose?.man?.elements, s = Math.sin(F.heading), c = Math.cos(F.heading); return this.map(m ? _v.set(m[12], 0, m[14]) : _v.set(F.pos.x + s * 220, 0, F.pos.z + c * 220), {}); }
-  _from9(t, out) { const F = this.F, M = this.man9, a = F.heading - (60 - 2.1 * t) * Math.PI / 180, R = 445 - 5 * t; this.world(M.x - Math.sin(a) * R, M.z - Math.cos(a) * R, 0, out); out.y = Math.max(F.water + 112 + 2.5 * t, this.land(out.x, out.z) + 40); return out; }
+  _from9(t, out) { const F = this.F, M = this.man9, a = F.heading - (54 - 2.1 * t) * Math.PI / 180, R = 445 - 5 * t; this.world(M.x - Math.sin(a) * R, M.z - Math.cos(a) * R, 0, out); out.y = Math.max(F.water + 112 + 2.5 * t, this.land(out.x, out.z) + 40); return out; }
   _look() {
     const F = this.F, B = game.boss; if (!B?.glimpse || !F) return; const M = this.man9 = this._man(), at = this.world(M.x, M.z, 0, new THREE.Vector3()); at.y = F.water + 122; this.craneT = 0;
     if (B.glimpse({ s: 7.6, eye: this._from9(0, new THREE.Vector3()), at, fov: 50 })) this.crane = B.film;
