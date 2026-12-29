@@ -93,7 +93,7 @@ export function* steps({ far = false } = {}) {
     soot: [[0, TAIL_Z + 0.2]], mark: { x: 3.5, z: -0.12, tx: 3.5, tz: -0.1 }, well: CAN.well(EYE[2] - 0.8, EYE[2] + 1.25, 0.045, 10), finish: 'smooth', radome: -6.3,
     tally: { from: -2.95, to: -1.6, at: z => [-0.4, topY(z, -0.4)] },          // (kill marks: on the shoulder behind the glass: beside it the skin is too narrow)
     zones: [
-      { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.95, 3.3], [-0.7, 3.08], [-0.35, 3.3], [0, 3.08], [0.35, 3.3], [0.7, 3.08], [0.95, 3.3], [0.95, 4.4], [-0.95, 4.4]], from: [0, 4.4] },
+      { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.6, 3.3], [-0.4, 3.1], [-0.2, 3.3], [0, 3.1], [0.2, 3.3], [0.4, 3.1], [0.6, 3.3], [0.6, 4.4], [-0.6, 4.4]], from: [0, 4.4] },
       { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.12, -6.75], [0.12, -6.75], [0.4, -5.6], [0.44, -5.0], [-0.44, -5.0], [-0.4, -5.6]] },
     ],
     // its throat: baked ceramic the colour of rust round the eye, that keeps the nose's heat out of the picture; pointed ahead and behind, darker toward its rim, streaked by the air

@@ -6,7 +6,6 @@ import standIn from './airframe-cd33.js';
 export default {
   id: 'cl29', name: 'CL-29 Celandine', short: 'Celandine', kind: 'Light fighter', price: Infinity, prize: 'clear-long-shadows', serial: 'CL 29-058',
   act: 1, place: 'second',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Small, quick, and it gives you time to aim.',
   won: 'The Celandine is yours. Take your time, Ember One. Nobody else will have any.',
   trait: { word: 'FOCUS', how: 'press', say: 'Press, and the world goes slow. You do not' },
