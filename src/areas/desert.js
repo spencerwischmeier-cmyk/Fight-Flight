@@ -110,11 +110,12 @@ const WORDS = /* glsl */`
       if (pan4 > 0.0) { float c4 = tone.w; dry = mix(dry, mix(vec3(0.270, 0.158, 0.095), vec3(0.430, 0.285, 0.172), smoothstep(0.25, 0.95, pan4 + 0.5 * (fine - 0.5))) * (1.0 - 1.6 * c4 + 0.6 * (mid - 0.5)), 0.88 * pan4); }
       N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * clamp(lit4 * 5.0, -0.22, 0.22) * mix(1.0, 0.62, uDayK.w) * (1.0 - floor4) * (1.0 - pan4) * (w.x + w.z));
       // (sheets of sand on the plain are rippled too, for whoever flies low over them)
-      float sheet4 = 0.9 * smoothstep(0.40, 0.80, s1) * (1.0 - smoothstep(0.7, 1.3, metres)) * (1.0 - pan4) * (1.0 - floor4) * smoothstep(0.42, 0.58, 0.5 * mid + 0.5 * vSlow.y);
-      if (max(dune4, sheet4) > 0.0 && metres < 12.0) {      // the back of a dune: ripples as long as a lorry and as a man, across the wind
+      // (and from higher up low waves of it, fifty metres from one to the next)
+      float sheet4 = (1.0 - pan4) * (1.0 - floor4) * smoothstep(0.42, 0.58, 0.5 * mid + 0.5 * vSlow.y), wave4 = max(dune4 * w.x, 0.42 * sheet4 * smoothstep(0.55, 0.95, s1)); sheet4 = max(dune4 * w.x, 0.9 * sheet4 * smoothstep(0.40, 0.80, s1) * (1.0 - smoothstep(0.7, 1.3, metres)));
+      if (max(wave4, sheet4) > 0.0 && metres < 12.0) {      // the back of a dune: ripples as long as a lorry and as a man, across the wind
         const mat2 a4 = mat2(0.927, -0.375, 0.375, 0.927); float near6 = uEase < 0.6 ? 1.0 - smoothstep(0.6, 1.5, metres) : 0.0, sun4 = (a4 * uSunAz).x; sun4 = (sun4 < 0.0 ? min(sun4, -0.42) : max(sun4, 0.42)) * RISE; vec2 q4 = a4 * p, q5 = a4 * goX, q6 = a4 * goY;
-        float l5 = 0.0; if (dune4 > 0.0) l5 = photo1(uRills, 2, q4 / 830.0, q5 / 830.0, q6 / 830.0) * sun4 * -8.0 / 830.0 * (1.0 - smoothstep(6.0, 12.0, metres)); if (near6 > 0.0) l5 -= photo1(uRills, 2, q4 / 97.0, q5 / 97.0, q6 / 97.0) * sun4 * mix(1.3, 0.8, dune4) / 97.0 * near6;
-        float slip4 = smoothstep(0.035, 0.105, steep); l5 *= max(dune4 * w.x, sheet4) * (1.0 - 0.85 * slip4) * mix(0.62, 0.80, uDayK.w) * (0.25 + 1.0 * smoothstep(0.34, 0.64, 0.6 * mid + 0.4 * vSlow.y));      // (none on the steep front: there the sand slides, in tongues that begin under the crest)
+        float l5 = 0.0; if (wave4 > 0.0) l5 = wave4 * photo1(uRills, 2, q4 / 830.0, q5 / 830.0, q6 / 830.0) * sun4 * -8.0 / 830.0 * (1.0 - smoothstep(6.0, 12.0, metres)); if (near6 * sheet4 > 0.0) l5 -= sheet4 * photo1(uRills, 2, q4 / 97.0, q5 / 97.0, q6 / 97.0) * sun4 * mix(1.3, 0.8, dune4) / 97.0 * near6;
+        float slip4 = smoothstep(0.035, 0.105, steep); l5 *= (1.0 - 0.85 * slip4) * mix(0.62, 0.80, uDayK.w) * (0.25 + 1.0 * smoothstep(0.34, 0.64, 0.6 * mid + 0.4 * vSlow.y));      // (none on the steep front: there the sand slides, in tongues that begin under the crest)
         if (slip4 * dune4 > 0.0 && metres < 5.0) { vec2 down4 = normalize(-Ng.xz + 1e-5), down5 = vec2(-0.927, -0.375) * sign(dot(down4, vec2(-0.927, -0.375))); float t5 = textureGrad(uNoise, vec2(dot(p, vec2(-down5.y, down5.x)) / 31.0, dot(p, down5) / 290.0), vec2(metres / 31.0, 0.0), vec2(0.0, metres / 290.0)).r - 0.5; dry *= 1.0 + slip4 * dune4 * w.x * 0.55 * t5 * (1.0 - smoothstep(2.5, 5.0, metres)); }
         N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * l5); dry *= clamp(1.0 + 0.8 * l5, 0.6, 1.4); ripple4 = l5; }
       dry = mix(dry, vec3(0.150, 0.088, 0.050) * (0.75 + 0.6 * mid), 0.72 * damp); dry = mix(dry, ${v3(SAGE)} * (0.7 + 0.7 * fine), 0.85 * max(smoothstep(-0.24, -0.36, d2.x), smoothstep(-0.22, -0.34, r4) * smoothstep(5.0, 2.0, metres)) * (1.0 - s1) * (1.0 - pan4));
@@ -158,7 +159,7 @@ const WORDS = /* glsl */`
     // a low sun: every rim of the salt and every grain stands in it, lit on one side; so flat ground is brighter and warmer than flat ground should be, and what lies in shadow is blue
     float late1 = 1.0 - smoothstep(0.08, 0.34, uSunDir.y);
     // (a plain is never as smooth as its twenty-metre heights: every long back is a hundred small ones, that all lean the same way. So gentle slopes take the light as if they were steeper, the lower the sun the more)
-    N = normalize(N + vec3(Ng.x, 0.0, Ng.z) * ((0.9 + 2.0 * late1) * (1.0 - smoothstep(0.004, 0.05, steep)) * (1.0 - rocky)));
+    N = normalize(N + vec3(Ng.x, 0.0, Ng.z) * ((1.5 + 1.4 * late1) * (1.0 - smoothstep(0.004, 0.05, steep)) * (1.0 - rocky)));
     if (late1 > 0.0 && uSunDir.y > 0.0) {
       open *= 1.0 - 0.64 * late1;      // (and what the sun does not reach is dark: the land's own sum gives a low sun two and a half skies, for the green islands)
       // (whoever has the sun behind him sees the lit side of every stone and tussock; whoever looks into it sees their shadows)
