@@ -164,6 +164,8 @@ export class Ferryman extends Fortress {
     const pour = this.asleep ? 0 : r < 1 ? smooth(0.02, 0.16, r) : this.poured; if (r >= 1 && !this.asleep) this.poured = Math.max(0.12, (this.poured ?? 1) - dt / 60); else if (!this.asleep) this.poured = 1; L.waters.u.value.set(t % 600, up || this.phase === 'falling' ? pour : 0.05, 0, clamp(this.speed / 6)); L.waters.w.value = this.asleep ? 0 : smooth(0.02, 0.12, r) * smooth(0.55, 0.2, r); L.waters.v.value.set(this.wide, st.y, this.asleep ? 0 : r < 1 ? 1 : 0.55 + 0.25 * clamp(this.speed / 6) + 0.3 * this.slam, L.lights.value); L.waters.u.value.z = (this.pos.y - this.water) * KM;
   }
   _toward() { const x = _a.copy(this.C.player.pos).applyMatrix4(this.inv).x < 0 ? -1 : 1; let here = false; for (let i = 0; i < 4; i++) if (HOUSES[i][1] === x && this.left[ENGINES[i]]) here = true; return here ? x : -x; }
+  // (in the first step it is not its doors he is after)
+  afterWord() { return this.phase === 'armoured' && this.step < 1 ? 'Its guns are silent: go in now' : null; }
   // over its bar, in the second step: whether there is anything to hit just now
   telling() { if (this.phase !== 'armoured' || this.step !== 1 || !this.risen) return null; for (const i of ENGINES) if (this.slots[i].alive) return 'Its doors are open: hit the wheels'; return 'Its doors are shut: wait for it'; }
   // after its great blow (and when it has waited too long): the doors of the paddle houses open and the heat comes out
