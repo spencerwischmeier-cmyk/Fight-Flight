@@ -181,12 +181,12 @@ const GROUND_WORDS = /* glsl */`
       // (what the wind has cut into it: long low ridges, one way on all the mountains; a drift is lit from one side)
       // (on the level it is ridges a hand high, seen from close by alone; on a slope it is smooth; and from high up there is only how the mountain lies under it, and where the crust is hard and where it is soft. Ridges two hundred metres long laid over
       // the whole land from above were hair, combed: round 38)
-      vec2 v8 = vec2(dot(p, vec2(0.80, 0.60)) / 93.0, dot(p, vec2(-0.60, 0.80)) / 17.0); float lw8 = lodAt(17.0), flat8 = 1.0 - smoothstep(0.02, 0.10, steep), near8 = 1.0 - smoothstep(0.10, 0.42, metres), ridge8 = 0.5, ridge9 = 0.5; if (flat8 * near8 > 0.0) { ridge8 = textureLod(uNoise, v8, lw8).g; ridge9 = textureLod(uNoise, v8 + vec2(0.0, 0.05), lw8).g; }
+      vec2 v8 = vec2(dot(p, vec2(0.80, 0.60)) / 93.0, dot(p, vec2(-0.60, 0.80)) / 17.0); float lw8 = lodAt(17.0), flat8 = 1.0 - smoothstep(0.02, 0.10, steep), near8 = 1.0 - smoothstep(0.14, 0.50, metres), ridge8 = 0.5, ridge9 = 0.5; if (flat8 * near8 > 0.0) { ridge8 = textureLod(uNoise, v8, lw8).g; ridge9 = textureLod(uNoise, v8 + vec2(0.0, 0.05), lw8).g; }
       float soft9 = max(lodAt(510.0), 3.3), wave8 = textureLod(uNoise, p / 510.0, soft9).r, wave9 = textureLod(uNoise, p / 510.0 + uSunAz * 0.022, soft9).r, soft7 = max(lodAt(170.0), 4.6), pile8 = textureLod(uNoise, p / 170.0 + 0.4, soft7).b, pile9 = textureLod(uNoise, p / 170.0 + 0.4 + uSunAz * 0.05, soft7).b;
       float comb8 = flat8 * near8 * (1.0 - 0.8 * smoothstep(0.1, 0.4, w.z));
       // (hard and grey where the wind has swept, soft and white where it has laid it down: sheets of it with a torn edge)
       float crust8 = smoothstep(0.44, 0.60, 0.50 * textureLod(uNoise, vec2(dot(p, vec2(0.80, 0.60)) / 1900.0, dot(p, vec2(-0.60, 0.80)) / 830.0) + 0.7, lodAt(830.0)).g + 0.30 * mid + 0.20 * fine);
-      vec3 white8 = vec3(0.515, 0.540, 0.575) * (1.0 + 0.10 * comb8 * (ridge8 - 0.5) + 0.12 * (big - 0.5)) * mix(vec3(1.0), vec3(0.835, 0.865, 0.905), crust8); hush = 0.9 * comb8 * (ridge8 - ridge9) + (2.6 - 1.2 * calm8) * (wave8 - wave9) + 0.8 * (pile8 - pile9);
+      vec3 white8 = vec3(0.515, 0.540, 0.575) * (1.0 + 0.10 * comb8 * (ridge8 - 0.5) + 0.12 * (big - 0.5)) * mix(vec3(1.0), vec3(0.835, 0.865, 0.905), crust8); hush = 2.0 * comb8 * (ridge8 - ridge9) + (2.6 - 1.2 * calm8) * (wave8 - wave9) + 0.8 * (pile8 - pile9);
       // (the back of a ridge is the whitest there is)
       white8 *= 1.0 + 0.07 * max(back, 0.0) * inside;
       // glacier ice: old snow on it, cut across by cracks where it steepens, grey with rubble along its edges and at its end

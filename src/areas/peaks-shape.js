@@ -352,7 +352,7 @@ const lakeIn = (x, z) => { for (let i = 0; i < LAKES.length; i++) { const L = LA
 export function water(x, z, o) {
   if (!land) all(); if (!shoreM) rivers(); let s = at2(shoreM, RN, RC, x, z) / 32; if (s > -80 && toRiver(x, z)) s = N1.s; o.white = 0; o.east = o.south = 0; if (s < -40) return s;
   const L = lakeIn(x, z); if (L && height(x, z) < L.level + 1) return -128;
-  const e = o.east = near2(runX, x, z) / 127, f = o.south = near2(runZ, x, z) / 127, fall = (near2(level, x - e * 60, z - f * 60) - near2(level, x + e * 60, z + f * 60)) / 1920, v = 1.4 + clamp(fall * 40, 0, 5); o.east *= v; o.south *= v; o.white = smooth(0.030, 0.11, fall + 0.02 * noise(x / 70, z / 70)); return s;
+  const e = o.east = near2(runX, x, z) / 127, f = o.south = near2(runZ, x, z) / 127, fall = (near2(level, x - e * 60, z - f * 60) - near2(level, x + e * 60, z + f * 60)) / 1920, v = 1.4 + clamp(fall * 40, 0, 5); o.east *= v; o.south *= v; o.white = smooth(0.030, 0.11, fall + 0.02 * noise(x / 70, z / 70)) * (0.22 + 0.78 * smooth(-0.12, 0.30, noise(x / 190 + 8, z / 190))); return s;      // (rapids, and still reaches between them: white from end to end a river was gravel)
 }
 export const shore = (x, z) => { if (!land) all(); if (!shoreM) rivers(); const L = lakeIn(x, z); if (L) { const d = L.level - height(x, z); if (d > -30) return clamp(d * 1.2, -60, 127); } const s = at2(shoreM, RN, RC, x, z) / 32; return s > -80 && toRiver(x, z) ? N1.s : s; };
 // how far past the floor of a valley (metres; under 0: on it)
