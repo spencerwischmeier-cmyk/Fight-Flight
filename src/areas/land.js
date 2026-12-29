@@ -104,7 +104,7 @@ export class GreatLand {
     this.where = 'kit'; yield* this.kit.finish(); this.where = 'shaders'; yield 0.98;
     // (its shaders are ordered before anybody sees it, one a step: the browser builds them beside the game)
     if (renderer.compile && lend.camera) { const met = new Set(), list = []; this.group.traverse(o => { if (!o.material) return; const k = `${o.material.id} ${o.isInstancedMesh} ${!!o.instanceColor}`; if (!met.has(k)) { met.add(k); list.push(o); } });
-      for (const o of list) { const was = renderer.getRenderTarget(); if (lend.world?.hdr) renderer.setRenderTarget(lend.world.hdr); try { renderer.compile(o, lend.camera, lend.scene); } catch (e) { console.warn('a shader of the land', e); } renderer.setRenderTarget(was); yield 0.98; } }
+      for (const o of list) { const was = renderer.getRenderTarget(); if (lend.world?.hdr) renderer.setRenderTarget(lend.world.hdr); try { renderer.compile(o, lend.camera, lend.scene); } catch (e) { console.warn('a shader of the land', e); } renderer.setRenderTarget(was); yield 0.98; if (lend.calm?.()) yield new Promise(r => setTimeout(r, 50)); } }      // (calm: a briefing is looked at over it. Four a frame, forty of them, were half a second at fifteen pictures a second just as the great foe came up)
     { let ok = true; yield proof.then(v => { ok = v; }); this.proved = ok; if (!ok) { console.warn('This chip does not read the heights: the land is a plain mesh'); yield* this._plain(); } }
     this.made = true; this.tookMs = Math.round(performance.now() - t0);
   }

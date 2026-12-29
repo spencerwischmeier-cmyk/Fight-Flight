@@ -43,7 +43,7 @@ export function bringAreas(lend) {
     layRiver(it, flight, S);          // (and between the trees of its rivers they do: lower than on land, held off by the leaves. src/river-run.js)
   };
   const always = game.params?.get?.('area') || null;
-  const areas = game.areas = installAreas({ emit, hooks: { rough: id => id === always || !!game.params?.has?.('rough'), where: () => making?.where ?? '', share: () => (hurry ? 26 : 7),      // (milliseconds of a frame: he reads a briefing over it, or he has pressed Launch and waits)
+  lend.calm = () => !hurry && !game.started && !!game.table?.on; const areas = game.areas = installAreas({ emit, hooks: { rough: id => id === always || !!game.params?.has?.('rough'), where: () => making?.where ?? '', share: () => (hurry ? 26 : 7),      // (milliseconds of a frame: he reads a briefing over it, or he has pressed Launch and waits)
     build: it => (making = new GreatLand(it, lend)), home: on => { lend.stand.show(on); if (on) lend.homeAgain?.(); }, answer } });
   // ---- when. A mission says where it is (`area`, none said: home). It is asked for as its briefing opens, and whoever presses Launch before it is there waits for the rest of it (missions.js, start: `areas.want`). A flight that is no
   // mission is over the home islands, unless it says otherwise (begin({ area })) or the page was started with ?area=; back at the menu the country stays, for the next mission is most likely there too.
