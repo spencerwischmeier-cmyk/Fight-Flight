@@ -93,6 +93,7 @@ export function lampsAt(t) {
     for (let d = 6 + rnd() * 18; d < lengthOf(s); d += 27 + rnd() * 16, side = -side) { const p = along(s, d); out.push([p.u - p.tv * side * (s.half + 0.7), p.v + p.tu * side * (s.half + 0.7), s.rank === 0 ? 7.5 : 5.6, rnd()]); }
   }
   for (let u = -268; u <= 268; u += 44 + rnd() * 20) out.push([u, frontAt(u) + 5 + rnd() * 3, 9, rnd() * 0.8]);
+  for (let u = -246, k = 0; u <= 250; u += 52, k++) if (k % 5 !== 3) out.push([u + 7 * Math.sin(k * 2.4), k % 2 ? -8.7 : 24, 8.5, (k * 0.618 + 0.1) % 1]);      // (along the harbour road and behind the warehouses, one here and there dead: by night all that ground was a black hole between the quay and the town, round 39)
   for (const [u, k] of [[-256, 0.7], [-190, 0.2], [108, 0.75], [176, 0.3], [262, 0.7]]) out.push([u, -43.5, 17, k]);      // (masts in the crane yards: work goes on at night)
   return (t.lampsAt = out);
 }

@@ -145,7 +145,7 @@ export const TOWN_WEAR = `
       vec2 d1 = mod(p - uTownAt.xy + 32768.0, 65536.0) - 32768.0, q1 = vec2(dot(d1, uTownAt.zw), dot(d1, vec2(-uTownAt.w, uTownAt.z))); float w2 = max(seenT * 0.6, 0.02), worn1 = smoothstep(0.30, 0.62, spill + 0.3 * (stain - 0.5));
 #define LINE1(x, half1) (clamp((half1 - abs(x)) / w2 + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / w2))
       if (q1.y > -96.0) {
-        float road1 = clamp((4.0 - abs(q1.y + 14.0)) / w2 + 0.5, 0.0, 1.0); alb = mix(alb, vec3(0.074, 0.073, 0.072) * (0.55 + 0.9 * stain) * (0.8 + 0.4 * spill), road1);
+        float road1 = clamp((4.0 - abs(q1.y + 14.0)) / w2 + 0.5, 0.0, 1.0); alb = mix(alb, vec3(0.112, 0.109, 0.104) * (0.55 + 0.9 * stain) * (0.8 + 0.4 * spill), road1);
         float yard1 = step(q1.x, -185.0) + step(95.0, q1.x), berth1 = yard1 * step(q1.y, -36.0);      // (the crane yards at both ends; between them the old harbour, paved with setts and patched)
         alb = mix(alb, vec3(0.135, 0.128, 0.118) * (0.7 + 0.6 * spill), smoothstep(0.46, 0.60, textureLod(uNoise, q1 / 150.0 + 0.23, log2(max(seenT, 0.05) * 1.8)).b) * 0.7 * (1.0 - road1));      // (laid with tar where the concrete had gone)
         { vec2 lie1 = (q1 + vec2(7.0, 9.0)) / vec2(47.0, 31.0); lie1.x += 0.37 * floor(lie1.y); float laid1 = fract(sin(dot(floor(lie1), vec2(12.99, 78.23))) * 437.5453), tyre1 = textureLod(uNoise, vec2(q1.x / 130.0, q1.y / 9.0) + 0.1, log2(max(seenT, 0.05) * 9.0)).g;      // (laid anew a piece at a time over forty years, and where the lorries go)
