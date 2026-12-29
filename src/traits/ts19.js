@@ -1,8 +1,10 @@
-// TS-19 Turnstone, "Return": pressed as a missile comes close, the leaf of its body throws the missile back at whoever sent it. The window is short (`lasts`); too early, and it is spent for nothing.
+// TS-19 Turnstone, TURN BACK: pressed as a missile comes close, the leaf of its body throws the missile back at whoever sent it. The window is short (`lasts`); too early, and it is spent for nothing.
 import * as THREE from 'three';
 import { PLAYER_TARGET, MSL } from '../combat.js';
 import { clamp, ray } from './kit.js';
 const NEAR = 95, _a = new THREE.Vector3(), _b = new THREE.Vector3();
+// (lasts: how long the window stands open; damage: what one does to whoever gets it back; kept: how much of the way back is given for one that was caught)
+export const numbers = { lasts: 0.75, back: 9, damage: 150, kept: 0.6, easy: { lasts: 1.15, back: 7 }, hard: { lasts: 0.55, back: 11 } };
 export default T => {
   const from = new Map(); let shine = 0, slow = 0, flash = 0, n = 0, turned = 0; const spot = new THREE.Vector3();
   // the edge of the leaf, where it lights up: the shape's own places, or an oval as large as the aircraft

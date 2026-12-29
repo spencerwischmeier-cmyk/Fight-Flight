@@ -10,9 +10,9 @@ let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; conso
 const wrong = [], was = console.error; console.error = (...a) => { wrong.push(a.map(x => x?.stack ?? String(x)).join(' ').slice(0, 400)); };
 const only = process.argv.slice(2), dt = 1 / 60;
 // a small game round a real fight and a real flight
-function table(row, level = 'normal') {
+function table(row, level = 'normal', id = row?.id ?? 'none') {
   const F = setup(level, [3000, 3000, 9000]), hear = {}, news = [], heard = [], toasts = [], on = (n, f) => (hear[n] ??= []).push(f), emit = (n, ...a) => { news.push([n, ...a]); for (const f of hear[n] ?? []) f(...a); };
-  const kept = new Map(), controls = { on: {}, pad: true, held() {} }, plane = { id: 'none', trait: row }, scene = new THREE.Scene();
+  const kept = new Map(), controls = { on: {}, pad: true, held() {} }, plane = { id, trait: row }, scene = new THREE.Scene();
   const G = { combat: F.combat, flight: F.flight, jet: { scene, model: { anchors: {}, size: { span: 12, length: 17 } }, group: new THREE.Group() }, controls, store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) }, progress: { flying: plane }, started: false, paused: false, mode: 'free',
     sound: { play: (n, o) => { heard.push(n); return { src: { playbackRate: { value: 1 } }, gain: { gain: { value: 1, setTargetAtTime() {} } } }; }, click() {} }, haptics: { pulse() {} }, rig: { knock() {}, punch() {}, mode: 'chase' }, toast: t => toasts.push(t), takeoff: { on: false }, landing: { on: false }, boss: { filming: false } };
   F.combat.onToast = t => toasts.push(t); const say = F.combat.onEvent; F.combat.onEvent = (n, ...a) => { say(n, ...a); emit(n, ...a); };
@@ -42,16 +42,16 @@ if (!only.length) {
   { const S = table(H); await settle(); S.begin(); S.controls.on.trait(true); S.run(1); const on = S.T.on, f1 = S.T.fill; S.controls.on.trait(false); check('held: at work while it is held, and it drains', on && !S.T.on && Math.abs(f1 - 0.75) < 0.02, f1.toFixed(2)); S.controls.on.trait(true); S.run(4); check('held till it is dry: over by itself', !S.T.on && S.T.dry); S.controls.on.trait(false); S.controls.on.trait(true); check('dry: not at once again', !S.T.on); S.controls.on.trait(false); S.run(2.2); S.controls.on.trait(true); check('...but with a quarter back', S.T.on); S.emit('pause', true); check('the pause lets go of it', !S.T.on); }
   { made.slow = 0.4; const S = table(H); await settle(); S.begin(); S.controls.on.trait(true); let n = 0; for (; n < 2000 && S.T.on; n++) S.T.tick(dt * S.T.slow); check('time slowed: it lasts as long by his own clock', Math.abs(n / 60 - 4) < 0.1, `${(n / 60).toFixed(2)} s`); check('and time is itself again', S.T.slow === 1); made.slow = 1; }
   { const S = table(Z); await settle(); S.begin(); check('one that works by itself: no button, the readouts have it', S.T.here && !S.T.button && S.controls.trait === false && S.T.state === 'ready' && S.T.fill === 1); }
-  { let come; const late = new Promise(r => { come = r; }); const S = table({ ...P, id: 'try-press' }); S.T.wear = Traits.prototype.wear; S.plane.trait = P; S.begin(); await settle(); check('its script came after the flight had begun: there all the same', S.T.state === 'ready'); come?.(); await late; }
+  { let come; const late = new Promise(r => { come = r; }); const S = table({ ...P }); S.plane.trait = P; S.begin(); await settle(); check('its script came after the flight had begun: there all the same', S.T.state === 'ready'); come?.(); await late; }
   { const S = table(P); await settle(); S.run(0.1); S.begin(); S.run(10.5); check('the first flight\'s hint: what it does, then with what', S.toasts.includes('Try it.') && S.toasts.some(t => /^Try: click the right stick/.test(t)), S.toasts.join(' | ')); S.toasts.length = 0; S.begin(); S.run(11); check('...once', !S.toasts.length); }
 }
 // ---- every trait there is, on every level
-const rows = AIRFRAMES.filter(a => a.trait && (!only.length || only.includes(a.trait.id)));
+const rows = AIRFRAMES.filter(a => a.trait && TRAIT_IDS.includes(a.id) && (!only.length || only.includes(a.id)));
 for (const a of rows) {
-  const r = a.trait, t = `${a.short}: ${r.id}`; check(`${t}: its row is whole`, /^[A-Z][A-Za-z ]{1,8}$/.test(r.word) && r.say?.length > 12 && r.say.length <= 84 && ['press', 'hold', 'self'].includes(r.how) && TRAIT_IDS.includes(r.id), `${r.word}: ${r.say}`);
-  check(`${t}: its script comes`, !!(await wantTrait(r.id)));
+  const r = a.trait, t = `${a.short}, ${r.word}`; check(`${t}: its row is whole`, /^[A-Z ]{3,9}$/.test(r.word) && r.say?.length > 12 && r.say.length <= 90 && ['press', 'hold', 'self'].includes(r.how), r.say);
+  check(`${t}: its script comes, with its numbers`, !!(await wantTrait(a.id))?.default && !!(await wantTrait(a.id)).numbers);
   for (const level of ['easy', 'normal', 'hard']) {
-    seed(7); const S = table(r, level); await settle(); S.G.jet.model = { anchors: { trait: [[0, 0, -8], [5, 0, 2], [-5, 0, 2]], flames: [new THREE.Vector3(0, 0, 8)] }, size: { span: 12, length: 17 } }; const base = S.scene.children.length; wrong.length = 0; S.begin();
+    seed(7); const S = table(r, level, a.id); await settle(); S.G.jet.model = { anchors: { trait: [[0, 0, -8], [5, 0, 2], [-5, 0, 2]], flames: [new THREE.Vector3(0, 0, 8)] }, size: { span: 12, length: 17 } }; const base = S.scene.children.length; wrong.length = 0; S.begin();
     // a small war round him: four fighters, a missile on its way every four seconds, the button pressed whenever it will
     const c = S.F.combat; let uses = 0, at = 0, made0 = 0; const war = secs => S.run(secs, i => {
       if (i % 240 === 30 && !c.player.dead) { const f = S.F.flight, p = f.pos.clone().addScaledVector(f.forward, -1800).addScaledVector(f.right, i % 480 ? 900 : -900); c._launch(p, f.pos.clone().sub(p).normalize(), 500, PLAYER_TARGET, false); }

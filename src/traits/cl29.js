@@ -1,5 +1,7 @@
-// CL-29 Celandine, "Focus": the world goes slow, he does not. Everything runs at `pace` of its speed; his turning, his gun and his lock make most of that good. Each one he brings down in it gives him a little more.
+// CL-29 Celandine, FOCUS: the world goes slow, he does not. Everything runs at `pace` of its speed; his turning, his gun and his lock make most of that good. Each one he brings down in it gives him a little more.
 import { smooth } from './kit.js';
+// (pace: how fast the world goes; more: s that each one brought down gives back)
+export const numbers = { lasts: 3, back: 18, pace: 0.35, more: 0.5, easy: { back: 14, lasts: 3.5 }, hard: { back: 24 } };
 export default T => {
   let k = 0, veil = null, beat = 0, lock = 0;          // k: 0 as ever, 1 all the way in
   const pace = () => T.num('pace', 0.35);
