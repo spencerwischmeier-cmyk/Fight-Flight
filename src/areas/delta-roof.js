@@ -58,7 +58,7 @@ export const CLIFF_GLSL = /* glsl */`
 `;
 // (and near by it is water and not a field of clay: the small waves, steep on one side, hold the sky above him or the bright one behind, and here and there the sun)
 export const GLITTER_GLSL = /* glsl */`
-  if (river > 0.02 && metres < 2.6 && fallK < 0.4) { float l7 = max(0.0, log2(metres * 128.0 / 11.0)), k7 = 1.0 - smoothstep(0.8, 2.6, metres); vec2 w7 = textureLod(uNoise, p / 11.0 + run0 * uTime * 0.05 + 0.02 * uTime, l7).rg + textureLod(uNoise, p.yx / 4.7 - 0.05 * uTime, l7 + 1.2).gr - 1.0; w7 += 0.8 * (textureLod(uNoise, p / 37.0 + 0.03 * uTime, max(0.0, l7 - 1.7)).rg - 0.5);
-    vec3 n7 = normalize(rN + vec3(w7.x, 0.0, w7.y) * 0.42), r7 = reflect(rd, n7); r7.y = abs(r7.y) + 0.01; float g7 = 1.0 - clamp(dot(-rd, n7), 0.0, 1.0), f7 = 0.02 + 0.9 * g7 * g7 * g7 * g7 * g7, g8 = 1.0 - clamp(dot(-rd, rN), 0.0, 1.0), f8 = 0.02 + 0.9 * g8 * g8 * g8 * g8 * g8;
+  if (river > 0.02 && metres < 2.6 && fallK < 0.4) { float l7 = max(0.0, log2(metres * 180.0 / 53.0)), k7 = 1.0 - smoothstep(0.7, 2.6, metres); vec2 p7 = p + run0 * uTime * 0.5, q7 = mat2(0.829, 0.559, -0.559, 0.829) * p7 + 6.0 * vec2(mid, fine), w7 = 1.5 * (textureLod(uNoise, p7 / 53.0 + 0.011 * uTime, l7).rg + textureLod(uNoise, q7 / 37.0 - 0.017 * uTime, l7 + 0.5).gr - 1.0);      // (two great pictures of it, turned against each other: with small ones it was a weave)
+    vec3 n7 = normalize(rN + vec3(w7.x, 0.0, w7.y) * 0.40), r7 = reflect(rd, n7); r7.y = abs(r7.y) + 0.01; float g7 = 1.0 - clamp(dot(-rd, n7), 0.0, 1.0), f7 = 0.02 + 0.9 * g7 * g7 * g7 * g7 * g7, g8 = 1.0 - clamp(dot(-rd, rN), 0.0, 1.0), f8 = 0.02 + 0.9 * g8 * g8 * g8 * g8 * g8;
     col += k7 * river * (1.0 - clamp(foam9, 0.0, 1.0)) * ((f7 - f8) * skyAt(normalize(r7)) * 0.9 + sunE * sun * (1.0 - night9) * 0.05 * pow(max(dot(normalize(r7), uSunDir), 0.0), 60.0)); col = max(col, vec3(0.0)); }
 `;
