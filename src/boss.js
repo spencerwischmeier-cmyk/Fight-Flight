@@ -133,7 +133,7 @@ export class Stage {
     if ((!f.glimpse && !this.F?.busy) || P.dead || f.t >= f.all || (f.t > (f.glimpse ? 1 : 2) && this._pressed())) this._cut();
   }
   // Where he will be when the picture is his again: right in front of it, his nose on it, so near that it takes more than half the picture's width (`fills`), off its bow and level with the middle of it. He is held there, beside the ship as it
-  // moves, for as long as the film runs: whoever ends it early is there too. T.station: { bow: degrees off its bow, up: metres over its own middle (`pos`), fills }
+  // moves, for as long as the film runs: whoever ends it early is there too. T.station: { bow: degrees off its bow, up: metres over its own middle (`pos`), fills, aim: how high over `pos` his nose points (T.mid unless said) }
   _stand(fl) {
     const f = this.film, F = this.F, C = game.combat, P = C.player, S = f.hold ?? this.T.station ?? STATION; if (!F || !fl.heading && fl.heading !== 0) return;
     if (!f.spot) {
@@ -145,7 +145,7 @@ export class Stage {
       }
       f.spot = best; const was = f.was = P.pos.clone(), h = F.heading + best.a; _c.set(F.pos.x - Math.sin(h) * best.D, F.pos.y + best.y, F.pos.z - Math.cos(h) * best.D); for (const w of C.friends ?? []) if (w.alive && !w.ship && !w.pilot && w.pos.distanceTo(was) < 5000) { w.pos.sub(was).add(_c); w.pos.y = Math.max(w.pos.y, _c.y - 60); }          // (his wingmen with him)
     }
-    const q = f.spot, h = F.heading + q.a, x = F.pos.x - Math.sin(h) * q.D, z = F.pos.z - Math.cos(h) * q.D, y = Math.max(F.pos.y + q.y, (C.ground?.(x, z) ?? 0) + 90), aim = (this.T.mid ?? 0) + F.pos.y;
+    const q = f.spot, h = F.heading + q.a, x = F.pos.x - Math.sin(h) * q.D, z = F.pos.z - Math.cos(h) * q.D, y = Math.max(F.pos.y + q.y, (C.ground?.(x, z) ?? 0) + 90), aim = (S.aim ?? this.T.mid ?? 0) + F.pos.y;
     fl.pos.set(x, y, z); fl.heading = Math.atan2(x - F.pos.x, z - F.pos.z); fl.pitch = clamp(Math.atan2(aim - y, q.D) + 0.03, -0.12, 0.12); fl.bank = 0; fl.speed = Math.max(HANDED, (fl.stallSpeed ?? 90) * 1.6); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); F.dist = q.D;
   }
   // In the seconds after it, hands off the stick, he does not fly into the thing he was put before: his nose comes up in time. Whoever has the stick in his hand flies himself. (main.js, while `peace` runs)
