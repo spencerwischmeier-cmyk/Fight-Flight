@@ -7,7 +7,7 @@ import { streetsOf } from './town-plan.js';
 import { Solid, built } from './briefing-built.js';
 import { LAKES } from './areas/peaks-dams-plan.js';
 import { WORLD } from './island-shape.js';
-import { cellsOf, weatherWarmer, fogOver, snows, traceWarmer } from './briefing-weather.js';
+import { cellsOf, isSky, weatherWarmer, fogOver, snows, traceWarmer } from './briefing-weather.js';
 import { GRIT, LIGHT, gritSteps, gritOf, blur, sunSteps, coverAt, snowOf, lidOf, lidAt, darkOf } from './briefing-skin.js';
 
 const SIDE = 512, STEP = 2, N = SIDE / STEP + 1, RING = 384, MID = WORLD / 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v));      // (points of the picture along a side; one corner of the net for every other)
@@ -64,9 +64,9 @@ const BAKE = LAND_U + `void main(){vec4 k4=texture2D(uMap,vU);
 ${soil('vec4 g3=vec4(.502,.502,.44,.5);vec3 v=vec3(0.,1.,0.);').replace('fr=pow(1.-clamp(dot(n,v),0.,1.),3.)', 'fr=0.')}
   gl_FragColor=vec4(sqrt(clamp(c*(1.-.30*uNight)/2.4,0.,1.))+(h21(gl_FragCoord.xy)-.5)/255.,sk.b);}`;
 const REST_V = 'attribute vec2 lid;uniform vec2 uLid;varying vec3 vW;varying vec2 vU,vL,vG;void main(){vU=uv;vL=vec2(lid.x*8192.,lid.y*uLid.x);vec4 w=modelMatrix*vec4(position.x,mix(position.y,max(position.y,vL.x*uLid.y),vL.y),position.z,1.);vW=w.xyz;vG=vW.xz*21.7+vW.y*vec2(9.1,7.7);gl_Position=projectionMatrix*viewMatrix*w;}';
-const REST = 'varying vec2 vL,vG;' + BOTH + SHINE + `uniform sampler2D uLit;uniform vec4 uSnow;uniform float uPeak,uLevels,uNight;void main(){vec4 k4=texture2D(uMap,vU),b=texture2D(uLit,vU),g3=texture2D(uGrit,vG);float h=k4.r,st=length(k4.gb),steep=clamp(st*1.25-.40,0.,1.);vec3 v=normalize(cameraPosition-vW);
+const REST = 'varying vec2 vL,vG;' + BOTH + SHINE + `uniform sampler2D uLit;uniform vec4 uSnow;uniform float uPeak,uLevels,uNight;void main(){vec4 k4=texture2D(uMap,vU),b=texture2D(uLit,vU),g3=texture2D(uGrit,vG);float h=k4.r,st=length(k4.gb),steep=clamp(st*1.25-.40,0.,1.);vec3 v=cameraPosition-vW;float fa_=inversesqrt(dot(v,v)),close=1.+1.1*clamp(1.8-1.7/fa_,0.,1.);v*=fa_;
   float wood=clamp((b.g*.50-b.r)*9.,0.,1.),warm=clamp((b.r-b.b)*4.,0.,1.);vec2 gl=(g3.rg-.502)*(mix(.15,.8+2.1*st,steep)*(1.-.75*wood)),nl=gl-k4.gb;float pale=clamp(b.r*6.-2.,0.,1.),il=inversesqrt(dot(nl,nl)+1.),fr=1.-clamp((nl.x*v.x+v.y+nl.y*v.z)*il,0.,1.);
-  vec3 c=b.rgb*b.rgb*(2.4*max(1.+(g3.a-.5)*(.30+.8*steep)*(1.-wood)*(1.-.75*pale)+(g3.a-.5)*4.6*pale*(1.-pale)*steep*step(uSnow.x,1e5)+(g3.b-.44)*.5*wood+dot(gl,vec2(-1.36,-1.32))*il*clamp(b.g*3.-.55,0.,1.),.25))+mix(vec3(.036,.137,.163),vec3(.046,.098,.110),warm)*(fr*fr*fr);
+  vec3 c=b.rgb*b.rgb*(2.4*max(1.+(g3.a-.5)*(.40+1.35*steep)*(1.-wood)*(1.-.80*pale)*close+(g3.a-.5)*2.4*pale*(1.-pale)*steep*step(uSnow.x,1e5)+(g3.b-.44)*.5*wood+dot(gl,vec2(-1.95,-1.90))*il*close*(1.-.90*pale)*clamp(b.g*3.-.55,0.,1.),.25))+mix(vec3(.036,.137,.163),vec3(.046,.098,.110),warm)*(fr*fr*fr);
   float wet=0.;if(b.a>.02){float bw=max(fwidth(b.a)*.95,.055),wb=(b.a-.5)/bw;wet=smoothstep(-.7,.7,wb);if(wet>0.){vec2 q=vW.xz,e=texture2D(uGrit,vec2(dot(q,vec2(1.55,1.05)),dot(q,vec2(-4.1,6.0)))+vec2(uT*.006,uT*.016)).rg+texture2D(uGrit,vec2(dot(q,vec2(4.9,1.7)),dot(q,vec2(-4.4,12.3)))+vec2(-uT*.008,uT*.029)).rg-1.004;vec3 wc=shine(v,e,.5,.6)+vec3(.010,.070,.085);float fall=smoothstep(.30,.80,st)*smoothstep(.70,.86,b.a);if(fall>0.)wc=mix(wc,vec3(.26,.56,.64)*(.42+.95*smoothstep(.30,.70,texture2D(uGrit,vec2(dot(q,vec2(13.,9.)),vW.y*2.2+uT*.35)).a)),fall);c=mix(c,wc*(1.-.30*uNight),wet);}c+=vec3(.10,.42,.50)*((1.-smoothstep(.1,1.9,abs(wb)))*(1.-smoothstep(.055,.16,bw)*.8)*step(b.a,.98)*(1.-.30*uNight));}
   float cl=0.;if(vL.y>.001){vec4 e1=texture2D(uGrit,(vW.xz+vec2(uT*.0011,uT*.0004))*.62),e2=texture2D(uGrit,(vW.xz+vec2(uT*.0011,uT*.0004))*1.75+.2);cl=smoothstep(-30.,120.,vL.x-h+(e2.a-.5)*150.)*vL.y;float hd=e1.b*.50+e2.b*.36+(e2.a-.5)*.2,lt=clamp(-.10+hd*1.05+(e1.a+e2.a-1.)*.55,0.,1.),fv=1.-v.y;
     c=mix(c,mix(vec3(.050,.175,.225),vec3(.56,.80,.88),lt)*(1.-.35*uNight)+vec3(.05,.17,.20)*(fv*fv*fv),cl);c+=vec3(.035,.105,.123)*(1.-abs(cl*2.-1.));}
@@ -160,7 +160,7 @@ export class TableGround {
   // Who is asked for the heights: a country's own sum at every point (the squares it keeps for the flying are 20 m wide, and to fill sixteen of them for each point here took fifteen times as long)
   asker() {
     const L = this.lie, A = L?.area, c = this.plan.centre, m = this.plan.span / 2; if (!A?.height || !L.heights) return (x, z) => this.heightAt(c[0] + x * m, c[1] + z * m);
-    const H = A.size / 2 - 640, G = L.heights; return (x, z) => { const X = wrap(c[0] + x * m - MID), Z = wrap(c[1] + z * m - MID); return X > -H && X < H && Z > -H && Z < H && !G.whole ? A.height(X, Z) : G.at(X, Z); };
+    const H = A.size / 2 - 640, G = L.heights, bare = (x, z) => { const X = wrap(c[0] + x * m - MID), Z = wrap(c[1] + z * m - MID); return X > -H && X < H && Z > -H && Z < H && !G.whole ? A.height(X, Z) : G.at(X, Z); }, wood = A.woodHigh ? (x, z) => { const v = bare(x, z); return v - 0.72 * A.woodHigh(wrap(c[0] + x * m - MID), wrap(c[1] + z * m - MID)); } : bare; return wood;          // (where the trees belong to the height every clearing was a pit and every bank a cliff, twice as deep as it is: the forest is a low one here)
   }
   *steps() {
     yield* gritSteps(); const fresh = (t, w, A, n = w * w * 4) => { if (t.image.width !== w || !t.image.data) { if (t.image.width !== w) t.dispose(); t.image = { data: typeof A === 'function' ? new A(n) : A, width: w, height: w }; } return t.image.data; }; if (!this.grit.sent) { fresh(this.grit, GRIT, gritOf()); this.grit.needsUpdate = this.grit.sent = true; }
@@ -234,7 +234,7 @@ export class TableGround {
   }
   // the cells of rain or snow of this mission's sky (briefing-weather.js), away from every place that is spoken of
   weather() {
-    const P = this.plan, c = P.centre, k = this.k, S = []; if (P.lines.some(l => l.some(q => q.storm)) || P.lines[0]?.[0]?.tale) return; for (const l of P.lines) for (const q of l) { if (q.look) { const l = q.look, a = (l.yaw ?? 0) * Math.PI / 180, d = Math.min(1.6, l.d ?? 1) * 0.9; for (let e = 0.16; e < d; e += 0.16) S.push([wrap(l.at[0] - c[0]) * k + Math.sin(a) * e, wrap(l.at[1] - c[1]) * k + Math.cos(a) * e]); }          // (nor between the eye and what it looks at)
+    const P = this.plan; if (P.duel) return; const c = P.centre, k = this.k, S = []; if (P.lines.some(l => l.some(isSky)) || P.lines[0]?.[0]?.tale) return; for (const l of P.lines) for (const q of l) { if (q.look) { const l = q.look, a = (l.yaw ?? 0) * Math.PI / 180, d = Math.min(1.6, l.d ?? 1) * 0.9; for (let e = 0.16; e < d; e += 0.16) S.push([wrap(l.at[0] - c[0]) * k + Math.sin(a) * e, wrap(l.at[1] - c[1]) * k + Math.cos(a) * e]); }          // (nor between the eye and what it looks at)
     for (const p of [q.at, q.look?.at, q.ring?.at, q.dome?.at, q.units?.at, q.units?.to, ...(q.path ?? [])]) if (p) S.push([wrap(p[0] - c[0]) * k, wrap(p[1] - c[1]) * k]); } if (P.goal) S.push([wrap(P.goal[0] - c[0]) * k, wrap(P.goal[1] - c[1]) * k]);
     const up = k * this.u.uRise.value, g = P.sky === 'lakemist' ? new THREE.Group() : cellsOf(P.sky, S, (x, z) => Math.max(0, this.height(x, z)) * up, this.u); if (P.sky === 'lakemist') for (const L of LAKES) g.add(fogOver(L.mid.slice(1, 6).map(q => [wrap(q[0] + MID - c[0]) * k, wrap(q[1] + MID - c[1]) * k, q[2] * 1.15 * k]), (L.level + 12) * up, this.u, L.n)); if (g) { this.cells = g; this.root.add(g); }
   }

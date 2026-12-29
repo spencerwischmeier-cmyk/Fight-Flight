@@ -151,7 +151,7 @@ export function mist(x, z, h) {
   if (z < -8800 && z > -12400) for (let i = 0; i < FALLS.length; i++) { const f = FALLS[i], u = x - f.x, v = z - f.z - 160, d = Math.sqrt(u * u + v * v); if (d < 950) m = Math.max(m, smooth(950, 60, d) * (0.4 + 0.45 * Math.min(1, f.wide / 200))); } const u = x + 9300, v = z - 4200, t = u * u + v * v;
   return m * smooth(300, 1500, inland(x, z)) * (t < 1e6 ? smooth(380, 1000, Math.sqrt(t)) : 1);          // (thin round Hundred Steps: who is on its steps is to be seen from a kilometre; RIVER)
 }
-export const roofAt = (x, z) => { solve(x, z); return G.roof; }, bankAt = (x, z) => { solve(x, z); return G.sea < 4 ? -999 : G.bare > 0.3 ? -998 : G.shore; }, inAt = (x, z) => { solve(x, z); return G.sea; };
+export const roofAt = (x, z) => { solve(x, z); return G.roof; }, treesAt = (x, z) => { solve(x, z); return G.trees; }, bankAt = (x, z) => { solve(x, z); return G.sea < 4 ? -999 : G.bare > 0.3 ? -998 : G.shore; }, inAt = (x, z) => { solve(x, z); return G.sea; };
 // (is the last place asked a beach, or somewhere the forest does not come down to the water?)
 export const sandAt = () => G.sand > 0;
 export const cliffAt = () => G.cliff;

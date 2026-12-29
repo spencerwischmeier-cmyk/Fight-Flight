@@ -1,6 +1,6 @@
 // The Thousand Mouths, the country of act 4: a first rough form to see the great land's rivers, forests, falls and mist on (LAND, round 34). Its shape is delta-shape.js, its things delta-things.js. ?area=delta shows it; no page of the game
 // leads there yet (areas.js: `ready` false). docs/AREAS.md has its map. Runs in Node: plain numbers. Metres from the country's middle, x to the east, z to the south.
-import { height, ground, water, mist, Shape, PLACES, COURSES, TEETH, roofAt, bankAt, inAt, beachAt, cliffAt, sandAt, nearFall } from './delta-shape.js';
+import { height, ground, water, mist, Shape, PLACES, COURSES, TEETH, roofAt, treesAt, bankAt, inAt, beachAt, cliffAt, sandAt, nearFall } from './delta-shape.js';
 import { noise } from './desert-shape.js';
 import { SKY } from './delta-sky.js';
 import { BANK_GLSL, BANK_PARS, CLIFF_GLSL, MIRROR_GLSL, ROAD_GLSL, LEAF_GLSL, WATER_GLSL, WATER_PARS, roofWords } from './delta-roof.js';
@@ -11,7 +11,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 
 export const AREA = {
   id: 'delta', name: 'The Thousand Mouths', size: 40960, cell: 20, range: [-80, 1000],
-  height, ground, shape: Shape,
+  height, ground, woodHigh: treesAt, shape: Shape,
   waves: true, water, river: { colour: [0.071, 0.058, 0.040], foam: [0.50, 0.46, 0.38], trees: 38, coast: 10, lip: 302, reach: 2.1,      // (reach: how many squares from a bank its corners are drawn to it. With one and a half a corner now and then stayed behind out in the river, and the foot of the wall was a row of scallops)
     // (the Black Water and what feeds it is clear and dark as tea; where it comes into the Amber the two run side by side for a mile)
     dark: [0.016, 0.0115, 0.0060], darkAt: 'smoothstep(180.0, -180.0, land.x + 5200.0 - (land.y + 8800.0) * 0.175 + 700.0 * (mid - 0.5) + 260.0 * r2.x) * smoothstep(3400.0, 1500.0, land.y + 500.0 * (mid - 0.5)) * smoothstep(-9300.0, -8800.0, land.y + 30000.0 * step(land.x, -9500.0))' },
