@@ -15,7 +15,7 @@ export function* gritSteps() {
   for (const n of [4, 8, 16, 32, 64, 128]) { const c = G / n; for (let j = 0; j < G; j++) { const v = Math.floor(j / c), b = j / c - v, t = b * b * (3 - 2 * b); for (let i = 0; i < G; i++) { const u = Math.floor(i / c), a = i / c - u, s = a * a * (3 - 2 * a), M = n - 1, u1 = (u + 1) & M, v1 = (v + 1) & M, p = dice(u, v, n), q = dice(u1, v, n), r = dice(u, v1, n), o = dice(u1, v1, n), y = (p + (q - p) * s) * (1 - t) + (r + (o - r) * s) * t; P[j * G + i] += y * w; H[j * G + i] += (1 - Math.abs(2 * y - 1)) * w; } if (j % 48 === 47) yield; } w *= n < 8 ? 0.6 : 0.56; }
   let lo = 9, hi = -9; for (const v of P) { if (v < lo) lo = v; if (v > hi) hi = v; } yield;
   const n = 32, c = G / n, M = G - 1; for (let j = 0; j < G; j++) { for (let i = 0; i < G; i++) { const o = j * G + i;
-    out[o * 4] = clamp(128 + (H[j * G + ((i + 1) & M)] - H[j * G + ((i - 1) & M)]) * 900, 0, 255); out[o * 4 + 1] = clamp(128 + (H[((j + 1) & M) * G + i] - H[((j - 1) & M) * G + i]) * 900, 0, 255); out[o * 4 + 3] = (P[o] - lo) / (hi - lo) * 255;
+    out[o * 4] = clamp(128 + (H[j * G + ((i + 1) & M)] - H[j * G + ((i - 1) & M)]) * 1300, 0, 255); out[o * 4 + 1] = clamp(128 + (H[((j + 1) & M) * G + i] - H[((j - 1) & M) * G + i]) * 1300, 0, 255); out[o * 4 + 3] = (P[o] - lo) / (hi - lo) * 255;
     // (a roof of trees: heads side by side, each round, light on the side the light comes from and dark between them)
     let best = 0, lit = 0; const u = Math.floor(i / c), v = Math.floor(j / c); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const U = (u + a + n) % n, V = (v + b + n) % n, x = (u + a + 0.15 + 0.7 * dice(U, V, 7)) * c, z = (v + b + 0.15 + 0.7 * dice(U, V, 8)) * c, r = c * (0.52 + 0.42 * dice(U, V, 9)), dx = (i + 0.5 - x) / r, dz = (j + 0.5 - z) / r, y = 1 - dx * dx - dz * dz; if (y > 0) { const t = Math.sqrt(y) * (0.6 + 0.4 * dice(U, V, 10)); if (t > best) { best = t; lit = 0.42 * t + 0.58 * clamp(0.5 - 0.52 * dx - 0.50 * dz, 0, 1) * (0.6 + 0.4 * dice(U, V, 11)); } } }
     out[o * 4 + 2] = lit * 255; } if (j % 16 === 15) yield; }
@@ -23,7 +23,7 @@ export function* gritSteps() {
 }
 
 // What each kind of ground is on the table, as light
-const HOLO = { sand: [0.66, 0.355, 0.125], rock: [0.33, 0.415, 0.445], gravel: [0.44, 0.290, 0.165], salt: [0.60, 0.735, 0.80], forest: [0.050, 0.250, 0.200], firs: [0.050, 0.235, 0.215], grass: [0.190, 0.390, 0.290], mud: [0.41, 0.385, 0.290], scree: [0.36, 0.42, 0.44], field: [0.36, 0.47, 0.26] }, SHORE = [0.60, 0.50, 0.35], RED = [0.54, 0.250, 0.130];
+const HOLO = { sand: [0.66, 0.355, 0.125], rock: [0.215, 0.300, 0.335], gravel: [0.44, 0.290, 0.165], salt: [0.60, 0.735, 0.80], forest: [0.050, 0.250, 0.200], firs: [0.050, 0.235, 0.215], grass: [0.190, 0.390, 0.290], mud: [0.41, 0.385, 0.290], scree: [0.27, 0.345, 0.365], field: [0.36, 0.47, 0.26] }, SHORE = [0.60, 0.50, 0.35], RED = [0.54, 0.250, 0.130];
 // How the snow lies: from, to (metres over the sea), how far that line swings
 export const snowOf = (area, north) => (area === 'peaks' ? [1900, 2520, 620] : north ? [-300, -200, 0] : [1e6, 2e6, 0]);
 const patch = (x, z, per) => { if (!grit) return 0.5; const G = GRIT, u = x / per * G, v = z / per * G, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, M = G - 1, q = (p, r) => grit[((r & M) * G + (p & M)) * 4 + 3]; return ((q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b) / 255; };

@@ -89,7 +89,7 @@ export function installTable({ renderer, world, post }) {
   const quad = (pts, es, c, k) => { if (leadN >= LEADS) return; const v = leadN * 4; for (let i = 0; i < 4; i++) { lp[(v + i) * 3] = pts[i * 2]; lp[(v + i) * 3 + 1] = pts[i * 2 + 1]; lc[(v + i) * 3] = c[0]; lc[(v + i) * 3 + 1] = c[1]; lc[(v + i) * 3 + 2] = c[2]; le[(v + i) * 4] = es[i * 3]; le[(v + i) * 4 + 1] = es[i * 3 + 1]; le[(v + i) * 4 + 2] = k; le[(v + i) * 4 + 3] = es[i * 3 + 2]; } leadN++; };
   const P8 = new Float32Array(8), LINE = [-1, 0, -1, 1, 0, -1, -1, 1, -1, 1, 1, -1], DOT = [-1, -1, 7, 1, -1, 7, -1, 1, 7, 1, 1, 7];
   function lead(ax, ay, bx, by, c, k, w = 1.1) { w = Math.max(w, u.uPx.value); const l = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / l * w, ny = (bx - ax) / l * w; P8[0] = ax - nx; P8[1] = ay - ny; P8[2] = ax + nx; P8[3] = ay + ny; P8[4] = bx - nx; P8[5] = by - ny; P8[6] = bx + nx; P8[7] = by + ny; quad(P8, LINE, c, k); }
-  function dot(x, y, c, k) { for (let i = 0; i < 4; i++) { P8[i * 2] = x + (i & 1 ? 7 : -7); P8[i * 2 + 1] = y + (i & 2 ? 7 : -7); } quad(P8, DOT, c, k); }
+  function dot(x, y, c, k, r = 7) { for (let i = 0; i < 4; i++) { P8[i * 2] = x + (i & 1 ? r : -r); P8[i * 2 + 1] = y + (i & 2 ? r : -r); } quad(P8, DOT, c, k); }
 
   // ---- a cue comes up
   const UNIT = 0.082, pathOf = (P, smooth) => { const c = P.length > 2 && smooth ? new THREE.CatmullRomCurve3(P, false, 'centripetal').getPoints(Math.min(160, P.length * 14)) : P; const long = [0]; for (let i = 1; i < c.length; i++) long.push(long[i - 1] + c[i].distanceTo(c[i - 1])); return { c, long, all: long[long.length - 1] || 1 }; };
@@ -477,7 +477,7 @@ export function installTable({ renderer, world, post }) {
       const x = clamp(h[0] + t.sx, 5, innerWidth - t.w - 5), y = Math.max(3, h[1] + t.sy), s = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (s !== t.far) { t.far = s; t.el.style.transform = s; }
       const c = COLOUR[t.m.side] ?? COLOUR[''], left = x + t.w / 2 > h[0], H = t.high ?? 17, [w, b] = [[0.7, 0.42], [0.85, 0.7], [1.25, 1.1]][t.size ?? 1]; if (!t.m.side && t.points[0].y < 0.05 && t.points.length === 1 && !t.m.c.h) { lead(left ? x : x + t.w, y + H, h[0], h[1], c, o * under * 0.35, 0.9); continue; }
       // (one line, to the nearest of what it names; on each of the others a ring)
-      const fx = left ? x : x + t.w, fy = y + H; lead(fx, fy, left ? x + t.w : x, fy, c, o * under * 0.6 * b, w); let n = 0; for (const p of t.on) { if (n++ > 7) break; const l = Math.hypot(p[0] - fx, p[1] - fy); if (l > 330 || l < 5) continue; if (p === h) lead(fx, fy, p[0] + (fx - p[0]) * 5 / l, p[1] + (fy - p[1]) * 5 / l, c, o * under * 0.8 * b, w); dot(p[0], p[1], c, o * under * (p === h ? 0.9 : 0.6) * Math.min(1, b)); }
+      const fx = left ? x : x + t.w, fy = y + H; lead(fx, fy, left ? x + t.w : x, fy, c, o * under * 0.6 * b, w); let n = 0; for (const p of t.on) { if (n++ > 7) break; const l = Math.hypot(p[0] - fx, p[1] - fy); if (l > 330 || l < 5) continue; if (p === h) lead(fx, fy, p[0] + (fx - p[0]) * 5 / l, p[1] + (fy - p[1]) * 5 / l, c, o * under * 0.8 * b, w); dot(p[0], p[1], c, o * under * (p === h ? 0.9 : 0.6) * Math.min(1, b), t.weak ? 10.5 + 2 * Math.sin(T.value * 6) : 7); }      // (a weak place: a larger ring that beats)
     }
     leads.material.uniforms.uSize.value.set(innerWidth, innerHeight); for (const n of ['position', 'e', 'c']) lg.attributes[n].needsUpdate = true; lg.setDrawRange(0, leadN * 6);
   }
