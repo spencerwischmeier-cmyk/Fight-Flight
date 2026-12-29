@@ -77,6 +77,6 @@ export function hold(f, ox, oz, wrap) {
   rubT += dt; if (!hit) return false; if (rubT > 1.1) rubT = 0; return rubT < 0.12;
 }
 // Somebody on his way in through the water: what stands before him is no rock (x, z: metres of the country; f: where the nose points)
-export const wayIn = (x, y, z, f) => cave.open && z < IN[1] + 2600 && z > IN[1] - 40 && y < 330 && f.z < -0.6 && Math.abs(x - IN[0] + f.x / -f.z * (z - IN[1])) < 175;
+export const wayIn = (x, y, z, f) => cave.open && z < IN[1] + 2600 && z > IN[1] - 40 && f.z < -0.6 && (cave.help ? y < 330 : Math.abs(y + f.y / -f.z * (z - IN[1]) - 162) < 68) &&          /* (nobody leads him down when no mission does: then his way has to end in the opening) */ Math.abs(x - IN[0] + f.x / -f.z * (z - IN[1])) < 175;
 // Round its door in the cliff nothing grows: what stands on the land's face there would hang in the air for whoever looks out (delta.js, scatter)
 export const atDoor = (x, z) => x > -3850 && x < -3540 && z > -11480 && z < -11150;
