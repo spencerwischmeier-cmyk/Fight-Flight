@@ -2,19 +2,19 @@
 //   herons.sit([{ x, z, n }]): these flocks and no others (metres from the country's middle); herons.gone(): the country's own again, as it was      herons.rise(i): flock i goes up now
 //   herons.flocks: [{ x, z, n, up (seconds since it went up, -1: it stands) }]      herons.told = f: f(flock, i) as one goes up by itself (it does so under 420 m from him when he is lower than 130 m over the water)
 import { LIT, lightFor, wrap, MID } from './delta-air.js';
-const EACH = 34, SLOTS = 12;
+const EACH = 60, SLOTS = 12;
 const VERT = /* glsl */`
 precision highp float; attribute vec3 aBird; attribute float aSit; uniform vec4 uFlock[${SLOTS}], uGo[${SLOTS}]; varying vec3 vCol;      // aBird: which flock, its own throw, its number; uFlock: where it stands, seconds since it went up (under 0: it stands); uGo: which way it goes, how many they are, kind (0 herons, 1 parrots)
 ${LIT}
 void main() {
   vCol = vec3(0.0); int f = int(aBird.x + 0.5); vec4 F = uFlock[f], G = uGo[f]; float own = aBird.y, kind = G.w; if (aBird.z > G.z) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
-  vec2 c = vec2(fract(own * 17.3), fract(own * 5.9)) - 0.5; float t = kind > 0.5 ? 1.0 : max(F.w - 1.4 * fract(own * 3.1), 0.0), beat, s = kind > 0.5 ? 0.42 : 0.80; vec2 way; vec3 p;
+  vec2 c = vec2(fract(own * 17.3), fract(own * 5.9)) - 0.5; float t = kind > 0.5 ? 1.0 : max(F.w - 1.4 * fract(own * 3.1), 0.0), beat, s = kind > 0.5 ? 0.46 : 0.98; vec2 way; vec3 p;
   if (kind > 0.5) { float a = uTime * 11.0 / 90.0 + 0.5 * c.x + (own > 0.5 ? 0.6 : 0.0); way = vec2(-sin(a), cos(a)); p = vec3(F.x, F.y, F.z) + vec3(cos(a) * (90.0 + 30.0 * c.y), 9.0 * sin(own * 60.0 + uTime * 0.7), sin(a) * (90.0 + 30.0 * c.x)); beat = 0.75 * sin(uTime * 19.0 + own * 60.0); }
   else {
-    float u = t * t / (t + 1.2); way = normalize(G.xy + vec2(c.y, c.x) * 0.9); vec2 stand = vec2(c.x * 62.0 * abs(G.x) + c.x * 9.0 + c.y * 16.0, c.y * 34.0 + c.x * 12.0);
+    float u = t * t / (t + 1.2); way = normalize(G.xy + vec2(c.y, c.x) * 0.9); vec2 stand = vec2(c.x * 70.0 * abs(G.x) + c.x * 12.0 + c.y * 20.0, c.y * 40.0 + c.x * 12.0);
     p = vec3(F.x + stand.x, F.y, F.z + stand.y) + vec3(way.x, 0.0, way.y) * (u * 9.5) + vec3(sin(own * 40.0 + t * 1.1) * 3.0, 0.0, cos(own * 40.0 + t * 0.9) * 3.0) * min(t, 1.0); p.y += min(u * (3.6 + 2.6 * fract(own * 7.7)), 62.0 + 40.0 * c.x); beat = 0.75 * sin(uTime * 7.5 + own * 60.0);
   }
-  p.xz = nearest(p.xz); vec3 from = p - cameraPosition; float dist = length(from); if (dist > 3600.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } s *= max(1.0, dist / 420.0);
+  p.xz = nearest(p.xz); vec3 from = p - cameraPosition; float dist = length(from); if (dist > 3600.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } s *= max(1.0, dist / 260.0);
   if (t <= 0.0) { if (aSit < 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } vec3 r = normalize(vec3(-from.z, 0.0, from.x)); from += r * position.x * s * (own > 0.5 ? 1.0 : -1.0) + vec3(0.0, position.y * s, 0.0); beat = 0.0; }
   else { if (aSit > 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } vec3 f3 = vec3(way.x, 0.0, way.y), r = vec3(-way.y, 0.0, way.x); float wing = position.x * s; from += r * wing * cos(beat) + vec3(0.0, abs(wing) * sin(beat), 0.0) + f3 * (position.z * s); }
   vec3 own1 = kind > 0.5 ? (fract(own * 11.0) < 0.55 ? vec3(0.52, 0.035, 0.02) : fract(own * 11.0) < 0.8 ? vec3(0.03, 0.14, 0.50) : vec3(0.50, 0.36, 0.03)) : vec3(0.80, 0.80, 0.77);

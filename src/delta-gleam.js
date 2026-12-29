@@ -9,9 +9,9 @@ void main() {
   vec3 lamp = vec3(nearest(aAt.xz), aAt.y).xzy - cameraPosition; float dist = length(lamp), left = exp(-uHazeB * dist); vAt = position.xy; vSort = aMore.y; vOwn = fract(aAt.x * 0.137 + aAt.z * 0.071); vDist = dist; vec3 p; float bright = aLit.a * left;
   if (aMore.y > 0.5) { float s = max(aAt.w * 1.5, dist * 0.0042); vec3 f = lamp / dist, r = normalize(vec3(-f.z, 0.0, f.x) + 1e-5), u = cross(r, f); p = (lamp + r * position.x * s + u * position.y * s) * (1.0 - min(0.10, 1.5 * aAt.w / dist)); bright *= min(1.0, 260.0 / dist + 0.25); }
   else {
-    // (where it is seen in the water: between him and the foot of the lamp, nearer the lamp the higher he is above it; and drawn out toward him by every ripple)
-    float up = max(cameraPosition.y - aMore.x, 0.5), hang = max(aAt.y - aMore.x, 0.3), flat1 = max(length(lamp.xz), 1.0); vec2 way = lamp.xz / flat1; float at = flat1 * up / (up + hang), low = up / dist, long1 = (hang * 0.9 + aAt.w * 1.5) / max(low, 0.05); long1 = min(long1, flat1 * 0.45); float wide = max(aAt.w * 0.55 + 0.10 * hang, dist * 0.0016);
-    vec2 c = way * (at + position.y * long1 * 0.8) + vec2(-way.y, way.x) * position.x * wide; p = vec3(c.x, aMore.x + 0.2 - cameraPosition.y, c.y) * 0.993; bright *= 0.62 * smoothstep(0.75, 0.12, low) * min(1.0, 900.0 / dist);
+    // (what is seen is the lamp turned over in the water, as deep under it as it hangs above, drawn out up and down by the ripples: a strip square to the look, laid on the water where each of its corners is seen)
+    float up = max(cameraPosition.y - aMore.x, 0.3), hang = max(aAt.y - aMore.x, 0.2); vec3 deep = vec3(lamp.x, -up - hang, lamp.z); float far = length(deep), high = max(hang * 0.95 + aAt.w * 0.5, far * 0.004), wide = max(aAt.w * 0.30 + 0.035 * hang, far * 0.0011); vec3 r = normalize(vec3(-lamp.z, 0.0, lamp.x) + 1e-5);
+    vec3 d = deep + r * position.x * wide + vec3(0.0, position.y * high, 0.0); d.y = min(d.y, -0.004 * far); p = d * (up / -d.y) * 0.994; float low = up / far; bright *= 0.85 * smoothstep(0.85, 0.10, low) * min(1.0, 700.0 / far); dist = far;
   }
   vLit = vec4(aLit.rgb, bright); if (bright < 0.004) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
 }`;
@@ -25,7 +25,7 @@ void main() {
 export class Gleam {
   constructor(kit) { this.kit = kit; this.still = []; this.movers = []; const T = kit.THREE, g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.a = many(T, g, 'aAt', 4, MOST); this.l = many(T, g, 'aLit', 4, MOST); this.m = many(T, g, 'aMore', 2, MOST); g.instanceCount = 0;
     const m = this.mesh = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'lamps in the water', vertexShader: VERT, fragmentShader: FRAG, uniforms: lightFor(kit), ...over(T) }))); m.name = 'lamps in the water'; m.frustumCulled = false; m.renderOrder = 21; m.visible = false; kit.group.add(m); }
-  lamp(x, y, z, colour, size = 1, group = null) { this.still.push({ x, y, z, c: colour, size, water: Math.max(0, this.kit.heightAt(x, z)), group }); }
+  lamp(x, y, z, colour, size = 1, group = null, water = Math.max(0, this.kit.heightAt(x, z))) { this.still.push({ x, y, z, c: colour, size, water, group }); }
   moving(f) { this.movers.push(f); }
   update(camera) {
     const dark = clamp01((this.kit.lamps?.value ?? 0) / 4.5); let n = 0; const see = lens(camera), A = this.a.array, L = this.l.array, M = this.m.array;
