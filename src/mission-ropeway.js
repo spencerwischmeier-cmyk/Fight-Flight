@@ -52,7 +52,7 @@ export const ROPEWAY = {
     },
   ],
   plan: () => ({ centre: [4600, -1100], span: 15000, aims: ['0.1', '1.1', '2.0'], lines: [
-    [{ t: 0, side: 'foe', path: [p2(FROM), p2(RIDGE), p2(YARD)], h: 1400, draws: 5, look: { at: p2(K(-7600, 2800)), d: 1.4, yaw: -30, pitch: 30 } }, { t: 0.4, side: 'goal', ring: { at: p2(K(-8500, 2909)), r: 260, name: 'Guns under concrete' } }],
+    [{ t: 0, side: 'foe', path: [p2(FROM), p2(RIDGE), p2(YARD)], h: 150, draws: 5, units: { shape: 'cargo', n: 14, name: 'The ropeway', at: p2(FROM), to: p2(RIDGE), h: 150, loop: 40, reach: 1 }, from: 0.42, look: { at: p2(K(-7600, 2800)), d: 1.4, yaw: -30, pitch: 30 } }, { t: 0.4, side: 'goal', ring: { at: p2(K(-8500, 2909)), r: 260, name: 'Guns under concrete' } }],
     [{ t: 0.1, note: 'The ropemen\'s huts', at: p2(K(-7430, 2770)), h: 1900, look: { at: p2(K(-6000, 2600)), d: 1.2, yaw: 20, pitch: 30 } }, { t: 0.5, side: 'goal', ring: { at: p2(K(-4150, 1833)), r: 260, name: 'And here' } }],
     [{ t: 0.05, side: 'goal', ring: { at: p2(YARD), r: 320, name: 'Their yard' }, look: { at: p2(K(-2600, 1200)), d: 1.2, yaw: 40, pitch: 30 } }, { t: 0.5, ...foe('fighter', 2, 'Rime', p2(K(-1500, 700)), p2(K(-3600, 1600)), 1700) }, { t: 0.7, ...me([p2(K(-6200, 4600)), p2(K(-4200, 2300)), p2(YARD)], 1900) }],
   ] }),

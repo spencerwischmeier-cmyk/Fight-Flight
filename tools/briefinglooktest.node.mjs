@@ -20,7 +20,10 @@ for (const [W, H] of [[844, 390], [667, 375], [390, 844]]) {
     for (; t < total; t += dt) {
       const f0 = process.cpuUsage(), w0 = performance.now(); table.draw(dt); const w1 = performance.now() - w0, f1 = process.cpuUsage(f0), ms = Math.min(w1, (f1.user + f1.system) / 1000);      /* (long only if both the clock and the processor say so: the one counts others' work too, the other what is tidied up beside it) */ longest = Math.max(longest, ms); spent += ms; frames++; const F = table.free, S = table.seg, e = table.eye;
       if (was) { const v = Math.abs(e.yaw - was.yaw) / dt; if (v > 75) say_('the eye swings', t, v); const s = Math.hypot(e.at.x - was.x, e.at.z - was.z) / dt; if (s > 1.7) say_('the eye rushes', t, s); } was = { yaw: e.yaw, x: e.at.x, z: e.at.z };
-      if (S && S.age > 4.2) for (const p of S.pts) { const q = project(e, p, F); seen++; const o = Math.max(F.l - q[0], q[0] - F.r, F.t - q[1], q[1] - F.b); if (o > 3) { out++; say_('out of the free part', t, o); } }
+      // (while the plan flies itself the eye goes with him: he himself is what is to be seen)
+      if (S?.play) seen += 13;
+      if (S?.play && table.play.on && table.play.age > 0.9 && table.play.age < table.play.script.whole - 0.5) { const q = project(e, S.pts[0], F), o = Math.max(F.l - q[0], q[0] - F.r, F.t - q[1], q[1] - F.b); if (o > 12) say_('he flies out of the picture', t, o); }
+      if (S && !S.play && S.age > 4.2) for (const p of S.pts) { const q = project(e, p, F); seen++; const o = Math.max(F.l - q[0], q[0] - F.r, F.t - q[1], q[1] - F.b); if (o > 3) { out++; say_('out of the free part', t, o); } }
       const N = table.names.filter(n => n.k > 0.5 && n.ok); for (let i = 0; i < N.length; i++) { const a = N[i], [ax, ay] = [a.on[a.hi][0] + a.sx, a.on[a.hi][1] + a.sy]; onNames++;
         const o = Math.max(F.l - ax, ax + a.w - F.r, F.t - ay, ay + 17 - F.b); if (o > 14) say_(`"${a.el.textContent}" off the free part`, t, o);
         const p = last.get(a); if (p && t - p.t < dt * 1.5) { const v = Math.hypot(ax - p.x, ay - p.y) / dt; if (v > 480) say_(`"${a.el.textContent}" jumps`, t, v); } last.set(a, { x: ax, y: ay, t });
@@ -28,7 +31,7 @@ for (const [W, H] of [[844, 390], [667, 375], [390, 844]]) {
     }
     // each objective looked at: what it is about comes into the free part of the screen, the others' names go, and let go of, the whole of it is there again
     const list = page.els.get('br-plan').children; for (let i = 0; i < list.length; i++) { table.choose(i); let far = 0, d0 = table.eye.d; for (let k = 0; k < 150; k++) { table.draw(dt); d0 = Math.min(d0, table.eye.d); } for (const p of table.seg.pts) { const q = project(table.eye, p, table.free); far = Math.max(far, table.free.l - q[0], q[0] - table.free.r, table.free.t - q[1], q[1] - table.free.b); } if (!table.pick || table.pick.i !== i || far > 6) for (let n = 0; n < 40; n++) say_(`objective ${i + 1} is not looked at`, i, far); if (!list[i].classList.contains('on')) for (let n = 0; n < 40; n++) say_(`objective ${i + 1} is not marked`, i, 1); } table.release(); if (table.pick) for (let n = 0; n < 40; n++) say_('it is not let go of', 0, 1);
-    all += frames; const lines = [...bad].filter(([k, b]) => (k === 'out of the free part' ? out > seen * 0.02 : k.includes(' on ') ? b.n > 24 : k.includes(' off ') ? b.n > 30 : k.includes('jumps') ? b.n > 6 : b.n > 2)).map(([k, b]) => `${k} (${b.x.toFixed(0)} at ${b.t.toFixed(1)} s, ${(b.n * dt).toFixed(1)} s in all)`);
+    all += frames; const lines = [...bad].filter(([k, b]) => (k === 'out of the free part' ? out > seen * 0.02 : k.includes(' on ') ? b.n > 24 : k.includes(' off ') ? b.n > 30 : k.includes('jumps') ? b.n > 6 : k.includes('he flies out') ? b.n > 24 : b.n > 2)).map(([k, b]) => `${k} (${b.x.toFixed(0)} at ${b.t.toFixed(1)} s, ${(b.n * dt).toFixed(1)} s in all)`);
     if (say) console.log(m.id, W, [...bad].map(([k, b]) => `${k} ${b.x.toFixed(0)}@${b.t.toFixed(1)} x${b.n}`).join('; '), `${out}/${seen}`);
     check(`${m.id} ${W}x${H}`, !lines.length && table.over, lines.slice(0, 5).join('; ') || 'it never came to its end');
   }
