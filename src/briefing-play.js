@@ -55,14 +55,15 @@ export function flown(way, to, floor) {
   const all = []; { let q = e, b = a; for (const t of to) { const l = Math.hypot(t.at.x - q.x, t.at.z - q.z), c = Math.atan2(t.at.z - q.z, t.at.x - q.x), d = Math.atan2(Math.sin(c - b), Math.cos(c - b)); if (l < 0.30 && (l < 0.05 || Math.abs(d) > 0.9)) { const w = b + (d < 0 ? -0.35 : 0.35), o = new V(q.x + Math.cos(w) * 0.30, Math.max(q.y, t.at.y) + 0.05, q.z + Math.sin(w) * 0.30), r = Math.hypot(o.x, o.z); if (r > 0.95) o.multiplyScalar(0.95 / r); all.push({ at: o, own: true }); b = Math.atan2(t.at.z - o.z, t.at.x - o.x); } else b = c; all.push(t); q = t.at; } }
   for (const t of all) { let near = 1e9, n = 0; while (n++ < 260) { const dx = t.at.x - p.x, dz = t.at.z - p.z, l = Math.hypot(dx, dz); if (l < 0.035 || l > near + 0.004 && near < 0.11 || l > near + 0.05 && n > 150) break; near = Math.min(near, l); let b = Math.atan2(dz, dx) - a; b = Math.atan2(Math.sin(b), Math.cos(b)); const most = STEP / (t.hard ?? HARD) * Math.min(1, 0.25 + n * 0.12); a += clamp(b * 0.35, -most, most); p.x += Math.cos(a) * STEP; p.z += Math.sin(a) * STEP; const f = floor(p.x, p.z) + 0.028; y += clamp((Math.max(t.at.y, f) - y) * 0.07, -0.006, 0.006); p.y = y = Math.max(y, f); P.push(p.clone()); } if (!t.own) at.push(P.length - 1); }
   // (its heights evened out, its heading and how far it leans in each turn)
-  for (let k = 0; k < 3; k++) for (let i = 1; i < P.length - 1; i++) P[i].y = Math.max((P[i - 1].y + P[i].y * 2 + P[i + 1].y) / 4, Math.min(P[i].y, floor(P[i].x, P[i].z) + 0.02));
+  const G = Float32Array.from(P, p => floor(p.x, p.z) + 0.02); for (let i = 0; i < P.length; i++) P[i].y = Math.max(P[i].y, G[i]);
+  for (let k = 0; k < 4; k++) for (let i = 1; i < P.length - 1; i++) P[i].y = Math.max((P[i - 1].y + P[i].y * 2 + P[i + 1].y) / 4, G[i]);
   const n = P.length, H = new Float32Array(n), B = new Float32Array(n), U = new Float32Array(n); for (let i = 0; i < n; i++) { const q = P[Math.min(n - 1, i + 1)], o = P[Math.max(0, i - 1)]; H[i] = Math.atan2(q.z - o.z, q.x - o.x); U[i] = Math.atan2(q.y - o.y, Math.hypot(q.x - o.x, q.z - o.z)); } for (let i = 3; i < n - 3; i++) { const t = H[i + 3] - H[i - 3]; B[i] = clamp(Math.atan2(Math.sin(t), Math.cos(t)) * 1.7, -1.25, 1.25); } for (let k = 0; k < 5; k++) for (let i = 1; i < n - 1; i++) B[i] = (B[i - 1] + B[i] * 2 + B[i + 1]) / 4;
   return { P, H, B, U, at, wayIn };
 }
 
 // T: what the table lends: { u, root, UNIT, floor(x, z), along(way, k, out), plan, texts, marks, great, kindMe, chime(name, gain), list(i): lights an objective, eye }
 export function installPlay(u, root) {
-  let T = null, S = null, L = null, g = null, times = 0; const dead = [];
+  let T = null, S = null, L = null, g = null, times = 0, job = null; const dead = [];
   const spotOf = (T, c) => { const q = c.ring?.at ?? c.dome?.at ?? c.beacon?.at ?? c.lamps?.[0]?.at ?? c.at ?? null; return q ? T.on(q[0], q[1], c.h ?? 0) : null; };
   // what is hit in one pass: where it is when the blow falls, and what is to happen to it
   function blow(T, c, secs) {
@@ -71,7 +72,7 @@ export function installPlay(u, root) {
     if (c.sites) { const P = (m.sites ?? []).map(s => s.position.clone()); if (!P.length) return null; const at = P.reduce((s, p) => s.add(p), new V()).multiplyScalar(1 / P.length); return { m, c, at, sites: P }; }
     const at = spotOf(T, c); return at && { m, c, at, spot: true };
   }
-  function script(T_) {
+  function* script(T_) {      // (in three pieces, one a frame)
     const T = T_, plan = T.plan, G = T.great, boss = G?.g && G.G.stays && !G.G.veil ? G.g.userData : null, mine = plan.lines.flat().filter(c => c.side === 'me' && c.path && c.path.length > 1), first = mine.find(c => c.units && !c.units.round) ?? mine.find(c => c.units) ?? mine[0]; let way = null;
     { const m = first && T.marks.find(m => m.c === first); if (m?.way) { way = m.way.c.map(p => p.clone()); if (first.units?.round) way = way.slice(0, Math.max(4, way.length >> 1)); } } if (!way) way = [new V(-0.72, 0.09, 0.62), new V(-0.4, 0.08, 0.34)];
     const start = way[0].clone(), stops = [], blows = []; let long = 0; for (let i = 1; i < way.length; i++) long += way[i].distanceTo(way[i - 1]);
@@ -88,22 +89,24 @@ export function installPlay(u, root) {
     }
     // home: his own way out where the plan has one, else back the way he came, over the rim
     { const back = plan.lines.flat().find(c => c.path && c.side === 'friend' && !c.units && /way out|home/i.test(c.note ?? c.ring?.name ?? '')), m = back && T.marks.find(m => m.c === back); if (m?.way) for (const k of [0.4, 1]) stops.push({ at: T.along(m.way, k, new V()), home: true }); else { const l = Math.hypot(start.x, start.z) || 1; stops.push({ at: new V(start.x / l * 0.97, 0.12, start.z / l * 0.97), home: true }); } }
-    const F = flown(way, stops, T.floor), n = F.P.length, t = new Float32Array(n), slow = new Float32Array(n).fill(1); for (let i = 0; i < F.wayIn; i++) slow[i] = clamp(1.5 / Math.max(0.8, long), 0.35, 0.8); const homes = stops.findIndex(s => s.home); for (let i = F.at[homes - 1] ?? F.wayIn; i < n; i++) slow[i] = 0.72;      // (his way in quickly, and home)
+    yield; const F = flown(way, stops, T.floor); yield; const n = F.P.length, t = new Float32Array(n), slow = new Float32Array(n).fill(1); for (let i = 0; i < F.wayIn; i++) slow[i] = clamp(1.5 / Math.max(0.8, long), 0.35, 0.8); const homes = stops.findIndex(s => s.home); for (let i = F.at[homes - 1] ?? F.wayIn; i < n; i++) slow[i] = 0.72;      // (his way in quickly, and home)
     for (const b of blows) { const i = F.at[b.stop]; for (let k = -30; k < 14; k++) if (slow[i + k]) slow[i + k] = Math.max(slow[i + k], 1.25 - 0.3 * Math.abs(k) / 30); } for (let k = 0; k < 4; k++) for (let i = 1; i < n - 1; i++) slow[i] = (slow[i - 1] + slow[i] * 2 + slow[i + 1]) / 4;
     for (let i = 1; i < n; i++) t[i] = t[i - 1] + slow[i]; const whole = clamp(boss ? 5.6 + 0.65 * blows.length : 4.4 + 0.75 * stops.length, 6, 9), k = whole / t[n - 1]; for (let i = 0; i < n; i++) t[i] *= k;
-    for (const b of blows) { b.t = Math.max(0.7, t[Math.max(0, F.at[b.stop] - Math.round((b.boss != null ? 0 : b.early) / STEP))] + (b.also ? b.also : 0)); b.shot = Math.max(0.15, b.t - 0.5); } for (let i = 1; i < blows.length; i++) if (blows[i].t < blows[i - 1].t + 0.12) { blows[i].t = blows[i - 1].t + 0.12; blows[i].shot = Math.max(blows[i].shot, blows[i].t - 0.5); }
+    for (const b of blows) { b.t = Math.max(0.7, t[Math.max(0, F.at[b.stop] - Math.round((b.boss != null ? 0 : b.early) / STEP))] + (b.also ? b.also : 0)); b.shot = Math.max(0.15, b.t - 0.5); } for (let i = 1; i < blows.length; i++) { const gap = blows[i].last ? 0.85 : 0.12; if (blows[i].t < blows[i - 1].t + gap) { blows[i].t = blows[i - 1].t + gap; blows[i].shot = Math.max(blows[i].shot, blows[i].t - 0.5); } }
     return { T, F, t, n, whole, blows, stops, boss, G, first, end: boss ? Math.max(whole, blows.at(-1).t + 2.3) : Math.max(whole, (blows.at(-1)?.t ?? 0) + 1.6) };
   }
   const play = {
     on: false, hush: 1, get age() { return S?.now ?? 0; }, get whole() { return S?.end ?? 0; }, get names() { return S?.names ?? null; }, get script() { return S; }, get times() { return times; },
+    // (called again every frame until it says yes or no: null: not yet)
     start(T_) {
-      if (play.on) return false; const s = script(T_); if (!s) return false; S = s; T = T_; times++; L ??= lights(u); for (const p of L.all) { root.add(p.m); p.m.visible = true; } L.clear();
+      if (play.on) return false; job ??= script(T_); const r = job.next(); if (!r.done) return null; job = null; const s = r.value; if (!s) return false; S = s; T = s.T; times++; L ??= lights(u); for (const p of L.all) { root.add(p.m); p.m.visible = true; } L.clear();
       g = flightOf({ shape: 'me', n: 1, h: 0 }, COLOUR.me, u, T.UNIT * 1.3, T.kindMe); g.rotation.order = 'YZX'; root.add(g); S.trail = trailOf(S.F.P, u); root.add(S.trail); S.now = 0; S.i = 0; S.names = new Set(); S.loud = times === 1 ? 1 : 0.28; S.pts = []; for (const b of S.blows) if (b.flies) b.m.act = { f: b.f0, k: b.k0, fell: 0 };
       for (const m of T.marks) if (m.c.side === 'me' && m.fly) m.act = { f: null, k: 1, me: true }; if (S.boss && S.G.m.fly) S.G.m.act = { f: null, k: 1, fell: 0, me: true, great: true };
       play.on = true; return true;
     },
     // (all of it goes back to what it was: at once when he presses something, or as it has been told)
-    stop() { if (!play.on) return; play.on = false; T.back?.(); dead.length = 0; for (const m of T.marks) { m.act = null; m.hush = 1;  } if (S.boss) S.boss.act = null; T.list(-1); root.remove(g, S.trail); g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); S.trail.geometry.dispose(); S.trail.material.dispose(); g = null; for (const p of L.all) p.m.visible = false; S = null; },
+    stop() { job = null; if (!play.on) return; play.on = false; T.back?.(); dead.length = 0; for (const m of T.marks) { m.act = null; m.hush = 1;  } if (S.boss) S.boss.act = null; T.list(-1); root.remove(g, S.trail); g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); S.trail.geometry.dispose(); S.trail.material.dispose(); g = null; for (const p of L.all) p.m.visible = false; S = null; },
+    fresh() { play.stop(); times = 0; },
     drop() { play.stop(); times = 0; if (L) for (const p of L.all) { root.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); } L = null; },
     // the points the eye is to hold: where he is and goes, and what he makes for
     points() { const { F, blows, boss, G } = S, out = S.pts; out.length = 0; const at = s => F.P[index(clamp(S.now + s, 0, S.whole))]; out.push(at(0), at(0.7), at(1.5)); if (boss && S.now < blows.at(-1).t + 1.4) { const s = boss.unit * 0.5, c = G.G.at; for (const [x, z] of [[s, 0], [-s, 0], [0, s], [0, -s]]) out.push(new V(c.x + x, c.y, c.z + z)); out.push(new V(c.x, c.y + boss.high, c.z)); return out; } for (const b of blows) if (S.now > b.t - 1.7 && S.now < b.t + 0.9) out.push(b.at); return out; },

@@ -246,7 +246,7 @@ export function installTable({ renderer, world, post }) {
   }
   let words = [], lens = [];
   function begin(m) {
-    clear(); dressSteps(); cues = []; words = linesOf(m).map(k => [k, WORDS[k]?.text ?? k, WHO[WORDS[k]?.who] ?? 'Sundial']); lens = words.map(w => 1.2 + w[1].length / 14.5); line = -1; at = 0; dur = 1; waited = 0; spoken = false; over = false; want.at.set(0, 0, 0); want.d = 3; const f = plan.lines[0]?.find(c => c.look)?.look; want.yaw = (f?.yaw ?? 0) - 6; want.pitch = 27; lensTo = 1;
+    clear(); play.fresh(); dressSteps(); cues = []; words = linesOf(m).map(k => [k, WORDS[k]?.text ?? k, WHO[WORDS[k]?.who] ?? 'Sundial']); lens = words.map(w => 1.2 + w[1].length / 14.5); line = -1; at = 0; dur = 1; waited = 0; spoken = false; over = false; want.at.set(0, 0, 0); want.d = 3; const f = plan.lines[0]?.find(c => c.look)?.look; want.yaw = (f?.yaw ?? 0) - 6; want.pitch = 27; lensTo = 1;
     hand.yaw = hand.pitch = hand.zoom = 0; said(''); if (skip) skip.textContent = 'Skip'; show(0);
   }
   const said = t => { if (cap && cap.textContent !== t) { cap.textContent = t; const who = words[clamp(line, 0, words.length - 1)]?.[2] ?? 'Sundial'; if (cap.dataset.who !== who) cap.dataset.who = who; } };
@@ -308,15 +308,15 @@ export function installTable({ renderer, world, post }) {
   // ...and then, for as long as he sits there and leaves it alone, back to one place after another, and to all of it again
   let tour = null;
   function wander(dt) {
-    if (!tour || play.on || pick || pts.size || tale) return; if (tour.fresh != null) { if (hand.still > 1.2 && ground.whole && (tour.fresh += dt) > (tour.again ? 1.9 : 1.5)) { tour.fresh = null; tour.t = 0; plays(); } return; }      // (all of it in sight for a moment, and then it plays)
+    if (!tour || play.on || pick || pts.size || tale) return; if (tour.fresh != null) { if (!(hand.still > 1.2 && ground.whole && (tour.fresh += dt) > (tour.again ? 1.9 : 1.5))) return; if (plays() === null) return; tour.fresh = null; tour.t = 0; return; }      // (all of it in sight for a moment, and then it plays)
     if (hand.still < 7) return; const few = tour.stops.length < 2; if ((tour.t += dt) < (few ? 16 : tour.i < 0 ? 4.5 : 7.5)) return; tour.t = 0; if (few) { tour.fresh = 0; return; }
     if (tour.run >= 2 || tour.next >= tour.stops.length) { if (tour.next >= tour.stops.length) tour.next = 0; tour.run = 0; tour.i = -1; tour.again = true; tour.fresh = 0; whole(); return; } tour.i = tour.next++; tour.run++; const [c, l] = tour.stops[tour.i], yaw = want.yaw; glance(c, l.slice(1)); if (Math.abs(want.yaw - yaw) > 70) want.yaw = yaw + Math.sign(want.yaw - yaw) * 70;
   }
   // The plan plays: his aircraft, what is hit, and home (src/briefing-play.js); the eye goes with him, nearer than the whole, and the objective he is at lights up in the list.
   function plays() {
-    if (!last || telling || fall || shut) return; const texts = shownOf(last).map(q => String(q.goal ?? q.plan ?? '')), hold = marks, home = texts.findLastIndex?.(t => /home|back to|get out|out to sea|see them out/i.test(t)) ?? -1;
-    try { if (!play.start({ u, root, UNIT, K, plan, marks: hold, great, eye, texts, home, kindMe: kindOf({ units: { shape: 'me' } }), floor: land_, on: (x, z, h) => stand(x, z, h), along, chime, list: i => lists().forEach((e, k) => e.classList.toggle('on', k === i)), back() { for (const m of hold) if (m.act || (m.hush ?? 1) < 1) m.back = clock; }, done() { if (tour) tour.t = 0; whole(); } })) return; } catch (e) { console.error('The plan could not be played:', e); play.stop(); return; }
-    seg = { near: play.script.boss ? 0.8 : 1.12, pts: play.points(), age: 0, play: true, great: !!play.script.boss }; want.pitch = play.script.boss ? 19 : 25; lensTo = 1;
+    if (!last || telling || fall || shut) return false; const texts = shownOf(last).map(q => String(q.goal ?? q.plan ?? '')), hold = marks, home = texts.findLastIndex?.(t => /home|back to|get out|out to sea|see them out/i.test(t)) ?? -1;
+    try { const r = play.start({ u, root, UNIT, K, plan, marks: hold, great, eye, texts, home, kindMe: kindOf({ units: { shape: 'me' } }), floor: floor_, on: (x, z, h) => stand(x, z, h), along, chime, list: i => lists().forEach((e, k) => e.classList.toggle('on', k === i)), back() { for (const m of hold) if (m.act || (m.hush ?? 1) < 1) m.back = clock; }, done() { if (tour) tour.t = 0; whole(); } }); if (!r) return r; } catch (e) { console.error('The plan could not be played:', e); play.stop(); return false; }
+    seg = { near: play.script.boss ? 0.8 : 1.12, pts: play.points(), age: 0, play: true, great: !!play.script.boss }; want.pitch = play.script.boss ? 19 : 25; lensTo = 1; return true;
   }
   function end() { while (line < plan.lines.length) { while (cues.length) take(true); if (line >= plan.lines.length - 1) break; next(line + 1); } said(words[words.length - 1]?.[1] ?? ''); rest(); }
   function follow(dt) {
