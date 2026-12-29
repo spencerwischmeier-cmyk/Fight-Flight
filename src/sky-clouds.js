@@ -282,7 +282,8 @@ export function* cloudSteps(spec, dusk, noise) {
   if (!spec || spec.kind === 'towers' && !spec.family) return dusk;
   const cov = new Float32Array(N * N), top = new Float32Array(N * N);
   const [t0, t1] = spec.thick ?? [0.1, 0.2], from = spec.from ?? 0.5, to = spec.to ?? 0.65;
-  if (spec.kind === 'towers') { cov.set(dusk.cov); top.set(dusk.top); yield; yield* grouped(cov, top, N, sampler(noise), spec, { tall: 1.7, lone: 0.12, torn: 0.35, dome: 0.55 }); }
+  if (spec.lay) yield* spec.lay(cov, top, N, sampler(noise), spec);      // (a country that lays its own: areas/peaks-sky.js)
+  else if (spec.kind === 'towers') { cov.set(dusk.cov); top.set(dusk.top); yield; yield* grouped(cov, top, N, sampler(noise), spec, { tall: 1.7, lone: 0.12, torn: 0.35, dome: 0.55 }); }
   else if (spec.kind === 'few') {
     // only the hearts of dusk's biggest clouds are left standing, nearly as tall as they were
     const [ox, oz, or] = spec.open ?? [0, 0, 0], cell = 65536 / N, far = d => Math.abs(d - 65536 * Math.round(d / 65536));

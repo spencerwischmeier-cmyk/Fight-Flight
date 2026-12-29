@@ -15,7 +15,7 @@ export const OVER = { x: 8900, z: -200, a: -1.40, y: 1290, half: [300, 210], chu
 // ---- Nine Bells, on its pillar. `top` the level of its court, `r` how wide the pillar's head is; the towers stand on the rim, one for each direction, the great one in the middle
 export const BELLS = { x: -9800, z: -2400, a: 0, top: 1900, r: 78, foot: 1250, towers: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'above'].map((name, i) => { const t = i * Math.PI / 4, R = i < 8 ? 58 : 0; return { i, name, x: -9800 + R * Math.sin(t), z: -2400 - R * Math.cos(t), high: i < 8 ? 26 + (i % 2 ? 0 : 5) : 52 }; }) };
 // ---- High Halt on the pass: the station lies along the line (peaks-line.js); `box` is signal box nine
-export const HALT = { x: 3000, z: -12200, a: -1.10, y: 2350, half: [330, 70], box: { u: 150, v: -34 }, tower: { u: -170, v: 38 } };
+export const HALT = { x: 3000, z: -12200, a: -0.0736, y: 2349, half: [420, 110], tower: { s: -210, side: 48 } };
 // ---- Ironside: a quarry cut into the western wall in steps, its works before it, the ropeway's lower house
 export const IRON = { x: -10800, z: 3200, a: 0, y: 1000, half: [260, 230], benches: { x: -11060, step: 28, deep: 34, n: 6 }, house: { x: -10560, z: 3150 } };
 // ---- the ropeway: from Ironside over the ridge to the yard under Underledge. Where its pylons stand (their feet on the ground, 90 m high and more where the ground asks for it)
@@ -37,6 +37,6 @@ export const LEVEL = [
   ...LEDGE.steps.map(([dx, y], i) => ({ name: `Underledge, terrace ${i + 1}`, x: LEDGE.x + dx + 28, z: LEDGE.z, a: LEDGE.a, half: [LEDGE.long / 2, LEDGE.deep / 2], y, soft: 12 })),
   { name: 'Underledge, the yard', x: -1840, z: 880, a: LEDGE.a, half: [200, 90], y: 880, soft: 60 },
   { name: 'Overwater', x: OVER.x, z: OVER.z, a: OVER.a, half: OVER.half, y: OVER.y, soft: 90 },
-  { name: 'High Halt', x: HALT.x, z: HALT.z, a: HALT.a, half: [360, 90], y: HALT.y, soft: 110 },
+  { name: 'High Halt', x: HALT.x, z: HALT.z, a: HALT.a, half: HALT.half, y: HALT.y, soft: 110 },
   { name: 'Ironside', x: IRON.x, z: IRON.z, a: 0, half: IRON.half, y: IRON.y, soft: 60 },
 ];
