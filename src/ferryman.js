@@ -27,6 +27,7 @@ export const KINDS = {
 };
 export const FERRYMAN_LINES = {
   fwArrive: ['awacs', 'Ember One, that island is moving. That is not an island.'], fwHow: ['awacs', 'Guns under the trees, and four cranes that push it along. Start with those.'], fwUnder: ['awacs', 'Its guns cannot look down its own sides. Stay low along the river.'],
+  fwDoors: ['awacs', 'It breathes through those doors, one side and then the other. Hit the wheels while they stand open!'], fwPut: ['awacs', 'That lamp in his hand is what drives it. Put out the lamp, and leave the old man standing.'],
   fwOpen: ['awacs', 'The deck is opening. Something is standing up in there. Ember One, what is that?'], fwFall: ['awacs', 'It is breaking up. Get away from the river!'], fwDown: ['awacs', 'The works are gone. And he is still standing.'],
   fwCapt1: ['harbourmaster', 'I am sorry you had to see it. Nobody was to see it.'], fwCapt2: ['harbourmaster', 'Two of my wheels are gone. Please stop now.'], fwCapt3: ['harbourmaster', 'Let him go, then. He was never ours.'], fwWing: ['wing', 'The trees are falling off it. It just keeps coming up.'], fwWing2: ['wing', 'Look at him. He was there all the time.'],
 };
@@ -34,7 +35,7 @@ export const FERRYMAN_LINES = {
 export const BED = { x: -600, z: 6200, heading: 221 }, WAY = [{ x: 250, z: 7150 }, { x: 900, z: 7900 }, { x: 1420, z: 8650 }];
 const GUNS = ['turret', 'launcher', 'radar'], KM = 1 / SCALE;
 const STAGE = {
-  name: NAME, line: 'An island that was on no map', music: 'boss', half: [165, 118, HALF * SCALE], mid: 58, tint: [1.5, 1.42, 1.25], shape: 'box', loop: 'tracksLoop', hatch: [0, 66, 60], leash: 2700,
+  name: NAME, line: 'An island that was on no map', music: 'ferryman', half: [165, 118, HALF * SCALE], mid: 58, tint: [1.5, 1.42, 1.25], shape: 'box', loop: 'tracksLoop', hatch: [0, 66, 60], leash: 2700, beam: 1700, beamK: 0.45,
   tips: [[0, 62, -206], [0, 50, 202], [65, 70, -97], [-65, 70, -97], [65, 70, 79], [-65, 70, 79], [0, 92, 0], [56, 0, 0], [-56, 0, 0]],
   steps: [{ kinds: GUNS, need: 6 }, { kinds: ['engine'], need: 4 }, { heart: true }], says: [['fySteps1', 'harbourmaster', 'Shut the doors. Shut all of them, and keep her moving.']],
   film: [{ s: 3.9, still: true, from: [-0.46, 0.212, -1.18], look: [0.0, 0.27, -0.1], fov: 60 }, { s: 3.9, still: true, from: [0.60, 0.02, -0.66], look: [0.13, 0.15, 0.02], fov: 66 }, { s: 3.7, his: true, back: 260, fill: 1.0 }], short: [{ s: 3.4, his: true, back: 260, fill: 1.0 }], station: { bow: 50, up: 190, fills: 0.57 },
@@ -51,7 +52,7 @@ export const FERRYMAN = {
   say: { found: `${NAME}: take it apart`, open: 'The lamp is its heart: put it out', falls: 'It is breaking up', down: `${NAME} is stopped`, bare: 'PUT OUT THE LAMP' }, make: (far, many) => new FerrymanMeshes(far, many),
   slabs: [0.05, 0.052, 0.055], slab: (i, n) => { const s = i % 2 ? 1 : -1, z = n === 1 ? -170 + i * 25 : 60 + i * 9; return [s * (wideAt(z) + 2), n === 1 ? 20 + rnd(8) : DECK + 4, z]; },
   rows: [1, -1].flatMap((s, k) => [[[s * 45, 43, -142], [s * 54, 40, -102], 5, [7, 4.2, 1.6]], [[s * 57, 39, -44], [s * 57, 39, 26], 7, [7, 4.2, 1.6]], [[s * 56, 39, 84], [s * 44, 43, 178], 8, [7, 4.2, 1.6]]]).concat([[[0, 60, -205], [0, 60, -205], 1, [9, 6, 2.4]]]),
-  beams: [[65, 62, -97], [-65, 62, -97], [0, 60, -204], [65, 62, 79], [-65, 62, 79]],
+  beams: [[65, 62, -97], [-65, 62, -97], [0, 60, -204]],
 };
 // (where he is watched from as he gets up: from over the pit as it opens, drawing back before him as he grows)
 const SEEN = [[-26, 80, 30], [-48, 90, -38]];
@@ -87,7 +88,7 @@ export class Ferryman extends Fortress {
   _river(x, z) { return Math.max(0, this.C.ground?.(x, z) ?? 0); }
   // Onto the stage and up out of the river: the film (or none: from a checkpoint), its name, the wide bar
   show(film = true) { this.S.name = NAME; this.S.stage = STAGE; this.tagUp = null; this.wake(!film); game.boss?.raise?.({ id: 'ferryman', F: this, film }); return this; }
-  wake(quick = false) { if (!this.asleep) return; this.asleep = false; this.wokenT = 0; this.rise = 0; if (quick) this.rise = 0.6; const go = this.look.forest.go.value; go[0] = quick ? 6 : 0; this.look.birds.u.value.x = 0; hear('hullGroan', this.pos, 1, 6000, { lag: 0 }); hear('bossTear', this.pos, 0.7, 6000); this.C.emit('ferryman:wake', this); }
+  wake(quick = false) { if (!this.asleep) return; this.asleep = false; this.wokenT = 0; this.rise = 0; if (quick) this.rise = 0.6; const go = this.look.forest.go.value; go[0] = quick ? 6 : 0; this.look.birds.u.value.x = 0; hear('hullGroan', this.pos, 1, 6000, { lag: 0 }); hear('bossTear', this.pos, 0.7, 6000); if (!quick) { this._say('fwArrive', 2.4, 7); this._say('fwWing', 7.5, 5); this._say('fwCapt1', 12.5, 6); } this.said = 3; this.C.emit('ferryman:wake', this); }
   get risen() { return this.rise >= 1; }
   count(kind) { if (kind === 'engine') { let n = 0; for (const i of ENGINES) if (this.left?.[i]) n++; return n; } return super.count(kind); }
   get health() { if (!this.up) return 0; if (this.asleep) return 1; let have = 0, all = 0; for (const e of this.slots) { all += e.maxHp; have += this.left[e.fortI] ? Math.max(0, e.hp) : 0; } return have / all; }
@@ -95,7 +96,7 @@ export class Ferryman extends Fortress {
   _open() {
     for (const e of this.slots) {
       const i = e.fortI, k = e.fort.kind; if (!this.left[i]) { e.alive = false; continue; }
-      const can = !this.asleep && this.phase !== 'falling' && (k === 'turret' ? this.guns[TURRETS.indexOf(i)] > 0.6 : k === 'engine' ? this.doors[ENGINES.indexOf(i)] > 0.3 || (e.alive && this._chased(e)) : k === 'core' ? this.phase === 'open' && this.up2 > 0.85 : this.rise > 0.8);
+      const can = !this.asleep && this.phase !== 'falling' && (k === 'turret' ? this.guns[TURRETS.indexOf(i)] > 0.6 : k === 'engine' ? this.doors[ENGINES.indexOf(i)] > 0.3 || (e.alive && this._chased(e)) : k === 'core' ? this.phase === 'open' && this.up2 > 0.85 : this.rise > 0.6);
       if (can === e.alive) continue; e.alive = can; if (can) { this._ride(e); this.hpWas[i] = e.hp; e.seeT = 0; } else { const C = this.C; if (C.target === e) { C.target = null; C.lock = 0; C.locked = false; } }
     }
   }
@@ -124,7 +125,7 @@ export class Ferryman extends Fortress {
     if (this.gap > 0) this.gap -= dt;
     super.update(dt); if (this.phase === 'none') return; this.shows(dt); if (this.wall) this._surge(dt); if (!this.up) return; this._open();
     for (const e of this.slots) { const i = e.fortI; if (!e.alive) continue; if (this.gap > 0 && e.fort.kind !== 'turret' && e.hp < this.hpWas[i]) { e.hp -= (this.hpWas[i] - e.hp) * 0.5; if (e.hp <= 0) { this.C._kill(e, 'missile'); continue; } } this.hpWas[i] = e.hp; }
-    const n = this.phase === 'open' ? 2 : game.boss?.F === this ? Math.min(1, game.boss.now) : 0; if (n > this.step) { this.step = n; this.ventT = 20; this.C.emit('ferryman:step', { step: n }); } void st;
+    const n = this.phase === 'open' ? 2 : game.boss?.F === this ? Math.min(1, game.boss.now) : 0; if (n > this.step) { this.step = n; if (n === 1) { this._say('fwDoors', 3, 7); this.C.toast('It breathes through its doors: hit the wheels', 'good'); } this.C.emit('ferryman:step', { step: n }); } void st;
   }
   // It gets up: the birds first, then the river falls out of it, the trees go, the fires come up, the pipes stand, the legs unfold, the guns come out
   _rising(dt) {
@@ -133,7 +134,7 @@ export class Ferryman extends Fortress {
     // (whole trees with their earth go into the river: it goes up where they strike)
     if (go[0] > 1.5 && go[0] < 15 && (this.fallsT = (this.fallsT ?? 0) - dt) <= 0) { this.fallsT = 0.16; const s = Math.random() < 0.5 ? 1 : -1, z = rnd(185); this.world([s * (wideAt(z) + 9 + rnd(4)), 0, z], _c); _c.y = this.water + 3; C._spawn('puff', _c, rnd(8), 24 + Math.random() * 16, rnd(8), 2.2, 9, 40 + 26 * Math.random()); if (Math.random() < 0.3 && d < 5000) hear('strikeNear', _c, 0.3, 900); }
     if (was < 0.25 && this.rise >= 0.25) hear('bossTear', this.pos, 1, 6000, { lag: 0 }); if (was < 0.55 && this.rise >= 0.55) hear('hullGroan', this.pos, 1, 6000, { lag: 0 }); if (d < 5000) game.rig?.knock?.(0.004 * Math.sin(Math.PI * this.rise));
-    if (was < 0.93 && this.rise >= 0.93) this.hot = true; const s = t - RISES - 0.9; TURRETS.forEach((q, i) => { if (s > COMES[i] - 3) { if (go[i + 1] < 0) go[i + 1] = 0; go[i + 1] += dt * 1.8; } this.guns[i] = clamp((s - COMES[i]) / 2.2); }); if (s > 16) { if (go[7] < 0) go[7] = 0; go[7] += dt; } if (s > 34) this.wokenT = 99;
+    if (was < 0.93 && this.rise >= 0.93) { this.hot = true; this.said = 0; } const s = t - RISES - 0.9; TURRETS.forEach((q, i) => { if (s > COMES[i] - 3) { if (go[i + 1] < 0) go[i + 1] = 0; go[i + 1] += dt * 1.8; } this.guns[i] = clamp((s - COMES[i]) / 2.2); }); if (s > 16) { if (go[7] < 0) go[7] = 0; go[7] += dt; } if (s > 34) this.wokenT = 99;
   }
   // ---- the replay (src/great-tape.js): four numbers of its own are written down, and put back
   now(G, o) { G[o] = this.rise; let d = 0; for (let i = 3; i >= 0; i--) d = d * 16 + Math.round(this.doors[i] * 15); G[o + 1] = d; G[o + 2] = this.phase === 'open' || this.phase === 'falling' ? Math.min(this.standT, 60) : 0; G[o + 3] = this.asleep ? -1 : this.wall ? 100 + this.wall.t : this.wokenT; }
@@ -153,7 +154,7 @@ export class Ferryman extends Fortress {
     const legs = smooth(0.52, 0.97, r); for (let i = 0; i < 4; i++) { const c = this.cranes[i], g = LEG[i], alive = this.left[CRANES[i]], u = (t * 0.085 + i * 0.27) % 1, plant = u < 0.62 ? -0.42 + 0.84 * u / 0.62 : 0.42 - 0.84 * ease((u - 0.62) / 0.38), lift = u < 0.62 ? 0 : Math.sin((u - 0.62) / 0.38 * Math.PI), w = this.lame ??= [0, 0, 0, 0];
       w[i] = alive ? 0 : Math.min(1, w[i] + dt * 0.45); c[0] = legs; const down = w[i] * w[i]; c[1] = g.turn + (g.fold - g.turn) * (1 - legs) + g.s * plant * 0.55 * legs * (1 - down); c[2] = (0.08 + 0.72 * legs + 0.14 * lift) * (1 - down) - 0.55 * down; c[3] = -2.9 + (2.9 - 1.98) * legs + 0.45 * lift * legs - 0.35 * down; }
     this.pipes = smooth(0.45, 1, r) * 1.0; const S = this.pose; S.pipes = this.pipes; S.lids = this.lids; S.up = this.up2;
-    if (this.phase === 'open') { if (!game.replay?.on) this.standT += dt; this.lids = clamp(this.standT / 3.2); this.up2 = clamp((this.standT - 1.6) / 8.5); const s = this.swing, v = this.swingV ??= [0, 0]; const push = this.up2 > 0 && this.up2 < 1 ? 1 : 0.25; v[0] += (-s[0] * 1.7 - v[0] * 0.25 + push * 0.22 * Math.sin(t * 1.1)) * dt; v[1] += (-s[1] * 1.7 - v[1] * 0.25 + push * 0.16 * Math.sin(t * 0.83 + 1)) * dt; s[0] += v[0] * dt; s[1] += v[1] * dt; }
+    if (this.phase === 'open') { if (!game.replay?.on) { const w = this.standT; this.standT += dt; if (w < 10.4 && this.standT >= 10.4) this._say('fwPut', 0.2, 7); } this.lids = clamp(this.standT / 3.2); this.up2 = clamp((this.standT - 1.6) / 8.5); const s = this.swing, v = this.swingV ??= [0, 0]; const push = this.up2 > 0 && this.up2 < 1 ? 1 : 0.25; v[0] += (-s[0] * 1.7 - v[0] * 0.25 + push * 0.22 * Math.sin(t * 1.1)) * dt; v[1] += (-s[1] * 1.7 - v[1] * 0.25 + push * 0.16 * Math.sin(t * 0.83 + 1)) * dt; s[0] += v[0] * dt; s[1] += v[1] * dt; }
     // the forest, the birds and the water
     const f = L.forest, go = f.go.value; f.u.value.set(t % 1000, 1, (this.water - this.pos.y) * KM, this.bank); let some = false; for (let i = 0; i < 8; i++) if (go[i] < 34) some = true; S.leafy = some; if (L.birds.u.value.x >= 0) L.birds.u.value.x += dt; if (!game.replay?.on && go[0] > 34 && this.wokenT >= 99) for (let i = 0; i < 8; i++) if (go[i] >= 0) go[i] += dt;
     const pour = this.asleep ? 0 : r < 1 ? smooth(0.02, 0.16, r) : this.poured; if (r >= 1 && !this.asleep) this.poured = Math.max(0.12, (this.poured ?? 1) - dt / 60); else if (!this.asleep) this.poured = 1; L.waters.u.value.set(t % 600, up || this.phase === 'falling' ? pour : 0.05, 0, clamp(this.speed / 6)); L.waters.w.value = this.asleep ? 0 : smooth(0.02, 0.12, r) * smooth(0.55, 0.2, r); L.waters.v.value.set(this.wide, st.y, this.asleep ? 0 : r < 1 ? 1 : 0.55 + 0.25 * clamp(this.speed / 6) + 0.3 * this.slam, L.lights.value); L.waters.u.value.z = (this.pos.y - this.water) * KM;

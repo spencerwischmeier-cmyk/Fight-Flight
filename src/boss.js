@@ -456,7 +456,7 @@ class Looks {
     const B = F.S.beams, now = St.age; if (B && F.up && F.lit > 0.3 && d < 16000) for (let i = 0; i < B.length; i++) {
       const q = B[i], P = game.combat.player.pos, h = F.heading + (i % 2 ? 1 : -1) * (0.9 + 0.8 * Math.sin(now * 0.19 + i * 1.9)), v = -0.30 + 0.26 * Math.sin(now * 0.23 + i * 2.7); F.world(q, _a, 0); _b.set(-Math.sin(h) * Math.cos(v), Math.sin(v), -Math.cos(h) * Math.cos(v));
       if (i < 2 && F.dist < 5200 && F.hot) { _c.subVectors(P, _a).normalize(); _c.x += 0.09 * Math.sin(now * 0.9 + i); _c.y += 0.07 * Math.sin(now * 0.7 + i * 2); _b.lerp(_c.normalize(), 0.92).normalize(); }
-      const face = Math.max(0, _c.subVectors(cam, _a).normalize().dot(_b)); this.ray(n++, _a, _b, T.beam ?? 2400, 88, (0.13 + 0.42 * face ** 24) * F.lit, St.now > 1 ? ALARM : T.lamp ?? LAMP, 1);
+      const face = Math.max(0, _c.subVectors(cam, _a).normalize().dot(_b)); this.ray(n++, _a, _b, T.beam ?? 2400, 88, (0.13 + 0.42 * face ** 24) * F.lit * (T.beamK ?? 1), St.now > 1 ? ALARM : T.lamp ?? LAMP, 1);
     }
     if (b) {
       const col = b.B.colour;
