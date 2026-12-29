@@ -8,7 +8,8 @@ import { livery } from './foe-coats.js';
 
 const D = at('The Elder');
 // where the wind strikes the rock and goes up: [x, z, how wide, from, to (metres over the sea), its name]
-const LADDERS = [[5150, -11700, 520, 2300, 4900, 'Rising wind'], [2100, -13500, 520, 2300, 4900, 'Rising wind'], [600, -11300, 520, 2300, 4900, 'Rising wind']];
+// (the western flanks: it blows from the west, src/high-air.js, whose own lift is under all of it)
+const LADDERS = [[6300, -12050, 560, 2300, 4900, 'Rising wind'], [-2350, -13750, 560, 2300, 4900, 'Rising wind'], [800, -9350, 560, 2300, 4900, 'Rising wind']];
 export const THINAIR = {
   id: 'thin-air', name: 'Thin Air', place: 'The Elder', sky: 'thin', hour: 'High noon', kind: 'duel', act: 5, area: 'peaks', look: 'snow',
   blurb: 'Five white aircraft, and whoever is lower has lost.',
@@ -48,7 +49,7 @@ export const THINAIR = {
   plan: () => ({ centre: [4500, 1500], span: 14000, aims: ['1.0', '1.1', '1.2'], lines: [
     [{ t: 0, side: 'goal', ring: { at: p2(D(3000, -12200)), r: 1500, name: 'High Halt' }, look: { at: p2(D(3000, -12200)), d: 1.5, yaw: -30, pitch: 30 } }],
     [{ t: 0.05, ...foe('ace', 2, 'Rime', p2(D(2600, -11600)), p2(D(4300, -10000)), 4300), look: { at: p2(D(3500, -11200)), d: 1.0, yaw: 20, pitch: 16 } }, { t: 0.45, ...foe('ace', 2, 'Rime', p2(D(900, -13000)), p2(D(2600, -12000)), 4300) }, { t: 0.7, ...foe('ace', 1, 'Rime Lead', p2(D(1600, -14800)), p2(D(2600, -13200)), 4500) }],
-    [{ t: 0.1, ...me([p2(D(8600, -6200)), p2(D(6000, -9600)), p2(D(5150, -11700)), p2(D(3200, -12600))], 3500), look: { at: p2(D(5150, -11700)), d: 1.1, yaw: 60, pitch: 20 } }, { t: 0.35, side: 'goal', ring: { at: p2(D(5150, -11700)), r: 520, name: 'Rising wind' } }],
+    [{ t: 0.1, ...me([p2(D(8600, -6200)), p2(D(6000, -9600)), p2(D(6300, -12050)), p2(D(3200, -12600))], 3500), look: { at: p2(D(6300, -12050)), d: 1.1, yaw: 60, pitch: 20 } }, { t: 0.35, side: 'goal', ring: { at: p2(D(6300, -12050)), r: 560, name: 'Rising wind' } }],
   ] }),
 };
 
