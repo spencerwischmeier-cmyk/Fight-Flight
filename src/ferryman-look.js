@@ -57,7 +57,7 @@ class Forest {
     const mat = withFar(new THREE.MeshLambertMaterial({ color: 0xffffff }), far), first = mat.onBeforeCompile; mat.onBeforeCompile = sh => {
       first(sh); Object.assign(sh.uniforms, { uGo: this.go, uTree: this.u, uHeads: this.pics });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-        attribute vec4 aTree, aOwn; attribute vec3 aOff; uniform float uGo[8]; uniform vec4 uTree; varying vec2 vLeaf; varying vec4 vHead; varying vec3 vUp1; varying float vDeep;`)
+        attribute vec4 aTree, aOwn; attribute vec3 aOff; uniform float uGo[8]; uniform vec4 uTree; varying vec2 vLeaf; varying vec4 vHead; varying vec3 vUp1; varying float vDeep; varying float vDown;`)
         .replace('#include <project_vertex>', `
         // (aTree: its foot, its width; aOwn: its own throw, which head (4: the stem), how far it is to the edge, with whom it goes)
         float t1 = uGo[int(aOwn.w + 0.5)] - aOwn.x * 7.0 - aOwn.z * 0.09, side1 = aTree.x < 0.0 ? -1.0 : 1.0, edge1 = aOwn.z + 1.5, drop1 = 0.0, away1 = 0.0, tilt1 = uTree.w * side1 * 0.5; vec3 foot = aTree.xyz;
@@ -66,19 +66,20 @@ class Forest {
         vec3 mid = (modelMatrix * vec4(foot + (stem1 > 0.5 ? vec3(0.0) : off), 1.0)).xyz, in1 = normalize(mid - cameraPosition), right1 = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up1 = cross(right1, in1), treeW; float w1 = aTree.w * ${f1(SCALE * 0.5)};
         if (stem1 > 0.5) { vec3 axis = (modelMatrix * vec4(off, 0.0)).xyz; treeW = mid + axis * (position.y * 0.5 + 0.5) + right1 * position.x * w1 * (1.3 - 0.4 * position.y); } else treeW = mid + (right1 * position.x + up1 * position.y) * w1 - in1 * w1 * 0.55;
         if (foot.y < uTree.z - 5.0) treeW = cameraPosition - vec3(0.0, 0.0, 1e5) * 0.0 + vec3(0.0, -1e5, 0.0);
-        vLeaf = position.xy; vHead = vec4(ball1 > 0.5 ? floor(aOwn.x * 3.99) : aOwn.y, aOwn.x < 0.5 ? 1.0 : -1.0, fract(aOwn.x * 17.3), stem1 + 2.0 * ball1); vUp1 = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; vDeep = clamp(off.y / 9.0, 0.0, 1.0);
+        vLeaf = position.xy; vHead = vec4(ball1 > 0.5 ? floor(aOwn.x * 3.99) : aOwn.y, aOwn.x < 0.5 ? 1.0 : -1.0, fract(aOwn.x * 17.3), stem1 + 2.0 * ball1); vUp1 = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; vDeep = clamp(off.y / 9.0, 0.0, 1.0); vDown = ball1 > 0.5 ? 1.0 : smoothstep(0.42, 0.66, -in1.y);
         vec4 mvPosition = viewMatrix * vec4(treeW, 1.0); gl_Position = projectionMatrix * mvPosition;`).replace('vFarWorld = (modelMatrix * farPos).xyz;', 'vFarWorld = treeW;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uHeads; varying vec2 vLeaf; varying vec4 vHead; varying vec3 vUp1; varying float vDeep; vec3 leafN = vec3(0.0, 0.0, 1.0);')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uHeads; varying vec2 vLeaf; varying vec4 vHead; varying vec3 vUp1; varying float vDeep; varying float vDown; vec3 leafN = vec3(0.0, 0.0, 1.0);')
         .replace('#include <color_fragment>', `
         if (vHead.w > 0.5 && vHead.w < 1.5) { diffuseColor.rgb = vec3(0.30, 0.27, 0.215) * (0.5 + 0.5 * vHead.z); leafN = normalize(vec3(vLeaf.x, 0.2, 0.7)); }
-        else { vec4 t = texture2D(uHeads, vec2((vHead.x + 0.5 + vLeaf.x * 0.497 * vHead.y) / 4.0, vLeaf.y * 0.497 + 0.5)); if (t.a < 0.42) discard; vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vHead.y; leafN = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.0))) + vUp1 * 0.45);
-          diffuseColor.rgb = vec3(0.046, 0.083, 0.022) * mix(vec3(0.72, 0.84, 0.86), vec3(1.42, 1.18, 0.88), vHead.z) * (0.16 + 1.15 * t.b) * (0.55 + 0.45 * smoothstep(-0.9, 0.5, vLeaf.y)); if (vHead.z > 0.985) diffuseColor.rgb *= vec3(5.0, 1.9, 1.6); if (vHead.w > 1.5) diffuseColor.rgb = vec3(0.105, 0.066, 0.036) * (0.4 + 1.2 * t.b); }`)
+        else { float u3 = (vHead.x + 0.5 + vLeaf.x * 0.494 * vHead.y) / 4.0; vec4 t = texture2D(uHeads, vec2(u3, (vLeaf.y * 0.494 + 0.5) / 4.0)); if (vDown > 0.0) t = mix(t, texture2D(uHeads, vec2(u3, (vLeaf.y * 0.494 + 1.5) / 4.0)), vDown); if (t.a < 0.36) discard;          // (the delta's own sheet: four trees from the side, the same four from above under them)
+          vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vHead.y; leafN = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.0))) + vUp1 * 0.45);
+          diffuseColor.rgb = vec3(0.046, 0.083, 0.022) * mix(vec3(0.72, 0.84, 0.86), vec3(1.42, 1.18, 0.88), vHead.z) * (0.22 + 1.25 * t.b) * (0.62 + 0.38 * smoothstep(-0.9, 0.5, vLeaf.y)); if (vHead.z > 0.985) diffuseColor.rgb *= vec3(5.0, 1.9, 1.6); if (vHead.w > 1.5) diffuseColor.rgb = vec3(0.105, 0.066, 0.036) * (0.4 + 1.2 * t.b); }`)
         .replace('#include <normal_fragment_maps>', 'normal = leafN;');
     }; { const w = mat.onBeforeCompile; mat.onBeforeCompile = sh => { w(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse += diffuseColor.rgb * uHaze * 0.9;'); }; } mat.customProgramCacheKey = () => 'far-ferry-forest'; mat.side = THREE.DoubleSide;
     this.mesh = new THREE.Mesh(g, mat);
   }
   // the four heads the country's own trees have, drawn again if nobody has them here
-  *leaves() { const lent = globalThis.window?.__game?.areas?.up?.T?.heads; if (lent) { this.pics.value = lent; return; } const N = 128, d = yield* heads(N, 4), t = new THREE.DataTexture(d, N * 4, N, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; this.pics.value = t; }
+  *leaves() { const lent = globalThis.window?.__game?.areas?.up?.T?.heads; if (lent) { this.pics.value = lent; return; } const N = 128, one = yield* heads(N, 4), d = new Uint8Array(one.length * 4); for (let k = 0; k < 4; k++) d.set(one, k * one.length); const t = new THREE.DataTexture(d, N * 4, N * 4, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; this.pics.value = t; }
 }
 
 // ---- the water: sheets of it that run off him, white water all round where he meets the river, a bow wave, what the wheels throw out, and the wide broken road behind him
