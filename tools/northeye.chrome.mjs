@@ -117,7 +117,8 @@ if (process.argv[1]?.endsWith('northeye.chrome.mjs')) {
   try {
     const p = await b.newPage(); await p.setViewport({ width: 844, height: 390, deviceScaleFactor: 2 }); p.on('pageerror', e => console.log('ERROR', String(e).slice(0, 300))); p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/404|GPU stall/.test(t)) console.log('SAID', t.slice(0, 900)); });
     await p.goto(`http://localhost:${s.address().port}/index.html?nosw=1&still=1&gov=0&q=${process.env.Q ?? 'best'}&rough=5`, { waitUntil: 'load' }); await p.waitForFunction('window.__ready === true', { timeout: 90000, polling: 300 });
-    for (const j of jobs) {
+    for (const j0 of jobs) for (const sky of (process.env.SKY ?? j0.in).split(',')) {      // (SKY=mist,front in front: the same looks under those skies)
+      const j = { ...j0, in: sky, name: process.env.SKY ? `${j0.name}-${sky}` : j0.name };
       const said = await p.evaluate(async j => {
         const F = window.__flight, G = F.game, S = G.scenery, { ACT_TWO } = await import('./src/mission-act2.js'), m = ACT_TWO.find(m => m.id === j.in), rest = ms => new Promise(r => setTimeout(r, ms));
         S.light(m ?? null); S.setSky(m?.sky ?? j.in, true, true); if (j.world) for (const i of S.islands) if (Math.hypot(i.x - j.world[0], i.z - j.world[1]) < i.radius * 1.5) S.pictures?.want?.(i.name); await rest(j.world || j.field ? 900 : 300); if (!j.world && !j.field && !window.__beenNorth) { window.__beenNorth = true; F.still({ w: 844, h: 390, pos: [57000, 900, 13000], hdg: 45, pitch: -5, cam: 'chase', frames: 3, t: 20 }); await rest(3500); }      // (its picture of the slopes comes when somebody is near: the first look had none)
