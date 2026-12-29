@@ -71,23 +71,32 @@ vec2 ripple(vec2 at, vec2 run, float size, float lod, float beat) {
   return mix(textureLod(uNoise, at / size - go * a, lod).rg, textureLod(uNoise, at / size + 0.37 - go * b, lod).rg, k) - 0.5;
 }
 `;
+// AREA.river: colour, foam; dark (the colour of clear brown water, tea by the metre) and `darkAt` (GLSL, 0 to 1: how much of it is there, of land and mid); lip: metres over the sea where its falls begin
 const RIVER_GLSL = A => { const R = A.river ?? {}, c = v => `vec3(${v.map(x => Number(x).toFixed(4)).join(', ')})`; return /* glsl */`
-  vec3 rN = vec3(0.0, 1.0, 0.0); float foam9 = 0.0;
+  vec3 rN = vec3(0.0, 1.0, 0.0); float foam9 = 0.0, calm9 = 1.0;
   { // the bank: wet and dark, a hand's breadth of it bare
     float wetB = smoothstep(-9.0, -1.0, shoreM) * (1.0 - river) * inside; alb *= 1.0 - 0.45 * wetB; }
   if (river > 0.0) {
-    float speed9 = length(run0); vec2 way9 = speed9 > 0.05 ? run0 / speed9 : vec2(0.0, 1.0), go9 = run0 * smoothstep(0.0, 40.0, shoreM);
-    // (ripples lie across the stream near by; farther up it is boils and long streaks that show which way it runs)
-    float l1 = max(0.0, log2(metres * 128.0 / 23.0)), l2 = max(0.0, log2(metres * 128.0 / 97.0)); vec2 r1 = ripple(p, go9, 23.0, l1, 0.35), r2 = ripple(p + 40.0, go9, 97.0, l2, 0.14); vec2 q9 = vec2(dot(p, way9), dot(p, vec2(-way9.y, way9.x)));
-    rN = normalize(vec3(r1.x * 0.16 + r2.x * 0.10, 1.0, r1.y * 0.16 + r2.y * 0.10));
-    float silt = 0.5 + 1.1 * r2.x + 0.7 * r2.y + 0.6 * (big - 0.5), bed9 = smoothstep(34.0, 0.0, shoreM);
-    vec3 body = ${c(R.colour ?? [0.135, 0.088, 0.044])} * (0.80 + 0.42 * silt) * (1.0 + 0.25 * bed9);
-    // white water: over a fall it stands in streaks and drops; under it and in rapids it breaks
+    vec2 go9 = run0 * smoothstep(0.0, 40.0, shoreM);
+    // (ripples a few metres long near by; boils that come up from the bed, smooth as oil, between water the wind has roughened; and long lines that keep to the banks and show which way it runs)
+    float l0 = max(0.0, log2(metres * 128.0 / 7.3)), l1 = max(0.0, log2(metres * 128.0 / 23.0)), l2 = max(0.0, log2(metres * 128.0 / 97.0)), l3 = max(0.0, log2(metres * 128.0 / 410.0));
+    vec2 r1 = ripple(p, go9, 23.0, l1, 0.35), r2 = ripple(p + 40.0, go9, 97.0, l2, 0.14), r3 = vec2(textureLod(uNoise, p / 410.0 + 0.2, l3).r, textureLod(uNoise, p / 410.0 + 0.7, l3).g) - 0.5, r0 = metres < 1.6 ? ripple(p + 9.0, go9, 7.3, l0, 0.8) * (1.0 - smoothstep(0.7, 1.6, metres)) : vec2(0.0);
+    calm9 = smoothstep(-0.10, 0.16, r2.x + 0.6 * r3.x); float chop9 = mix(1.0, 0.32, calm9); rN = normalize(vec3((r1.x * 0.15 + r0.x * 0.13) * chop9 + r2.x * 0.07, 1.0, (r1.y * 0.15 + r0.y * 0.13) * chop9 + r2.y * 0.07));
+    float silt = 0.5 + 0.9 * r2.y + 1.0 * r3.y + 0.5 * (big - 0.5), bed9 = smoothstep(30.0, 0.0, shoreM);
+    vec3 body = ${c(R.colour ?? [0.135, 0.088, 0.044])} * (0.74 + 0.52 * silt) * mix(vec3(1.0), vec3(1.34, 1.22, 1.02), bed9 * (0.5 + 0.5 * calm9));
+${R.dark ? `    { float dark9 = ${R.darkAt}; body = mix(body, ${c(R.dark)} * (0.8 + 0.4 * silt), dark9); }
+` : ''}    // (froth in threads: along the banks and where two waters rub; and what the river carries down, in rafts)
+    { float s9 = shoreM + 170.0 * r3.x + 46.0 * r2.x + 9.0 * r1.x, w9 = max(1.1, 0.9 * metres), line9 = 1.0 - smoothstep(0.0, w9, abs(fract(s9 / 47.0) - 0.5) * 47.0); line9 *= min(1.0, 1.4 / w9) * smoothstep(0.02, 0.20, r2.y + 0.7 * r3.y + 0.06); foam9 = 0.62 * line9;
+      float raft9 = smoothstep(0.17, 0.25, r1.x * 0.7 + r1.y * 0.5 + 0.35 * line9) * smoothstep(0.10, 0.20, r2.y + 0.6 * r3.y) * (1.0 - smoothstep(1.0, 3.5, metres)); body = mix(body, vec3(0.045, 0.040, 0.018), 0.85 * raft9 * line9); }
+    // white water: over a fall it comes away from the lip brown and whole, breaks, and falls in long torn heads; under it and in rapids it boils
     float white9 = max(lies.a * inside, fallK); if (white9 > 0.02) {
-      float l9 = max(0.0, log2(metres * 128.0 / 40.0)), drop9 = textureLod(uNoise, vec2(q9.y / 41.0, vWorld.y / 170.0 + uTime * 0.115), l9).r * 0.55 + textureLod(uNoise, vec2(q9.y / 11.0 + 0.3, vWorld.y / 64.0 + uTime * 0.31), l9 + 1.0).g * 0.45, froth = 0.55 * textureLod(uNoise, p / 31.0 + vec2(0.0, uTime * 0.03), l1).g + 0.45 * textureLod(uNoise, mat2(0.8, 0.6, -0.6, 0.8) * p / 103.0, max(0.0, l1 - 1.7)).r + 1.1 * r1.x;
-      foam9 = mix(smoothstep(0.62 - 0.45 * white9, 0.86 - 0.35 * white9, froth), 0.10 + 1.05 * smoothstep(0.36, 0.66, drop9), fallK) * smoothstep(0.0, 0.25, white9);
-      body = mix(body, ${c(R.foam ?? [0.62, 0.58, 0.50])}, clamp(foam9, 0.0, 1.0)); body *= 1.0 - 0.45 * fallK * (1.0 - clamp(foam9, 0.0, 1.0)); }
-    alb = mix(alb, body, river); N = normalize(mix(N, mix(rN, normalize(vec3(flat1.x, 0.8, flat1.z)), fallK), river)); rocky *= 1.0 - river; steep *= 1.0 - river; back *= 1.0 - river; open = mix(open, max(open, 0.75), river);
+      float froth = 0.50 * textureLod(uNoise, p / 31.0 + vec2(0.0, uTime * 0.05), l1).g + 0.50 * textureLod(uNoise, mat2(0.8, 0.6, -0.6, 0.8) * p / 103.0 + vec2(0.0, uTime * 0.012), l2).r + 1.0 * r1.x, down9 = max(${Number(R.lip ?? 300).toFixed(1)} - vWorld.y, 0.0), t9 = sqrt(down9 * 0.204);
+      float a9 = textureGrad(uNoise, vec2(land.x / 61.0, (t9 - uTime) * 0.13), vec2(metres / 61.0, 0.0), vec2(0.0, metres * 0.02)).r, b9 = textureGrad(uNoise, vec2(land.x / 19.0 + 0.4 * a9, (t9 - uTime) * 0.29 + 0.3), vec2(metres / 19.0, 0.0), vec2(0.0, metres * 0.03)).g, c9 = textureGrad(uNoise, vec2(land.x / 5.7, (t9 - uTime) * 0.62), vec2(metres / 5.7, 0.0), vec2(0.0, metres * 0.05)).b;
+      float fell9 = smoothstep(2.0, 34.0, down9), sheet9 = 0.46 * a9 + 0.34 * b9 + 0.20 * c9, torn9 = smoothstep(0.40 - 0.10 * fell9, 0.60, sheet9);
+      float pool9 = smoothstep(0.66 - 0.50 * white9, 0.88 - 0.38 * white9, froth); foam9 = mix(max(foam9, pool9 * smoothstep(0.0, 0.25, white9)), torn9 * mix(0.25, 1.0, fell9), fallK);
+      vec3 white1 = mix(${c(R.foam ?? [0.62, 0.58, 0.50])}, vec3(0.80, 0.79, 0.75), 0.75 * fallK * fell9); body = mix(body * mix(1.0, 1.7, fallK), white1, clamp(foam9, 0.0, 1.0)); body *= 1.0 - 0.62 * fallK * fell9 * (1.0 - clamp(torn9, 0.0, 1.0)); }
+    else body = mix(body, ${c(R.foam ?? [0.62, 0.58, 0.50])}, clamp(foam9, 0.0, 1.0));
+    alb = mix(alb, body, river); N = normalize(mix(N, mix(rN, normalize(vec3(flat1.x, 0.8, flat1.z)), fallK), river)); rocky *= 1.0 - river; steep *= 1.0 - river; back *= 1.0 - river; open = mix(open, max(open, 0.75), river);${A.grounds.some(g => g.picture === 'crowns') ? ' lean5 *= 1.0 - river; reach5 = mix(reach5, 1.0, river); roof *= 1.0 - river;' : ''}
   }
 `; };
 const RIVER_LIGHT = (A, L) => /* glsl */`

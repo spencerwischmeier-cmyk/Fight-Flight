@@ -9,7 +9,9 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 export const AREA = {
   id: 'delta', name: 'The Thousand Mouths', size: 40960, cell: 20, range: [-80, 1000],
   height, ground, shape: Shape,
-  water, river: { colour: [0.112, 0.077, 0.038], foam: [0.52, 0.48, 0.41], trees: 27 },
+  water, river: { colour: [0.118, 0.083, 0.044], foam: [0.50, 0.46, 0.38], trees: 38, lip: 302,
+    // (the Black Water and what feeds it is clear and dark as tea; where it comes into the Amber the two run side by side for a mile)
+    dark: [0.016, 0.0115, 0.0060], darkAt: 'smoothstep(180.0, -180.0, land.x + 5200.0 - (land.y + 8800.0) * 0.175 + 700.0 * (mid - 0.5) + 260.0 * r2.x) * smoothstep(3400.0, 1500.0, land.y + 500.0 * (mid - 0.5)) * smoothstep(-9300.0, -8800.0, land.y + 30000.0 * step(land.x, -9500.0))' },
   mist, mistHigh: 50, mistBy: { dawn: 0.8, dusk: 0.5, noon: 0.10, overcast: 0.38, mist: 0.6, storm: 0.5, night: 0.7, rainbow: 0.6, front: 0.4 },
   grounds: [
     { name: 'forest', colour: [0.046, 0.083, 0.022], picture: 'crowns', scale: 240 },
