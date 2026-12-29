@@ -34,8 +34,24 @@ Object.assign(LINES_FIVE, {
 
 // ======================================================================== 52: The Timetable (CLIMB)
 Object.assign(LINES_FIVE, {
-  a52Brief1: a('Three trains of ammunition come down the line today.'),
-  a52Brief2: a('Somebody has telephoned us the timetable.'),
+  a52Brief1: a('Three trains of ammunition go down to the coast today. By day they hide in the tunnels, and run from one to the next.'),
+  b52Brief2: b('Signal box nine, High Halt. I have the timetable in front of me. Do you have a pencil?', 'old, slow, exact, on a telephone'),
+  a52Brief3: a('He is seventy-one, and has been alone up there for eleven winters. He says he has never been a minute out.'),
+  b52Go: b('The first one leaves the fifth tunnel in half a minute. It is in the open for forty seconds. Not forty-one.'),
+  b52Out: b('It is coming out of the tunnel. Now.', 'exact, a stopwatch in his hand'),
+  b52Missed: b('It is in the next tunnel. It stands there for a while. Go ahead and wait for it.'),
+  t52First: t('The ammunition train to the coast is cancelled. We apologise to the coast.', 'brisk, announcing, icy'),
+  b52Two: b('Two at once now, in two places. I have written down which is first.'),
+  t52Fighters: t('Two fighters are arriving from the north. Please stand back from the edge of the platform.'),
+  b52Noon: b('The twelve-four is a passenger train. Three coaches, a good many children, and my sister.', 'slow, a little proud, worried'),
+  b52Behind: b('And the last of theirs runs right behind it, under steel plates. Two in one section. That is not allowed.', 'offended'),
+  b52Rock: b('There is a loose rock over the next tunnel. I have written eleven letters about that rock.'),
+  b52Now: b('The last coach is in. Now, please.', 'quick for him, precise'),
+  b52Early: b('Too early! The twelve-four is still outside. They are getting out, and walking.', 'shocked'),
+  b52Late: b('They are both through. There is another rock over the tunnel after that. Letter number twelve.'),
+  t52Last: t('Who has closed my tunnel? I have given no permission to close a tunnel.', 'very quiet, furious'),
+  b52Arrive: b('The twelve-four, in Stairfoot, on time. I shall write that in the book.', 'moved, hiding it'),
+  a52Win: a('He asks whether we fly on Tuesdays as well. There is another one on Tuesdays.'),
 });
 
 // ======================================================================== 53: Thin Air (CLIMB)

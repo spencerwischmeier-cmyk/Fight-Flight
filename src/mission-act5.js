@@ -11,7 +11,7 @@ import { LINES_FIVE, CLOSING_FIVE } from './mission-lines-5.js';
 import { WEATHER, Weather } from './mission-weather.js';
 
 // ---- 42 The Timetable: CLIMB
-import { TIMETABLE, Stub as Timetable } from './mission-stubs5.js';
+import { TIMETABLE, Timetable } from './mission-timetable.js';
 
 // ---- 43 Thin Air: CLIMB
 import { THINAIR, ThinAir } from './mission-thinair.js';
