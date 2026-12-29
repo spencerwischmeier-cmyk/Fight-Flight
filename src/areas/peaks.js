@@ -3,6 +3,7 @@
 import { height, far, water, shore, bare, ice, Shape, PLACES, SUMMITS, RIVERS, LAKES, LINE } from './peaks-shape.js';
 import { damOver } from './peaks-dams-plan.js';
 import { over as thingsOver } from './peaks-solid.js';
+import { bore, under, hold, wayIn } from './peaks-bore.js';
 import { groundOf } from './peaks-ground.js';
 import { SKY } from './peaks-sky.js';
 import { noise } from './desert-shape.js';
@@ -21,6 +22,8 @@ export const AREA = {
   mist: (x, z, h) => { const glen = smooth(-9000, -10200, x) * smooth(-3500, 1500, z) * smooth(13500, 11500, z) * smooth(1050, 720, h); return Math.max(glen, 0.5 * smooth(-420, 20, shore(x, z)) * smooth(1700, 900, h)) * (0.8 + 0.4 * noise(x / 700, z / 700)); },
   mistHigh: 90, mistThick: 0.0045, mistBy: { firstlight: 0.7, clear: 0.05, thin: 0.05, sleet: 0.5, lakemist: 1.0, cloudburst: 0.5, lantern: 0.4, haze: 0.35, blizzard: 0.3, greymorning: 0.5, redsnow: 0.3 },
   sky: SKY, rim: 'land', tall: [[-9800, -2400, 330]],
+  // the tunnels of the line from inside (peaks-bore.js); how high sheer rock holds him off (gorge.js, keepOut)
+  under, hold, high: 4200,
   over: (x, z, y) => Math.max(damOver(x, z, y), thingsOver(x, z, y)),
   levels: LAKES, line: LINE, places: PLACES, summits: SUMMITS,
   ways: RIVERS.map(r => ({ kind: 'river', line: r.line.map(p => [p[0], p[1]]) })),
