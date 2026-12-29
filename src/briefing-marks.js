@@ -5,7 +5,7 @@ import { game } from './game.js';
 import { OUTLINES } from './hangar-outlines.js';
 import { GLOW, mat } from './briefing-ground.js';
 import { FIGURES } from './briefing-figure-files.js';
-import { want, figure as figure_, looks, bodyOf, edgesOf, many, BENDS, lampFigure } from './briefing-figures.js';
+import { want, figure as figure_, looks, bodyOf, edgesOf, many, BENDS, lampFigure, edgesAt } from './briefing-figures.js';
 
 // Shapes from above, nose along +x, one unit long; half of each, the other half is its mirror.
 export const HALF = {
@@ -93,11 +93,11 @@ const SITE = 'uniform vec3 uCol;uniform float uOn,uHurt;void main(){vec3 n=norma
 const BURST = 'uniform vec3 uCol;uniform float uOn,uAge;void main(){vec2 p=(vU-.5)*2.;float r=length(p);if(r>1.)discard;float a=uAge,e=1.-pow(1.-min(a,1.),3.),w=.05+.10*a;float g=(r-e*.86)/w,ring=exp(-g*g)*(1.-a);float an=atan(p.y,p.x);float ray=pow(max(.5+.5*sin(an*9.+sin(an*4.)*2.),0.),10.)*smoothstep(e,e*.35,r)*(1.-a);float core=exp(-r*r*(18.+90.*a))*max(0.,1.-a*1.6)*2.4;vec3 c=mix(uCol,vec3(2.6,2.2,1.6),core/(1.+core));gl_FragColor=vec4(c*(ring*.9+ray*.7+core)*uOn,(ring+core)*.4*uOn);}';
 
 // A storm: five sheets of turning cloud one over another, lit from above and, now and then, from within.
-const STORM = 'uniform vec3 uCol;uniform float uOn,uFlash;void main(){vec2 q=(vU-.5)*2.;float r=length(q);if(r>1.)discard;float k=vN.x,a=uT*.085+r*2.9+k*.35,c=cos(a),s=sin(a);vec2 p=vec2(c*q.x-s*q.y,s*q.x+c*q.y)*2.7+k*1.9;float w=fbm(p+vec2(uT*.02,0.)),d=smoothstep(.27+.20*r*r+.07*k,.60,w+.10*(1.-r))*smoothstep(1.,.55,r)*smoothstep(.03,.13,r);float up=smoothstep(.36,.74,w);vec3 col=mix(vec3(.010,.036,.048),vec3(.13,.31,.37),up*(.25+.75*k*k));float n=ns(vec2(floor(uT*2.3),k*3.)),f=uFlash*exp(-dot(q-vec2(n-.5,.5-n*.8)*.8,q-vec2(n-.5,.5-n*.8)*.8)*7.);col+=vec3(.75,1.05,1.25)*f*(1.-.4*k);float al=d*.55*uOn;gl_FragColor=vec4(col*d*uOn*.9,al);}';
+const STORM = 'uniform sampler2D uGrit;uniform vec3 uCol;uniform float uOn,uFlash;void main(){vec2 q=(vU-.5)*2.;float r=length(q);if(r>1.)discard;float k=vN.x,a=uT*.085+r*2.9+k*.35,c=cos(a),s=sin(a);vec2 p=vec2(c*q.x-s*q.y,s*q.x+c*q.y)*2.7+k*1.9;vec2 g=p+vec2(uT*.02,0.);float w=clamp(.47+(texture2D(uGrit,g*.055).a-.5)*.72+(texture2D(uGrit,g*.19+.3).a-.5)*.62,0.,1.),d=smoothstep(.27+.20*r*r+.07*k,.60,w+.10*(1.-r))*smoothstep(1.,.55,r)*smoothstep(.03,.13,r);float up=smoothstep(.36,.74,w);vec3 col=mix(vec3(.010,.036,.048),vec3(.13,.31,.37),up*(.25+.75*k*k));float n=ns(vec2(floor(uT*2.3),k*3.)),f=uFlash*exp(-dot(q-vec2(n-.5,.5-n*.8)*.8,q-vec2(n-.5,.5-n*.8)*.8)*7.);col+=vec3(.75,1.05,1.25)*f*(1.-.4*k);float al=d*.55*uOn;gl_FragColor=vec4(col*d*uOn*.9,al);}';
 export function stormOf(r, u) {
   const P = [], N = [], U = [], I = [], L = 5; for (let i = 0; i < L; i++) { const w = r * (0.86 + 0.14 * Math.sin(i * 1.9 + 1)), y = i * 0.017; for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { P.push(x * w, y, z * w); N.push(i / (L - 1), 0, 0); U.push(x * 0.5 + 0.5, z * 0.5 + 0.5); } I.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4 + 1, i * 4 + 2, i * 4 + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
-  const m = new THREE.Mesh(g, flat(STORM, [1, 1, 1], u, { uFlash: u.uFlash })); m.renderOrder = 8; return m;
+  const m = new THREE.Mesh(g, flat(STORM, [1, 1, 1], u, { uFlash: u.uFlash, uGrit: u.uGrit })); m.renderOrder = 8; return m;
 }
 
 // Searchlights: all of a harbour's lamps in one drawing, each a cone of light that sweeps to and fro over the water, and the pool it makes there. l: [{ x, y, z (on the table), to: which way it looks (radians round), r: how far, dies }]
@@ -116,11 +116,11 @@ export function lampsOf(l, col, u) {
 // The programs above, each once, out of sight: compiled while the menu stands there and not as Sundial speaks.
 export function warmers(u) {
   const g = new THREE.Group(), one = new THREE.PlaneGeometry(0.01, 0.01); g.visible = false; const c = COLOUR.foe;
-  g.add(new THREE.Mesh(one, flat(HULL, c, u, {}, { depthWrite: true })), new THREE.Mesh(one, flat(DOME, c, u, { uBeam: { value: 0 }, uDim: { value: 1 } })), new THREE.Mesh(one, flat(RING, c, u, { uPulse: { value: -1 }, uFill: { value: 0 } })), new THREE.Mesh(one, flat(SITE, c, u, { uHurt: { value: 0 } }, { depthWrite: true })), new THREE.Mesh(one, flat(BURST, c, u, { uAge: { value: 0 } })), new THREE.Mesh(one, flat(STORM, c, u, { uFlash: u.uFlash })), ribbons([[new V(), new V(1, 0, 0)]], c, u), new THREE.Mesh(one, flat(CONE, c, u)), ...warmFigures(u), ...wayOf([new V(), new V(0.5, 0, 0), new V(1, 0, 0)], 1, () => 0, u).children, lampsOf([{ x: 0, y: 0, z: 0, to: 0, r: 0.01 }], c, u));
+  g.add(new THREE.Mesh(one, flat(HULL, c, u, {}, { depthWrite: true })), new THREE.Mesh(one, flat(DOME, c, u, { uBeam: { value: 0 }, uDim: { value: 1 } })), new THREE.Mesh(one, flat(RING, c, u, { uPulse: { value: -1 }, uFill: { value: 0 } })), new THREE.Mesh(one, flat(SITE, c, u, { uHurt: { value: 0 } }, { depthWrite: true })), new THREE.Mesh(one, flat(BURST, c, u, { uAge: { value: 0 } })), new THREE.Mesh(one, flat(STORM, c, u, { uFlash: u.uFlash, uGrit: u.uGrit })), ribbons([[new V(), new V(1, 0, 0)]], c, u), new THREE.Mesh(one, flat(CONE, c, u)), ...warmFigures(u), ...wayOf([new V(), new V(0.5, 0, 0), new V(1, 0, 0)], 1, () => 0, u).children, lampsOf([{ x: 0, y: 0, z: 0, to: 0, r: 0.01 }], c, u));
   return g;
 }
 
-const warmFigures = u => { const f = { v: 3, i: 3, e: 1, k: 1, P: new Int16Array(12), N: new Int8Array(12), T: new Uint16Array([0, 1, 2]), A: new Int16Array(4), B: new Int16Array(4) }, L = looks(COLOUR.foe, u), M = many([[f, 0, 0, 0, 1]]); return [new THREE.Mesh(M.body, L.body), new THREE.Mesh(M.edges, L.edge)]; };
+const warmFigures = u => { const f = { v: 3, i: 3, e: 1, k: 1, P: new Int16Array(12), N: new Int8Array(12), T: new Uint16Array([0, 1, 2]), A: new Int16Array(4), B: new Int16Array(4) }, L = looks(COLOUR.foe, u), M = many([[f, 0, 0, 0, 1, 0, 0]]), K = looks(COLOUR.foe, u, { lies: true }); return [L, K].flatMap(L => [new THREE.Mesh(M.body, L.body), new THREE.Mesh(M.edges, L.edge)]); };
 
 // Folded from its outline: a spine stands over the middle line, and every length of the edge runs up to it. [corners], for one of them at (x, y, z), so large.
 function fold(out, edge, x, y, z, size, tall) {
@@ -152,7 +152,7 @@ export function flightOf(q, col, u, unitOf, kind_ = null) {
   if (q.lead) add(around(HALF[q.lead]), unit, 1.5, 0, 0, q.lead, SHAPE[q.lead] ?? q.lead); for (let i = 0; i < (q.with ?? 0); i++) add(around(HALF.fighter), unit * 0.85, -1, i ? 1.1 : -1.1, 0, 'fighter', 'fighter');
   g.userData.unit = unit; let body, edge, L = null, last = 0, hue_ = null;
   // (the real ones, as soon as they are here; the folded outline till then)
-  const dress = () => { const F = set.map(([n]) => n && figure(n)); if (!F.every(Boolean)) return false; const M = many(set.map(([, x, y, z, s], i) => [F[i], x, ship ? -(F[i].foot ?? 0) * s : y - F[i].high * s * 0.5, z, s])); if (body) { g.remove(body, edge); for (const m of [body, edge]) { m.geometry.dispose(); m.material.dispose(); } } L = looks(col, u, { w: 0.55, bright: me ? 0.9 : 0.6, solid: 0.95, high: 9 }); if (hue_) L.hue(hue_); if (kind_ === 'lanterns') L.hue([7, 4.2, 1.5]); body = new THREE.Mesh(M.body, L.body); edge = new THREE.Mesh(M.edges, L.edge); edge.frustumCulled = body.frustumCulled = false; body.renderOrder = 9; edge.renderOrder = 10; g.add(body, edge); return true; };
+  const dress = () => { const F = set.map(([n]) => n && figure(n)); if (!F.every(Boolean)) return false; const M = many(set.map(([, x, y, z, s], i) => [F[i], x, ship ? -(F[i].foot ?? 0) * s : y - F[i].high * s * 0.5, z, s])); if (body) { g.remove(body, edge); for (const m of [body, edge]) { m.geometry.dispose(); m.material.dispose(); } } L = looks(col, u, { w: 0.55, bright: me ? 0.9 : 0.6, solid: 0.95, high: 9, lies: g.userData.bends }); if (hue_) L.hue(hue_); if (kind_ === 'lanterns') L.hue([7, 4.2, 1.5]); body = new THREE.Mesh(M.body, L.body); edge = new THREE.Mesh(M.edges, L.edge); edge.frustumCulled = body.frustumCulled = false; body.renderOrder = 9; edge.renderOrder = 10; g.add(body, edge); return true; };
   // (what runs on a way lies along it, round every bend: lies(at) with at(metres of its own along it, from its middle, on the table) giving the place there)
   const xs = set.map(q => q[1]), tail = Math.min(...xs) - 0.55 * unit, nose = Math.max(...xs) + 0.55 * unit; g.userData.bends = ship && (set.length > 1 || /train|coaches/.test(kind_ ?? ''));
   g.userData.lies = (at, size) => { if (!L) return; L.uLie.value.set(tail, 1 / (nose - tail), size, 1); for (let i = 0; i < BENDS; i++) at((tail + (nose - tail) * i / (BENDS - 1)) * size, L.uBend.value[i]); };
@@ -171,11 +171,12 @@ export function hangs(name, col, u, { at, low = 0, size = 0.6, face = 0 }) {
   body.scale.setScalar(f.k); edge.scale.setScalar(f.k); L.uHigh.value = f.high / f.k; body.renderOrder = 14; edge.renderOrder = 15; body.frustumCulled = edge.frustumCulled = false; turn.add(body, edge); turn.scale.setScalar(size); g.position.set(at.x, 0, at.z); turn.position.y = at.y; g.add(turn);
   const tall = Math.max(0.03, at.y - low), cone = new THREE.Mesh(new THREE.CylinderGeometry(wide, 0.012, tall, 40, 1, true), flat(CONE, col, u)); cone.position.y = low + tall / 2; cone.renderOrder = 13; g.add(cone);
   const weak = f.weak.map(([n, P]) => ({ name: n, said: SAID[n], anchors: P.slice(0, 8).map(p => { const o = new THREE.Object3D(); o.position.set(...p); turn.add(o); return o; }), P: P.slice(0, 8), r: 0.05 }));
-  const seen = new Map(); let now = -1, since = 0, last = 0, k_ = 0;      // (seen: at what time each was called)
+  const lines = edgesOf(f); let fine = 1; const seen = new Map(); let now = -1, since = 0, last = 0, k_ = 0;      // (seen: at what time each was called)
   const call = i => { now = i; since = last; if (i >= 0) { const w = weak[i]; seen.set(i, last); const near = w.P.length > 1 ? Math.min(...w.P.slice(1).map(p => Math.hypot(p[0] - w.P[0][0], p[1] - w.P[0][1], p[2] - w.P[0][2]))) : 1, r = Math.min(0.062, Math.max(0.03, near * 0.62)); L.uWeak.value.forEach((v, j) => { const p = w.P[j]; if (p) v.set(p[0] / f.k, p[1] / f.k, p[2] / f.k, r / f.k); else v.set(9, 9, 9, 0.001); }); } };
   let theta = facing(face);
   const spine = []; for (let i = -4; i <= 4; i++) for (const y of [0.25, 0.7]) spine.push(new V(i * 0.115, f.high * y, 0)); for (const z of [-0.36, 0.36]) spine.push(new V(-0.05, f.high * 0.4, z * f.wide), new V(0.08, f.high * 0.4, z * f.wide));
-  g.userData = { high: f.high * size, turn, weak, spine, get now() { return now; }, ends: [], unit: size, set(k, age, said = null, only = null, eye = null) {
+  g.userData = { high: f.high * size, turn, weak, spine, get now() { return now; }, ends: [], unit: size, set(k, age, said = null, only = null, eye = null, points = 0) {
+    if (points && Math.abs(points - fine) > fine * 0.12) { fine = points; lines.instanceCount = edgesAt(f, points); }
     const dt = Math.max(0, age - last); last = age; if (eye != null) { const d = facing(eye) - theta; theta += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 0.45); } L.uShow.value = Math.min(1, age / 1.9); L.uOn.value = k; cone.material.uniforms.uOn.value = k * Math.min(1, age * 1.5); turn.rotation.y = theta + 0.62 * Math.sin(age * 0.21 - 0.25); turn.position.y = at.y + 0.004 * Math.sin(age * 0.8); body.visible = edge.visible = cone.visible = k > 0.004;
     if (weak.length && age > 1.6) { let want = -2; if (only) want = weak.findIndex((w, i) => only.test(w.name) && (!seen.has(i) || age - seen.get(i) < 2.2 || i === now)); if (want < 0 && only) want = weak.findIndex(w => only.test(w.name));
       if (want < 0 && said) { let best = -1; weak.forEach((w, i) => { const at = w.said ? said.text.search(w.said) : -1; if (at >= 0 && at / said.text.length <= said.f + 0.02 && at > best) { best = at; if (said.f - at / said.text.length < 0.4) want = i; } }); }
