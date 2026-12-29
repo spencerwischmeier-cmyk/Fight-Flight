@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { MISSIONS } from '../src/mission-data.js';
-import { chosen, SKIES } from './veilshots.mjs';
+const { chosen, SKIES } = await import(process.env.SHOTS ?? './veilshots.mjs');          // (SHOTS=./ferryshots.mjs: the fortieth flown whole)
 fs.mkdirSync('shots', { recursive: true });
 const t00 = Date.now(), W = +(process.argv[2] ?? 844), H = +(process.argv[3] ?? 390), root = path.resolve(import.meta.dirname, '..'), threeDir = path.join(root, 'node_modules/three/build'), files = [];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
@@ -17,10 +17,10 @@ const sheet = () => files.length && spawnSync('montage', ['-label', '%t', ...fil
 process.on('SIGTERM', () => { sheet(); browser.close(); process.exit(1); });
 let errors = 0, failed = 0; const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); }, said = n => console.log(`     ${n} (${Math.round((Date.now() - t00) / 1000)} s)`);
 try {
-  const page = await browser.newPage(); await page.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await page.setRequestInterception(true);
+  const page = await browser.newPage(); await page.setViewport({ width: W, height: H, deviceScaleFactor: +(process.env.DPR ?? 1), isMobile: true, hasTouch: true }); await page.setRequestInterception(true);
   page.on('request', req => { const m = req.url().match(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\/build\/(.+)$/); if (m) return req.respond({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(threeDir, m[1])) }); req.continue(); });
   page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).slice(0, 600)); });
-  page.on('console', msg => { const t = msg.text(); if (msg.type() === 'error' && !/404|GPU stall/.test(t)) { errors++; console.log('[console error]', t.slice(0, 900)); } });
+  page.on('console', msg => { const t = msg.text(); if (t.startsWith('AT ')) console.log('     ' + t); if (msg.type() === 'error' && !/404|GPU stall/.test(t)) { errors++; console.log('[console error]', t.slice(0, 900)); } });
   await page.evaluateOnNewDocument(ids => localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(ids.map((id, i) => [id, { cleared: true, rank: 'SAB'[i % 3], score: 9000 + i, time: 200 + i, fast: 190 + i }])))), [...MISSIONS.map(m => m.id), 'long-swell', 'small-light', 'following-sea', 'lights-out', 'evensong']);
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&nowarm=1&rough&area=delta`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing && window.__game.areas?.at === "delta"', { timeout: 150000 }); said('the page is ready');
@@ -55,7 +55,7 @@ try {
   let lost = false;
   for (const x of chosen(process.env.ONLY)) {
     if (x.begin) { lost = false; await start(...x.begin); await pass(0.1); await page.evaluate(() => { window.__game.combat.player.invuln = 999; }); continue; } if (lost && !x.size) continue;
-    if (x.until) { const t = await until(...x.until); check(x.until[2], t > 0, `${x.until[1]} s`); if (!(t > 0)) lost = true; await page.evaluate(() => { window.__game.combat.player.invuln = 999; }); } else if (x.pass) await pass(x.pass); else if (x.js) await js(x.js); else if ('pilot' in x) await page.evaluate(p => window.__t.pilot(p ? null : false), x.pilot); else if ('cam' in x) await cam(x.cam); else if (x.pic) await pic(x.pic, x.k ?? 3); else if (x.size) await page.setViewport({ width: x.size[0], height: x.size[1], deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    if (x.until) { const t = await until(...x.until); check(x.until[2], t > 0, `${x.until[1]} s`); if (!(t > 0)) lost = true; await page.evaluate(() => { window.__game.combat.player.invuln = 999; }); } else if (x.pass) await pass(x.pass); else if (x.js) await js(x.js); else if ('pilot' in x) await page.evaluate(p => window.__t.pilot(p ? null : false), x.pilot); else if ('cam' in x) await cam(x.cam); else if (x.pic) await pic(x.pic, x.k ?? 3); else if (x.size) await page.setViewport({ width: x.size[0], height: x.size[1], deviceScaleFactor: +(process.env.DPR ?? 1), isMobile: true, hasTouch: true });
   }
 } catch (e) { failed++; console.log('FAIL', String(e?.stack ?? e).slice(0, 900)); }
 await browser.close(); server.close(); sheet(); check('no page errors', errors === 0, String(errors)); console.log(`     ${Math.round((Date.now() - t00) / 1000)} s`); process.exit(failed ? 1 : 0);

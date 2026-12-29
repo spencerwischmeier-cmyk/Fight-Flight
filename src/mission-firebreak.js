@@ -15,7 +15,7 @@ export const FIREBREAK = {
   id: 'firebreak', name: 'Firebreak', place: 'Hundred Steps', sky: 'dusk', kind: 'defence', act: 4, area: 'delta',
   blurb: 'The forest burns, and eight hundred people are on the temple.',
   medal: { name: 'Firebreak', text: 'Hold the fire before Hundred Steps.' },
-  checkpoints: true, look: 'snow',
+  checkpoints: true, look: 'snow', words: { Now: 'NOW', Next: 'NEXT', 'Hundred Steps': 'TEMPLE' },
   brief: ['a49Brief1', 'd49Brief2', 'i49Brief3'],
   expect: 'Fly low over the marks on the line, before the fire gets there. Where you have been a flare burns for a minute, and Drover drops his water on it. Without a flare half of it falls beside. Take the pieces called Now and Next first, and keep the fighters off the flying boats.',
   suits: { by: 'turn', text: 'One that turns well: up and down one slope, again and again.' },
@@ -74,6 +74,7 @@ export class Firebreak extends Veil {
     const F = this.thing('fires'), run = this.phase === 1; if (F && !this.segs.some(s => s.fires)) this._light(); let near = 1e9;
     for (const s of this.segs) {
       if (s.out) { if (s.k > 0) { s.k = Math.max(0, s.k - dt / 5); if (s.fires) for (const q of s.fires) q.f.k = s.k; this._steam(s, dt, 0.5); } continue; }
+      if (s.wet >= 1 && this.far(this.spot(s, 0, _w)) < 3800) this._mist(s, dt);          // (what is laid steams, low between the trees: one sees which pieces are done)
       if (run) s.fx -= s.v * dt * (s.through ? 1.25 : 1); else if (this.phase === 0) s.fx -= s.v * dt * 0.3;
       if (!s.through && s.fx <= s.x + 25) { if (s.wet >= 1) { s.out = true; this.once('d49Holds', 5, 0.3, 8); continue; } s.through = true; this.tell.toast('The fire is through the line', 'bad'); this.once('a49Through', 7, 0, 8); }
       if (s.through && s.wet >= 1) { s.out = true; this.tell.toast('It is out again', 'good'); continue; }
@@ -88,12 +89,14 @@ export class Firebreak extends Veil {
     if (s && !s.out && Math.abs(x - s.fx - 40) < 90 && h < 62) { if ((this.hot -= dt) <= 0) { this.hot = 0.7; this.C._hurt?.(this.pick({ easy: 3, normal: 5, hard: 7 }), 'fire'); this.tell.toast('Too hot: not into the flames', 'bad'); } }
     if (s && !s.out && x > s.fx - 160 && x < s.fx + 700 && h < 520 && (this.puffT = (this.puffT ?? 0) - dt) <= 0) { this.puffT = 0.09; _v.copy(P.pos).addScaledVector(P.fwd, 90 + 160 * Math.random()); _v.x += (Math.random() - 0.5) * 90; _v.z += (Math.random() - 0.5) * 90; _v.y += (Math.random() - 0.5) * 50; this.C._spawn?.(Math.random() < 0.12 ? 'ember' : 'soot', _v, 9, 8, 4, 1.5, 16, 42); }
   }
+  _mist(s, dt) { if ((s.mT = (s.mT ?? 0) - dt) > 0) return; s.mT = 0.5; this.here(s.x + (Math.random() - 0.5) * 50, s.z + (Math.random() - 0.5) * STEP, 0, _v); _v.y = this.land(_v.x, _v.z) + 5; const A = this.air; if (A) A.puff(_v.x, _v.y, _v.z, 5, 5 + 3 * Math.random(), 2, 7, 12, 50, 0.6, 0.3); else this.C._spawn?.('smoke', _v, 3, 6, 1, 4, 8, 26); }
   _steam(s, dt, k) { if ((s.sT = (s.sT ?? 0) - dt) > 0) return; s.sT = 0.16; this.here(s.fx + (Math.random() - 0.5) * 60, s.z + (Math.random() - 0.5) * STEP, 0, _v); _v.y = this.land(_v.x, _v.z) + 6; const A = this.air; if (A) A.puff(_v.x, _v.y, _v.z, 9, 14 + 8 * Math.random(), 3, 6, 14, 60 * k + 24, 0.8, 0.4); else this.C._spawn?.('smoke', _v, 4, 12, 2, 3, 8, 30); }
 
   // ---- he marks: low over a piece that is still dry
   _marks(dt) {
     const P = this.C.player; for (const s of this.segs) {
-      if (s.mark > 0) { if (s.wet >= 1 || s.out) { s.mark = 0; continue; } if ((s.burn -= dt) <= 0 && !this.boats.some(b => b.to === s && b.f.alive && b.f.pos.distanceTo(this.spot(s, 0, _w)) < 2600)) { s.mark = 0; if (this.t > (this.outT ?? 0)) { this.outT = this.t + 14; this.tell.toast('A flare has burnt out: mark it again', 'bad'); } continue; } if ((s.bt = (s.bt ?? 0) - dt) <= 0) { s.bt = 0.08; this.spot(s, 16, _v); this.C._spawn?.('flare', _v, 0, 5, 0, 0.18, 13 + 4 * Math.random(), 15); if (Math.random() < 0.3) this.C._spawn?.('smoke', _v, 4, 12, 2, 4, 4, 22); } continue; }
+      if (s.mark > 0) { if (s.wet >= 1 || s.out) { s.mark = 0; continue; } if ((s.burn -= dt) <= 0 && !this.boats.some(b => b.to === s && b.f.alive && b.f.pos.distanceTo(this.spot(s, 0, _w)) < 2600)) { s.mark = 0; if (this.t > (this.outT ?? 0)) { this.outT = this.t + 14; this.tell.toast('A flare has burnt out: mark it again', 'bad'); } continue; } if ((s.bt = (s.bt ?? 0) - dt) <= 0) { s.bt = 0.08; this.spot(s, 16, _v); this.C._spawn?.('flare', _v, 0, 5, 0, 0.18, 22 + 7 * Math.random(), 25); if (Math.random() < 0.34) this.C._spawn?.('smoke', _v, 5, 17, 2, 5, 5, 30); }          // (its light and its smoke stand over the trees: seen from the other end of the line)
+        continue; }
       if (s.wet >= 1 || s.out || P.dead) continue; this.spot(s, 0, _v); const dx = P.pos.x - _v.x, dz = P.pos.z - _v.z; if (Math.abs(dx) < 175 && Math.abs(dz) < STEP * 0.55 && P.pos.y - _v.y < 300) { s.mark = this.marked = this.marked + 1; s.burn = this.pick(BURNS); this.tell.toast('Marked', 'good'); this.tell.beep?.(880, 0.07, 0.08); if (this.marked === 1) this.once('d49See', 6, 0.2, 7); }
     }
   }

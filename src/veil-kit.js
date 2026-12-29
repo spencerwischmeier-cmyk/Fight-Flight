@@ -24,8 +24,10 @@ export class Veil extends Reed {
   sleep(r, on = true) { const e = r.e; if (on === !!r.sleeps) return; r.sleeps = on; if (on) { r.k0 = e.k; e.k = { ...e.k, gunRange: 0, flakRange: 0, mslRange: 0 }; } else if (r.k0) e.k = r.k0; }
   // The clouds that fall, rise and hang (src/north-white.js: white in the sun, blue in the shade), if there is a page: `look: 'snow'` in the mission's data
   get air() { if (!this.view && this.t > (this.airT ?? -1)) { this.airT = this.t + 1; this.view = this.tell.north?.(this.m) ?? null; } return this.view?.falls ?? null; }          // (asked again every second until it has come)
+  // A mark with a word beside its distance, where the diamond alone does not say what is wanted (`words` in the mission's data: { 'Now': 'NOW' }); the pool is everybody's, so it is given back without them
+  mark(marks, pool, phase) { const r = super.mark(marks, pool, phase), W = this.m.words; this.pool0 = pool; for (const k of marks) k.word = W?.[k.name] ?? null; return r; }
   smoke(p, k = 1, up = 9) { const C = this.C; C._spawn?.(Math.random() < 0.3 ? 'fire' : 'soot', p, 2 * Math.random(), up, 1, 3.2, 4 * k, 17 * k); }
-  release() { super.release(); this.view?.remove?.(); this.view = null; for (const r of this.own) { if (r.hid) { r.hid = false; r.e.alive = !r.dead; } if (r.e.alive) this.C.remove?.(r.e); } this.own.length = 0; }
+  release() { super.release(); for (const k of this.pool0 ?? []) k.word = null; this.view?.remove?.(); this.view = null; for (const r of this.own) { if (r.hid) { r.hid = false; r.e.alive = !r.dead; } if (r.e.alive) this.C.remove?.(r.e); } this.own.length = 0; }
 }
 
 // Drover on a river that lies higher than the sea: src/mission-drover.js has him on the sea, at nought; here he is flown so many metres higher, and what he throws up with him. He comes in with the long water behind him, turns round on the
