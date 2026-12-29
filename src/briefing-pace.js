@@ -6,7 +6,7 @@
 // No page, no three.js: plain sums, checked by tools/tableleantest.node.mjs. main.js gives the picture its size (`size`), briefing-table.js does the rest (`spare`, `glow`).
 import { Governor, LADDER } from './governor.js';
 
-// (cost: the chip's work beside step 0, counted with tools/tablecount.chrome.mjs: 370 to 640 sums a point for the table, some 150 more for the glow and the last pass)
+// (cost: the chip's work beside step 0, counted with tools/tablecount.chrome.mjs: 160 to 500 sums a point for the table, 420 to 1,250 before round 41; some 150 more for the glow and the last pass)
 export const STEPS = [
   { size: 1, glow: 1, spare: 0, cost: 1 },
   { size: 0.9, glow: 1, spare: 0, cost: 0.81 },
@@ -18,7 +18,7 @@ export const STEPS = [
   { size: 0.5, glow: 2, spare: 3, cost: 0.21 },
 ];
 export const MODES = { auto: { top: 0, low: 7, start: 0 }, best: { top: 0, low: 4, start: 0 }, smooth: { top: 2, low: 7, start: 2 } };      // (the setting "Picture")
-const FLIGHT = 1500, TABLE = 700, BUSY = 9;          // (sums a point of a picture of the flight, and of the table, at step 0; ms of script in a frame from which on its length says nothing of the chip)
+const FLIGHT = 1500, TABLE = 550, BUSY = 9;          // (sums a point of a picture of the flight, and of the table, at step 0; ms of script in a frame from which on its length says nothing of the chip)
 
 export class TablePace {
   // flight: the flight's own governor, if there is one; still: nothing is ever given up (the checks' pictures)
