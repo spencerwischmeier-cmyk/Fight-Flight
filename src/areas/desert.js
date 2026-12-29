@@ -226,6 +226,7 @@ ${FLARES.map((q, i) => `
 const LIGHT = /* glsl */`
   // (what the sun does not reach: the sky lights it, blue, and from the sun's side of the sky more than from the other; deep in a canyon the red walls light it)
   { float shade4 = (1.0 - shadow) * uDayK.w; if (shade4 > 0.0) col *= mix(vec3(1.0), mix(vec3(1.42, 0.93, 0.66), vec3(0.86, 0.96, 1.16), smoothstep(0.66, 0.96, shadeAt.y)), 0.85 * shade4) * clamp(1.0 + 1.1 * shade4 * ripple4, 0.7, 1.35); }
+  col *= mix(vec3(1.0), vec3(0.78, 0.97, 1.22), smoothstep(5.5, 6.8, uLamps));      // (by moonlight red sand is hardly red)
   col += alb * glow4;      // (lamps, flares, and what the sunlit sand throws back up: summed where the ground is told, for nothing then has to be kept that long)
 `;
 
