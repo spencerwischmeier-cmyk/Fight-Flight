@@ -12,7 +12,7 @@ export default {
     inks: ['168,174,186', '74,80,92', 0.74], touch: false,
     layers: [{ kind: 'patches', col: '#33365c', big: 3.2, long: 2.2, cut: 0.5, soft: 0.14, seed: 41, a: 0.6 }, { kind: 'fade', col: '#4b5876', a: 0.26, seed: 12 }, { kind: 'panels', m: 0.7, cols: ['#2f3a56', '#212a40'], n: 7, seed: 6, a: 0.6 }, { kind: 'panels', cols: ['#c6c4ba', '#aeaea7'], n: 6, seed: 9, a: 0.6, on: 'bottom' }, { kind: 'lead', m: 0.8, col: '#161b28', w: 0.11, on: 'top bottom' }, { kind: 'glare', m: 1, col: '#15181f' }] },
   metal: [0.8, 0.15],
-  hook: { z: 1.95, len: 1.3 }, tank: null,
+  hook: { z: 2.45, len: 1.1 }, tank: null,
   plan: { wing1: [1, 0.27, 0.5], hole: [-0.5, 1.1], panel: [0.5, 0.2], edge: ['aileronL', 0.5], wing2: [-1, 0.45, 0.35], door: [-0.3, 2.4], petal: [0, 60], tip: ['tipL', 0.5] },
   hurt: [
     {at: [2.517, 0.291, -0.303], n: [-0.011, 0.999, 0.037], r: 0.3, stage: 1, kind: 'through'},
