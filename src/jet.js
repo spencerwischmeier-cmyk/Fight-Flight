@@ -119,7 +119,7 @@ const VEIL_MAIN = /* glsl */`
   vec4 mist = vec4(0.0); if (uMistOn > 0.5) mist = texture2D(uMist, vec2(0.5));
   float od = clamp(mist.w + dot(mist.xyz, vVeilWorld - uMistAt), 0.0, 2.0 * mist.w);
   if (od > 0.0) {
-    float tv = exp(-od * length(toFrag) * 0.05);      // (0.05: SIGMA in shaders.js)
+    float tv = 0.42 + 0.58 * exp(-od * length(toFrag) * 0.05);      // (0.05: SIGMA in shaders.js. Round 37: four tenths of his own aircraft always come through: in the thick of a cloud there were two flames and nobody before them)
     vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
     gl_FragColor.rgb = mix(cl.rgb / max(1.0 - cl.a, 0.25), gl_FragColor.rgb, tv);
   }

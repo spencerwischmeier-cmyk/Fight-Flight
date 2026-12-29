@@ -91,13 +91,15 @@ void main() {
   gl_FragColor = vec4((uAmbTop * 2.7 + uSunE * 0.10) * a, a);
 }`;
 
+const lum = c => (c ? 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z : 0.2);
 export class CloudWake {
   constructor(scene, far, world) {
     this.world = world; this.n = 0; this.last = -9; this.turn = 0; this.seen = new WeakMap(); this.me = {}; this.shed = -9; this.seed = 0.37; this.past = 0; this.streamed = -9; this.due = 0; this.eye = new THREE.Vector3(0, -9e9, 0);
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const dyn = () => { const a = new THREE.InstancedBufferAttribute(new Float32Array((MOST + 1 + PAST) * 4).fill(-99), 4); a.setUsage(THREE.DynamicDrawUsage); return a; };
-    g.setAttribute('aAt', this.at = dyn()); g.setAttribute('aGo', this.go = dyn());      // (the last one is the burner's glow: its number stays under 0)
+    g.setAttribute('aAt', this.at = dyn()); g.setAttribute('aGo', this.go = dyn());      // (number MOST is the burner's glow: its own number stays under 0. Round 37: so did that of every other one until it was first used, a hundred glows laid on one another: the white disc that hid him in every cloud)
+    for (let i = 0; i <= MOST + PAST; i++) if (i !== MOST) this.go.setW(i, 0.5);
     g.instanceCount = MOST + 1 + PAST;
     const cu = world.cloudPass?.u ?? {}, zero = { value: new THREE.Vector3() };
     this.glow = { value: new THREE.Vector4(0, 0, 0, 0) }; this.time = { value: 0 };
@@ -144,7 +146,7 @@ export class CloudWake {
       const c = W.cloudAt?.(f.pos.x, f.pos.y, f.pos.z) ?? 0, k = shedding(this.me, c, time), v = f.speed ?? 250;
       this.owed = k > 0 && dt > 0 ? (this.owed ?? 0) + dt * SHREDS[W.spare ?? 0] * k : 0;
       while (this.owed >= 1) { this.owed--; this._tear(f.pos, f.forward, v, time - this._rnd() * dt); }
-      glow = Math.min(1, c * 1.8) * Math.min(1, Math.max(0, f.spool ?? f.boost ?? 0)) * (game.scenery?.air ? 0.30 : 0.9);      // (in the high mountains, whose skies have cloud in the valleys, he goes through it again and again: a glow, and not a white disc over all there is)
+      glow = Math.min(1, c * 1.8) * Math.min(1, Math.max(0, f.spool ?? f.boost ?? 0)) * Math.min(0.5, 0.05 + 1.1 * lum(W.cloudPass?.u.uAmbTop?.value));      // (a glow in the mist round his flames, as bright as the hour allows)
       if (glow > 0.01) { g.x = f.pos.x - f.forward.x * 11; g.y = f.pos.y - f.forward.y * 11; g.z = f.pos.z - f.forward.z * 11; }
     }
     g.w += (glow - g.w) * Math.min(1, dt * 6); if (g.w < 0.01) g.w = 0;

@@ -7,7 +7,7 @@ import { SeaLight, seaUniforms } from './sea-light.js';
 import { BACK_VERT, BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG, HEAVE } from './shaders.js';
 import { MixedMap, TALL, Standing } from './sky-front.js';
 import { Aurora, LIGHT, GLOW } from './aurora.js';
-import { DUSK_CLOUD, DUSK_CAPS } from './sky.js';
+import { DUSK_CLOUD, DUSK_CAPS, DUSK_SUN } from './sky.js';
 import { drawWisps, WISPS } from './sky-wisps.js';
 import { makeSkyClouds } from './sky-clouds.js';
 import { makeGrain } from './sky-grain.js';
@@ -143,7 +143,7 @@ export class World {
     this.wall = null; this.wallIn = 1;                     // a front that stands (_walled)
     this.meet = null;                                      // two skies' clouds at once, while one gives way to the other (meetClouds)
     this._blown = {}; this.windFrom = [0, 0];              // where the noise stood when this sky's wind took it over
-    this.cloudSun = 1; this.cloudAmb = 1;                  // a preset's own strength for sun and skylight on the clouds
+    this.cloudSun = DUSK_SUN; this.cloudAmb = 1;                  // a preset's own strength for sun and skylight on the clouds
     this.shafts = 1; this.caps = DUSK_CAPS;                                 // how much cloud clings to the hills: [ridges, valleys] (sky-caps.js)
     this.setQuality(this.qualityName);
     this.applyAtmosphere();
@@ -236,7 +236,9 @@ export class World {
     const e = a.sunIrradiance(3.4);
     // (by a high sun a cloud is white, whatever the air has taken out of the light on its way: in the sunlight's own cream a noon heap was the colour of wool)
     const high = Math.min(1, Math.max(0, (a.sunDir.y - 0.25) / 0.35)) * 0.6, y = 0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2];
-    c.uSunE.value.set(e[0] + (y - e[0]) * high, e[1] + (y - e[1]) * high, e[2] + (y - e[2]) * high).multiplyScalar(this.cloudSun);
+    // (round 37: and a sun at the horizon is not brick red on them: what comes round it from the whole bright sky there is gold. All of dusk's clouds were one salmon)
+    const low = 0.27 * (1 - Math.min(1, Math.max(0, (a.sunDir.y - 0.03) / 0.12))) * (a.sunDir.y > 0 ? 1 : 0);
+    c.uSunE.value.set(e[0] + (y - e[0]) * high + (1.12 * y - e[0]) * low, e[1] + (y - e[1]) * high + (1.04 * y - e[1]) * low, e[2] + (y - e[2]) * high + (0.78 * y - e[2]) * low).multiplyScalar(this.cloudSun);
     c.uAmbTop.value.set(a.ambSky[0], a.ambSky[1], a.ambSky[2]).multiplyScalar(1.0 * this.cloudAmb);
     c.uAmbBot.value.set(a.ambHorizon[0], a.ambHorizon[1], a.ambHorizon[2]).multiplyScalar(0.3 * this.cloudAmb);
     const eh = a.sunIrradiance(10.5);
@@ -409,17 +411,17 @@ export class World {
     const S = 12 / 65536, wind = this.field.uWind.value, b = this.cloudBillow || 0, top = h / hr;
     const thin = 1 - 1.1 * L.cloudFill * ss(0.19, 0.36, h), covH = cov * ss(0, 0.06, hr) * (1 - ss(0.3, 1, hr)) * thin;
     if (covH <= 0.001) return 0;
-    const T = this.field.uCloudSea?.value.w > 0.5, n = T ? this._aslant(x, y, z, S, wind) : this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z), fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
+    const T = this.field.uCloudSea?.value.w > 0.5 || L.cloudLift < -1000, n = T ? this._aslant(x, y, z, S, wind) : this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z), fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
     const up = L.cloudRag > 0 ? Math.min(L.cloudRag * (1.9 * Math.max(0.95 - cov, 0) + 1.9 * Math.min(1, Math.max(0, 0.86 - 0.45 * n[1] - 0.30 * n[2] - 0.25 * n[3]))), 0.085) : Math.min(0.13 * Math.min(1, Math.max(0, 1.02 - n[1] - 0.35 * cov)), 0.3 * g), hh = hr - up / Math.max(top, 0.04);      // (hh: above the underside, which hangs in rolls and udders, as solid() in shaders.js has it)
     if (hh < 0) return 0;
     const fill = L.cloudFill * (1 - ss(0.24, 0.42, h - up)) * (L.cloudRag > 0 ? ss(0, L.cloudRag, h - up) * ss(0.02, 0.40, cov) : 1);
     const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9;
     const xt = Math.min(1, Math.max(0, torn) + cov * fill) - 1 + covH;
-    const big = ss(0.08, 0.55, top), bump = Math.min(1, Math.max(0, 0.5 + (n[1] * (0.05 + 0.41 * big) + n[2] * (0.35 - 0.04 * big) + n[3] * (0.60 - 0.37 * big) - 0.68) * 2.7));
+    const big = ss(0.08, 0.55, top), dk = L.cloudRag > 0.02, bump = Math.min(1, Math.max(0, 0.5 + ((dk ? n[1] * 0.62 + n[2] * 0.26 + n[3] * 0.12 : n[1] * (0.05 + 0.51 * big) + n[2] * (0.35 - 0.07 * big) + n[3] * (0.60 - 0.44 * big)) - 0.68) * (2.7 + 0.9 * big)));      // (dk: DECK in shaders.js)
     const foot = 0.76 + 0.44 * Math.min(1, Math.max(0, 1.455 - 1.82 * cov)), bite = (foot + (1 - foot) * ss(0.02, 0.55, hh)) * (1 - 1.5 * fill) + 2 * Math.max(L.cloudRag, 0) * (1 - ss(0, 0.2, hh));
-    const side = 1 - Math.min(cov * (1.5 - 0.38 * big), 1), roof = ss(1 - Math.min(0.75, 0.155 / Math.max(top, 0.04)), 1, hr);
+    const side = 1 - Math.min(Math.max(cov - big * hr * (0.86 - 0.80 * n[1]), 0) * (1.5 - 0.38 * big), 1), roof = ss(1 - Math.min(0.75, 0.155 / Math.max(top, 0.04)), 1, hr);
     const xh = Math.max(1 - Math.sqrt(side * side + roof * roof), 0) * ss(0, 0.03 + 0.45 * Math.min(1, Math.max(0, 0.74 - n[2])), hh) * (0.6 + 0.4 * thin) * 1.28 - 0.19 * roof - bite * (1 - bump), deep = 1.05 - 0.57 * big;
-    const eaten = 0.42 * (0.30 + 0.75 * b), d = (Math.min(1, (xt + (xh - xt) * b) / (covH + (deep - covH) * b)) - eaten) / (1 - eaten);        // (what the fine noise eats off the edges, on average)
+    const eaten = 0.42 * (0.30 + (dk ? 0.25 : 0.75) * b), d = (Math.min(1, (xt + (xh - xt) * b) / (covH + (deep - covH) * b)) - eaten) / (1 - eaten);        // (what the fine noise eats off the edges, on average)
     return d <= 0 ? 0 : Math.min(1, d * (1 + 5.2 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * L.cloudDense;
   }
 

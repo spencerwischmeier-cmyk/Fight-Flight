@@ -20,7 +20,7 @@ What had to be learned, for who makes the next one:
 - Everything finer than about five points of the map (640 m) is evened out in `lay`; the small knobs come from the noise.
 - From below it is a grey lid whatever colour the morning has, and the air under it is grey too (land-shader.js, `vUnder`).
 - The fight's own questions (`World.cloudAt`, `cloudBetween`) see the same sea: who is in it is hidden, missiles lose him.
-- The burner's glow in the mist is a third of what it is elsewhere (cloud-wake.js, wherever `game.scenery.air` is): he goes through it again and again.
+- The burner's glow in the mist is one glow everywhere since round 37 (cloud-wake.js; it was laid on itself a hundred times).
 
 ## The air
 

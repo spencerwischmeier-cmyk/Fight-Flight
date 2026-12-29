@@ -139,8 +139,9 @@ export function* settle(cov, top, N, nz, { tall = 0.86, lone = 0.14, torn = 0.48
     for (let x = 0; x < N; rest(x) && (yield), x++) { let sum = 0; for (let k = -R; k <= R; k++) sum += b[(k & M) * N + x]; for (let y = 0; y < N; y++) { a[y * N + x] = sum / side; sum += b[((y + R + 1) & M) * N + x] - b[((y - R) & M) * N + x]; } }
   }
   for (let i = 0; i < N * N; i++) {
-    if (cov[i] <= 0) continue;
-    const s = a[i], x = i % N / N, y = Math.floor(i / N) / N, cap = 0.045 + tall * s * (1 - dome * (1 - smooth(0.25, 0.85, s))) * (0.55 - 0.2 * dome + (0.9 + 0.7 * dome) * smooth(0.30, 0.70, nz(1, x * 4 + 0.6, y * 4 + 0.35) * 0.45 + nz(0, x * 13, y * 13 + 0.4) * 0.55)), t = top[i];      // (and unevenly, in shoulders: smooth domes were igloos. `dome`: the great ones low at their edges, or they had walls)
+    if (i % (N * 64) === N * 64 - 1) yield; if (cov[i] <= 0) continue;
+    // (round 37: broad shoulders and heads a mile apart. Falling evenly from its heart to its rim every far tower was a tent; the root of the cover makes a dome of it)
+    const s = a[i], x = i % N / N, y = Math.floor(i / N) / N, broad = 0.45 * s + 0.50 * Math.sqrt(1 - (1 - s) * (1 - s)), cap = 0.045 + tall * broad * (0.80 + 0.36 * smooth(0.36, 0.64, nz(1, x * 29 + 0.7, y * 29 + 0.1))) * (1 - dome * (1 - smooth(0.25, 0.85, s))) * (0.55 - 0.2 * dome + (0.9 + 0.7 * dome) * smooth(0.30, 0.70, nz(1, x * 4 + 0.6, y * 4 + 0.35) * 0.45 + nz(0, x * 13, y * 13 + 0.4) * 0.55)), t = top[i] * Math.pow(Math.max(cov[i], 0.10) / 0.88, -0.5);      // (and unevenly, in shoulders: smooth domes were igloos. `dome`: the great ones low at their edges, or they had walls)
     top[i] = t < cap * 0.6 ? t : cap * (1 - 0.4 * Math.exp(-(t / cap - 0.6) / 0.4));      // (it bends over toward the cap instead of being cut off at it)
     if (lone) cov[i] *= smooth(0.2 * lone, lone, s) * (1 - torn * (1 - smooth(lone, 0.46, s)));      // (`torn`: the small ones thinner, so that the noise bites through them: a small cloud is a rag, not an egg)
   }
