@@ -26,6 +26,15 @@ export async function traitHand(what, { game, on, emit, skill }) {
     mw46() { const x = ahead(); if (!T.on && T.state === 'ready' && x && !x.t.ship && x.d > 900 && x.off < 12) press(); else if (T.on && x && (x.d < 420 || x.off > 40)) press(); },
     ag83() { const r = T.kit?.ring; if (T.state === 'ready' && r?.on && r.who && r.who.hp > 60) press(); },
     pr87() { if (T.state === 'ready' && f.pos.y < 5500 && !C.target?.ship && near(6000) > 1) press(); },
+    lf66() { const x = ahead(); const c = comes(); if (!held && T.state === 'ready' && T.full > 0.6 && !c && x && x.d < 1500 && x.off > 25) { key(true); held = 1; } else if (held && (c || !x || x.off < 6 || !T.on)) { key(false); held = 0; } },
+    jk17() { const c = comes(), x = ahead(); if (!held && T.state === 'ready' && T.full > 0.5 && ((c && c.m.dir.dot(f.forward) > 0.3 && sure(c.m)) || (x && x.d > 5000 && x.off < 10))) { key(true); held = 1e-6; } else if (held) { held += 1 / 60; if (!T.on || (held > 1.8 && !c && (!x || x.d < 3500))) { key(false); held = 0; } } },
+    el64() { if (T.state === 'ready') { const x = ahead(); if (x && x.d < 1250 && x.off < 50 && (near(2200) > 1 || C.enemies.length < 3)) press(); } },
+    bk61() { const c = comes(); if (c && T.state === 'ready' && sure(c.m) && c.d / Math.max(120, c.m.speed + 60) < 0.95) { f.stickX = Math.random() < 0.5 ? 1 : -1; press(); } },
+    cg66() { const x = ahead(); if (T.state === 'ready' && x && !x.t.ship && !x.t.fort && !x.t.ace && x.d < 3200 && x.off < 20 && near(6000) > 1) press(); },
+    sq64() { if (!held && T.state === 'ready' && ahead()?.off < 9) { key(true); held = 1e-6; } else if (held) { held += 1 / 60; if (!T.on || held > 3 || T.kit.marks.length > 4) { key(false); held = 0; } } },
+    hr61() { const c = comes(); if (T.state === 'ready' && ((c && c.d < 1500 && sure(c.m)) || C.player.damage > 70)) press(); },
+    ms87() { const x = ahead(); if (!held && T.state === 'ready' && x && x.d > 900 && x.d < 6000 && x.off < 4) { key(true); held = 1e-6; } else if (held) { held += 1 / 60; if (!T.on || (held > 0.7 && x && x.off < 0.5 + 0.5 * (1 - skill().stick)) || held > 3) { key(false); held = 0; } } },
+    qt90() { if (!held && T.state === 'ready' && C.target?.alive && C.target.dist < 4500) { key(true); held = 1e-6; } else if (held) { held += 1 / 60; const x = ahead(); if (!T.on) { key(false); held = 0; } else if (held > 2.6 && x && x.d < 2900 && x.off < 2.5) { key(false); held = 0; } } },
   };
   let uses = 0; on('trait', (i, w) => { if (w === 'on') uses++; });
   return { T, a, get uses() { return uses; }, get slow() { return T.slow; }, begin() { uses = 0; held = 0; answered.clear(); f.setAirframe(a.fly); C.setUpgrades(null, fighting(a)); C._rearm?.(); }, step() { if (use === '1' && T.here && !C.player.dead) HAND[id]?.(); } };
