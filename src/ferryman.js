@@ -36,7 +36,7 @@ export const FERRYMAN_LINES = {
 export const BED = { x: -600, z: 6200, heading: 221 }, WAY = [{ x: 250, z: 7150 }, { x: 900, z: 7900 }, { x: 1420, z: 8650 }];
 const GUNS = ['turret', 'launcher', 'radar'], KM = 1 / SCALE, HOT = [1.0, 0.42, 0.14];
 const STAGE = {
-  name: NAME, line: 'An island that was on no map', music: 'ferryman', half: [165, 118, HALF * SCALE], mid: 58, tint: [1.5, 1.42, 1.25], shape: 'box', loop: 'tracksLoop', hatch: [0, 66, 60], leash: 2500, lens: [1.5, 2.1], guard: true, quiet: 11.5, beam: 1700, beamK: 0.45,
+  name: NAME, line: 'An island that was on no map', music: 'ferryman', half: [165, 118, HALF * SCALE], mid: 58, tint: [1.5, 1.42, 1.25], shape: 'box', loop: 'tracksLoop', hatch: [0, 66, 60], leash: 2500, lens: [1.5, 2.1], guard: true, guide: true, quiet: 11.5, beam: 1700, beamK: 0.45,
   tips: [[0, 62, -206], [0, 50, 202], [65, 70, -97], [-65, 70, -97], [65, 70, 79], [-65, 70, 79], [0, 92, 0], [56, 0, 0], [-56, 0, 0]],
   steps: [{ kinds: GUNS, need: 6 }, { kinds: ['engine'], need: 4 }, { heart: true }], says: [['fySteps1', 'harbourmaster', 'Shut the doors. Shut all of them, and keep her moving.']],
   film: [{ s: 3.9, still: true, from: [-0.46, 0.212, -1.18], look: [0.0, 0.27, -0.1], fov: 60 }, { s: 3.9, still: true, from: [0.60, 0.02, -0.66], look: [0.13, 0.15, 0.02], fov: 66 }, { s: 3.7, his: true, back: 260, fill: 1.0 }], short: [{ s: 3.4, his: true, back: 260, fill: 1.0 }], station: { bow: 50, up: 190, fills: 0.57 },
@@ -180,7 +180,7 @@ export class Ferryman extends Fortress {
   gathers(kind, t, wait) {
     const C = this.C, P = C.player; if (t < 0.1 && this.rang > 1) this.rang = 0; if (this.rang < 4 && t >= this.rang * 1.28) { this.rang++; toll(this.dist, 1, kind === 'line' ? 82 : 98); if (this.rang === 1) hear('bossGroan', this.pos, 1, 7000, { lag: 0, rate: 0.66 }); }
     if (kind === 'flood') {
-      if (this.birdT !== 1 && t < 1) { this.birdT = 1; const f = C.flight ?? game.flight, x = P.pos.x + f.forward.x * 1150, z = P.pos.z + f.forward.z * 1150; this.birdsAt.compose(_a.set(x, Math.max(this.water, C.ground?.(x, z) ?? 0) - DECK * SCALE + 30, z), _q.setFromEuler(_e.set(0, f.heading ?? 0, 0)), this.size); this.pose.birds = this.birdsAt; this.look.birds.u.value.x = 0; }
+      if (this.birdT !== 1 && t < 1) { this.birdT = 1; const f = C.flight ?? game.flight, x = P.pos.x + f.forward.x * 760, z = P.pos.z + f.forward.z * 760; this.birdsAt.compose(_a.set(x, Math.max(this.water, C.ground?.(x, z) ?? 0) - DECK * SCALE + 30, z), _q.setFromEuler(_e.set(0, f.heading ?? 0, 0)), this.size); this.pose.birds = this.birdsAt; this.look.birds.u.value.x = 0; hear('gulls', _a.set(x, P.pos.y, z), 1, 1500, { lag: 0, rate: 0.78 }); }
       if ((this.pourT = (this.pourT ?? 0) - 1 / 60) <= 0) { this.pourT = 0.045; const s = Math.random() < 0.5 ? 1 : -1, z = -196 + 90 * Math.random(); this.world([s * (wideAt(z) + 2), 4 + 18 * Math.random(), z], _c); C._spawn('puff', _c, rnd(6), -26 - 20 * Math.random(), rnd(6), 1.5 + Math.random() * 0.6, 14, 44 + 26 * Math.random()); }
     } else this.birdT = 0;
     if (kind === 'sky') { const n = Math.min(SHELLS, Math.floor((t - 0.5) / Math.max(0.12, (wait - 2.4) / SHELLS)) + 1); for (let i = 0; i < n; i++) if (this.shells[i].t < 0 || this.shells[i].t > 90) this._mortar(i, P); }

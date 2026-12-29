@@ -199,7 +199,7 @@ export class Stage {
   // ---------------------------------------------------------------- its steps, and its end
   step(n) {
     if (!this.on || n <= this.now) return; this.now = n; if (this.film || !this.F?.up) return;
-    this.slowT = 0; this.fresh = game.combat?.now ?? 0; const says = this.T.says?.[n - 1]; if (says && !this.F.silent) word(...says); const F = this.F, P = game.flight?.pos; play('bossTear', F.pos, 1, 6000, { lag: 0 }); game.haptics?.pulse?.(1, 0.6, 700); if (P) game.rig?.knock?.(0.02 * clamp(1.4 - F.dist / 6000, 0.2, 1));
+    this.slowT = 0; this.guideT = 0; if (this.T.guide) this.guided = game.combat?.target; this.fresh = game.combat?.now ?? 0; const says = this.T.says?.[n - 1]; if (says && !this.F.silent) word(...says); const F = this.F, P = game.flight?.pos; play('bossTear', F.pos, 1, 6000, { lag: 0 }); game.haptics?.pulse?.(1, 0.6, 700); if (P) game.rig?.knock?.(0.02 * clamp(1.4 - F.dist / 6000, 0.2, 1));
     F.torn?.(n); this.blowIn = Math.max(this.blowIn, 14); this._stop(); emit('boss', 'step', this);
   }
   fall() {
@@ -332,11 +332,16 @@ export class Stage {
     const at = (v, o) => { const x = v.x - F.pos.x, z = v.z - F.pos.z; return o.set((x * c - z * n) / h[0], (v.y - m) / h[1], (x * n + z * c) / h[2]); };
     at(this.eyeAt, _a); at(p, _b).sub(_a); const d2 = _b.lengthSq(); if (d2 < 1e-9) return false; const t = -_a.dot(_b) / d2; return t > 0 && _a.addScaledVector(_b, t).lengthSq() < 1.1;
   }
+  // What the display aims at by itself is what the step is about (T.guide): the moment a door opens the wheel behind it is his target, and not whatever gun stands nearer his nose. What he has chosen himself stays, and a fighter close by too
+  _guide(dt) {
+    if ((this.guideT = (this.guideT ?? 0) - dt) > 0) return; this.guideT = 0.2; const C = game.combat, F = this.F, t = C.target, f = game.flight; if (t && (t.own === F ? this.about(t) || C.picked && this.guided !== t : C.picked || t.dist < 2600 || F.dist > 4200)) return;
+    let best = null, most = -9; for (const e of F.slots) if (e.alive && !e.shut && this.about(e)) { const c = _a.subVectors(e.pos, f.pos).normalize().dot(f.forward) - e.dist / 6000; if (c > most) { most = c; best = e; } } if (!best || best === t) return; C.target = this.guided = best; C.lock = 0; C.locked = false; C.picked = true;
+  }
   about(e) { const s = this.T?.steps[this.now]; return !s || (s.heart ? e.fort.kind === 'core' : s.kinds ? s.kinds.includes(e.fort.kind) : true); }
   _fight(dt) {
     this._hatch(dt);
     const F = this.F, C = game.combat; let n = 0; while (n < this.T.steps.length && stepLeft(F, this.T.steps[n]) <= 0) n++; if (n > this.now) this.step(n);
-    if (this.film || this.peace > 0) return; if (this.gap > 0) this.gap -= dt;
+    if (this.T.guide && !this.film) this._guide(dt); if (this.film || this.peace > 0) return; if (this.gap > 0) this.gap -= dt;
     if (this.b) { this._blowStep(dt); return; }
     if (F.hot && this.T.blow && !this.T.blow.own && (this.blowIn -= dt) <= 0) { if (this._bears()) this.blow(); else this.blowIn = 0.8; }
     // flak all about him, black and loud and never quite where he is: the nearer she thinks she has him the more of it
@@ -451,7 +456,7 @@ export class Stage {
       g.beginPath(); for (let i = 0; i < 14; i++) { const o = i * 6; if (X[o + 2] && X[o + 5] && X[o + 8] && X[o + 11]) { g.moveTo(X[o], X[o + 1]); g.lineTo(X[o + 3], X[o + 4]); g.lineTo(X[o + 9], X[o + 10]); g.lineTo(X[o + 6], X[o + 7]); g.closePath(); } } g.fillStyle = hot ? 'rgba(255,92,77,0.14)' : 'rgba(255,92,77,0.09)'; g.fill();
       if (blink) for (const k of [-1, 1]) { g.beginPath(); let pen = false; for (let i = 0; i <= 14; i++) { const u = -1 + i / 7, z = u * L + r * Math.tan(u * 0.95), p = hud._project(_p.set(F.pos.x + c * b.side * r + s * z, F.pos.y + B.from[1] + k * (150 + 0.15 * r), F.pos.z - s * b.side * r + c * z), camera); if (p.front) { if (pen) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); pen = true; } else pen = false; } g.strokeStyle = 'rgba(12,8,8,0.5)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#ff5c4d'; g.lineWidth = 1.8; g.stroke(); }
     }
-    const x = W / 2, y = H * (H > W ? 0.355 : B.awe ? 0.355 : 0.32), w = 150; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "600 17px 'Saira', system-ui, sans-serif"; const words = inIt ? B.word : B.clear ?? (b.stage === 'fire' ? 'STAY CLEAR' : 'CLEAR OF IT: STAY THERE'); g.lineWidth = 4; g.strokeStyle = 'rgba(12,8,8,0.65)';
+    const x = W / 2, y = H * (H > W ? (B.awe ? 0.385 : 0.355) : B.awe ? 0.355 : 0.32), w = 150; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "600 17px 'Saira', system-ui, sans-serif"; const words = inIt ? B.word : B.clear ?? (b.stage === 'fire' ? 'STAY CLEAR' : 'CLEAR OF IT: STAY THERE'); g.lineWidth = 4; g.strokeStyle = 'rgba(12,8,8,0.65)';
     if (!inIt || blink) { g.strokeText(words, x, y); g.fillStyle = inIt ? '#ff5c4d' : '#ffd9a0'; g.fillText(words, x, y); }
     if (b.stage === 'gather') { g.fillStyle = 'rgba(12,8,8,0.6)'; g.fillRect(x - w / 2 - 1, y + 13, w + 2, 5); g.fillStyle = hot ? '#ff5c4d' : '#ffb45e'; const k = left / b.wait; g.fillRect(x - w / 2 * k, y + 14, w * k, 3); }
     g.restore();
