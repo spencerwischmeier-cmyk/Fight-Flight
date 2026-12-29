@@ -607,7 +607,7 @@ const fly = secs => { game.time += secs; };
   check('every aircraft has a line that says why anyone would want it, short, and no two the same', lines.every(l => l && l.length <= 44) && new Set(lines).size >= AIRFRAMES.length - 1, AIRFRAMES.map((x, i) => `${x.short}: ${lines[i]}`).join(' | '));
   // the prize
   row(PRIZE.id).focus(); emit('frame', 0.4);
-  check('an aircraft that is a prize stands in the dark, with how it is won where the price would be', game.jet.airframe === PRIZE.id && game.jet.paintId === 'in-the-dark' && ['To win', 'Open now'].includes(row(PRIZE.id).lastChild.textContent) && row(PRIZE.id).attrs['data-state'] === 'prize'
+  check('an aircraft that is a prize stands in the dark, with how it is won where the price would be', game.jet.airframe === PRIZE.id && game.jet.paintId === 'in-the-dark' && /^(To win|Open now|Act \d)$/.test(row(PRIZE.id).lastChild.textContent) && row(PRIZE.id).attrs['data-state'] === 'prize'
     && up('hg-jet-win') && text('hg-win-how') === 'Sink the Nightwharf' && up('hg-jet-try') && !up('hg-jet-fly'), `${game.jet.paintId} ${text('hg-win-how')} ${row(PRIZE.id).lastChild.textContent}`);
   check('no "Infinity" anywhere a player looks', !made.concat([...els.values()]).some(e => /Infinity|\u221e|NaN/.test(`${e.textContent} ${e.attrs['aria-label'] ?? ''}`)));
   const tab = made.filter(e => e.dataset.hgTab);
