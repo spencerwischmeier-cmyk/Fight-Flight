@@ -26,7 +26,7 @@ export { mountain } from './keeper-slide.js';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k, ease = t => t * t * (3 - 2 * t), wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a)), smooth = (a, b, x) => ease(clamp((x - a) / (b - a)));
 const hear = (name, pos, gain = 1, ref = 4000, more) => { try { return game.sound?.play?.(name, { pos, gain, ref, ...more }) ?? null; } catch (e) { return null; } }, NOW = { lag: 0 }, has = name => !!SFX[name]?.files?.length, SOUNDS = ['keeperGun', 'keeperHorn', 'keeperVents', 'keeperSlide', 'keeperBrakes', 'keeperTrain', 'keeperClock', 'clocksStop', 'railsSing', 'rockFall', 'hullGroan', 'bossGroan'], warmAll = () => { const S = game.sound?.clips; if (S?.warm) for (const n of SOUNDS) for (const f of SFX[n]?.files ?? []) S.warm('sfx', f); };          // (its own sounds as soon as they are there, others till then)
 const LONG = 2 * HALF * SCALE, NORTH = TUNNELS.find(t => t.id === 'north'), FULL = LONG - 8;
-export const STOP = Math.round((HARP.from + HARP.to) / 2 - FULL / 2), FROM = { film: NORTH.from + 130, north: 40120, bore: BORE.from + 420, glen: BORE.from - 1500, harp: STOP };          // (where its nose is as it begins)
+export const STOP = Math.round((HARP.from + HARP.to) / 2 - FULL / 2), FROM = { film: NORTH.from + 130, north: 39750, bore: BORE.from + 420, glen: BORE.from - 1500, harp: STOP };          // (where its nose is as it begins)
 export const GAP = 13, FALLS = 17, SPEED = { open: 54, bore: 92, hidden: 175, glen: 84, run: 105 }, TOWN = 4.2;          // seconds its vents (or its breech) stand open after a blow; its end; metres a second
 const part = (k, id, o) => ({ ...BIG[k], id: 'keeper-' + id, worth: 0, ...o });
 export const KINDS = {
@@ -49,7 +49,7 @@ export const KEEPER_LINES = {
 };
 const GUNS = ['turret', 'launcher', 'radar'], HOT = [1.0, 0.46, 0.16], own = (z0, z1, y, x, n, c) => [[x, y, z0], [x, y, z1], n, c];
 const STAGE = {
-  name: NAME, line: 'Twelve hundred metres. On time', music: 'stairkeeper', half: [38, 106, HALF * SCALE], mid: 46, tint: [1.45, 1.30, 1.32], shape: 'box', walls: true, swing: 1.75, loop: 'tracksLoop', horn: SFX.keeperHorn ? 'keeperHorn' : undefined, hatch: [0, 34, 150], leash: 2600, lens: [1.5, 2.2], guard: true, guide: true, quiet: 11, beam: 1500, beamK: 0.5, lamp: [1.1, 0.92, 0.66],
+  name: NAME, line: 'Twelve hundred metres. On time', music: 'stairkeeper', half: [38, 106, HALF * SCALE], mid: 46, tint: [1.45, 1.30, 1.32], shape: 'box', walls: true, nearest: 930, swing: 1.75, loop: 'tracksLoop', horn: SFX.keeperHorn ? 'keeperHorn' : undefined, hatch: [0, 34, 150], leash: 2600, lens: [1.5, 2.2], guard: true, guide: true, quiet: 11, beam: 1500, beamK: 0.5, lamp: [1.1, 0.92, 0.66],
   tips: [[0, 0, -HALF], [0, 44, -209], [0, 0, 236], [0, 28, 200], [0, 40, -136], [14, 0, 0], [-14, 0, 0], [0, 33, 80]],
   steps: [{ kinds: GUNS, need: 6 }, { kinds: ['engine'], need: 4 }, { heart: true }], says: [['skCapt1', 'stationmaster', KEEPER_LINES.skCapt1[1]]],
   film: [{ s: 5.6, own: 'mouth', fov: 58 }, { s: 3.0, own: 'whole', fov: 58 }, { s: 3.7, his: true, back: 260, fill: 0.98 }], short: [{ s: 3.4, his: true, back: 260, fill: 0.98 }], station: { bow: 50, up: 90, fills: 0.62 },
@@ -119,6 +119,8 @@ export class Stairkeeper extends Fortress {
     place(NORTH.from, 0, 0, _p); if (k > 0.3) { const x = _p.x + this.o.x, z = _p.z + this.o.z; sheds(x + rnd(420), z + rnd(420), 0.7 + k); const h = _p.heading; cloud(x + rnd(40), _p.y + 30 + rnd(20), z + rnd(40), -Math.sin(h + Math.PI) * (30 + 60 * k), 9, -Math.cos(h + Math.PI) * (30 + 60 * k), 5, 26, 90 + 60 * k, 0.5 + 0.4 * k, 0.6); }
   }
   _sings(k, soft) { try { const g = this.sing?.gain?.gain; if (!g) return; g.setTargetAtTime(this.singG * k, this.sing.gain.context.currentTime, soft); if (!k) this.sing = null; } catch (e) { this.sing = null; } }
+  // Its portrait, and where he is when the stick is his: it has come out from between the walls of the pass, and the place he sees it from is looked for there (from inside the cutting there is none). The same if he presses the film away
+  _handed(f) { const G = game.boss, was = G.film, q = { spot: null }; f.placed = true; this.s = FROM.north; this._place(); G.film = q; try { G._stand(game.flight); } catch (e) { /* no flight: a test */ } finally { G.film = was; } f.spot = q.spot; if (game.world) game.world.reset = true; if (game.rig) game.rig.started = false; }
   // ---- its own time: the right one, as long as it runs
   _time() { const d = new Date(); this.now0 = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() - this.age; }
   count(kind) { if (kind === 'engine') { let n = 0; for (const i of FIRES) if (this.left?.[i]) n++; return n; } return super.count(kind); }
@@ -182,6 +184,7 @@ export class Stairkeeper extends Fortress {
   // ---------------------------------------------------------------- every frame
   update(dt) {
     if (!this.busy) return; const G = game.boss, blow = G?.F === this ? G.b : null; this.gathering = blow?.stage === 'gather'; if (this.gap > 0 && (this.gap -= dt) <= 0) this.C.emit('keeper:vents', { open: false }); this.film0 = G?.F === this && G.film && !G.film.glimpse && !G.film.end ? 1 : 0; if (this.up && (this.hidden || this.ran && !this.standing)) this.hush = Math.max(this.hush, 0.25);
+    { const f = this.film0 ? G.film : null; if (f) { this.filmF = f; if (!f.placed) { let at = 0; for (const q of f.shots ?? []) { if (q.his) break; at += q.s; } if (f.t >= at) this._handed(f); } } else if (this.filmF) { if (!this.filmF.placed && G?.F === this && !this.C.player.dead) this._handed(this.filmF); this.filmF = null; } }
     if (this.film0) this.said = -1; else if (this.said === -1) this.said = 0;          // (what to do about it is said when he has the stick, not while it still stands in the tunnel)
     super.update(dt); if (this.phase === 'none') return; if ((this.warmT = (this.warmT ?? 0) - dt) <= 0) { this.warmT = 2; warmAll(); } this._shots(dt); this.shows(dt); this._warns(dt); if (!this.up) return; this._run(dt); this._open(); this._towns(dt);
     // (what strikes its open vents, or its clock, while it lets off steam after a blow does half as much again)
@@ -305,7 +308,7 @@ export class Stairkeeper extends Fortress {
   shot(q, k, eye, at, cut) {
     const G = this.C.ground, over = (p, m) => { p.y = Math.max(p.y, (G?.(p.x, p.z) ?? 0) + m); };
     if (q.own === 'mouth') { if (cut) { this.s = FROM.film; this.speed = 128; this._place(); this.side0 = this._low(NORTH.from - 420); } place(NORTH.from - 400, this.side0 * 55, 11, _p); eye.set(_p.x + this.o.x, _p.y, _p.z + this.o.z); over(eye, 5); place(NORTH.from - 60 - 90 * ease(k), this.side0 * 6, 50 + 8 * k, _p); at.set(_p.x + this.o.x, _p.y, _p.z + this.o.z); return 60; }
-    if (q.own === 'whole') { if (cut) { this.s = FROM.north + 330; this.speed = 96; this._place(); this.spot = this._views([80, 420, 800], [260, 420, 620], [90, 170, 280]); } this._from(this.spot, k * -60, eye); over(eye, 30); this.world([0, 18, this.spot[0] < 300 ? -40 : 20], at); return 66; }
+    if (q.own === 'whole') { if (cut) { this.s = 40450; this.speed = 96; this._place(); this.spot = this._views([80, 420, 800], [260, 420, 620], [90, 170, 280]); } this._from(this.spot, k * -60, eye); over(eye, 30); this.world([0, 18, this.spot[0] < 300 ? -40 : 20], at); return 66; }
     if (q.own === 'clocks') { this.world([46 - 5 * k, 33, GUNCARS[4].z0 - 4], eye); this.world([10, 24 + 3 * k, GUNCARS[4].z0 + 13], at); return q.fov; }
     const s = this._low(STOP) , mid = STOP + FULL / 2; if (q.own === 'arches') { if (cut) this.side0 = s; place(mid - 260, this.side0 * 640, -150, _p); eye.set(_p.x + this.o.x, _p.y, _p.z + this.o.z); over(eye, 40); place(mid - 200 + 420 * k, 0, -40 - 60 * k, _p); at.set(_p.x + this.o.x, _p.y, _p.z + this.o.z); return q.fov; }
     if (cut) this.side0 = s; if (cut) this._air(); place(STOP + (GUN[2] + HALF) * SCALE - 330, this.side0 * (640 - 90 * k), 170 + 20 * k, _p); eye.set(_p.x + this.o.x, _p.y, _p.z + this.o.z); over(eye, 45); place(STOP + (GUN[2] + HALF - 8) * SCALE, 0, -30, _p);          // (out of the white it stands, black, over everything that fell)
