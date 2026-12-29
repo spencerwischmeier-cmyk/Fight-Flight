@@ -53,7 +53,7 @@ export const DUSTDEVIL = {
     },
   ],
   plan: () => ({ centre: [-4800, -2400], span: 23000, aims: ['The storm', 'The column|Fort Tamar', 'Without lamps', 'Waiting outside'], lines: [
-    [{ t: 0, side: 'goal', ring: { at: p2(R(-11500, -9500)), r: 1300, name: 'Fort Tamar' }, look: { at: p2(R(-10500, -10500)), d: 1.3, yaw: -20 } }, { t: 0.4, note: 'The storm', at: WAY[1], h: 2200, storm: { at: WAY[1], r: 4200, up: 0.05 }, look: { at: WAY[1], d: 1.7, yaw: 25, pitch: 30 } }],
+    [{ t: 0, side: 'goal', ring: { at: p2(R(-11500, -9500)), r: 1300, name: 'Fort Tamar' }, look: { at: p2(R(-10500, -10500)), d: 1.3, yaw: -20 } }, { t: 0.4, note: 'The storm', at: WAY[1], h: 2200, storm: { at: WAY[1], r: 4200, dir: Math.atan2(WAY[3][1] - WAY[0][1], WAY[3][0] - WAY[0][0]) }, look: { at: WAY[1], d: 1.7, yaw: 25, pitch: 30 } }],
     [{ t: 0.05, side: 'foe', units: { shape: 'cargo', n: 3, name: 'The column', at: WAY[0], to: WAY[1], h: 0 }, path: WAY, h: 60, draws: 7, look: { at: WAY[2], d: 1.6, yaw: -30, pitch: 34 } }, { t: 0.6, side: 'foe', units: { shape: 'cargo', n: 2, name: 'Without lamps', at: [WAY[0][0] + 700, WAY[0][1] - 500], to: WAY[1], h: 0 } }],
     [{ t: 0.1, ...me([p2(R(-13000, -14800)), p2(R(-8800, -13800)), p2(R(-5200, -13300))], 700), look: { at: WAY[2], d: 1.5, yaw: 50 } }, { t: 0.55, ...foe('fighter', 2, 'Waiting outside', p2(R(-1000, -8500)), p2(R(-6500, -10800)), 2400) }],
   ] }),
