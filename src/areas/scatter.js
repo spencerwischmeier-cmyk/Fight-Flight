@@ -116,7 +116,7 @@ void main() {
 #endif
   vFrom = from; vOwn = own;
 #if defined(CROWN) && CROWN == 4
-  vOwn = vec3(smoothstep(1660.0, 2000.0, ground + 160.0 * (own.x - 0.5)), gold1, own.z);      // (the snow on it; a larch in October)
+  vOwn = vec3(0.75 * smoothstep(1800.0, 2130.0, ground + 160.0 * (own.x - 0.5)), gold1, own.z);      // (the snow on it; a larch in October)
 #endif
   vec3 w = cameraPosition + from; float dist = length(from); vec2 uv = at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w; float open = textureLod(uOpen, uv + 0.5 / uGrid.w, 0.0).r, sun = clamp((textureLod(uShade, uv, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0); vec2 sea1 = seaOver(w, cloudSun(w.xz)); sun *= sea1.x; if (uBigAt.w > 0.0) sun *= bigShade(w, uSunDir).x;
   // (lit as the islands' trees are, trees.js: the last red of the sun softened, and with a low sun more of the sky, for the eye gets used to the dark)

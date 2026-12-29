@@ -112,7 +112,7 @@ const GROUND_WORDS = /* glsl */`
   }
   // ---- scree: tongues of it down the hill, coarse and dark, fine and pale; and turf that holds on between them below the snow
   if (w.w > 0.02) {
-    float t9 = drawn(side8, vec2(wave1, 0.0), 83.0, 460.0, y8, 1, 0.0), turf9 = smoothstep(0.50, 0.62, 0.5 * mid + 0.3 * fine + 0.2 * t9 + 0.10 * back) * smoothstep(2250.0, 1950.0, h) * smoothstep(0.34, 0.14, steep) * inside * smoothstep(-90.0, -140.0, SHORE_M);
+    float t9 = drawn(side8, vec2(wave1, 0.0), 83.0, 460.0, y8, 1, 0.0), turf9 = smoothstep(0.42, 0.55, 0.5 * mid + 0.3 * fine + 0.2 * t9 + 0.10 * back) * smoothstep(2330.0, 2050.0, h) * smoothstep(0.42, 0.24, steep) * inside * smoothstep(-90.0, -140.0, SHORE_M);
     float grit9 = 0.0; if (metres < 4.0) grit9 = (textureLod(uNoise, p / 23.0, lodAt(23.0)).b - 0.5) * 1.1 + (textureLod(uNoise, p / 6.3 + 0.3, lodAt(6.3)).g - 0.5) * 1.3 * (1.0 - smoothstep(0.5, 1.6, metres)) + (metres < 0.4 ? (textureLod(uNoise, p / 1.7 + 0.6, lodAt(1.7)).r - 0.5) * 1.4 : 0.0);      // (blocks, stones, chips)
     alb *= mix(1.0, clamp(1.0 + 1.25 * grit9, 0.35, 1.8) * (0.72 + 0.56 * t9), w.w); N = normalize(N + vec3(grit9, 0.0, -grit9) * 0.28 * w.w); alb = mix(alb, vec3(0.088, 0.078, 0.034) * (0.75 + 0.5 * fine), w.w * turf9 * 0.85);
     alb = mix(alb, vec3(0.140, 0.135, 0.124) * (0.72 + 0.56 * fine + 0.35 * grit9), 0.62 * w.w * (1.0 - RIVER_M) * smoothstep(-110.0, -60.0, SHORE_M)); alb *= 1.0 - w.w * smoothstep(-110.0, -60.0, SHORE_M) * (0.26 + 0.24 * smoothstep(0.45, 0.60, 0.6 * mid + 0.4 * fine));      // (a river's gravel is damp, in bars darker and paler)
@@ -127,8 +127,8 @@ const GROUND_WORDS = /* glsl */`
     if (field9 > 0.02) {
       vec4 m9, f9 = fieldAt(land, m9); float own9 = f9.y, e9 = f9.x + 1.6 * t2 + 0.7 * (fine - 0.5), side9 = edgeOf(f9), swath9 = sin(f9.w * 0.92 + 1.5 * t1) * (1.0 - smoothstep(0.9, 2.6, metres)); vec3 crop9 = green9;
       // (mown and drying in swaths; left to grow for the second cut, with yellow in it; grazed; a strip of earth or barley among them here and there)
-      if (own9 < 0.30) crop9 = mix(vec3(0.112, 0.112, 0.046), green9, 0.30) * (1.0 + 0.10 * swath9);
-      else if (own9 < 0.58) crop9 = mix(green9 * vec3(0.76, 0.83, 0.78), vec3(0.150, 0.130, 0.030), 0.55 * smoothstep(0.08, 0.22, t1 + 0.8 * t2));
+      if (own9 < 0.30) crop9 = mix(vec3(0.128, 0.124, 0.056), green9, 0.25) * (1.0 + 0.10 * swath9);
+      else if (own9 < 0.58) crop9 = mix(green9 * vec3(0.60, 0.70, 0.66), vec3(0.150, 0.130, 0.030), 0.55 * smoothstep(0.08, 0.22, t1 + 0.8 * t2));
       else if (own9 > 0.95) crop9 = vec3(0.104, 0.084, 0.052) * (1.0 + 0.9 * t2 + 0.10 * sin(f9.w * 5.2) * (1.0 - smoothstep(0.15, 0.45, metres)));
       else if (own9 > 0.86) crop9 = vec3(0.178, 0.142, 0.066) * (1.0 + 0.6 * t1);
       green9 = mix(green9, crop9, field9);
@@ -141,6 +141,8 @@ const GROUND_WORDS = /* glsl */`
       { float dark9 = smoothstep(0.05, 0.45, dot(m9.xy, uSunAz)) * clamp((shadeAt.x - 0.50196) / 0.022 + 0.5, 0.0, 1.0) * vCloud * smoothstep(0.03, 0.12, uSunDir.y), run9 = min(length(uSunDir.xz) / max(uSunDir.y, 0.12), 2.6) * (side9 < 0.30 ? 1.1 : side9 < 0.72 ? 3.2 : 0.0); green9 *= 1.0 - 0.50 * field9 * dark9 * step(0.01, run9) * (1.0 - smoothstep(run9, run9 + 0.6 + metres, f9.x + 2.0 * t2)) * min(1.0, run9 / (0.4 + metres)); }      // (on the side away from the sun they lie in their own shade)
       wall9 = side9 < 0.30 ? (1.0 - smoothstep(0.22, 0.34 + 0.8 * metres, f9.x + 0.35 * (fine - 0.5) + 0.25 * t3)) * min(1.0, 0.44 / (0.20 + metres)) * smoothstep(-0.20, -0.08, t1 + 0.6 * t2) * field9 : 0.0;
     }
+    // (an alp over the woods, and every steep meadow, is no lawn: heath and dwarf pine in dark islands, bleached grass between them)
+    { float alp9 = max(smoothstep(1250.0, 1500.0, h), 0.7 * hang9) * (1.0 - field9), n9 = 0.55 * textureLod(uNoise, p / 390.0 + 0.6, lodAt(390.0)).g + 0.30 * t2 + 0.45 * t1 + 0.20 * (0.5 + rill9) + 0.10 * back; green9 = mix(green9, vec3(0.038, 0.043, 0.018), 0.80 * alp9 * smoothstep(0.38, 0.50, n9)); green9 *= 1.0 + 0.35 * alp9 * smoothstep(0.30, 0.18, n9); }
     alb = mix(alb, green9 * blade9 * mix(1.0, 0.86 + 0.5 * (0.5 + rill9), hang9), w.z * 0.92); alb = mix(alb, vec3(0.040, 0.050, 0.019) * blade9, 0.75 * edge9 * w.z); alb = mix(alb, vec3(0.022, 0.031, 0.013) * (0.6 + 1.2 * fine), 0.92 * bush9 * w.z); alb = mix(alb, vec3(0.128, 0.124, 0.115) * (0.45 + 1.1 * fine + 0.8 * t3), 0.9 * wall9 * w.z);
     N = normalize(N + vec3(t2 + t3, 0.0, t3 - t2) * (0.30 * w.z)); open *= 1.0 - 0.35 * bush9 * w.z;
     alb *= mix(vec3(1.0), mix(vec3(1.0), vec3(1.42, 1.06, 1.05) * (0.70 + 0.60 * smoothstep(0.38, 0.62, 0.5 * fine + 0.5 * textureLod(uNoise, p / 97.0 + 0.3, lodAt(97.0)).b)), smoothstep(1150.0, 1800.0, h + 300.0 * (mid - 0.5))), w.z);
@@ -168,7 +170,7 @@ const GROUND_WORDS = /* glsl */`
     float blown8 = smoothstep(0.35, 0.90, back) * smoothstep(0.03, 0.12, steep) * smoothstep(-0.2, 0.5, dot(Ng.xz, vec2(-0.80, -0.60)) * 2.0) * inside; if (blown8 > 0.01) snow *= 1.0 - 0.80 * blown8 * smoothstep(0.52, 0.60, 0.72 * textureLod(uNoise, vec2(dot(p, vec2(0.80, 0.60)) / 610.0, dot(p, vec2(-0.60, 0.80)) / 190.0) + 0.37, lodAt(190.0)).r + 0.14 * fine + 0.14 * mid);
     snow *= 1.0 - RIVER_M;
     // on trees: a dusting that gets thicker as he climbs
-    if (roof > 0.02) snow = mix(snow, smoothstep(1660.0, 2000.0, h + 260.0 * (mid - 0.5) - 120.0 * south8) * mix(0.55, 0.30, smoothstep(2.0, 7.0, metres)) * smoothstep(0.25, 0.75, reach5 * 0.4 + 0.6 * fine), roof);
+    if (roof > 0.02) snow = mix(snow, smoothstep(1800.0, 2130.0, h + 260.0 * (mid - 0.5) - 120.0 * south8) * mix(0.50, 0.30, smoothstep(2.0, 7.0, metres)) * smoothstep(0.25, 0.75, reach5 * 0.4 + 0.6 * fine), roof);
     snow = clamp(snow, 0.0, 1.0);
     if (snow > 0.004 || (w.z > 0.05 && h > 1950.0)) {
       // (what the wind has cut into it: long low ridges, one way on all the mountains; a drift is lit from one side)
@@ -232,23 +234,23 @@ export function lying(S = {}) {
   // how thick the woods are there, 0 to 1
   const woods = (x, z, h, slope) => {
     const n = noise(x / 1700 + 3, z / 1700), m = noise(x / 310, z / 310 + 5), line = TREE_LINE + 170 * n + 110 * m; if (h > line + 30) return 0;
-    const steep = 1.72 - 0.50 * smooth(900, 1850, h); let k = smooth(line + 20, line - 260, h) * smooth(steep + 0.18, steep - 0.28, slope + 0.35 * m - 0.55 * noise(x / 900 + 5, z / 900 + 2));      // (firs hold on where one has to climb with one's hands)
+    const steep = 2.02 - 0.42 * smooth(1100, 1900, h); let k = smooth(line + 40, line - 150, h) * smooth(steep + 0.16, steep - 0.30, slope + 0.42 * m - 0.60 * noise(x / 900 + 5, z / 900 + 2) + 0.30 * noise(x / 120 + 7, z / 120));      // (firs hold on where one has to climb with one's hands)
     if (k <= 0) return 0;
     const s = shore(x, z); if (s > -14) return 0; k *= smooth(-14, -60, s);
     // (the floor of a valley is meadow with a wood here and there; on the slopes there are clearings)
-    k *= Math.max(smooth(0.13, 0.30, slope + 0.10 * m), smooth(0.06, 0.24, noise(x / 640 + 9, z / 640) + 0.4 * m)); k *= 1 - 0.95 * smooth(0.20, 0.34, noise(x / 520 + 31, z / 520 + 8) + 0.25 * m);
+    k *= Math.max(smooth(0.13, 0.30, slope + 0.10 * m), smooth(0.02, 0.18, noise(x / 640 + 9, z / 640) + 0.4 * m)); k *= 1 - (0.95 - 0.75 * smooth(0.35, 0.65, slope)) * smooth(0.20, 0.34, noise(x / 520 + 31, z / 520 + 8) + 0.25 * m);
     if (tracks && k > 0) k *= 1 - 0.97 * trackAt(x, z); return k * (1 - bare(x, z));
   };
   const ground = (x, z, h, slope, out) => {
     const m = noise(x / 90, z / 90), ice = h > 1960 ? icy(x, z) : 0; if (ice > 0.02) { out[2] = ice; out[3] = (1 - ice) * 0.7; out[1] = (1 - ice) * 0.3; return out; }
-    const rock = smooth(0.86, 1.22, slope + 0.26 * m + (h > 1950 ? 0.12 : 0)), s = shore(x, z), wood = woods(x, z, h, slope), gravel = smooth(-30, -9, s + 34 * m - 26 * smooth(-0.05, 0.3, noise(x / 380, z / 380 + 11)) + 12);
-    const high = smooth(1700, 2050, h + 260 * noise(x / 420, z / 420)), stones = Math.max(gravel, high, smooth(0.46, 0.80, slope + 0.35 * noise(x / 260 + 2, z / 260)) * smooth(900, 1500, h + 300 * m));
+    const rock = smooth(1.02 - 0.16 * smooth(1700, 1930, h), 1.40 - 0.18 * smooth(1700, 1930, h), slope + 0.30 * m + (h > 1950 ? 0.12 : 0)), s = shore(x, z), wood = woods(x, z, h, slope), gravel = smooth(-30, -9, s + 34 * m - 26 * smooth(-0.05, 0.3, noise(x / 380, z / 380 + 11)) + 12);
+    const high = Math.max(smooth(1800, 2150, h + 260 * noise(x / 420, z / 420)), smooth(1870, 1930, h)), stones = Math.max(gravel, high, smooth(0.62, 1.0, slope + 0.45 * noise(x / 260 + 2, z / 260)) * smooth(1000, 1700, h + 300 * m));      // (no grass over 1,940 m: what the four weights call so up there is ice)
     const t = h < 2500 ? trod(x, z) : 0; if (t > 0.02) { out[1] = 0.45 * t; out[3] = 0.55 * t; out[2] = 1 - t; return out; }      // (gravel and cinders: what is rock on level ground, for the shader)
     out[0] = wood * (1 - gravel); out[1] = rock * (1 - out[0]); const left = Math.max(0, 1 - out[0] - out[1]); out[3] = left * stones; out[2] = left * (1 - stones); return out;
   };
   const scatter = [
-    { kind: 'conifer', per: 9.5, size: [12, 27], reach: 780, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k) * smooth(1.65, 1.25, k); return f > 0.02 ? 0.10 + 0.90 * f : 0; } },
-    { kind: 'conifer', per: 35, size: [17, 31], reach: 2150, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k) * smooth(1.65, 1.25, k); return f > 0.3 ? 0.85 : h < TREE_LINE + 120 && h > 0 && k < 1.6 && shore(x, z) < -34 && bare(x, z) < 0.2 ? 0.35 * smooth(0.0, 0.3, f) + 0.08 * smooth(0.6, 0.9, k) * smooth(1.2, 1.0, k) + 0.30 * smooth(0.12, 0.34, noise(x / 240 + 17, z / 240)) : 0; } },
+    { kind: 'conifer', per: 9.5, size: [12, 27], reach: 780, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k) * smooth(2.05, 1.7, k); return f > 0.02 ? 0.10 + 0.90 * f : 0; } },
+    { kind: 'conifer', per: 35, size: [17, 31], reach: 2150, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k) * smooth(2.05, 1.7, k); return f > 0.3 ? 0.85 : h < TREE_LINE + 120 && h > 0 && k < 1.9 && shore(x, z) < -34 && bare(x, z) < 0.2 ? 0.35 * smooth(0.0, 0.3, f) + 0.08 * smooth(0.6, 0.9, k) * smooth(1.2, 1.0, k) + 0.30 * smooth(0.12, 0.34, noise(x / 240 + 17, z / 240)) : 0; } },
     { kind: 'stone', per: 17, size: [1.4, 6.0], reach: 460, colour: [0.170, 0.168, 0.162], where: (x, z, h, k) => (h > 2250 || bare(x, z) > 0.3 ? 0 : (k > 0.45 && k < 1.0 ? 0.40 * smooth(900, 1500, h) * smooth(1880, 1640, h) : 0) + 0.5 * smooth(-60, -10, shore(x, z)) * (shore(x, z) < -1 ? 1 : 0)) },
     { kind: 'bush', small: false, per: 9, size: [1.6, 4.2], reach: 460, colour: [0.024, 0.031, 0.015], where: (x, z, h, k) => (h > TREE_LINE + 130 || k > 0.85 || shore(x, z) > -10 || bare(x, z) > 0.3 ? 0 : k < 0.10 && h < 1480 && shore(x, z) < -40 ? 0.85 : h > 700 && trackAt(x, z) > 0.4 ? 0.55 : Math.max((0.12 * smooth(0.10, 0.3, k) + 0.5 * smooth(1500, 1850, h)) * (1 - bare(x, z)) * smooth(-0.1, 0.25, noise(x / 210, z / 210 + 4)), 0.35 * woods(x, z, h, k))) },
   ];
