@@ -74,7 +74,7 @@ void main() {
   vec3 r = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9))) + aCell.z * 17.0) * vec3(43758.5453, 22578.1459, 19642.3490));
   vec2 p = (cell + 0.5 + (r.xy - 0.5) * (uReef > 0.5 ? 2.2 : 0.9)) * step2;              // where this tree stands, in the island's own metres (on a reef, where the scrub is seen from above against pale grass, far from its place in the grid: it stood in rows, round 38)
   // (and gathered into thickets round a place in every 64 metres, some close and some loose, round 39: each at its own place they were an orchard)
-  if (uReef > 0.5 && !low) { vec2 k1 = floor(p / 64.0), h1 = fract(sin(vec2(dot(k1, vec2(12.71, 31.17)), dot(k1, vec2(26.95, 18.33)))) * 4375.85); p = mix(p, (k1 + 0.15 + 0.70 * h1) * 64.0, 0.35 + 0.37 * fract(17.3 * h1.x + 5.1 * h1.y)); }
+  if (uReef > 0.5 && !low) { vec2 k1 = floor(p / 64.0), h1 = fract(sin(vec2(dot(k1, vec2(12.71, 31.17)), dot(k1, vec2(26.95, 18.33)))) * 4375.85); p = mix(p, (k1 + 0.15 + 0.70 * h1) * 64.0, 0.46 + 0.34 * fract(17.3 * h1.x + 5.1 * h1.y)); }
   if (max(abs(p.x), abs(p.y)) > uGrid.x - 2.0 * uGrid.y) return;
   float d = length(p - uMid.xy), d1 = length(p - uMid.zw);
   // the rings hand over to each other round the edge of the inner one, and the outer one shrinks into the painted woods. Every tree and every stand at a distance of its own: all at one
