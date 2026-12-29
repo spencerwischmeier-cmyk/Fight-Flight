@@ -103,6 +103,11 @@ export const NORTH_GROUND = /* glsl */`
     white *= mix(vec3(1.0), vec3(0.82, 0.91, 1.02), smoothstep(-0.05, -0.55, spur));      // (hollows see less of the sky's white and more of its blue)
     alb = mix(stone, white, snow); rocky = 1.0 - snow; lift = snow * clamp(ridge9 + 0.10 * plate9, -0.75, 0.75) - 0.35 * chimney9 * rocky;
     bump *= mix(1.0, 0.35, snow);
+    // (and snow is always on its way: thin snakes of it run with the wind over the open ground, in gusts; seen from low down, and most against the light)
+    if (snow > 0.3 && metres < 2.4 && steep < 0.24) {
+      float gust9 = 0.55 + 0.45 * sin(0.0031 * wind9.x - 0.41 * uTime + 6.0 * big), snake9 = textureLod(uNoise, vec2((wind9.x - 15.0 * uTime) / 330.0, (wind9.y + 4.0 * sin(wind9.x / 41.0 - 0.23 * uTime)) / 37.0), (lodM + 2.6)).b;
+      snake9 = smoothstep(0.50, 0.72, snake9 + 0.16 * (gust9 - 0.6)) * (1.0 - smoothstep(1.1, 2.4, metres)) * smoothstep(0.24, 0.12, steep) * snow; alb = mix(alb, vec3(0.640, 0.668, 0.705), 0.62 * snake9); lift *= 1.0 - 0.7 * snake9;
+    }
     if (trod9 + bank9 > 0.0) {      // (packed hard and grey, brown where wheels have brought gravel up)
       vec3 packed9 = mix(vec3(0.300, 0.312, 0.332), vec3(0.205, 0.192, 0.175), smoothstep(0.44, 0.66, 0.55 * fine + 0.45 * soil.b)) * (0.80 + 0.40 * soil.g); alb = mix(alb, mix(packed9, vec3(0.150, 0.138, 0.124), 0.65 * rut9), 0.86 * trod9);
       alb = mix(alb, white * 1.05, 0.7 * bank9 * (1.0 - trod9)); lift = mix(lift, 0.8 * (fine - 0.5), max(bank9, trod9));
