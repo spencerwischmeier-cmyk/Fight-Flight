@@ -1,6 +1,6 @@
 // The Stiltmarket: four hundred huts of boards and tin on stilts over the East Mouth, four long plank ways, water streets between the quarters, two humped bridges over the channel, a tin church on the bank, lamps that stand in the water.
 // Where everything is: MARKET in delta-things-plan.js. One mesh for the huts of each half, one for ways and bridges.
-import { shapes, dice, DARK, STEEL, RUST } from './desert-kit.js';
+import { shapes, dice, DARK, STEEL, RUST } from './delta-kit.js';
 import { MARKET as M } from './delta-things-plan.js';
 import { people } from '../delta-people.js';
 export const PLANK = [0.205, 0.160, 0.110], WOOD = [0.135, 0.098, 0.066], OLD = [0.27, 0.245, 0.205], WARM = [1, 0.60, 0.25];
@@ -38,8 +38,8 @@ export function* market(kit) {
       // (behind some of them another, reached by a plank)
       if (r() < 0.30) { const w2 = 5 + 2.5 * r(), z2 = z + side * (d / 2 + 5.2 + r()), y2 = W(cx, z2); if (wet(cx, z2 + side * 3)) { hut(T, cx + 2 * (r() - 0.5), z2, (side > 0 ? 0 : Math.PI) + 0.3 * (r() - 0.5), y2, w2, 5, r(), r, { up: up - 0.3, awning: false }); many++; T.put(cx, (z + z2) / 2, 0, 0, y).box(0, 0, up - 0.4, up - 0.25, 1, 4, PLANK, 9.4); if (r() < 0.3) light(cx, y2 + up + 1.4, z2 + side * 3, 0.5); } }
       if (many % 5 === 4) yield; } };
-  for (const [i, z] of M.ways.entries()) { const dense = [0.52, 0.62, 0.62, 0.56][i]; for (const s of [-1, 1]) { yield* row(z, s, M.west + (i === 3 ? 40 : 0), 2684, dense, 3); } } yield; yield* T.doneSoft('Stiltmarket, west', 9000); T = shapes(kit);
-  for (const [i, z] of M.ways.entries()) { const dense = [0.52, 0.62, 0.62, 0.56][i]; for (const s of [-1, 1]) yield* row(z, s, 2684, M.east - (i === 3 ? 60 : 0), dense, 3); }
+  for (const [i, z] of M.ways.entries()) { const dense = [0.62, 0.72, 0.72, 0.62][i]; for (const s of [-1, 1]) { yield* row(z, s, M.west + (i === 3 ? 40 : 0), 2684, dense, 3); } } yield; yield* T.doneSoft('Stiltmarket, west', 9000); T = shapes(kit);
+  for (const [i, z] of M.ways.entries()) { const dense = [0.62, 0.72, 0.72, 0.62][i]; for (const s of [-1, 1]) yield* row(z, s, 2684, M.east - (i === 3 ? 60 : 0), dense, 3); }
   // the quarter across the channel, and the first houses, which stand on the bank
   { let z1 = 9112; way(T, h, [2400, z1], [2985, z1], 2.2, 3); walks.push([2410, z1, 2980, z1]); yield* row(z1, 1, 2395, 2990, 0.7, 3); yield* row(z1, -1, 2520, 2850, 0.35, 3); }
   for (let k = 0; k < 34; k++) { const x = M.west + 40 + (M.east - M.west - 80) * r(), z = 8722 + 62 * r(); if (Math.abs(x - 2684) < 34 || wet(x, z) || Math.abs(kit.lie(x, z)[0]) + Math.abs(kit.lie(x, z)[1]) > 0.35 || h(x, z) > W(x, 8840) + 9) continue; hut(T, x, z, Math.PI + 0.5 * (r() - 0.5), h(x, z), 7 + 3 * r(), 5.5 + 2 * r(), r(), r, { up: 0.9, deep: 1.5 }); if (r() < 0.5) light(x, h(x, z) + 3.2, z + 5, 0.7); }

@@ -1,7 +1,7 @@
 // Behind the Long Veil: what stands in the nave (WORKS in delta-things-plan.js; the hall itself, its line and its rock are delta-cave.js and delta-cave-rock.js, VEIL's). Docks along both sides, barges on the stocks, travelling cranes under the
 // vault, lamps by the hundred in the wet air, sparks where they weld. 120 m stay free in the middle.
 //   game.scenery.works: lamps(k), sparks(k) 0 to 1; ships: [{ x, y, z, s, side, hit }] the hulls on the stocks: hit 0 to 1 blackens one and sets it alight
-import { shapes, dice, DARK, STEEL, RUST } from './desert-kit.js';
+import { shapes, dice, DARK, STEEL, RUST } from './delta-kit.js';
 import { WORKS } from './delta-things-plan.js';
 import { PLANK, WOOD, WARM } from './delta-things-town.js';
 import { lightFor, over, MID, LIT } from '../delta-air.js';

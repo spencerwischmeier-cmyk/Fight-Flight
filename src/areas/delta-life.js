@@ -1,6 +1,6 @@
 // What lives along the brown rivers beside the places (delta-things.js builds those): herons and parrots, fishermen, dugouts and longboats that go about their day, landings with a few huts where a river has a beach, buffalo in the shallows,
 // threads of smoke, the fires of the charcoal burners by night, fireflies along the banks. The systems themselves are src/delta-*.js.
-import { shapes, dice } from './desert-kit.js';
+import { shapes, dice } from './delta-kit.js';
 import { COURSES, shoreAt, floorAt, inland } from './delta-shape.js';
 import { MARKET } from './delta-things-plan.js';
 import { hut, PLANK, WOOD, WARM } from './delta-things-town.js';

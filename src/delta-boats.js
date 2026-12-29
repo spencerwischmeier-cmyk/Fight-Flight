@@ -5,7 +5,7 @@
 //     b.load what lies under the nets: 'catch', 'crates', 'guns', 'people'      b.burn 0 to 1, b.down 0 to 1 (gone under)      b.show false: not there
 //   boats.drop(b), boats.clear()      boats.seafire(k): how brightly stirred water glows at night (1 as it is by itself, 0 dark)      boats.own(on): the country's own fishermen, who go about where no mission is
 // Sizes: BOATS in src/areas/delta-things-plan.js.
-import { shapes, dice, DARK, STEEL, RUST } from './areas/desert-kit.js';
+import { shapes, dice, DARK, STEEL, RUST } from './areas/delta-kit.js';
 import { BOATS } from './areas/delta-things-plan.js';
 import { LIT, lightFor, many, sent, over, lens, wrap, clamp01, MID } from './delta-air.js';
 export { BOATS };
@@ -82,9 +82,9 @@ precision highp float; uniform sampler2D uNoise; uniform float uTime, uGlow; var
 void main() {
   float x = abs(vOn.x) * vOn.z, d = vOn.y, wide = vOn.z, beam = vLike.w, rest = vLike.z, lod = log2(max(vDist * 0.0012, 0.05) * 8.0);
   vec2 q = vec2(vOn.x * wide, d); float n = textureLod(uNoise, q / 19.0 + vOn.w * 7.0, lod).r, m = textureLod(uNoise, q / 6.3 + vOn.w * 3.0 + uTime * 0.02, lod + 1.5).g;
-  float arm = smoothstep(0.55 * wide, 0.90 * wide, x) * smoothstep(wide, 0.93 * wide, x + 1.2 * (n - 0.5)), churn = smoothstep(beam * (0.75 + 0.010 * d) + 1.5, 0.0, x + 2.2 * (n - 0.5));
-  float ribs = 0.5 + 0.5 * sin((x * 0.72 + d * 0.55) * 1.25 + 5.0 * n), foam = (arm * (0.34 + 0.5 * ribs) * exp(-d / 95.0) + churn * exp(-d / 120.0) * 0.85) * smoothstep(0.30, 0.72, m + 0.35 * exp(-d / 40.0)) * vLike.x;
-  float a = clamp(foam, 0.0, 0.85) * rest; vec3 col = mix(vAir1, vec3(0.50, 0.44, 0.35) * vLit * 0.95, vLeft) * a;
+  float arm = smoothstep(0.70 * wide, 0.90 * wide, x + 0.10 * wide * (m - 0.5)) * smoothstep(wide, 0.90 * wide, x + 0.16 * wide * (n - 0.5)), churn = smoothstep(beam * (0.62 + 0.006 * d) + 0.5, 0.0, x + 0.5 * beam * (n - 0.5));
+  float ribs = 0.5 + 0.5 * sin((x * 0.72 + d * 0.55) * 1.25 + 5.0 * n), foam = (arm * (0.16 + 0.55 * ribs) * exp(-d / 70.0) * 0.6 + churn * exp(-d / 55.0) * 0.75) * smoothstep(0.36, 0.70, m + 0.22 * exp(-d / 14.0)) * vLike.x;
+  float a = clamp(foam, 0.0, 0.72) * rest; vec3 col = mix(vAir1, vec3(0.34, 0.285, 0.205) * vLit * 0.72, vLeft) * a;
   // (sea-fire: a cold green light in whatever has been stirred, breaking up into sparks as it dies)
   if (uGlow > 0.003) { float deep = vLike.y, long1 = mix(46.0, 260.0, deep), spark = smoothstep(0.42, 0.85, m + 0.5 * exp(-d / long1)), g = (churn * 1.5 + arm * 0.55 * exp(-d / 70.0)) * exp(-d / long1) * mix(0.30, 1.0, spark) * mix(0.32, 1.35, deep) * clamp(vLike.x * 1.4, 0.0, 1.2) * rest; float left = vLeft.g; col += mix(vec3(0.03, 0.34, 0.42), vec3(0.16, 0.95, 0.80), clamp(g, 0.0, 1.0)) * g * uGlow * left; }
   if (a < 0.004 && uGlow < 0.003) discard; gl_FragColor = vec4(col, a);
@@ -96,7 +96,7 @@ export class Boats {
   *build() {
     const T = this.T, kit = this.kit;
     for (const kind of Object.keys(BOATS)) {
-      const { T: S, part } = yield* shapeOf(kit, kind); yield; const b = S.B, n = b.pos.length / 3, g = new T.InstancedBufferGeometry(), most = MOST[kind]; while (part.length < n) part.push(0);
+      const { T: S, part } = yield* shapeOf(kit, kind); yield; { const t = S.B.tint; for (let i = 0; i < t.length; i += 4) { t[i] *= 0.70; t[i + 1] *= 0.70; t[i + 2] *= 0.68; } } const b = S.B, n = b.pos.length / 3, g = new T.InstancedBufferGeometry(), most = MOST[kind]; while (part.length < n) part.push(0);
       g.setAttribute('position', new T.BufferAttribute(new Float32Array(b.pos), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(b.nor), 3)); g.setAttribute('aTint', new T.BufferAttribute(new Float32Array(b.tint), 4)); g.setAttribute('aHouse', new T.BufferAttribute(new Float32Array(S.own), 4)); g.setAttribute('aPart', new T.BufferAttribute(new Float32Array(part.slice(0, n)), 1)); g.setIndex(new T.BufferAttribute(new Uint16Array(b.idx), 1));
       const m = new T.Mesh(g, boatLook(kit, kind)); m.name = `boats: ${kind}`; m.frustumCulled = false; m.visible = false; kit.group.add(m); g.instanceCount = 0;
       this.kinds[kind] = { m, g, n: 0, most, at: many(T, g, 'iAt', 4, most), how: many(T, g, 'iHow', 4, most), look: many(T, g, 'iLook', 4, most), shade: many(T, g, 'aShade', 2, most, Uint8Array, true), triangles: b.idx.length / 3 }; yield;
@@ -133,7 +133,7 @@ export class Boats {
       const Q = this.w.p.array, O = this.w.on.array, E = this.w.like.array; let long = 0, o = nw * (SEG + 1) * 2; nw++;
       for (let i = 0; i <= SEG; i++) {
         const x = P[i * 2], z = P[i * 2 + 1], a = Math.max(0, i - 1), c = Math.min(SEG, i + 1); let dx = P[a * 2] - P[c * 2], dz = P[a * 2 + 1] - P[c * 2 + 1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; if (i) long += Math.hypot(P[i * 2 - 2] - x, P[i * 2 - 1] - z);
-        const wide = Math.min(K.wide * 0.55 + 1 + 0.30 * long, 24 + K.wide * 2.2), y = (i === 0 ? b.y : Math.max(0, h(x, z))) + 0.25, left = 1 - (i / SEG) ** 3;
+        const wide = Math.min(K.wide * 0.55 + 0.6 + 0.17 * long, 13 + K.wide * 1.9), y = (i === 0 ? b.y : Math.max(0, h(x, z))) + 0.25, left = 1 - (i / SEG) ** 3;
         for (const s of [-1, 1]) { Q[o * 3] = x - dz * s * wide + MID; Q[o * 3 + 1] = y; Q[o * 3 + 2] = z + dx * s * wide + MID; O[o * 4] = s; O[o * 4 + 1] = long; O[o * 4 + 2] = wide; O[o * 4 + 3] = b.own; E[o * 4] = b._k * (1 - b.down); E[o * 4 + 1] = clamp01(b.deep) * Math.min(1, 0.35 + K.long / 70); E[o * 4 + 2] = left; E[o * 4 + 3] = K.wide * 0.55; o++; }
       }
     }
