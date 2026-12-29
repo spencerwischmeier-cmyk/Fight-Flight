@@ -26,13 +26,13 @@ export const BELLS = {
   calls: { lastLeak: 'b57Last', win: 'b57Win' },
   // the numbers of it, for each level
   night: {
-    see: { easy: 2300, normal: 1750, hard: 1350 },          // metres from which he makes one out: from there it has a box, and the gun finds it
-    v: { easy: 42, normal: 47, hard: 55 },                  // metres a second
-    wash: { easy: 95, normal: 75, hard: 50 },               // so close past one, at speed, and the air behind him tears its canvas
-    waves: { easy: [[0], [2], [6, 5], [1, 3]], normal: [[0], [2, 1], [6, 4], [7, 3]], hard: [[0], [2, 6], [4, 1, 0], [7, 3]] },          // which winds they come from, one flight after another
-    next: { easy: 44, normal: 36, hard: 28 },               // seconds at most from one flight to the next (sooner when nothing is in the air)
-    near: { easy: 230, normal: 175, hard: 135 }, low: { easy: 280, normal: 210, hard: 160 },          // a post is seen by them when he goes by so near and so low
-    tugs: { easy: [[2, 2], [6, 2]], normal: [[1, 3], [6, 3]], hard: [[1, 3], [6, 2], [3, 3]] },          // [the wind it comes from, how many it pulls]
+    see: { easy: 2400, normal: 2000, hard: 1700 },          // metres from which he makes one out: from there it has a box, and the gun finds it
+    v: { easy: 42, normal: 47, hard: 50 },                  // metres a second
+    wash: { easy: 100, normal: 85, hard: 65 },               // so close past one, at speed, and the air behind him tears its canvas
+    waves: { easy: [[0], [2], [6, 5], [1, 3]], normal: [[0], [2, 1], [6, 4], [7, 3]], hard: [[0], [2, 6], [4, 1], [7, 3, 0]] },          // which winds they come from, one flight after another
+    next: { easy: 44, normal: 37, hard: 33 },               // seconds at most from one flight to the next (sooner when nothing is in the air)
+    near: { easy: 260, normal: 210, hard: 165 }, low: { easy: 300, normal: 240, hard: 190 },          // a post is seen by them when he goes by so near and so low
+    tugs: { easy: [[2, 2], [6, 2]], normal: [[1, 3], [6, 3]], hard: [[1, 3], [6, 3]] },          // [the wind it comes from, how many it pulls]
   },
   phases: [
     {
@@ -76,7 +76,7 @@ let show = null, asked = false;
 const want = () => { if (!asked && globalThis.document && game.jet?.scene) { asked = true; import('./bells-show.js').then(m => { show = m; }).catch(e => { asked = false; console.warn('What Nine Bells draws did not come:', e); }); } return show; };
 function* fetched() { let n = 0; while (!want() && n++ < 900) yield 'wait'; return show; }
 
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _n = {}, _o = {}, POOL = 8, POSTS = 9, STEP = 255;
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _n = {}, _o = {}, POOL = 8, POSTS = 7, STEP = 280;
 // Nothing locks on canvas
 const COLD = { id: 'glider', name: 'Glider', many: 'gliders', tag: 'GLIDER', size: 1, armour: 85, radius: 25, aim: 0, burn: 0.05, blast: 0.16, chain: 0, chainHit: 0, score: 0, gunRange: 0, flakRange: 0, mslRange: 0 };
 
