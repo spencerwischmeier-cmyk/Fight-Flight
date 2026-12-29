@@ -223,7 +223,7 @@ void main() {
   vec4 wc = weatherAt(uCamPos.xz);
   float dc = wc.r > 0.004 ? cloudDensity(uCamPos, wc, 0.0, true) : 0.0;
   // (and round about the aircraft, six ways and eighty metres off: in a hollow of a cloud, or half out of it, its light still comes from the cloud and not from the open sky. By the one place alone he turned black there)
-  float about = 0.0; for (int i = 0; i < 6; i++) { vec3 q = uJetPos + normalize(uReach[i / 2]) * ((i & 1) == 0 ? 80.0 : -80.0); vec4 w = weatherAt(leant(q)); if (w.r > 0.004) about += min(cloudDensity(q, w, 1.0, false), 0.5); } dc = max(dc, about * 0.10);
+  float about = 0.0; for (int i = 0; i < 6; i++) { vec3 q = uJetPos + normalize(uReach[i / 2]) * ((i & 1) == 0 ? 80.0 : -80.0); vec4 w = weatherAt(leant(q)); if (w.r > 0.004) about += min(cloudDensity(q, w, 1.0, false), 0.5); } dc = max(dc, max(about - 0.6, 0.0) * 0.13);      // (two of the six at the least: beside a cloud he is still under the sky)
   // ...and how much cloud lies under the jet to light its belly: straight down, and the four sides out
   float deck = 0.0;
   for (int i = 0; i < 5; i++) {
