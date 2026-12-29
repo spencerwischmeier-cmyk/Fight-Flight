@@ -202,7 +202,7 @@ export class Bells extends High {
       f.total = all; f.done = this.dealt; f.complete = this.wave >= W.length && this.dealt >= all;
     } else if (n === 2) {
       const near = this.pick(this.N.near), low = this.pick(this.N.low); if (!P.dead) for (const p of this.posts) if (!p.lit && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < near && P.pos.y - p.y < low) this._lit(p);
-      if (this.pt > 75 && (this.selfT = (this.selfT ?? 0) - dt) <= 0) { this.selfT = 13; const p = this.posts.find(p => !p.lit); if (p) { p.lit = true; this.lit++; this.tell.toast('They found that one themselves', 'info'); } }
+      if (this.pt > 60 && (this.selfT = (this.selfT ?? 0) - dt) <= 0) { this.selfT = 11; const p = this.posts.find(p => !p.lit); if (p) { p.lit = true; this.lit++; this.tell.toast('They found that one themselves', 'info'); } }
       f.total = POSTS; f.done = this.lit; f.complete = this.lit >= POSTS && !up && this.pt > this.pick({ easy: 49, normal: 35, hard: 28 }); f.far = undefined;
     } else if (n === 3) {
       const T = this.pick(this.N.tugs), all = T.reduce((s, t) => s + t[1], 0); f.total = all; f.done = this.dealt; f.complete = this.tugs.length >= T.length && !up && !tow && (this.jets().filter(e => !e.tug).length === 0 && this.pt > 26 || this.pt > 110);
