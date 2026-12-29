@@ -716,7 +716,7 @@ export function install() {
       tradeShown();
       if (ui.jetFlown) say(ui.jetFlown, flownWords(a));
       say(ui.jetHandling, handling(a).join(', ')); say(ui.jetCarries, carries(a).join(', '));
-      const gift = [a.trait ? `${a.trait.word[0]}${a.trait.word.slice(1).toLowerCase()}: ${a.trait.say}` : '', gifts(a)].filter(Boolean).join('. ');          // (the one thing it alone can do first: src/traits.js)
+      const gift = [a.trait ? `${a.trait.word[0]}${a.trait.word.slice(1).toLowerCase()}. ${a.trait.say}` : '', gifts(a)].filter(Boolean).join('. ');          // (the one thing it alone can do first: src/traits.js)
       if (ui.jetGift) { say(ui.jetGift, gift); if (ui.jetGift.hidden !== !gift) ui.jetGift.hidden = !gift; }
       // (one still to be won: how, how far he has come, and a way straight to it where the price would be)
       const won = !!a.prize && !have, far = won ? howFar(a, progress.record, now) : null;

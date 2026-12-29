@@ -169,6 +169,7 @@ export function* steps({ far = false } = {}) {
     fus: z => (z > TAIL_Z ? FAN.sec(z) : BODY.fus(z)), NOSE_Z, TAIL_Z: END, WING, wingFull: [[ROOT_X, LE(ROOT_X)], ...[X0, 2.0, 3.2, 4.6, 5.8, TIP_X].map(x => [x, LE(x)]), ...[TIP_X, 6.0, 4.8, 3.4, 2.4, X0, ROOT_X].map(x => [x, TE(x)])],
     stabIs: { pts: STAB, y: TEE_Y, rise: -DROOP }, STAB: onSheet(STAB), stabHinge: onSheet([[0, TEE_PIVOT], [0.05, TEE_PIVOT]]),
     TAIL: [[FIN.le0, 0], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [FIN.te0, 0]], tailFull: [[FIN.le0 - 0.35, -0.3], [FIN.le0, 0], [5.05, 0.9], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [FIN.te0, 0], [FIN.te0 - 0.1, -0.3]], finMark: { x: 6.7, y: 1.0, sx: 6.2, sy: 0.42, rx: 7.3, ry: 1.75 },
+    tally: { from: -4.95, to: -3.42, at: z => [-0.52, topY(z, -0.52)] },          // (kill marks: on the shoulder under the glass, clear of the spray's edge)
     soot: [1, -1].map(s => [s * ENGINE_X, 6.7]), mark: { x: 4.1, z: 2.3, tx: 4.1, tz: 2.4 }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.3, 0.045, 10),
     finish: 'smooth', radome: -8.15,
     zones: [

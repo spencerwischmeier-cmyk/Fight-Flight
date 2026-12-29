@@ -38,7 +38,7 @@ export const DRESS = {
   TD: { num: 1.1, cut: 'stencil', badge: 1.1, wings: ['badge', 'num'], nose: 0.30 },
   HL: { num: 0.8, cut: 'solid', badge: 0.8, wings: ['num', 'badge'], nose: 0.22 },
   OR: { num: 1.2, cut: 'solid', badge: 1.0, wings: ['badge', 'num'], nose: 0.30, at: [4.65, 2.1] },
-  LV: { num: 1.1, cut: 'slant', badge: 1.1, wings: ['num', 'badge'], nose: 0.30, at: [2.4, 4.2] },
+  LV: { num: 1.1, cut: 'slant', badge: 1.1, wings: ['num', 'badge'], nose: 0, at: [2.4, 4.2] },
   WR: { num: 0.8, cut: 'stencil', badge: 0.75, wings: ['badge', 'num'], nose: 0.34, onFin: { y: 0.85 } },
   FT: { num: 1.0, cut: 'shade', badge: 0.9, wings: ['num', 'badge'], nose: 0.28, onFin: { rx: 7.3 } },
   BR: { num: 1.1, cut: 'stencil', badge: 1.0, wings: ['num', 'badge'], nose: 0.26 },
@@ -53,7 +53,7 @@ export const DRESS = {
   EL: { num: 0.9, cut: 'thin', badge: 1.1, wings: ['badge', 'num'], nose: 0.24, onFin: { rx: 6.57 } },
   BK: { num: 0.8, cut: 'slant', badge: 0.8, wings: ['badge', 'num'], nose: 0.24, ink: '58,34,32' },
   CG: { num: 1.0, cut: 'solid', badge: 1.0, wings: ['badge', 'num'], nose: 0.28, onFin: { rx: 7.33 } },
-  SQ: { num: 0.9, cut: 'shade', badge: 0.8, wings: ['badge', 'num'], nose: 0.40 },
+  SQ: { num: 0.9, cut: 'shade', badge: 0.8, wings: ['badge', 'num'], nose: 0.40, flank: -3.55 },          // (`flank`: where along its body, for the kill marks stand before it)
   HR: { num: 0.9, cut: 'thin', badge: 0.9, wings: ['num', 'badge'], nose: 0.24 },
   MS: { num: 1.15, cut: 'shade', badge: 1.1, wings: ['badge', 'num'], nose: 0.30, onFin: { y: 0.87, sy: 0.42 } },
   QT: { num: 0.85, cut: 'solid', badge: 0.8, wings: ['badge', 'num'], nose: 0.28, at: [2.75, -0.42], onFin: { y: 0.75, rx: 7.72, ry: 1.36 } },          // (beside the seam its light runs in, not across it)
@@ -160,13 +160,13 @@ export function sidePlan(model) {
   if (sides.has(model)) return sides.get(model);
   let out = null;
   try {
-    const g = model?.parts?.skin, A = g?.attributes, M = model.paint ?? {}, want = DRESS[String(M.serial ?? '').slice(0, 2)]?.nose, k = M.k ?? 1, eye = model.anchors?.eye;
+    const g = model?.parts?.skin, A = g?.attributes, M = model.paint ?? {}, own = DRESS[String(M.serial ?? '').slice(0, 2)], want = own?.nose, k = M.k ?? 1, eye = model.anchors?.eye;
     if (want && A?.uv && eye) {
       // (the kill marks run along the left under the glass, src/jet-tally.js: the number keeps clear of them, ahead of the glass or, on a nose too short or too slim, behind it)
       const c = model.parts.canopy, box = c && (c.boundingBox ?? (c.computeBoundingBox(), c.boundingBox)), z0 = box ? box.min.z : eye.z - 1.2, z1 = box ? box.max.z : eye.z + 1.6, joint = Number.isFinite(M.radome) ? M.radome : M.NOSE_Z + 1.3, d = want * 0.55, lit = stripsOf(model.parts.lights);
       // (round 18: seven had room in neither place. Then beside the glass, right at its front, else right at its back; the kill marks begin behind it or end before it, `makeStrip`)
       const beside = []; for (let i = 0; i < 7; i++) beside.push(z0 + d + 0.02 + i * 0.11); for (let i = 0; i < 6; i++) beside.push(z1 - d + 0.12 - i * 0.11);
-      for (const [i, z] of [z0 - d - 0.06, z0 - d - 0.3, z0 - d - 0.6, z0 - d - 0.9, z1 + d + 0.25, z1 + d + 0.6, z1 + d + 1.0, z1 + d + 1.4, ...beside].entries()) {
+      for (const [i, z] of (own?.flank ? [own.flank] : [z0 - d - 0.06, z0 - d - 0.3, z0 - d - 0.6, z0 - d - 0.9, z1 + d + 0.25, z1 + d + 0.6, z1 + d + 1.0, z1 + d + 1.4, ...beside]).entries()) {
         if (i === 8 && out && Math.min(want * k, out.room * 0.86) >= Math.max(0.15, want * k * 0.55)) break;      // (a smaller one ahead or behind will do)
         if (z - d < joint + 0.05 || lit.some(q => q[0] < z + d + 0.05 && q[1] > z - d - 0.05)) continue;      // (nor under a formation strip)
         const a = profile(A.position, A.uv, g.index, z - d, k), b = profile(A.position, A.uv, g.index, z + d, k), slim = l => (l[0][0] - l[l.length - 1][0]) / l[l.length - 1][1]; if (!a || !b || slim(a) < 0.3 || slim(b) < 0.3) continue;      // (a wall that stands upright has next to no room on the sheet: letters there are a smear)

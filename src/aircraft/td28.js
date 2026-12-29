@@ -151,6 +151,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING: wing,
     wingFull: [[ROOT_X, LE(ROOT_X)], ...[1.55, 1.95, 2.4, 3.0, 3.6, SEAM].map(x => [x, LE(x)]), ...S.OUTLINE, ...[3.0, 2.2, 1.6, ROOT_X].map(x => [x, TE(x)])],
+    tally: { from: -4.6, to: -3.0, at: z => [-0.5, topY(z, -0.5)] },
     STAB: null, ...S.FINPAINT, soot: [1, -1].map(s => [s * ENGINE_X, TAIL_Z + 0.2]), mark: { x: 2.95, z: 2.9, tx: 2.95, tz: 3.0 }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.3, 0.045, 10),
     // Ceramic: flush, saw-toothed where a panel opens, bare metal only along the seam and at the hot end
     finish: 'smooth', radome: -8.1,
