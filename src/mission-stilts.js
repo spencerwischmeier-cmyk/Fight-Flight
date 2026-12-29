@@ -108,11 +108,11 @@ export class Stilts extends Veil {
     for (let i = this.guns.length - 1; i >= 0; i--) if (this.pt > this.guns[i].t) { const g = this.guns.splice(i, 1)[0], b = B.put([{ kind: 'gunboat', road: this.ways[g.w], s: Math.min(g.s, this.ways[g.w].length - 40), side: 0, speed: 0, theirs: true, nets: 0, lamp: 1, armour: 0.8 }])[0]; b.guard = true; b.drive = (q, dt2) => { q.now = 6; q.s = Math.max(700, q.s - 6 * dt2); q.h += 0; }; B.arm(b); this.tell.toast('A gun boat lies in the way', 'bad'); this.once('v46Gun', 6, 0.2, 8); }
     B.update(dt, () => { this.sunk++; this.once('s46Clear', 5, 0.6, 9); });
     for (const b of B.list) {
-      if (b.guard) { if (b.dead) continue; let t = null, bd = 760; for (const o of B.list) if (!o.guard && !o.dead && !o.out) { const d = o.pos.distanceTo(b.pos); if (d < bd) { bd = d; t = o; } } if (t) { if ((b.ft = (b.ft ?? 0) - dt) <= 0) { b.ft = 0.15; _v.copy(b.pos).setY(b.pos.y + 6); t.size = 1; this.shoot(_v, t, 0.05, 16); } B.hurt(t, dt * this.pick({ easy: 1.3, normal: 2.1, hard: 3 }), 'foe'); } continue; }
+      if (b.guard) { if (b.dead) continue; let t = null, bd = 760; for (const o of B.list) if (!o.guard && !o.dead && !o.out) { const d = o.pos.distanceTo(b.pos); if (d < bd) { bd = d; t = o; } } if (t) { if ((b.ft = (b.ft ?? 0) - dt) <= 0) { b.ft = 0.15; _v.copy(b.pos).setY(b.pos.y + 6); t.size = 1; this.shoot(_v, t, 0.05, 16); } B.hurt(t, dt * this.pick({ easy: 1.3, normal: 2.0, hard: 2.4 }), 'foe'); } continue; }
       if (!b.dead && !b.out && b.s > AWAY) { b.out = true; b.seen = false; this.saved++; }
     }
   }
-  innocent(b, how) { this.lost++; if (how !== 'foe') this.unkind++; this.tell.toast(how === 'foe' ? 'A boat is lost' : 'That was a boat full of people', 'bad'); this.once(how === 'foe' ? 's46Lost' : 'a46Yours', 7, 0, 7); if (this.lost > this.pick({ easy: 4, normal: 3, hard: 2 })) this.facts.failed = 'boats'; }
+  innocent(b, how) { this.lost++; if (how !== 'foe') this.unkind++; this.tell.toast(how === 'foe' ? 'A boat is lost' : 'That was a boat full of people', 'bad'); this.once(how === 'foe' ? 's46Lost' : 'a46Yours', 7, 0, 7); if (this.lost > this.pick({ easy: 4, normal: 3, hard: 3 })) this.facts.failed = 'boats'; }
 
   step(dt, n, run) {
     const f = this.facts; this.here(0, 0, 0, _v); this.wx = _v.x; this.wz = _v.z; for (const q of this.carriers) this._fly(q, dt); this._burn(dt); if (f.failed) return;

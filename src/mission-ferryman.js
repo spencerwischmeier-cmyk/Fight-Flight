@@ -73,7 +73,7 @@ export class Ferryman40 extends Veil {
   begin(n) {
     this.wearT = 0; const G = this.guards ??= []; if (n === 2) { this.after3(26, () => this._wings()); this.after3(48, () => { const q = S(3400, 9600); G.push(...this.come(this.pick({ easy: 1, normal: 2, hard: 2 }), 'fighter', q.x, q.z, 800, { x: 0, z: 0 }, { hold: 8 })); this.tell.toast('Fighters, up the river', 'bad'); }); }
     if (n === 3) this.after3(9, () => this._leave()); if (n === 4) { this.after3(9, () => this._morning()); this.after3(17.6, () => this._look()); this.after3(6, () => { this.winged = false; for (const f of this.mates ?? []) if (f.alive) { f.home = false; this.winged = true; } if (!this.winged) this._wings(true); }); }
-    if (n === 1) this.after3(this.pick({ easy: 45, normal: 70, hard: 95 }), () => this._wings());
+    if (n === 1) this.after3(this.pick({ easy: 40, normal: 55, hard: 80 }), () => this._wings());
   }
   // Whistler and Ember Two come when it has been going on for a while
   _wings(late = false) { if (this.winged) return; this.winged = true; const l = this.C.spawnFriends?.(2, { bearing: 140, distance: 900, hold: 4, quiet: true }) ?? []; l.forEach((f, i) => { f.name = i ? 'Ember Two' : 'Whistler'; f.hp = f.maxHp = 700; f.after = 'jets'; }); if (l.length && !late) { this.tell.toast('Whistler and Ember Two are with you', 'good'); this.once('i50With', 6, 0.3, 9); } this.mates = l; }
@@ -106,10 +106,10 @@ export class Ferryman40 extends Veil {
   }
   // who is slow is helped: after a while in one step what is left of it wears thin, down to the one hit that is his
   _wear(dt, n) {
-    const F = this.F, most = n === 2 ? this.pick({ easy: 30, normal: 42, hard: 80 }) : n === 3 ? this.pick({ easy: 35, normal: 48, hard: 80 }) : this.pick({ easy: 45, normal: 60, hard: 100 }); if (n < 1 || n > 3 || this.C.player.dead) return; this.wearT += dt; if (this.wearT < most) return; const k = dt * Math.min(3, 1 + (this.wearT - most) / 60);
-    if (n === 1 || n === 2) { for (const e of F.slots) if (e.alive && F.left[e.fortI] && e.hp > 40 && (n === 1 ? ['turret', 'launcher', 'radar'] : ['engine']).includes(e.fort.kind)) e.hp = Math.max(40, e.hp - 2.6 * k); } else { const e = F.slots[F.S.core]; if (e?.alive && e.hp > 90) e.hp = Math.max(90, e.hp - 6.5 * k); }
+    const F = this.F, most = n === 2 ? this.pick({ easy: 25, normal: 32, hard: 60 }) : n === 3 ? this.pick({ easy: 30, normal: 40, hard: 70 }) : this.pick({ easy: 35, normal: 48, hard: 80 }); if (n < 1 || n > 3 || this.C.player.dead) return; this.wearT += dt; if (this.wearT < most) return; const k = dt * Math.min(3, 1 + (this.wearT - most) / 60);
+    if (n === 1 || n === 2) { for (const e of F.slots) if (e.alive && F.left[e.fortI] && e.hp > 40 && (n === 1 ? ['turret', 'launcher', 'radar'] : ['engine']).includes(e.fort.kind)) e.hp = Math.max(40, e.hp - 4 * k); } else { const e = F.slots[F.S.core]; if (e?.alive && e.hp > 90) e.hp = Math.max(90, e.hp - 6.5 * k); }
     // (and the doors of its paddle houses do not wait for its great blow any more)
-    if (n === 2 && F.phase === 'armoured' && this.wearT > most + 30 && F.gap <= 0 && !game.boss?.b && (this.ventT = (this.ventT ?? 0) - dt) <= 0) { this.ventT = 34; F._breathe?.(); this.tell.toast('Its doors are open: go in now', 'good'); }
+    if (n === 2 && F.phase === 'armoured' && this.wearT > most + 20 && F.gap <= 0 && !game.boss?.b && (this.ventT = (this.ventT ?? 0) - dt) <= 0) { this.ventT = 28; F._breathe?.(); this.tell.toast('Its doors are open: go in now', 'good'); }
     for (const e of F.slots) F.hpWas[e.fortI] = Math.min(F.hpWas[e.fortI], e.hp);
   }
   step(dt, n, run) {
