@@ -287,6 +287,8 @@ void main() {
   float age = smoothstep(0.10, 0.50, own + 0.25 * step(most, 0.5)), drift = 0.62 * n1.g + 0.38 * n1.a;
   vec3 snow = mix(vec3(0.255, 0.335, 0.385), vec3(0.520, 0.560, 0.612), age * smoothstep(0.24, 0.52, drift + 0.16 * age)) * (0.80 + 0.40 * drift) * (0.86 + 0.28 * patches);
   vec3 alb = mix(mix(vec3(0.200, 0.335, 0.390), snow, 0.25 + 0.75 * lie), snow * 0.93, far);
+  // (leads: where the pack has torn from end to end and frozen over again, a dark grey band that winds for miles; and what was pushed up beside it)
+  float lead = abs(patches - 0.465 + 0.010 * (n1.r - 0.5)), torn = smoothstep(0.42, 0.62, want) * (1.0 - 0.8 * far); alb = mix(alb, vec3(0.100, 0.145, 0.175) * (0.75 + 0.5 * n1.g), 0.88 * torn * (1.0 - smoothstep(0.0055, 0.0085 + 0.0008 * metres, lead))); alb *= 1.0 + 0.16 * torn * smoothstep(0.0085, 0.0100, lead) * (1.0 - smoothstep(0.0110, 0.0190, lead)) * smoothstep(0.42, 0.60, n1.r);
   // between them the water is thick with what they have rubbed off each other: a grey skin of it lies in the lee, and each has a green foot that shines up through the water
   float slush = 0.52 * smoothstep(0.38, 0.62, 0.55 * n1.b + 0.45 * patches + 0.30 * (want - 0.4)) * smoothstep(0.05, 0.40, want) * (1.0 - far), under = max(0.62 * foot, slush);
   vec3 wet = mix(vec3(0.052, 0.080, 0.092) * (0.7 + 0.6 * n1.g), vec3(0.060, 0.190, 0.205), smoothstep(0.1, 0.8, foot));
