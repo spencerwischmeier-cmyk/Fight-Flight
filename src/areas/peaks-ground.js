@@ -33,7 +33,7 @@ const WOODS = /* glsl */`
       if (far5 < 1.0 && uEase < 0.9) { float a5 = textureLod(uCrowns, m5 * (q5 + uSunAz * 3.2), lod5).a * ${TALL.toFixed(1)} - sink5 - high5 - 3.2 * rise5, b5 = textureLod(uCrowns, m5 * (q5 + uSunAz * 8.0), lod5).a * ${TALL.toFixed(1)} - sink5 - high5 - 8.0 * rise5; lit5 = 1.0 - 0.86 * smoothstep(-1.0, 3.0, max(a5, b5)); }
       // stands of them darker or paler, a yellow larch here and there, more of them high up
       float stand5 = textureLod(uNoise, q5 / 610.0 + 0.23, 0.0).g, one5 = textureLod(uNoise, q5 / 37.0, lodAt(37.0)).b, gold5 = smoothstep(0.50, 0.64, stand5 + 0.10 * (big - 0.5)) * smoothstep(1050.0, 1500.0, h) * smoothstep(0.50 - 0.22 * far5, 0.56 + 0.20 * far5, one5);
-      leafy = mix(${v3(FIR)} * mix(vec3(0.78, 0.92, 1.06), vec3(1.22, 1.10, 0.84), smoothstep(0.32, 0.68, 0.6 * one5 + 0.4 * mid)), ${v3(LARCH)}, 0.85 * gold5);
+      leafy = mix(${v3(FIR)} * mix(vec3(0.78, 0.92, 1.06), vec3(1.22, 1.10, 0.84), smoothstep(0.32, 0.68, 0.6 * one5 + 0.4 * mid)), ${v3(LARCH)}, max(0.85 * gold5, 0.21 * smoothstep(0.49, 0.61, stand5 + 0.20 * (one5 - 0.4)) * smoothstep(1300.0, 950.0, h)));      // (and low in the valleys whole stands with beech and birch among them, a shade more yellow)
       // (the ground under them: needles, moss, ferns, a root)
       vec3 floor1 = vec3(0.7 + 0.6 * fine); if (metres < 2.0 && roof < 0.99) { vec2 f5 = photo(uSoil, 1, 7.0); float moss5 = smoothstep(0.42, 0.62, 0.5 * mid + 0.5 * textureLod(uNoise, p / 19.0, lodAt(19.0)).r); floor1 *= clamp(1.0 + 1.5 * (f5.x + f5.y) + 0.9 * (textureLod(uNoise, p / 5.3, lodAt(5.3)).b - 0.5), 0.35, 1.7) * mix(vec3(1.0), vec3(0.60, 0.80, 0.62), moss5); }
       // (from far off no single gap is seen, but the wood is as dark as they make it, and rough at every size)
@@ -115,7 +115,7 @@ const GROUND_WORDS = /* glsl */`
     float t9 = drawn(side8, vec2(wave1, 0.0), 83.0, 460.0, y8, 1, 0.0), turf9 = smoothstep(0.50, 0.62, 0.5 * mid + 0.3 * fine + 0.2 * t9 + 0.10 * back) * smoothstep(2250.0, 1950.0, h) * smoothstep(0.34, 0.14, steep) * inside * smoothstep(-90.0, -140.0, SHORE_M);
     float grit9 = 0.0; if (metres < 4.0) grit9 = (textureLod(uNoise, p / 23.0, lodAt(23.0)).b - 0.5) * 1.1 + (textureLod(uNoise, p / 6.3 + 0.3, lodAt(6.3)).g - 0.5) * 1.3 * (1.0 - smoothstep(0.5, 1.6, metres)) + (metres < 0.4 ? (textureLod(uNoise, p / 1.7 + 0.6, lodAt(1.7)).r - 0.5) * 1.4 : 0.0);      // (blocks, stones, chips)
     alb *= mix(1.0, clamp(1.0 + 1.25 * grit9, 0.35, 1.8) * (0.72 + 0.56 * t9), w.w); N = normalize(N + vec3(grit9, 0.0, -grit9) * 0.28 * w.w); alb = mix(alb, vec3(0.088, 0.078, 0.034) * (0.75 + 0.5 * fine), w.w * turf9 * 0.85);
-    alb *= 1.0 - w.w * smoothstep(-110.0, -60.0, SHORE_M) * (0.26 + 0.24 * smoothstep(0.45, 0.60, 0.6 * mid + 0.4 * fine));      // (a river's gravel is damp, in bars darker and paler)
+    alb = mix(alb, vec3(0.140, 0.135, 0.124) * (0.72 + 0.56 * fine + 0.35 * grit9), 0.62 * w.w * (1.0 - RIVER_M) * smoothstep(-110.0, -60.0, SHORE_M)); alb *= 1.0 - w.w * smoothstep(-110.0, -60.0, SHORE_M) * (0.26 + 0.24 * smoothstep(0.45, 0.60, 0.6 * mid + 0.4 * fine));      // (a river's gravel is damp, in bars darker and paler)
   }
   // ---- yards and streets: cinders and trodden gravel, dark
   { float coal9 = smoothstep(0.10, 0.34, how.g) * smoothstep(0.10, 0.04, steep) * inside * smoothstep(2500.0, 2400.0, h) * (1.0 - RIVER_M); if (coal9 > 0.01) { alb = mix(alb, mix(vec3(0.080, 0.075, 0.068), vec3(0.128, 0.119, 0.104), smoothstep(0.38, 0.68, 0.5 * mid + 0.5 * fine)) * (0.80 + 0.40 * textureLod(uNoise, p / 97.0 + 0.7, lodAt(97.0)).g) * (metres < 1.5 ? clamp(1.0 + 0.9 * (textureLod(uNoise, p / 5.9 + 0.2, lodAt(5.9)).g - 0.5) + 0.9 * (textureLod(uNoise, p / 1.7, lodAt(1.7)).r - 0.5), 0.5, 1.5) : 1.0), coal9); rocky *= 1.0 - coal9; N = normalize(mix(N, normalize(Ng + vec3(mid - 0.5, 0.0, fine - 0.5) * 0.10), coal9)); } }
@@ -196,12 +196,12 @@ const LIGHT_WORDS = /* glsl */`
   // ---- by night the lamps of a town and of a yard lie on the ground round them, warm, in pools, and are gone a street further on
   if (uLamps > 0.02 && steep < 0.12 && h < 2480.0 && inside > 0.5) { float town8 = smoothstep(0.06, 0.30, textureLod(uGround, uv, 2.6).g) * smoothstep(0.085, 0.050, length(textureLod(uLean, uv, 2.6).rg - 0.50196)); if (town8 > 0.0) col += alb * vec3(1.0, 0.55, 0.23) * (uLamps * 0.16 * town8 * (0.25 + 1.5 * smoothstep(0.46, 0.72, textureLod(uNoise, p / 270.0 + 0.4, 1.0).g))); }
   // ---- a wood on the side away from the sun is dark but not black: the wall across the valley stands in the light, and some of that comes over
-  col += alb * amb * ((1.15 * roof + 0.30 * (1.0 - roof)) * (1.0 - snow) * (1.0 - shadow));
+  col += alb * amb * vec3(1.42, 1.0, 0.56) * ((1.15 * roof + 0.42 * (1.0 - roof)) * (1.0 - snow) * (1.0 - shadow));      // (and it is warm: it comes off stone and snow that lie in the sun. With the sky's alone every wood before sunrise was teal, and every rock lavender)
   // ---- light goes into snow and comes out again a hand's breadth on: no hard dark side, blue where only the sky sees it, warm under a low sun
   if (snow > 0.01) {
     float nl8 = dot(N, uSunDir), soft8 = max((nl8 + 0.16) / 1.16, 0.0), low8 = clamp(1.6 - 2.2 * sunE.b / max(sunE.r, 1e-3), 0.0, 1.0), lit8 = sun * soft8; vec3 blue8 = mix(vec3(1.0), vec3(0.78, 0.97, 1.26), clamp(1.05 - 1.7 * lit8, 0.0, 1.0) * smoothstep(1.0, 5.0, sunE.r) * (1.0 - 0.6 * low8));
     float carve8 = clamp(1.0 + 1.1 * hush, 0.55, 1.25) * mix(0.72, 1.0, low8) * (0.86 + 0.28 * smoothstep(0.35, 0.65, 0.6 * big + 0.4 * mid));      // (in the full sun there has to be room over it, or a slope is a white sheet)
-    vec3 col8 = alb * (sunE * (lit8 * 0.3183 * carve8 * (1.0 + 0.35 * low8)) + amb * blue8 * (0.90 + 0.10 * clamp(1.0 + hush, 0.5, 1.4))); col = mix(col, col8, snow * (1.0 - 0.5 * roof));
+    vec3 col8 = alb * (sunE * (lit8 * 0.3183 * carve8 * (1.0 + 0.08 * low8)) + amb * blue8 * (0.90 + 0.10 * clamp(1.0 + hush, 0.5, 1.4))); col = mix(col, col8, snow * (1.0 - 0.5 * roof));
   }
 `;
 export const GLSL = {
