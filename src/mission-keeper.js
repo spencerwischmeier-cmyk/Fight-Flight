@@ -17,7 +17,7 @@ export const KEEPER = {
   brief: ['a60Brief1', 'b60Brief2', 'v60Brief3'],
   expect: 'It comes over the pass, goes down through the Bore, and stops on the Harp to fire. Take the guns off its roofs, then the engines between its carriages, then the great gun. When it fires at the mountain above you, get out from under.',
   suits: { by: 'missiles', text: 'One that carries many missiles, and climbs well.' },
-  lives: 5, leaks: 5, par: 400, ranks: { S: 14200, A: 12000, B: 9400, easy: { S: 11600, A: 10300, B: 8000 }, hard: { S: 17200, A: 14000, B: 10500 } },
+  lives: 5, leaks: 6, par: 400, ranks: { S: 14200, A: 12000, B: 9400, easy: { S: 11600, A: 10300, B: 8000 }, hard: { S: 17200, A: 14000, B: 10500 } },
   through: { one: 'A great shell', many: 'great shells', row: 'Shells on the valley', why: 'The towns were hit' },
   hints: { leak: 'On the Harp every hit on the great gun delays its next shell. Leave the small guns alone.', down: 'Watch for the words across the picture. The mountain comes down where the gun points.' },
   goal: { island: 'The Harp', reach: 2600 },
@@ -81,13 +81,13 @@ export class Keeper50 extends High {
   _wings(late = false) { if (this.winged) return; this.winged = true; const l = this.C.spawnFriends?.(2, { bearing: 150, distance: 900, hold: 4, quiet: true }) ?? []; l.forEach((f, i) => { f.name = i ? 'Ember Two' : 'Whistler'; f.hp = f.maxHp = 700; f.after = 'jets'; }); if (l.length && !late) { this.tell.toast('Whistler and Ember Two are with you', 'good'); this.once('i60With', 6, 0.3, 9); } this.mates = l; }
   // who is slow is helped: after a while in one step what is left of it wears thin, down to the one hit that is his
   _wear(dt, n) {
-    const K = this.K, most = n === 2 ? this.pick({ easy: 32, normal: 45, hard: 75 }) : n === 3 ? this.pick({ easy: 32, normal: 45, hard: 75 }) : this.pick({ easy: 35, normal: 48, hard: 80 }); if (n < 1 || n > 3 || this.C.player.dead) return; this.wearT += dt; if (this.wearT < most) return; const k = dt * Math.min(3, 1 + (this.wearT - most) / 60);
-    for (const e of K.slots) { if (!e.alive || K.left[e.fortI] === false) continue; const kind = e.fort?.kind, on = n === 1 ? ROOFS.includes(kind) : n === 2 ? kind === 'engine' : kind === 'core'; if (!on) continue; const low = n === 3 ? 90 : 40, by = n === 3 ? 11 : 4; if (e.hp > low) { e.hp = Math.max(low, e.hp - by * k); if (K.hpWas) K.hpWas[e.fortI] = Math.min(K.hpWas[e.fortI], e.hp); } }
+    const K = this.K, most = n === 2 ? this.pick({ easy: 22, normal: 34, hard: 60 }) : n === 3 ? this.pick({ easy: 25, normal: 36, hard: 70 }) : this.pick({ easy: 30, normal: 42, hard: 70 }); if (n < 1 || n > 3 || this.C.player.dead) return; this.wearT += dt; if (this.wearT < most) return; const k = dt * Math.min(3, 1 + (this.wearT - most) / 60);
+    for (const e of K.slots) { if (K.left[e.fortI] === false) continue; const kind = e.fort?.kind, on = n === 1 ? ROOFS.includes(kind) : n === 2 ? kind === 'engine' : kind === 'core'; if (!on) continue; const low = n === 3 ? 90 : 40, by = n === 3 ? 11 : 4; if (e.hp > low) { e.hp = Math.max(low, e.hp - by * k); if (K.hpWas) K.hpWas[e.fortI] = Math.min(K.hpWas[e.fortI], e.hp); } }
   }
   // ...and they do not only look on: when it goes on too long they take a gun or an engine themselves (it is not on his account)
   _mates(dt, n) {
-    if (n < 1 || n > 2 || !this.winged || this.helped >= (n === 1 ? 2 : 1) || this.wearT < (n === 1 ? this.pick({ easy: 45, normal: 60, hard: 95 }) : this.pick({ easy: 60, normal: 85, hard: 125 })) || (this.helpT -= dt) > 0) return; const by = this.mates?.find(f => f.alive), K = this.K, C = this.C; if (!by) return;
-    const e = K.slots.find(e => e.alive && K.left[e.fortI] && e !== C.target && (n === 1 ? ['turret', 'radar'] : ['engine']).includes(e.fort?.kind)); if (!e) return; this.helpT = 24; this.helped++; this.theirs.add(e.fortI); C._kill(e, 'missile', by); this.tell.toast(`${by.name} took that one`, 'good');
+    if (n < 1 || n > 2 || !this.winged || this.helped >= 2 || this.wearT < (n === 1 ? this.pick({ easy: 40, normal: 55, hard: 90 }) : this.pick({ easy: 45, normal: 65, hard: 110 })) || (this.helpT -= dt) > 0) return; const by = this.mates?.find(f => f.alive), K = this.K, C = this.C; if (!by) return;
+    const e = K.slots.find(e => e.alive && K.left[e.fortI] !== false && e !== C.target && (n === 1 ? ['turret', 'radar'] : ['engine']).includes(e.fort?.kind)); if (!e) return; this.helpT = 24; this.helped++; this.theirs.add(e.fortI); C._kill(e, 'missile', by); this.tell.toast(`${by.name} took that one`, 'good');
   }
   step(dt, n, run) {
     void run; if (!this.K) this._send(); const f = this.facts, K = this.K, P = this.C.player;
