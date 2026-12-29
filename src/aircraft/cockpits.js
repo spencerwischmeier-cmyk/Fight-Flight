@@ -148,7 +148,8 @@ function measure(model) {
     let b = bins.get(k); if (!b) bins.set(k, b = { z: k / 10, w: 0, y: Infinity, top: -Infinity });
     b.w = Math.max(b.w, Math.abs(C.getX(i))); b.y = Math.min(b.y, C.getY(i) - E.y); b.top = Math.max(b.top, C.getY(i) - E.y);
   }
-  const rows = [...bins.values()].sort((a, b) => a.z - b.z), n = rows.length;
+  // (a station whose foot stands well over both its neighbours' has none of the foot in it, only the edge of a flat pane: it stood up as a spike of wall beside the panel, round 42)
+  const rows = [...bins.values()].sort((a, b) => a.z - b.z).filter((b, i, all) => !(i && i < all.length - 1 && b.y > Math.max(all[i - 1].y, all[i + 1].y) + 0.04 && b.w < all[i + 1].w)), n = rows.length;
   const sill = z => {
     if (z <= rows[0].z) return rows[0]; if (z >= rows[n - 1].z) return rows[n - 1];
     let i = 0; while (rows[i + 1].z < z) i++;
@@ -184,18 +185,27 @@ function measure(model) {
   // The rim: just outside the canopy's foot, and on or above the pilot's line of sight to every bit of skin between
   // the foot and the opening. `m` is that line's slope across the aircraft (y over x), so a point at half-width x
   // on the line is at m * x: the tub's wall rises to it and the shelf behind the wall runs along it to the rim.
-  const LIFT = 0.012, rims = new Map();
+  const LIFT = 0.012, rims = new Map(), steep = new Map();
+  const slope = i => {      // (at the station i * 5 cm)
+    if (steep.has(i)) return steep.get(i);
+    const z = i * 0.05, s = sill(z); let m = (s.y + 0.02) / s.w;
+    for (let j = 0; j < 9; j++) {
+      const xq = s.w - 0.004 - j * 0.011; if (inWell(xq, z)) break;
+      const h = Math.max(skin(xq, z), skin(-xq, z)); if (h > -0.9) m = Math.max(m, (h + 0.02) / xq);
+    }
+    m = Math.min(m, (s.y + 0.16) / s.w);
+    steep.set(i, m); return m;
+  };
+  // (One line, not the steps from station to station: the skin's lip lies a few millimetres inside the glass or outside it, and the wall went up and down three centimetres with it, in
+  // slivers of light and dark beside the panel. The highest of five stations each time, and the mean of five of those, which is nowhere under the line itself: round 42)
+  const high = i => { let m = -Infinity; for (let k = -2; k <= 2; k++) if (sill((i + k) * 0.05).w >= 0.2) m = Math.max(m, slope(i + k)); return m; };
   const rim = z => {
     const key = Math.round(z * 1000); if (rims.has(key)) return rims.get(key);
     const s = sill(z), x = s.w + 0.02; let r;
     if (s.w < 0.2) r = { x, y: s.y + 0.03, m: 0 };
     else {
-      let m = (s.y + 0.02) / s.w;
-      for (let j = 0; j < 9; j++) {
-        const xq = s.w - 0.004 - j * 0.011; if (inWell(xq, z)) break;
-        const h = Math.max(skin(xq, z), skin(-xq, z)); if (h > -0.9) m = Math.max(m, (h + 0.02) / xq);
-      }
-      m = Math.min(m, (s.y + 0.16) / s.w);
+      const i = Math.floor(z / 0.05), f = z / 0.05 - i, at = i => { let a = 0, n = 0; for (let k = -2; k <= 2; k++) { const h = high(i + k); if (h > -Infinity) { a += h; n++; } } return n ? a / n : slope(i); };
+      const m = lerp(at(i), at(i + 1), f);
       r = { x, y: m * x + LIFT, m };
     }
     rims.set(key, r); return r;
