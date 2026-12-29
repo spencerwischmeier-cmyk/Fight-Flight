@@ -78,8 +78,8 @@ export class Ferryman40 extends Veil {
   _wings() { if (this.winged) return; this.winged = true; const l = this.C.spawnFriends?.(2, { bearing: 140, distance: 900, hold: 4, quiet: true }) ?? []; l.forEach((f, i) => { f.name = i ? 'Ember Two' : 'Whistler'; f.hp = f.maxHp = 700; f.after = 'jets'; }); if (l.length) { this.tell.toast('Whistler and Ember Two are with you', 'good'); this.once('i50With', 6, 0.3, 9); } this.mates = l; }
   // who is slow is helped: after a while in one step what is left of it wears thin, down to the one hit that is his
   _wear(dt, n) {
-    const F = this.F, most = this.pick({ easy: 55, normal: 80, hard: 120 }); if (n < 1 || n > 3 || this.C.player.dead) return; this.wearT += dt; if (this.wearT < most) return; const k = dt * Math.min(3, 1 + (this.wearT - most) / 60);
-    if (n === 1 || n === 2) { for (const e of F.slots) if (e.alive && F.left[e.fortI] && e.hp > 40 && (n === 1 ? ['turret', 'launcher', 'radar'] : ['engine']).includes(e.fort.kind)) e.hp = Math.max(40, e.hp - 1.6 * k); } else { const e = F.slots[F.S.core]; if (e?.alive && e.hp > 90) e.hp = Math.max(90, e.hp - 3.2 * k); }
+    const F = this.F, most = n === 2 ? this.pick({ easy: 35, normal: 50, hard: 85 }) : this.pick({ easy: 45, normal: 65, hard: 105 }); if (n < 1 || n > 3 || this.C.player.dead) return; this.wearT += dt; if (this.wearT < most) return; const k = dt * Math.min(3, 1 + (this.wearT - most) / 60);
+    if (n === 1 || n === 2) { for (const e of F.slots) if (e.alive && F.left[e.fortI] && e.hp > 40 && (n === 1 ? ['turret', 'launcher', 'radar'] : ['engine']).includes(e.fort.kind)) e.hp = Math.max(40, e.hp - 2.6 * k); } else { const e = F.slots[F.S.core]; if (e?.alive && e.hp > 90) e.hp = Math.max(90, e.hp - 5 * k); }
     for (const e of F.slots) F.hpWas[e.fortI] = Math.min(F.hpWas[e.fortI], e.hp);
   }
   step(dt, n, run) {

@@ -13,7 +13,7 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 const server = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)); fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); res.end(data); }); });
 await new Promise(r => server.listen(0, r));
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--hide-scrollbars', '--mute-audio'], protocolTimeout: 230000 });
-const sheet = () => files.length && spawnSync('montage', ['-label', '%t', ...files, '-tile', '3x', '-geometry', `${W}x+2+2`, process.env.OUT ?? 'shots/v.jpg']);
+const sheet = () => files.length && spawnSync('montage', ['-label', '%t', ...files, '-tile', (process.env.COLS ?? 3) + 'x', '-geometry', `${W}x+2+2`, process.env.OUT ?? 'shots/v.jpg']);
 process.on('SIGTERM', () => { sheet(); browser.close(); process.exit(1); });
 let errors = 0, failed = 0; const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); }, said = n => console.log(`     ${n} (${Math.round((Date.now() - t00) / 1000)} s)`);
 try {

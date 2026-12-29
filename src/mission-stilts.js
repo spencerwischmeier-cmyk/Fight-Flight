@@ -18,13 +18,13 @@ export const STILTMARKET = {
   brief: ['a46Brief1', 's46Brief2', 'v46Brief3'],
   expect: 'The fat ones carry the fire. Hit them over the forest or over the water: what falls on the roofs sets them alight. One that is over the town already turns away if you fly close past it. The rain puts out what burns, if you give it time.',
   suits: { by: 'turn', text: 'One that turns well, and is at home low down and slow.' },
-  lives: 4, leaks: 9, par: 320, ranks: { S: 11000, A: 9400, B: 6800, easy: { S: 9400, A: 8000, B: 5600 }, hard: { S: 12800, A: 10600, B: 7600 } },
+  lives: 4, leaks: 10, par: 320, ranks: { S: 11000, A: 9400, B: 6800, easy: { S: 9400, A: 8000, B: 5600 }, hard: { S: 12800, A: 10600, B: 7600 } },
   through: { one: 'A row of huts', many: 'rows of huts', row: 'Rows of huts burned', why: 'The market burned down' }, whys: { boats: 'Too many boats were lost' },
   hints: { leak: 'Go out to meet them: they come from far off and they are slow. Over the roofs, fly close past one and it breaks away over the water.', boats: 'The gun boats lie in the ways out. They can be hit from a long way off.', down: 'The slim helicopters shoot, the fat ones do not. Take the slim ones from the side.' },
   bar: 'Fire', barOnly: true,
   goal: { island: 'Stiltmarket', reach: 1500 },
   start: { at: { ...S(300, 5200), y: 520, toward: S(2700, 8000) } },
-  fire: { drops: 6, every: { easy: 5.5, normal: 4.6, hard: 4 }, rain: 24, ash: { easy: 34, normal: 27, hard: 23 } },          // drums to a carrier, seconds between them; seconds of rain that put out a row; seconds of burning that finish one
+  fire: { drops: 5, every: { easy: 6, normal: 5.2, hard: 4.4 }, rain: 19, ash: { easy: 46, normal: 37, hard: 28 } },          // drums to a carrier, seconds between them; seconds of rain that put out a row; seconds of burning that finish one
   calls: { leak: ['s46Row', 'a46Row', 's46Row2'], lastLeak: 's46Last', win: 'a46Win' },
   phases: [
     {
@@ -38,7 +38,7 @@ export const STILTMARKET = {
     {
       goal: 'Boats away', plan: 'Cover the boats: they go out by every way at once', mood: 'boss',
       objective: { type: 'job' }, at: { ...S(2100, 6800), y: 520, toward: S(2700, 9000) },
-      groups: [{ n: 2, at: 14, job: true, kind: 'lifter', from: 'west', toast: 'Fire carriers, from the west' }, { n: 2, at: 34, job: true, kind: 'lifter', from: 'south', toast: 'And from the south' }, { n: 2, at: 44, job: true, kind: 'heli', from: 'south' }],
+      groups: [{ n: 2, at: 14, job: true, kind: 'lifter', from: 'west', toast: 'Fire carriers, from the west' }, { n: 2, at: 44, job: true, kind: 'lifter', from: 'south', toast: 'And from the south' }, { n: 2, at: 58, job: true, kind: 'heli', from: 'south' }],
       start: { toast: 'The boats: ten, by five ways', say: 's46Boats' },
       done: { toast: 'The boats are away', say: 's46Away' }, rest: 2,
     },
@@ -96,7 +96,7 @@ export class Stilts extends Veil {
       }
       if (T) { if (p.b > 0.01 && !p.f) { const q = this.map(this.here(p.x, p.z, 0, _v), {}); p.f = T.put({ x: q.x, z: q.z, wide: 26, high: 19, smoke: 1 }); } if (p.f) p.f.k = p.b; }
     }
-    this.sure = clamp(all / 9, 0, 1); this.word = all > 0.05 ? `${this.rain > 0.5 ? 'Burning' : 'Burning, no rain'}` : 'No fire'; if (all > 1.5) this.once('v46Wait', 5, 0, 9); void C;
+    this.sure = clamp(all / 8, 0, 1); this.word = all > 0.05 ? `${this.rain > 0.5 ? 'Burning' : 'Burning, no rain'}` : 'No fire'; if (all > 1.5) this.once('v46Wait', 5, 0, 9); void C;
   }
 
   // ---- ten boats, by five ways; two gun boats in the ways
