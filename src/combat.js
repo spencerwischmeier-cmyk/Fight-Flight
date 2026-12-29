@@ -2783,6 +2783,7 @@ export class Combat {
     }
     this.fortress.update(dt);          // fortress: end fortress
     this.cruiser.update(dt); this.submarine.update(dt); this.hideout.update(dt); this.station.update(dt); this.carrier.update(dt); this.breakers.update(dt);          // foes: end foes
+    this.trains?.update(dt);          // (the railway of the fifth act: src/train.js, there only once a mission or the country has sent for it)
     this.radars = radars; this.moving = moving;
     this.friendsUp = this.friendsAlive;
     if (this.friendsUp > 0 || this.help.f) helpStep(this, dt);
