@@ -52,7 +52,7 @@ export const GRADES = {
   // (round 28: in so dark a picture the iris stands open, and with the usual glow an enemy's burner at 400 m was a white disc that hid the aircraft. And his paint gives back a third more: he was black before a black cloud)
   storm: { ink: 0.7, light: [1, 1, 1], under: 0.36, air: 6.8e-5, meter: 0.17, low: [1.12, 0.98, 0.8, 0], exposure: 0.64, black: 0.085, power: 0.92, s: [1, 0.9], sat: 0.74, grain: 0.02, bloom: 0.055, from: [1.5, 5], day: [1, 1.08], others: 1.0, corner: 0.78, dull: 0.4, foot: 0.06, seat: 0.9 },
   // (the warm rain of the Thousand Mouths, areas/delta-sky.js: the veil it hangs before everything is taken off, and the greens under it kept)
-  rain: { ink: 0.6, light: [1.01, 1, 0.985], shade: [0.965, 1, 1.02], under: 0.36, cloudy: 0.28, air: 5.6e-5, meter: 0.30, low: [1.08, 0.98, 0.8, 0], exposure: 1.32, black: 0.104, power: 0.97, s: [1, 0.7], sat: 1.06, grain: 0.017, bloom: 0.055, from: [1.5, 5], day: [1, 0.92], others: 0.85, corner: 0.8, dull: 0.35, foot: 0.055, seat: 0.88 },
+  rain: { ink: 0.6, light: [1.01, 1, 0.985], shade: [0.965, 1, 1.02], under: 0.36, cloudy: 0.28, air: 5.6e-5, meter: 0.30, low: [1.08, 0.98, 0.8, 0], exposure: 1.32, black: 0.104, power: 0.97, s: [1, 0.7], sat: 0.93, grain: 0.017, bloom: 0.055, from: [1.5, 5], day: [1, 0.92], others: 0.85, corner: 0.8, dull: 0.35, foot: 0.055, seat: 0.88 },
   // the showroom: a dark room with soft lights, so the shade is left open and the lights roll off gently
   // (white balanced for its lamps, as a camera does it: at first the whole hall was brown)
   studio: { ink: 0.4, exposure: 0.66, black: 0.012, s: [0.6, 0.55], sat: 0.96, shade: [0.96, 0.99, 1.06], light: [0.985, 1, 1.03], corner: 0.68, meter: 0 },
