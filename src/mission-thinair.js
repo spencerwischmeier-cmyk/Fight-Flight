@@ -23,7 +23,7 @@ export const THINAIR = {
   bar: 'Height', barOnly: true,
   goal: { island: 'The Elder', reach: 9000 },
   start: { at: { ...D(8600, -6200), y: 3350, toward: D(2600, -12600) } },
-  rime: { tough: { easy: 0.62, normal: 0.75, hard: 0.95 }, lead: { easy: 330, normal: 400, hard: 480 }, every: { easy: 7, normal: 4, hard: 2.6 }, spent: { easy: 12, normal: 9.5, hard: 7.5 }, hang: { easy: 6, normal: 5, hard: 4 } },
+  rime: { tough: { easy: 0.62, normal: 0.75, hard: 0.85 }, lead: { easy: 330, normal: 400, hard: 480 }, every: { easy: 7, normal: 4, hard: 2.6 }, spent: { easy: 12, normal: 9.5, hard: 7.5 }, hang: { easy: 6, normal: 5, hard: 4 } },
   calls: { win: 'a53Win' },
   phases: [
     {
@@ -108,7 +108,7 @@ export class ThinAir extends High {
   _wind(dt) {
     const P = this.C.player, F = this.C.flight, m = this.map(P.pos, this._mp ??= {}); let k = 0; for (const [x, z, r, lo, hi] of LADDERS) { const d = Math.hypot(m.x - x, m.z - z); if (d < r && P.pos.y > lo && P.pos.y < hi) k = Math.max(k, Math.min(1, (r - d) / 160) * Math.min(1, (hi - P.pos.y) / 300)); }
     this.lift = (this.lift ?? 0) + (k - (this.lift ?? 0)) * Math.min(1, dt * 2.2); if (this.lift > 0.02 && F?.pos && !P.dead) { F.pos.y += 62 * this.lift * dt; if (this.lift > 0.5) { this.rode = (this.rode ?? 0) + dt; if (!this.told5) { this.told5 = true; this.tell.toast('The wind carries you up', 'good'); } } }
-    if ((this.puffT -= dt) <= 0) { this.puffT = 0.13; const L = LADDERS[(this.li = ((this.li ?? 0) + 1) % LADDERS.length)], q = this.world(L[0], L[1]), d = this.far(q); if (d < 9000) { const a = Math.random() * 6.283, R = L[2] * Math.sqrt(Math.random()) * 0.8, y = Math.max(this.land(q.x, q.z) + 30, Math.min(L[4] - 700, P.pos.y - 500 + 900 * Math.random())); this.air?.puff?.(q.x + Math.cos(a) * R, y, q.z + Math.sin(a) * R, rnd(5) + 4, 85 + 45 * Math.random(), rnd(5), 6.5, 16, 95, 0.42, 0.12, 0); } }
+    if ((this.puffT -= dt) <= 0) { this.puffT = 0.13; const L = LADDERS[(this.li = ((this.li ?? 0) + 1) % LADDERS.length)], q = this.world(L[0], L[1]), d = this.far(q); if (d < 9000) { const a = Math.random() * 6.283, R = L[2] * Math.sqrt(Math.random()) * 0.8, y = Math.max(this.land(q.x, q.z) + 60, Math.min(L[4] - 700, P.pos.y - 900 + 800 * Math.random())); const p = this.air?.puff?.(q.x + Math.cos(a) * R, y, q.z + Math.sin(a) * R, 14 + rnd(5), 80 + 40 * Math.random(), 6 + rnd(5), 7.5, 70, 260, 0.20, 0.05, 0); if (p) p.lit = p.want = 1; } }
   }
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player; let left = 0, busy = 0, high = -1e9; this._wind(dt);
@@ -117,6 +117,8 @@ export class ThinAir extends High {
       high = Math.max(high, r.e.pos.y); if (r.state === 'fall' || r.state === 'zoom' || r.state === 'hang' || (r.state === 'spent' && r.t < 4)) busy++; if (r.state === 'home') continue;
       if (r.lead && r.e.hp <= 130) { r.state = 'home'; r.t = 0; r.done = true; this.home(r.e, ...p2(D(4200, -19500))); r.e.k = { ...r.e.k, shy: () => 0 }; this._cut(r); this.once('r53Enough', 8, 0.4, 9); this.tell.toast('He has had enough. Let him go', 'good'); this.after3(5.5, () => { this.over = true; }); }
     }
+    // (whoever has been up there for a hundred seconds more is tired: one hit is enough)
+    if (this.pt > 100) for (const r of this.rime) if (r.on && !r.dead && !r.lead && r.e.hp > 60) r.e.hp = 60;
     // a missile sent up after somebody runs out of breath
     for (const m of C.missiles) { if (!m.alive || !m.mine) continue; const r = this.rime.find(x => x.e === m.target); if (!r || r.state === 'hang' || r.state === 'spent') continue; if (m.up == null || m.age < 0.1) m.up = r.e.pos.y - P.pos.y; if (m.up > 380 && m.age > 1.7 && m.life > 0.4) { m.life = 0.35; if ((this.told7 ?? -99) < this.t - 14) { this.told7 = this.t; this.tell.toast('Uphill it runs out of breath', 'info'); this.once('a53Uphill', 6, 0.2, 7); } } }
     // who falls next: from high enough, one at a time, or two
