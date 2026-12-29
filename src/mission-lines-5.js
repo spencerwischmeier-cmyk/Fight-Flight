@@ -37,7 +37,7 @@ Object.assign(LINES_FIVE, {
   a52Brief1: a('Three ammunition trains today. They hide in the tunnels, and run from one to the next.'),
   b52Brief2: b('Signal box nine, High Halt. I have the timetable in front of me. Do you have a pencil?', 'old, slow, exact, on a telephone'),
   a52Brief3: a('Seventy-one years old, eleven winters alone up there. He says he has never been a minute out.'),
-  b52Go: b('The first one leaves the fifth tunnel in half a minute. To the second, if you please.'),
+  b52Go: b('The first one leaves the fourth tunnel in half a minute. To the second, if you please.'),
   b52Out: b('It is coming out of the tunnel. Now.', 'exact, a stopwatch in his hand'),
   b52Missed: b('It is in the next tunnel. It stands there for a while. Go ahead and wait for it.'),
   t52First: t('The ammunition train to the coast is cancelled. We apologise to the coast.', 'brisk, announcing, icy'),

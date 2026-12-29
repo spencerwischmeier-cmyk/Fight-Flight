@@ -17,11 +17,11 @@ export const STEPS = {
   expect: 'The gun alone. Come in low over the lake, level with the top of the wall, and shoot the box called Next: what misses flies on over the valley. Never aim down at a wall. The numbers count down to the next charge.',
   suits: { by: 'gun', text: 'One with a good gun, and steady when it is slow.' },
   lives: 4, leaks: 6, par: 330, ranks: { S: 11600, A: 9600, B: 6800, easy: { S: 9200, A: 7600, B: 5400 }, hard: { S: 15000, A: 12200, B: 8800 } },
-  through: { one: 'A charge', many: 'charges', row: 'Blows to the walls', why: 'A wall gave way' },
+  through: { one: 'The wall', many: 'blows', did: 'has taken a blow', row: 'Blows to the walls', why: 'A wall gave way' },
   hints: { leak: 'Fly in from the lake side, not from the valley, and level with the crest. One box in each run is enough. At the Second Step look for the lamp on the lake: without him nothing goes off any more.', down: 'Climb out over the valley after each run, and turn above the walls.' },
   goal: { island: 'Third Step', reach: 900 },
-  start: { at: { ...T(7050, 13100), y: 1330, toward: T(8330, 10500) } },
-  calls: { lastLeak: 'a55Last', win: 'a55Win' },
+  start: { at: { ...T(6640, 13780), y: 1300, toward: T(8330, 10500) } },
+  calls: { leak: [null], lastLeak: 'a55Last', win: 'a55Win' },
   phases: [
     {
       goal: 'First Step: the charges', plan: 'Shoot the charges off the First Step, with the gun', mood: 'low',
@@ -51,14 +51,14 @@ export const STEPS = {
     },
   ],
   plan: () => ({ centre: [-250, 6200], span: 19500, aims: ['0.0', '1.0', '1.2|2.0', '2.1'], lines: [
-    [{ t: 0, side: 'goal', ring: { at: p2(T(8420, 10150)), r: 420, name: 'First Step' }, look: { at: p2(T(8420, 9900)), d: 0.8, yaw: -20, pitch: 30 } }, { t: 0.2, ...me([p2(T(7050, 13100)), p2(T(8380, 10500)), p2(T(8900, 8600)), p2(T(8420, 10100))], 1100) }],
+    [{ t: 0, side: 'goal', ring: { at: p2(T(8420, 10150)), r: 420, name: 'First Step' }, look: { at: p2(T(8420, 9900)), d: 0.8, yaw: -20, pitch: 30 } }, { t: 0.2, ...me([p2(T(6640, 13780)), p2(T(8380, 10500)), p2(T(8900, 8600)), p2(T(8420, 10100))], 1100) }],
     [{ t: 0, side: 'goal', ring: { at: p2(T(9600, 4550)), r: 420, name: 'Second Step' }, look: { at: p2(T(9500, 4000)), d: 0.9, yaw: 25, pitch: 30 } }, { t: 0.35, note: 'A launch, in the mist', at: p2(T(9450, 3300)), h: 60 }, { t: 0.6, side: 'goal', ring: { at: p2(T(9200, -1840)), r: 460, name: 'Third Step' } }],
     [{ t: 0, ...foe('heli', 1, 'Before the wall', p2(T(8990, -1700)), p2(T(9400, -1700)), 1470), look: { at: p2(T(9200, -1700)), d: 0.7, yaw: 15, pitch: 24 } }, { t: 0.5, ...foe('heavy', 2, 'For the wall', p2(T(9780, -5000)), p2(T(9250, -2200)), 2500) }],
   ] }),
 };
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
-const MANY = { easy: [4, 3, 3], normal: [5, 4, 4], hard: [6, 5, 5] }, FIRST = { easy: [66, 62, 62], normal: [54, 50, 50], hard: [44, 40, 40] }, EVERY = { easy: 38, normal: 28, hard: 21 };          // (charges on each wall; seconds to the first; and from one to the next)
+const MANY = { easy: [4, 3, 3], normal: [5, 4, 4], hard: [6, 5, 5] }, FIRST = { easy: [70, 62, 62], normal: [58, 50, 50], hard: [48, 40, 40] }, EVERY = { easy: 38, normal: 28, hard: 21 };          // (charges on each wall; seconds to the first; and from one to the next)
 export class Steps extends High {
   constructor(...a) { super(...a); const w = this.was; this.taken = w?.taken ?? 0; this.off = w?.off ?? 0; this.scratch = w?.scratch ?? 0; this.boxes = []; this.rounds = 0; this.tick = 0; this.boat = null; this.wasp = null; this.fly = (C, e, dt) => this._hang(e, dt); this.posts = w?.posts ?? 0; this.big = []; this.clean = w?.clean ?? true; }
   get dams() { return this.thing('dams'); }
@@ -97,7 +97,7 @@ export class Steps extends High {
     for (const w of C.missiles ?? []) { if (!w.alive || !w.mine || w.pos.y > D.crest) continue; const q = this.map(w.pos), top = damTop(q.x, q.z); if (top && w.pos.y < top - 2) { w.alive = false; C.groundBlast?.(w.pos, 1); this._struck(99, w.pos); } }
   }
   _struck(k, p) {
-    if (this.phase > 3) return; this.rounds += k; if ((this.chipT ?? 0) < this.t) { this.chipT = this.t + 0.05; this.C._spawn?.('smoke', p, 0, 3, 0, 1.2, 2, 9); } const most = this.pick({ easy: 26, normal: 18, hard: 12 });
+    if (this.phase > 3) return; this.rounds += k; if ((this.chipT ?? 0) < this.t) { this.chipT = this.t + 0.05; this.C._spawn?.('smoke', p, 0, 3, 0, 1.2, 2, 9); } const most = this.pick({ easy: 36, normal: 24, hard: 15 });
     if (this.rounds >= most * 0.34 && (this.warnT ?? 0) < this.t) { this.warnT = this.t + 9; this.tell.toast('Not at the wall!', 'bad'); this.once('a55Wall', 7, 0, 6); } if (this.rounds >= most) { this.rounds = 0; this.scratch++; this.clean = false; this.tell.leaked(); }
   }
   // ---- the launch on the second lake, in the mist: it lies still, moves on after each charge, and shows a lamp six seconds before the next

@@ -74,7 +74,7 @@ export class Weather extends High {
   }
   _white(x, y, z, vx, vy, vz, life, r0, r1, thick = 1) { const A = this.air; if (A?.puff) { const p = A.puff(x, y, z, vx, vy, vz, life, r0, r1, thick, 0.8, 0.16); p.lit = p.want = 1; }          // (of the sea's own colour: that has the sun, whatever stands between)
     else this.C._spawn?.('foam', _u.set(x, y, z), vx, vy, vz, life, r0 * 0.7, r1); }
-  _burst(f, up) { const n = up ? 15 : 8; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random(), k = 10 + 16 * Math.random(); this._white(f.e.pos.x + Math.cos(a) * 16, f.top + 6, f.e.pos.z + Math.sin(a) * 16, Math.cos(a) * k + f.dx * (up ? 34 : 12), (up ? 40 + 62 * (i % 3) / 2 : 26) + 22 * Math.random(), Math.sin(a) * k + f.dz * (up ? 34 : 12), 4 + Math.random() * 2, up ? 26 : 22, up ? 130 : 96, 1); } this.tell.boom?.(f.e.pos, up ? 0.35 : 0.2, 'cloudBurst'); }
+  _burst(f, up) { const n = up ? 15 : 8; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random(), k = 10 + 16 * Math.random(); this._white(f.e.pos.x + Math.cos(a) * 16, f.top + 6, f.e.pos.z + Math.sin(a) * 16, Math.cos(a) * k + f.dx * (up ? 34 : 12), (up ? 40 + 62 * (i % 3) / 2 : 26) + 22 * Math.random(), Math.sin(a) * k + f.dz * (up ? 34 : 12), 4 + Math.random() * 2, up ? 26 : 22, up ? 130 : 96, 0.8); } this.tell.boom?.(f.e.pos, up ? 0.35 : 0.2, 'cloudBurst'); }
   _rise(f) {
     const e = f.e, C = this.C; e.alive = true; e.state = 'attack'; e.mv = ''; e.jink = 0; e.mood = null; e.k = f.k; e.pos.set(f.x, f.top - 30, f.z); e.vel.set(f.dx * 205, JUMP, f.dz * 205); e.fwd.copy(e.vel).normalize(); e.speed = e.vel.length(); e.bank = 0; e.burn = 1; e.cooldown = 0.6; f.state = 'out'; f.t = 0; f.leaps++; this.leapt++; f.side = Math.random() < 0.5 ? 1 : -1; C._pose?.(e); this._burst(f, true);
     if (this.leapt === 1) this.once('w51Jump', 6, 0.9, 6);
@@ -96,7 +96,7 @@ export class Weather extends High {
       if ((f.state === 'out' || f.state === 'stay') && !e.alive) { f.dead = true; this.next = Math.min(this.next, 3); continue; } left++;
       if (f.state !== 'under') busy++;
       if (f.state === 'swell') {          // a line of the cloud lifts, and runs to where he will come out
-        f.t += dt; const u = Math.min(1, f.t / SWELL), back = (1 - u) * 760; if ((f.puff = (f.puff ?? 0) - dt) <= 0) { f.puff = 0.1; const x = f.x - f.dx * back, z = f.z - f.dz * back; this._white(x + rnd(12), f.top + 2 + 14 * u, z + rnd(12), f.dx * 18, 9 + 18 * u, f.dz * 18, 3, 26 + 16 * u, 66 + 44 * u, 0.95); }
+        f.t += dt; const u = Math.min(1, f.t / SWELL), back = (1 - u) * 760; if ((f.puff = (f.puff ?? 0) - dt) <= 0) { f.puff = 0.1; const x = f.x - f.dx * back, z = f.z - f.dz * back; this._white(x + rnd(12), f.top + 2 + 14 * u, z + rnd(12), f.dx * 18, 9 + 18 * u, f.dz * 18, 3, 26 + 16 * u, 66 + 44 * u, 0.72); }
         if (f.t >= SWELL) { if (P.dead || P.pos.y < SEA - 100) this._under(f); else this._rise(f); }
       }
     }
@@ -125,7 +125,7 @@ export class Weather extends High {
     const f = this.facts, P = this.C.player; if (n === 0) { this._fish(dt); return; }
     if (n === 1) { const q = this.map(P.pos), h = this.land(P.pos.x, P.pos.z); f.total = 0; f.complete = !P.dead && P.pos.y < 1230 && P.pos.y - h < 900; if (P.pos.y < SEA - 100 && Math.hypot(q.x - 1400, q.z - 8000) < 1700) this.once('w51Down', 6, 0, 6); else this._mind(dt); return; }
     this._look(dt); const left = this.fallen(this.posts, () => { this.guns++; }), wag = this.fallen(this.cars, () => { this.boxes = (this.boxes ?? 0) + 1; if (this.boxes === 1) this.once('w51Chain', 7, 1.1, 6); });
-    f.total = this.posts.length; f.done = f.total - left; f.complete = left === 0; if (left <= 1) this.once('v51Phone', 6, 0.5, 9); if (this.awake && this.t - this.awake > 14 && wag === 4) this.once('a51Train', 5, 0, 9);
+    f.total = this.posts.length; f.done = f.total - left; f.complete = left === 0; if (left <= 1 && this.once('v51Phone', 6, 1.6, 9)) this.tell.boom?.(this.here(...p2(foot(40, 180)), FOOT.y + 6, _v), 1, 'oldPhone'); if (this.awake && this.t - this.awake > 14 && wag === 4) this.once('a51Train', 5, 0, 9);
   }
   points(put, n) {
     if (n <= 0) { for (const f of this.fish) if (f.state === 'swell') put(f.x, f.top + 30, f.z, 'Coming up'); return; }

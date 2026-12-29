@@ -88,18 +88,22 @@ export class Bore44 extends Deep {
   place(s, side, up, out = _v) { const p = LINE.place(s, side, up, Q); return this.world(p.x, p.z, p.y, out); }
   begin(n) {
     this.tries = 0; if (!this.laid) { this.laid = true; this._look(); }
-    if (n === 0) { this.goods = this.C.spawnTrain({ cars: ['motor', 'wagon', 'wagon', 'flat', 'wagon', 'ammo', 'ammo', 'van'], s: RUN, speed: 84, dir: 1, track: 1, calm: true, name: 'The noon goods train' }); for (const q of this.goods.cars) q.k = { ...q.k, shy: () => 0 }; this._pits(true);          // (no missile locks on the wagon he hides behind)
+    if (n === 0) { this.goods = this.C.spawnTrain({ cars: ['motor', 'wagon', 'wagon', 'flat', 'wagon', 'ammo', 'ammo', 'van'], s: RUN, speed: 84, dir: 1, track: 1, calm: true, name: 'The noon goods train' }); for (const q of this.goods.cars) { q.k = { ...q.k, shy: () => 0 }; if (q.real) q.real.k = q.k; } this._pits();          // (no missile locks on the wagon he hides behind)
       }
     if (n >= 1 && n <= 5) { bore.help = true; if (!this.cranes.length) this._cranes(); } if (n > 5) bore.help = false; if (n > 0 && !this.goods) this.goods1 = true;
-    if (n === 3) { const p = K(-5200, -13000); this.wait = this.come(this.level === 'easy' ? 1 : 2, 'fighter', p.x, p.z, 900, over(spot(U + 700, 0), 300), { hold: this.pick({ easy: 9, normal: 6, hard: 4 }) }); this.tell.toast('Two of them, over the pass', 'bad'); }
+    if (n === 3) { const p = K(-5200, -13000); this.wait = this.come(this.level === 'easy' ? 1 : 2, 'fighter', p.x, p.z, 420, over(spot(U + 700, 0), 300), { hold: this.pick({ easy: 9, normal: 6, hard: 4 }) }); for (const e of this.wait) e.low = 90; this.tell.toast('Two of them, over the pass', 'bad'); }
     if (n === 4) this._dark();
-    if (n === 5) { this.came?.remove?.(); this.came = null; this.lamps(1); this.tun()?.red?.(1); this.tun()?.sparks?.(1.6); for (const r of this.sites) if (!r.dead) this.sleep(r, false); }
+    if (n === 5) { this.came?.remove?.(); this.came = null; this.lamps(1); this.tun()?.red?.(1); this.tun()?.sparks?.(1.6); for (const r of this.sites) r.sleeps = false; }
     if (n === 6) this._let();
     if (n === 7 && !this.out1) this._shutUp();
   }
   _look() { if (this.tell.scenery?.()?.line && globalThis.document?.body?.classList?.contains) import('./bore-look.js').then(l => { if (!this.over1) this.look = l.tunnelLook?.(this) ?? null; }, e => console.warn('The cranes did not come:', e)); }
   // two gun places beside the lower mouth, asleep until somebody has seen him
-  _pits(asleep) { const a = spot(L - 190, 150), b = spot(L - 520, -95), k = { armour: 70, gunHit: this.pick({ easy: 1.3, normal: 1.8, hard: 2.4 }), flakHit: 5, flakEvery: 2.6 }; this.sites = this.stand([{ kind: 'gun', x: a.x, z: a.z, k }, { kind: 'gun', x: b.x, z: b.z, k }]); if (asleep) for (const r of this.sites) this.sleep(r); }
+  _pits() { const a = spot(L - 190, 150), b = spot(L - 520, -95), k = { armour: 70, gunHit: this.pick({ easy: 1.3, normal: 1.8, hard: 2.4 }), flakHit: 5, flakEvery: 2.6 }; this.sites = [{ kind: 'gun', x: a.x, z: a.z, k, r: null, dead: false, sleeps: true }, { kind: 'gun', x: b.x, z: b.z, k, r: null, dead: false, sleeps: true }]; }
+  _guns() { // (whoever is in the mountain has nothing to do with them: no box through the rock)
+    for (const q of this.sites) { if (q.dead) continue; if (q.r && !q.r.e.alive) { q.dead = true; this.shots = (this.shots ?? 0) + 1; continue; } const want = !bore.inside; if (want && !q.r) { q.r = this.raise({ kind: q.kind, x: q.x, z: q.z, k: q.k }); if (q.r && q.hp) q.r.e.hp = q.hp; } else if (!want && q.r) { q.hp = q.r.e.hp; this.lower(q.r); q.r = null; } if (q.r) this.sleep(q.r, q.sleeps); }
+    for (const T of [this.goods, this.came]) if (T) T.hidden = bore.inside;
+  }
   // (a crane has a place in the fight only while he is in the tunnel and near it)
   _cranes() { this.cranes = CRANES.map((c, i) => ({ ...c, i, up1: c.up, r: null, dead: false, fall: 0 })).filter(c => !this.gone.includes(c.i)); }
   _crane(c, want) {
@@ -107,7 +111,7 @@ export class Bore44 extends Deep {
     if (c.r.e.hp < 985) this._hit(c);
   }
   // The lamps go out before him, and a locomotive comes up out of the dark
-  _dark() { this.lamps(1, HALL.from - 500, U - 330); this.tun()?.sparks?.(1.6); this.goods?.remove?.(); this.goods = null; this.came = null; }
+  _dark() { this.lamps(0.10); this.tun()?.sparks?.(1.6); this.goods?.remove?.(); this.goods = null; this.came = null; }
   _meet() { this.came = this.C.spawnTrain({ cars: ['motor', 'gun', 'ammo', 'ammo', 'wagon', 'ammo', 'van'], s: L + 380, speed: 46, dir: 1, track: 0, calm: true, name: 'A train' }); this.tell.toast('A light, coming toward you', 'bad'); this.tell.boom?.(this.came.cars[0].pos, 0.9, 'shipHorn'); this.once('w54Light', 7, 0.2, 5); }
   _hit(r) { if (r.last && !this.half) { this.half = true; this.lower(r.r); r.r = null; this.tell.boom?.(this.place(r.s, r.side, r.up1), 1, 'hullGroan'); for (let i = 0; i < 14; i++) this.C._spawn?.('spark', _v, rnd(30), 10 * Math.random(), rnd(30), 1.3, 1.2, 0.2); this.tell.toast('A chain goes. It hangs by the other', 'good'); return; } r.dead = true; r.fall = 0.01; this.gone.push(r.i); this.lower(r.r); r.r = null; this.tell.boom?.(this.place(r.s, r.side, r.up1), 0.9, 'debris'); for (let i = 0; i < 14; i++) this.C._spawn?.('spark', _v, rnd(30), 10 * Math.random(), rnd(30), 1.1, 1.1, 0.2); this.tell.toast(r.last ? 'The last crane lets go' : `A crane is down: ${3 - this.gone.length} left`, 'good'); }
 
@@ -140,14 +144,14 @@ export class Bore44 extends Deep {
   _eyes(dt) {
     const P = this.C.player, q = this.map(P.pos, this._mq ??= {}), b = LINE.beside(q.x, q.z, P.pos.y, this._mb ??= {}), high = !b || b.up > 260, ahead = b && this.goods && b.s > this.goods.s + 250, v = high ? (b && b.up < 420 ? 0.10 : 0.17) : ahead ? 0.16 : -0.13; this.high = high;
     this.seen = clamp(this.seen + v * this.pick({ easy: 0.7, normal: 1, hard: 1.35 }) * dt, 0, 1); this.sure = this.seen; if (this.seen > 0.55 && v > 0 && !this.warned) { this.warned = true; this.tell.toast(ahead ? 'Stay behind the train' : 'Too high: down to the train', 'bad'); this.tell.beep?.(620, 0.2, 0.12); } if (this.seen < 0.2) this.warned = false;
-    if (this.seen >= 1 && this.ghost) { this.ghost = false; for (const r of this.sites) this.sleep(r, false); this.tell.toast('They have seen you: guns at the mouth', 'bad'); this.once('v54Seen', 6, 0.3, 7); }
+    if (this.seen >= 1 && this.ghost) { this.ghost = false; for (const r of this.sites) r.sleeps = false; this.tell.toast('They have seen you: guns at the mouth', 'bad'); this.once('v54Seen', 6, 0.3, 7); }
   }
   again() { // shot down: in it he begins again before the mouth he came in by; outside where the part begins
     const n = this.phase; if (n < 1) return false; const p = n === 6 ? null : this.m.phases[n].at; this.inS = false; bore.inside = false; if (!p) { const o = this.mouth?.s === U ? this.m.phases[3].at : this.m.phases[7].at; this.tell.setOff(this.goal.x + o.x, o.y, this.goal.z + o.z, o.toward.x - o.x, o.toward.z - o.z); this.saved = true; return true; } this.tell.setOff(this.goal.x + p.x, p.y, this.goal.z + p.z, p.toward.x - p.x, p.toward.z - p.z); return true;
   }
 
   step(dt, n) {
-    const f = this.facts, C = this.C, P = C.player; this._where(n); if (n === 0) this._eyes(dt); else this.sure = null; this.fallen(this.sites, () => { this.shots = (this.shots ?? 0) + 1; });
+    const f = this.facts, C = this.C, P = C.player; this._where(n); if (n === 0) this._eyes(dt); else this.sure = null; if (!this.sites.length && n > 0) this._pits(); this._guns();
     // nothing of the inside is known outside; the last crane is only to be had when he comes back
     const see = bore.inside && bore.id === 'bore' && n >= 1 && n <= 5; for (const c of this.cranes) if (!c.dead) this._crane(c, see && (!c.last || (n === 4 ? !this.half : n === 5)) && Math.abs(bore.s - c.s) < 1500);
     for (const r of this.cranes) if (r.fall > 0 && !r.down) { r.v = (r.v ?? 0) + 9.8 * dt; r.fall += r.v * dt; if (r.fall > r.up1 - 6) { r.down = true; this.place(r.s, r.side, 5, _v); C.groundBlast?.(_v, r.last ? 3 : 1.4); this.tell.boom?.(_v, r.last ? 1 : 0.8, r.last ? 'bigBoom' : 'debris'); } }

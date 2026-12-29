@@ -36,20 +36,33 @@ function bunkerShape() {
 // A ropemen's hut: stone below, dark boards, snow on a steep roof, one warm window on each side
 function hutShape() {
   const P = painted(), S = [0.33, 0.32, 0.30], W = [0.13, 0.08, 0.045], N = [0.76, 0.79, 0.84], L = [3.2, 1.9, 0.7]; P.box(-7, 7, -6, 3, -5, 5, S); P.box(-7.2, 7.2, 3, 6, -5.2, 5.2, W);
-  P.quad([-8, 5.6, 6.4], [8, 5.6, 6.4], [8, 11.4, 0], [-8, 11.4, 0], N); P.quad([8, 5.6, -6.4], [-8, 5.6, -6.4], [-8, 11.4, 0], [8, 11.4, 0], N); for (const s of [-1, 1]) { P.tri([s * 7.2, 6, -5.2], [s * 7.2, 6, 5.2], [s * 7.2, 11, 0], W); P.quad([-2.4, 3.8, s * 5.26], [0.2, 3.8, s * 5.26], [0.2, 5.4, s * 5.26], [-2.4, 5.4, s * 5.26], L); P.quad([s * 7.26, 3.8, -1.2], [s * 7.26, 3.8, 1.2], [s * 7.26, 5.4, 1.2], [s * 7.26, 5.4, -1.2], L); } P.box(3, 4.6, 6, 13, -1, 0.6, S, N);
+  P.quad([-8, 5.6, 6.4], [8, 5.6, 6.4], [8, 11.4, 0], [-8, 11.4, 0], [0.55, 0.19, 0.04]); P.quad([8, 5.6, -6.4], [-8, 5.6, -6.4], [-8, 11.4, 0], [8, 11.4, 0], [0.55, 0.19, 0.04]); for (const s of [-1, 1]) { P.tri([s * 7.2, 6, -5.2], [s * 7.2, 6, 5.2], [s * 7.2, 11, 0], W); P.quad([-2.4, 3.8, s * 5.26], [0.2, 3.8, s * 5.26], [0.2, 5.4, s * 5.26], [-2.4, 5.4, s * 5.26], L); P.quad([s * 7.26, 3.8, -1.2], [s * 7.26, 3.8, 1.2], [s * 7.26, 5.4, 1.2], [s * 7.26, 5.4, -1.2], L); } P.box(3, 4.6, 6, 13, -1, 0.6, S, N);
   return P.done();
 }
+// A bucket as this mission needs it: as big as a house, rust and iron, a broad red band round it, three shells lying in it, a lamp cage below (RED while it is only on its way); drawn over the country's own, which is a third of it. Its nose toward -z, the rope 13 m over its middle
+function bucketShape() {
+  const P = painted(), B = [0.17, 0.075, 0.042], D = [0.075, 0.045, 0.034], R = [0.62, 0.035, 0.02], I = [0.05, 0.05, 0.052], S = [0.13, 0.14, 0.10], N = [0.45, 0.05, 0.03], L = 13, W = 7, H = 6.5, k = 0.80;
+  const side = (y0, y1, c) => { const f = y => k + (1 - k) * (y + H) / (2 * H), a = f(y0), b = f(y1); for (const s of [-1, 1]) { P.quad([s * W * a, y0, -L * a], [s * W * a, y0, L * a], [s * W * b, y1, L * b], [s * W * b, y1, -L * b], c); P.quad([-W * a, y0, s * L * a], [W * a, y0, s * L * a], [W * b, y1, s * L * b], [-W * b, y1, s * L * b], c); } };
+  side(-H, -2.6, D); side(-2.6, 1.9, R); side(1.9, H, B); P.quad([-W * k, -H, -L * k], [W * k, -H, -L * k], [W * k, -H, L * k], [-W * k, -H, L * k], I); P.quad([-W, H - 1.8, -L], [W, H - 1.8, -L], [W, H - 1.8, L], [-W, H - 1.8, L], I);
+  for (const s of [-1, 1]) { P.box(s * W - 0.7, s * W + 0.7, H - 0.6, H + 0.6, -L - 0.7, L + 0.7, I); P.box(-W - 0.7, W + 0.7, H - 0.6, H + 0.6, s * L - 0.7, s * L + 0.7, I); for (const z of [-7, 0, 7]) P.box(s * W * 0.93 - 0.5, s * W * 0.93 + 0.7, -H, H, z - 0.6, z + 0.6, B); P.quad([s * W, H, -L * 0.8], [s * W, H, -L * 0.8 + 1.4], [s * 0.9, 12.4, 0.8], [s * 0.9, 12.4, -0.8], I); P.quad([s * W, H, L * 0.8], [s * W, H, L * 0.8 - 1.4], [s * 0.9, 12.4, -0.8], [s * 0.9, 12.4, 0.8], I); }
+  for (const x of [-4.2, 0, 4.2]) { for (let j = 0; j < 8; j++) { const a = j / 8 * 6.283, b = (j + 1) / 8 * 6.283, p = (t, z, r) => [x + Math.cos(t) * r, H + 0.6 + Math.sin(t) * r, z]; P.quad(p(a, 9, 1.9), p(b, 9, 1.9), p(b, -5, 1.9), p(a, -5, 1.9), S); P.quad(p(a, -5, 1.9), p(b, -5, 1.9), p(b, -11, 0.2), p(a, -11, 0.2), N); } }
+  P.box(-2.2, 2.2, 11.6, 14.2, -4, 4, I); P.box(-1.2, 1.2, -H - 2.4, -H, -1.2, 1.2, I); return P.done();
+}
+// the ropes, as thick as they have to be to be seen from two kilometres: metres from the middle of the line
+function ropeShape(R, mid) { const P = painted(), K = [0.035, 0.035, 0.038], a = {}, b = {}; for (const side of [0, 1]) for (let s = 0; s + 60 <= R.length + 59; s += 60) { R.at(s, a, side); R.at(Math.min(R.length, s + 60), b, side); const nx = -a.dz * 1.05, nz = a.dx * 1.05, A = (q, u, v) => [q.x - mid.x + nx * u, q.y - mid.y + v * 1.05, q.z - mid.z + nz * u]; P.quad(A(a, -1, 0), A(b, -1, 0), A(b, 0, 1), A(a, 0, 1), K); P.quad(A(a, 0, 1), A(b, 0, 1), A(b, 1, 0), A(a, 1, 0), K); P.quad(A(a, 1, 0), A(b, 1, 0), A(b, 0, -1), A(a, 0, -1), K); P.quad(A(a, 0, -1), A(b, 0, -1), A(b, -1, 0), A(a, -1, 0), K); } return P.done(); }
 let things = null;
-function made() { if (things || !scene()?.add) return things; const mat = paint({ side: THREE.DoubleSide }), own = (geo, n, name) => { const m = new THREE.InstancedMesh(geo, mat, n); m.name = name; m.frustumCulled = false; m.visible = false; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene().add(m); return m; }; return things = { shell: own(shellShape(), 1, 'the long shell'), hangers: own(hangerShape(), 2, 'its hangers'), bunkers: own(bunkerShape(), 3, 'guns under concrete'), huts: own(hutShape(), 2, 'ropemen\'s huts') }; }
-const put = (m, i, x, y, z, rx, ry, rz) => { m.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s)); };
+function made() { if (things || !scene()?.add) return things; const mat = paint({ side: THREE.DoubleSide }), own = (geo, n, name) => { const m = new THREE.InstancedMesh(geo, mat, n); m.name = name; m.frustumCulled = false; m.visible = false; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene().add(m); return m; }; return things = { shell: own(shellShape(), 1, 'the long shell'), hangers: own(hangerShape(), 2, 'its hangers'), bunkers: own(bunkerShape(), 3, 'guns under concrete'), huts: own(hutShape(), 2, 'ropemen\'s huts'), buckets: own(bucketShape(), 40, 'great buckets'), rope: own(new THREE.BufferGeometry(), 1, 'the great rope') }; }
+const put = (m, i, x, y, z, rx, ry, rz, k = 1) => { m.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.setScalar(k))); };
 
 // 48. J: its class
 export function ropeLook(J) {
-  const T = made(); if (!T) return null; const at = {}; let hung = 0;
+  const T = made(); if (!T) return null; const at = {}, R0 = J.R, mid = { x: -6200, y: 1600, z: 2000 }; let hung = 0; T.rope.geometry.dispose(); T.rope.geometry = ropeShape(R0, mid); const _t = new THREE.Vector3();
   return {
     step() {
-      let n = 0; for (const r of J.bunkers) { const e = r.e; r.h1 ??= Math.atan2(-(0.45), -(0.9)); if (r.dead && !r.gone1) r.gone1 = true; put(T.bunkers, n++, e.pos.x, e.pos.y - 5 - (r.gone1 ? 5.5 : 0), e.pos.z, r.gone1 ? 0.12 : 0, r.h1, r.gone1 ? 0.17 : 0); } T.bunkers.count = n; T.bunkers.visible = n > 0; T.bunkers.instanceMatrix.needsUpdate = true;
-      n = 0; for (const h of J.huts) if (!h.dead) put(T.huts, n++, h.p.x, h.p.y + 1, h.p.z, 0, 0.6, 0); T.huts.count = n; T.huts.visible = n > 0; T.huts.instanceMatrix.needsUpdate = true;
+      const R = J.R; J.world(mid.x, mid.z, mid.y - (R.torn >= 0 ? Math.min(900, 4.9 * R.tornFor * R.tornFor) : 0), _t); T.rope.count = 1; T.rope.visible = !(R.torn >= 0 && R.tornFor > 9); put(T.rope, 0, _t.x, _t.y, _t.z, 0, 0, 0); T.rope.instanceMatrix.needsUpdate = true;
+      let m = 0; for (const b of R.buckets) { if (!b.on) continue; J.world(b.x, b.z, b.y, _t); if (_t.distanceToSquared(J.C.player.pos) > 49e6) continue; put(T.buckets, m++, _t.x, _t.y, _t.z, b.tip || 0, b.h, b.roll || 0); } T.buckets.count = m; T.buckets.visible = m > 0; T.buckets.instanceMatrix.needsUpdate = true;
+      let n = 0; for (const r of J.bunkers) { const e = r.e; r.h1 ??= Math.atan2(-(0.45), -(0.9)); if (r.dead && !r.gone1) r.gone1 = true; put(T.bunkers, n++, e.pos.x, e.pos.y - 5 - (r.gone1 ? 9 : 0), e.pos.z, r.gone1 ? 0.12 : 0, r.h1, r.gone1 ? 0.17 : 0, 1.55); } T.bunkers.count = n; T.bunkers.visible = n > 0; T.bunkers.instanceMatrix.needsUpdate = true;
+      n = 0; for (const h of J.huts) if (!h.dead) put(T.huts, n++, h.p.x, h.p.y + 1, h.p.z, 0, 0.6, 0, 1.8); T.huts.count = n; T.huts.visible = n > 0; T.huts.instanceMatrix.needsUpdate = true;
       if (!J.long && T.shell.visible) T.shell.visible = T.hangers.visible = false;
     },
     // L: { x, y, z (the rope over its middle, or once it falls its own middle), h, tip (how far its nose has gone down), front, fall }
