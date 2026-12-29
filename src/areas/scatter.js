@@ -214,6 +214,12 @@ void main() { vec2 at = vUv;
 #endif
   float d = 1.0 - smoothstep(0.35, 1.0, length(at)); if (d <= 0.0) discard; gl_FragColor = vec4(vec3(1.0 - vDark * d), 1.0); }`;
 
+// which kinds grow in every square of 160 m at all (a bit each): a patch of cells with nothing in it is not laid. L: the bands of rows as making.js gives them
+export function* sownOf(L, n) {
+  const m = n >> 1, w = n >> 3, out = new Uint8Array(w * w); let done = 0;
+  for (const b of L) { const G = b.grows, j0 = b.j0 >> 1, rows = G.length / m; for (let j = 0; j < rows; j++) { const at = ((j0 + j) >> 2) * w, o = j * m; for (let i = 0; i < m; i++) { const v = G[o + i]; if (v) out[at + (i >> 2)] |= (v & 0xf000 ? 1 : 0) | (v & 0x0f00 ? 2 : 0) | (v & 0x00f0 ? 4 : 0) | (v & 0x000f ? 8 : 0); } if (++done % 48 === 0) yield; } }
+  return out;
+}
 export class Scatter {
   gone() { this.palms?.dispose(); this.palms = null; }
   constructor(land) {
@@ -225,7 +231,7 @@ export class Scatter {
       const look = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader, ...more }), stony = S.form === 'stone', tag = near ? ' small' : '';
       const body = this._mesh(stony ? stoneShape(near) : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: { ...(A.mist ? { MISTY: ((A.mistThick ?? 0.0042) * (crown ? 0.5 : 0.75)).toFixed(5) } : {}), ...(stony ? { STONE: 1 } : crown ? { CROWN: S.row, TILES: MANY } : S.form === 'palm' ? { PALM: 1 } : {}) }, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
       const dark = crown && !(S.row === 4 && per > 20) ? null : this._mesh(card(), 0, look(DARK_VERT, DARK_FRAG, { name: 'their dark', defines: crown ? { CONIFER: 1, TILES: MANY } : {}, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
-      this.kinds.push({ body, dark, most, out: u.uReachOut, tiles: tiles.value, per, reach, near, wet: crown ? (S.row === 3 ? 1 : 2) : 0, level: 1 + Math.max(0, Math.ceil(Math.log2(per * SIDE / 160))) });
+      this.kinds.push({ body, dark, most, out: u.uReachOut, tiles: tiles.value, per, reach, near, wet: crown ? (S.row === 3 ? 1 : 2) : 0, bit: 1 << k, level: 1 + Math.max(0, Math.ceil(Math.log2(per * SIDE / 160))) });
     };
     list.forEach((s, k) => {
       const S = { ...(SHAPES[s.kind] ?? SHAPES.bush), ...(s.reach ? { reach: s.reach } : {}) }, size = s.size ?? [1, 2]; lay(s, k, S, s.per, size, S.reach, false);
@@ -235,16 +241,17 @@ export class Scatter {
   _mesh(g, count, material, name, order) { g.instanceCount = count; const m = new THREE.Mesh(g, material); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = order; m.visible = false; this.land.group.add(m); return m; }
   // (a patch in the middle of a river has no trees, one far from every river nothing that stands at a bank. The picture of shores tells up to 127 metres)
   _none(wet, x, z, s) { const L = this.land, { half, cell, n } = L.H; if (L.four < 4 || !L.open) return false; const m = n >> 1, i = Math.round((x + half) / cell / 2), j = Math.round((z + half) / cell / 2); if (i < 0 || j < 0 || i >= m || j >= m) return true; const d = L.open[(j * m + i) * 4 + 1] - 128, r = Math.min(120, s * 0.75 + 30); return wet === 1 ? Math.abs(d) > r : d > r; }
+  _bare(bit, x, z, s) { const G = this.land.sown; if (!G) return false; const { half, n } = this.land.H, w = n >> 3, i0 = Math.max(0, Math.floor((x + half) / 160)), i1 = Math.min(w - 1, Math.floor((x + s + half) / 160)), j0 = Math.max(0, Math.floor((z + half) / 160)), j1 = Math.min(w - 1, Math.floor((z + s + half) / 160)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (G[j * w + i] & bit) return false; return true; }
   see(ex, ez, up, thrift) {
     for (const k of this.kinds) {
       // (a phone that has to save lays the heads of a forest to two thirds of the way: the roof beyond is painted anyway)
-      let n = 0; const reach = thrift && !k.dark ? k.reach * 0.62 : k.reach, s = k.per * SIDE, far = reach + s * 0.5, m = Math.ceil(far / s), i0 = Math.floor(ex / s), j0 = Math.floor(ez / s);
+      let n = 0, close = 0; const reach = thrift && !k.dark ? k.reach * 0.62 : k.reach, s = k.per * SIDE, far = reach + s * 0.5, m = Math.ceil(far / s), i0 = Math.floor(ex / s), j0 = Math.floor(ez / s);
       // (the patches of cells that lie in the picture, the nearest rings first)
       if (up < k.reach * (thrift && k.dark ? 0.5 : 0.92) && !(thrift && k.near)) for (let r = 0; r <= m && n < k.most; r++) for (let j = -r; j <= r && n < k.most; j++) for (let i = -r; i <= r && n < k.most; i += Math.abs(j) === r ? 1 : Math.max(1, 2 * r)) {
-        const x = (i0 + i) * s, z = (j0 + j) * s, dx = Math.max(x - ex, ex - x - s, 0), dz = Math.max(z - ez, ez - z - s, 0); if (dx * dx + dz * dz > reach * reach || (k.wet && this._none(k.wet, x + s / 2, z + s / 2, s)) || !this.land._seen(x, z, s, k.level)) continue;
-        const t = k.tiles[n >> 1]; if (n++ & 1) { t.z = (i0 + i) * SIDE; t.w = (j0 + j) * SIDE; } else { t.x = (i0 + i) * SIDE; t.y = (j0 + j) * SIDE; }
+        const x = (i0 + i) * s, z = (j0 + j) * s, dx = Math.max(x - ex, ex - x - s, 0), dz = Math.max(z - ez, ez - z - s, 0); if (dx * dx + dz * dz > reach * reach || (k.wet && this._none(k.wet, x + s / 2, z + s / 2, s)) || this._bare(k.bit, x, z, s) || !this.land._seen(x, z, s, k.level)) continue;
+        if (dx * dx + dz * dz < 1.44e6) close = n + 1; const t = k.tiles[n >> 1]; if (n++ & 1) { t.z = (i0 + i) * SIDE; t.w = (j0 + j) * SIDE; } else { t.x = (i0 + i) * SIDE; t.y = (j0 + j) * SIDE; }
       }
-      k.body.visible = n > 0; k.out.value = reach; k.body.geometry.instanceCount = n * SIDE * SIDE; if (k.dark) { k.dark.visible = n > 0 && !thrift; k.dark.geometry.instanceCount = n * SIDE * SIDE; }
+      k.body.visible = n > 0; k.out.value = reach; k.body.geometry.instanceCount = n * SIDE * SIDE; if (k.dark) { const m = k.wet ? close : n; k.dark.visible = m > 0 && !thrift; k.dark.geometry.instanceCount = m * SIDE * SIDE; }
     }
   }
 }
