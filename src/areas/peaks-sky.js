@@ -29,7 +29,7 @@ const LIES = {
 function* lay(cov, top, N, nz, spec) {
   // (every noise is laid at its own slant, in whole turns so that the map still meets itself at its edges, and all of it is pulled about by a slow one: read square, the noise's own lattice lay on the cloud like a net)
   const lies = LIES[spec.lies] ?? LIES.whole, [t0, t1] = spec.thick, cell = W / N, at = (c, a, b, u, v) => nz(c, u * a + v * b + 0.31, v * a - u * b + 0.17);
-  for (let y = 0; y < N; (y & 15) === 15 && (yield), y++) for (let x = 0; x < N; x++) {
+  for (let y = 0; y < N; (y & 7) === 7 && (yield), y++) for (let x = 0; x < N; x++) {
     const u0 = x / N, v0 = y / N, i = y * N + x, rag = at(0, 6, 5, u0, v0) * 0.6 + at(1, 17, -13, u0, v0) * 0.4;
     const there = lies((x + 0.5) * cell - MID, (y + 0.5) * cell - MID, rag); if (there <= 0.01) continue;
     const u = u0 + 0.030 * (at(0, 5, -3, u0, v0) - 0.5) + 0.010 * (at(1, 11, 8, u0, v0) - 0.5), v = v0 + 0.030 * (at(1, 4, 3, u0, v0) - 0.5) + 0.010 * (at(0, 9, -10, u0, v0) - 0.5);

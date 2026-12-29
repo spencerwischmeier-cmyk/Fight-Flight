@@ -357,10 +357,10 @@ export function* cloudSteps(spec, dusk, noise) {
   if (spec.kind === 'few') yield* grouped(cov, top, N, sampler(noise), spec, { tall: 1.5, lone: 0.16, torn: 0.3, dome: 0.5 });
   let any = 0;
   for (let i = 0; i < N * N; i++) if (cov[i] > 0.003) any++;
-  const packed = yield* packing(cov, top, N, (spec.billow ?? 0) > 0.84 && (spec.fill ?? 0) < 0.31 ? 0.03 : 0.003); if (spec.sea) finely(packed, cov, top, N); return { cov, top, N, data: packed, share: any / (N * N) };
+  const packed = yield* packing(cov, top, N, (spec.billow ?? 0) > 0.84 && (spec.fill ?? 0) < 0.31 ? 0.03 : 0.003); if (spec.sea) yield* finely(packed, cov, top, N); return { cov, top, N, data: packed, share: any / (N * N) };
 }
 // the height of a sea of cloud to a tenth of a metre: the whole steps in the second byte as ever, what is left over in the third, wherever there is cloud all round (weatherAt in shaders.js)
-function finely(data, cov, top, N) {
+function* finely(data, cov, top, N) {
   const M = N - 1, on = (x, y) => cov[(y & M) * N + (x & M)] > 0.02;
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; if (!on(x, y) || !on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1) || !on(x - 1, y - 1) || !on(x + 1, y + 1) || !on(x + 1, y - 1) || !on(x - 1, y + 1)) continue; const t = Math.min(254.99, top[i] * 255), h = Math.floor(t); data[i * 4 + 1] = h; data[i * 4 + 2] = Math.round((t - h) * 255); }
+  for (let y = 0; y < N; rest(y) && (yield), y++) for (let x = 0; x < N; x++) { const i = y * N + x; if (!on(x, y) || !on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1) || !on(x - 1, y - 1) || !on(x + 1, y + 1) || !on(x + 1, y - 1) || !on(x - 1, y + 1)) continue; const t = Math.min(254.99, top[i] * 255), h = Math.floor(t); data[i * 4 + 1] = h; data[i * 4 + 2] = Math.round((t - h) * 255); }
 }
