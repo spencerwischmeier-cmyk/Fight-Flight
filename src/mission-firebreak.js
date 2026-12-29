@@ -35,14 +35,14 @@ export const FIREBREAK = {
     {
       goal: 'Lay the line', plan: 'Mark the line, piece by piece, for the water', mood: 'boss',
       objective: { type: 'job' }, at: { ...T(-6600, 6300), y: 520, toward: T(-8400, 5100) },
-      groups: [{ n: 2, at: 34, job: true, kind: 'fighter', toast: 'Fighters, after the flying boats' }, { n: 1, at: 92, kind: 'heavy', run: 11500, side: 60, height: 1300, hold: 6, toast: 'A bomber, for the temple itself' }, { n: 2, at: 128, job: true, kind: 'fighter', toast: 'Two more, out of the smoke' }],
+      groups: [{ n: 2, at: 34, job: true, kind: 'fighter', toast: 'Fighters, after the flying boats' }, { n: 1, at: 92, kind: 'heavy', run: 11500, side: 60, height: 900, hold: 6, toast: 'A bomber, for the temple itself' }, { n: 2, at: 128, job: true, kind: 'fighter', toast: 'Two more, out of the smoke' }],
       start: { toast: 'Fly low over the marks', say: 'd49Mark' },
       done: { toast: 'The line is closed', say: 'd49Closed' }, rest: 2,
     },
     {
       goal: 'Clear the sky', plan: 'Meet whoever lit it', mood: 'boss',
       objective: { type: 'destroyAll' }, at: { ...T(-8600, 6400), y: 900, toward: T(-6000, 4200) },
-      groups: [{ n: 2, at: 1, kind: 'fighter', bearing: 25, distance: 6500, height: 1700, hold: 8 }, { n: 1, at: 8, kind: 'ace', bearing: -40, distance: 7000, height: 2100, hold: 8, toast: 'An ace, against the fire' }],
+      groups: [{ n: 2, at: 1, kind: 'fighter', bearing: 25, distance: 6000, height: 650, hold: 8 }, { n: 1, at: 8, kind: 'ace', bearing: -40, distance: 6500, height: 800, hold: 8, toast: 'An ace, against the fire' }],
       start: { toast: 'Now those who lit it', say: 'i49Lit' },
       done: { toast: 'The sky is clear' },
     },

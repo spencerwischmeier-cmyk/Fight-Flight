@@ -5,7 +5,7 @@ import { LIT, lightFor, wrap, MID } from './delta-air.js';
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
 const EACH = 60, SLOTS = 12, FROM = { x: 0, z: 0 };
 const VERT = /* glsl */`
-precision highp float; attribute vec3 aBird; attribute float aSit; uniform vec4 uFlock[${SLOTS}], uGo[${SLOTS}]; varying vec3 vCol;      // aBird: which flock, its own throw, its number; uFlock: where it stands, seconds since it went up (under 0: it stands); uGo: which way it goes (parrots: how wide they circle), how many they are, kind (0 herons, 1 parrots)
+precision highp float; attribute vec3 aBird; attribute float aSit; uniform vec4 uFlock[${SLOTS}], uGo[${SLOTS}]; uniform float uDim; varying vec3 vCol;      // uDim: by night they are grey; aBird: which flock, its own throw, its number; uFlock: where it stands, seconds since it went up (under 0: it stands); uGo: which way it goes (parrots: how wide they circle), how many they are, kind (0 herons, 1 parrots)
 ${LIT}
 void main() {
   vCol = vec3(0.0); int f = int(aBird.x + 0.5); vec4 F = uFlock[f], G = uGo[f]; float own = aBird.y, kind = G.w; if (aBird.z > G.z) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
@@ -19,7 +19,7 @@ void main() {
   if (t <= 0.0) { if (aSit < 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } vec3 r = normalize(vec3(-from.z, 0.0, from.x)); from += r * position.x * s * (own > 0.5 ? 1.0 : -1.0) + vec3(0.0, position.y * s, 0.0); beat = 0.0; }
   else { if (aSit > 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } vec3 f3 = vec3(way.x, 0.0, way.y), r = vec3(-way.y, 0.0, way.x); float wing = position.x * s; from += r * wing * cos(beat) + vec3(0.0, abs(wing) * sin(beat), 0.0) + f3 * (position.z * s); }
   vec3 own1 = kind > 0.5 ? (fract(own * 11.0) < 0.55 ? vec3(0.52, 0.035, 0.02) : fract(own * 11.0) < 0.8 ? vec3(0.03, 0.14, 0.50) : vec3(0.50, 0.36, 0.03)) : vec3(0.80, 0.80, 0.77);
-  vec3 left = airLeft(uHazeB * airShare(cameraPosition.y, p.y) * dist, dist); vCol = mix(airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y), own1 * lightOf(from, 0.30 + 0.10 * sin(beat)), left); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
+  vec3 left = airLeft(uHazeB * airShare(cameraPosition.y, p.y) * dist, dist); vCol = mix(airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y), own1 * uDim * lightOf(from, 0.30 + 0.10 * sin(beat)), left); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
 }`, FRAG = 'precision highp float; varying vec3 vCol; void main() { gl_FragColor = vec4(vCol, 1.0); }';
 export class Herons {
   constructor(kit, homes, parrots) {
@@ -28,7 +28,7 @@ export class Herons {
     const fly = [0, 0, 0.42, 0, 0, -0.30, 1, 0, -0.10, 0, 0, 0.42, 0, 0, -0.30, -1, 0, -0.10, 0.09, 0, 0.30, -0.09, 0, 0.30, 0, 0, -0.95], sit = [-0.56, 0.60, 0, 0.24, 0.50, 0, 0.22, 1.02, 0, 0.00, 0.92, 0, 0.26, 0.70, 0, 0.30, 1.50, 0, 0.19, 1.50, 0, 0.30, 1.27, 0, 0.74, 1.30, 0, -0.08, 0, 0, 0.06, 0, 0, 0.02, 0.62, 0];
     g.setAttribute('position', new T.BufferAttribute(new Float32Array([...fly, ...sit]), 3)); g.setAttribute('aSit', new T.BufferAttribute(new Float32Array(21).fill(0, 0, 9).fill(1, 9), 1)); g.setIndex(Array.from({ length: 21 }, (_, i) => i));
     const b = new Float32Array(EACH * SLOTS * 3); for (let i = 0; i < EACH * SLOTS; i++) b.set([Math.floor(i / EACH), ((i % EACH) * 0.618034 + 0.13) % 1, i % EACH], i * 3); g.setAttribute('aBird', new T.InstancedBufferAttribute(b, 3)); g.instanceCount = 0;
-    const V = () => Array.from({ length: SLOTS }, () => new T.Vector4()), u = lightFor(kit); delete u.uNoise; this.u = { ...u, uFlock: { value: V() }, uGo: { value: V() } }; const m = this.m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'herons', side: T.DoubleSide, vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, blending: T.NoBlending }))); m.name = 'herons'; m.frustumCulled = false; m.visible = false; kit.group.add(m); this.gone();
+    const V = () => Array.from({ length: SLOTS }, () => new T.Vector4()), u = lightFor(kit); delete u.uNoise; this.u = { ...u, uFlock: { value: V() }, uGo: { value: V() }, uDim: { value: 1 } }; const m = this.m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'herons', side: T.DoubleSide, vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, blending: T.NoBlending }))); m.name = 'herons'; m.frustumCulled = false; m.visible = false; kit.group.add(m); this.gone();
   }
   sit(list) { this.flocks = list.map(f => ({ n: EACH, up: -1, dx: 0.7, dz: 0.7, ...f })); return this.flocks; }
   gone() { this.sit(this.homes); this.told = null; }
@@ -43,7 +43,7 @@ export class Herons {
       const f = this.flocks[i], dx = f.x - cx, dz = f.z - cz, d = hyp(dx, dz); if (f.up >= 0) { f.up += dt; if (f.up > 75 && d > 2500) f.up = -1; } f.y ??= Math.max(0, h(f.x, f.z));
       if (f.up < 0 && d < (f.near ?? 420) && c.y - f.y < 130) { FROM.x = cx; FROM.z = cz; this.rise(i, FROM); this.told?.(f, i); } if (d > 3800 || n >= SLOTS) continue; F[n].set(f.x + MID, f.y, f.z + MID, f.up); G[n].set(f.dx, f.dz, f.n, 0); n++; }
     for (let j = 0, m = this.flying?.length ?? 0; j < m + this.parrots.length; j++) { const p = j < m ? this.flying[j] : this.parrots[j - m]; if (p.up >= 0) p.up += dt; if (n >= SLOTS || p.up > 14 || hyp(p.x - cx, p.z - cz) > (p.r ? 3400 : 1500)) continue; F[n].set(p.x + MID, p.y ??= h(p.x, p.z) + 24, p.z + MID, Math.max(p.up ?? 0, 0)); G[n].set(p.r ?? 90, 0, p.r ? 26 : 11, 1); n++; }
-    this.m.visible = n > 0; this.m.geometry.instanceCount = n * EACH;
+    this.u.uDim.value = this.kit.night?.() ? 0.42 : 1; this.m.visible = n > 0; this.m.geometry.instanceCount = n * EACH;
   }
 }
 export const SHADERS = [['herons', VERT, FRAG]];
