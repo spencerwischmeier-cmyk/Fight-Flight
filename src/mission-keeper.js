@@ -17,7 +17,7 @@ export const KEEPER = {
   brief: ['a60Brief1', 'b60Brief2', 'v60Brief3'],
   expect: 'It comes over the pass, goes down through the Bore, and stops on the Harp to fire. Take the guns off its roofs, then the engines between its carriages, then the great gun. When it fires at the mountain above you, get out from under.',
   suits: { by: 'missiles', text: 'One that carries many missiles, and climbs well.' },
-  lives: 5, leaks: 6, par: 400, ranks: { S: 9500, A: 7500, B: 4800, easy: { S: 7800, A: 6200, B: 4000 }, hard: { S: 11500, A: 9000, B: 5800 } },
+  lives: 7, leaks: 6, par: 400, ranks: { S: 9500, A: 7500, B: 4800, easy: { S: 7800, A: 6200, B: 4000 }, hard: { S: 11500, A: 9000, B: 5800 } },
   through: { one: 'A great shell', many: 'great shells', row: 'Shells', why: 'The towns were hit' },
   hints: { leak: 'On the Harp every hit on the great gun delays its next shell. Leave the small guns alone.', down: 'Watch for the words across the picture. The mountain comes down where the gun points.' },
   goal: { island: 'The Harp', reach: 2600 },
@@ -106,12 +106,12 @@ export class Keeper50 extends High {
     else if (n === 3) { f.total = 0; f.complete = falling; }
     else { f.left = undefined; f.complete = this.pt > 34; }
   }
-  // It is behind him or a kilometre off, and he does nothing about his speed: the jet eases off by itself (from 505 knots to some
+  // It is out of his sight and more than 1,200 m off (nearer than that a slow jet is a mark for its guns), and he does nothing about his speed: the jet eases off by itself (from 505 knots to some
   // 410), so that the way back to it is a short one. (Throttle, air brake and the turn are his as ever; what turns tighter is the boss's own `swing`.)
   // (The word on how to look at it is the boss's: src/boss.js.)
   _near(dt, K, P) {
     const F = game.flight; if (!F || P.dead || !K.busy || K.hidden || game.boss?.film) return; _v.subVectors(K.pos, F.pos); const d = _v.length(), off = _v.dot(F.forward) < 0.35 * d;
-    if (off && d > 500 && d < 3200 && (F.boost ?? 0) < 0.15 && F.speed > 208) F.speed = Math.max(208, F.speed - 58 * dt);
+    if (off && d > 1200 && d < 3200 && (F.boost ?? 0) < 0.15 && F.speed > 208) F.speed = Math.max(208, F.speed - 58 * dt);
   }
   // the morning after: the first light on the pass, and the one lit window of signal box nine. (Asked again until the film of the end is over)
   _look() {
