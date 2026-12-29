@@ -10,7 +10,7 @@ import { noise } from './desert-shape.js';
 import { rounded, pack, unpack } from './worn.js';
 import { WORN } from './worn-files.js';
 import { RIM_N, RIM_CELL, RIM_STEP } from './heights.js';
-import { LINE } from './peaks-line.js';          // (RAIL's: the line, and what it does to the ground)
+import { LINE, TUNNELS } from './peaks-line.js';          // (RAIL's: the line, and what it does to the ground)
 import { DAMS, LAKES } from './peaks-dams-plan.js';          // (STEPS': the walls, the lakes and how high they stand)
 import { LEVEL, LEDGE, BELLS, IRON } from './peaks-things-plan.js';          // (TOWNS': where the ground has to be level)
 export { LINE, DAMS, LAKES, LEVEL };
@@ -41,7 +41,7 @@ export const PLACES = [
 
 // ---- the valleys: [x, z, its floor, half the floor's width, how far over it the old valley lay that the ice cut into, how steep its walls stand], from the mouth to the head. The points of docs/AREAS.md are all in here and stand
 export const COURSES = [
-  { name: 'The Stair', line: [[6500, 32768, 520, 700, 200, 1.2], [1500, 26500, 230, 1100, 250, 1.3], [-1500, 20000, 300, 950, 350, 1.6], [-2200, 17400, 322, 1050, 400, 1.7], [-2200, 15500, 337, 890, 420, 1.8], [-1480, 13300, 384, 930, 480, 2.0], [-600, 11500, 430, 640, 560, 2.1], [170, 9800, 492, 480, 700, 2.4], [1400, 8000, 560, 350, 800, 3.0], [1180, 6200, 628, 440, 700, 2.8], [900, 4200, 700, 500, 560, 2.4], [-80, 2500, 778, 470, 560, 2.4], [-1300, 800, 860, 670, 560, 2.3], [-900, -3000, 1060, 560, 560, 2.3], [330, -5300, 1225, 420, 520, 2.7], [1200, -6600, 1320, 345, 520, 2.8], [2420, -6480, 1380, 350, 500, 2.7], [3360, -7150, 1440, 370, 440, 2.4], [3560, -8250, 1520, 370, 400, 2.3], [3340, -9150, 1610, 330, 380, 2.3], [2600, -9800, 1700, 290, 330, 2.3], [2650, -11100, 2060, 240, 120, 1.4], [3000, -12200, 2345, 300, 20, 1.05], [3500, -13700, 2120, 230, 140, 1.3], [4200, -15500, 1750, 360, 300, 1.9], [4880, -17700, 1430, 310, 420, 2.4], [5500, -20000, 1150, 400, 440, 2.2], [5800, -26000, 800, 700, 300, 1.4], [6500, -32768, 520, 700, 200, 1.2]] },
+  { name: 'The Stair', line: [[6500, 32768, 520, 700, 200, 1.2], [1500, 26500, 230, 1100, 250, 1.3], [-1500, 20000, 300, 950, 350, 1.6], [-2200, 17400, 322, 1050, 400, 1.7], [-2200, 15500, 337, 890, 420, 1.8], [-1480, 13300, 384, 930, 480, 2.0], [-600, 11500, 430, 640, 560, 2.1], [170, 9800, 492, 480, 700, 2.4], [1400, 8000, 560, 350, 800, 3.0], [1180, 6200, 628, 440, 700, 2.8], [900, 4200, 700, 500, 560, 2.4], [-80, 2500, 778, 470, 560, 2.4], [-1300, 800, 860, 670, 560, 2.3], [-900, -3000, 1060, 560, 560, 2.3], [330, -5300, 1225, 420, 520, 2.7], [1200, -6600, 1320, 345, 520, 2.8], [2420, -6480, 1380, 350, 500, 2.7], [3360, -7150, 1440, 370, 440, 2.4], [3560, -8250, 1520, 370, 400, 2.3], [3340, -9150, 1610, 330, 380, 2.3], [2600, -9800, 1700, 345, 330, 2.5], [2650, -11100, 2060, 240, 120, 1.4], [3000, -12200, 2345, 300, 20, 1.05], [3500, -13700, 2120, 230, 140, 1.3], [4200, -15500, 1750, 360, 300, 1.9], [4880, -17700, 1430, 310, 420, 2.4], [5500, -20000, 1150, 400, 440, 2.2], [5800, -26000, 800, 700, 300, 1.4], [6500, -32768, 520, 700, 200, 1.2]] },
   { name: 'The Ladder', line: [[9800, -11600, 2780, 260, 60, 1.2], [9850, -10100, 2380, 380, 160, 1.4], [9800, -8500, 2000, 420, 260, 1.7], [9950, -7300, 1660, 400, 380, 1.9], [9900, -6000, 1530, 300, 460, 2.0], [9680, -4600, 1440, 320, 460, 1.9], [9420, -3400, 1372, 300, 460, 1.9], [9200, -1800, 1304, 150, 420, 1.75], [8900, -200, 1286, 270, 420, 1.7], [9000, 1200, 1244, 260, 420, 1.8], [9180, 2300, 1184, 290, 420, 1.8], [9400, 3200, 1140, 300, 420, 1.8], [9600, 4600, 1082, 110, 420, 1.6], [9750, 5300, 1056, 220, 420, 1.7], [9800, 6000, 1034, 240, 420, 1.7], [9640, 6700, 1006, 230, 420, 1.7], [9300, 7500, 976, 280, 420, 1.7], [8800, 8500, 946, 290, 420, 1.7], [8480, 9500, 922, 200, 420, 1.6], [8400, 10200, 907, 95, 420, 1.5], [8200, 10900, 902, 210, 420, 1.7], [7300, 12700, 720, 140, 560, 2.6], [6000, 14500, 520, 150, 600, 2.8], [4100, 15800, 385, 330, 420, 2.1], [1200, 16800, 325, 520, 380, 1.8], [-200, 18000, 311, 700, 350, 1.6], [-1000, 19300, 302, 800, 350, 1.6]] },
   { name: 'Hollow Glen', line: [[-12700, 12400, 690, 200, 200, 1.6], [-12000, 10000, 620, 620, 420, 1.9], [-11300, 6500, 780, 600, 460, 2.0], [-10640, 3200, 995, 430, 440, 2.0], [-9900, -500, 1180, 470, 440, 2.0], [-9800, -2400, 1250, 700, 440, 2.1], [-9000, -6500, 1600, 420, 360, 1.9], [-7600, -9000, 2180, 380, 220, 1.6], [-5800, -10500, 2620, 420, 100, 1.2], [-4000, -11000, 2900, 420, 40, 1.1]] },
   { name: 'Lantern Saddle', line: [[-9300, -2900, 1290, 160, 120, 1.4], [-8000, -3500, 1640, 90, 60, 1.2], [-6000, -4200, 2045, 120, 10, 0.95], [-4900, -4400, 1830, 170, 60, 1.3], [-3900, -4550, 1590, 470, 160, 1.7], [-2900, -4530, 1480, 600, 260, 1.9], [-1900, -4500, 1400, 590, 300, 1.9], [-1000, -4430, 1350, 540, 300, 1.9]] },
@@ -129,15 +129,21 @@ const calmAt = (x, z) => { let k = 1; for (let i = 0; i < CALM.length; i++) { co
 const rise = (e, steep, soft) => (e <= 0 ? 0 : steep * (Math.sqrt(e * e + soft * soft) - soft));
 function* troughs(n, cell, half, ring, reach) {
   const m = n * n, trough = new Float32Array(m).fill(1e5), over = new Float32Array(m).fill(1e5), old = new Float32Array(m), dist = new Float32Array(m), own = new Float32Array(m);
-  for (const { points: P } of LINES) { dist.fill(1e9); own.fill(1e5); for (let i = 1; i < P.length; i++) {
-    if (i % 12 === 0) yield; const p = P[i - 1], q = P[i], dx = q[0] - p[0], dz = q[1] - p[1], ll = dx * dx + dz * dz, R = reach + Math.max(p[3], q[3]);
+  for (const { points: P } of LINES) { dist.fill(1e9); own.fill(1e5); let gone = -P[0][1]; for (let i = 1; i < P.length; i++) {
+    gone += Math.hypot(P[i - 1][0] - P[Math.max(0, i - 2)][0], P[i - 1][1] - P[Math.max(0, i - 2)][1]); if (i % 12 === 0) yield; const p = P[i - 1], q = P[i], dx = q[0] - p[0], dz = q[1] - p[1], ll = dx * dx + dz * dz, long = Math.sqrt(ll), R = reach + Math.max(p[3], q[3]);
     const i0 = Math.ceil((Math.min(p[0], q[0]) - R + half) / cell), i1 = Math.floor((Math.max(p[0], q[0]) + R + half) / cell), j0 = Math.ceil((Math.min(p[1], q[1]) - R + half) / cell), j1 = Math.floor((Math.max(p[1], q[1]) + R + half) / cell);
     for (let j = j0; j <= j1; j++) { if (!ring && (j < 0 || j >= n)) continue; for (let k = i0; k <= i1; k++) {
       if (!ring && (k < 0 || k >= n)) continue; const x = k * cell - half, z = j * cell - half, t = clamp(((x - p[0]) * dx + (z - p[1]) * dz) / ll, 0, 1), e = x - p[0] - dx * t, f = z - p[1] - dz * t, d = Math.sqrt(e * e + f * f), w = p[3] + (q[3] - p[3]) * t; if (d - w > reach) continue; const c = calmAt(x, z), past = d - w + (c > 0 ? c * w / (w + 260) * (190 * noise(x / 1024 + 11, z / 1024) + 95 * noise(x / 430, z / 430 + 13)) : 0);
       const o = ((j + n) % n) * n + (k + n) % n, base = p[2] + (q[2] - p[2]) * t, steep = p[5] + (q[5] - p[5]) * t; if (past < over[o]) { over[o] = past; old[o] = base + p[4] + (q[4] - p[4]) * t; }
       // (buttresses and bays in the wall: the edge goes in and out, more the higher one comes)
-      let out = past; if (past > 0) { const g = smooth(0, 420, past); out += c * g * (150 * noise(x / 1024, z / 1024 + 3) + 90 * noise(x / 470 + 7, z / 470) + 48 * noise(x / 210, z / 210 + 5)); if (out < 0) out = 0; }
-      const y = base + (past < 0 ? 7 * (d / w) * (d / w) : 7) + rise(out, steep, Math.min(130, w * 0.25)); if (d < dist[o]) { dist[o] = d; own[o] = y; }      // (of one valley the nearest place counts, of two the deeper)
+      let out = past; if (past > 0) { const g = smooth(0, 420, past); out += c * g * (150 * noise(x / 1024, z / 1024 + 3) + 60 * noise(x / 470 + 7, z / 470)); }
+      // (and down the fall line: a couloir every few hundred metres, deep and narrow, broad buttresses between them, lesser ones in those. Told by the way along the valley, so that they run straight down)
+      let cone = 0.5; if (c > 0 && past > -500) { const hand = e * dz - f * dx > 0 ? 31.7 : 4.2, way = (gone + t * long) + 60 * noise(x / 520, z / 520 + 8), n1 = Math.abs(noise(way / 470, hand)), n2 = Math.abs(noise(way / 205 + 50, hand)), k = 0.55 + 0.9 * noise(way / 1500, hand + 9); cone = smooth(0.34, 0.02, n1) * clamp(0.6 + k * 0.5, 0.4, 1.2);
+        if (past > 0) out -= c * smooth(0, 240, past) * (125 * clamp(k, 0.25, 1.1) * smooth(0.15, 0.0, n1) + 42 * smooth(0.19, 0.0, n2) - 60 * noise(way / 900, hand + 3)); if (out < 0) out = 0; }
+      // (at the foot of every wall what has come down from it, in fans, as steep as loose stone lies; and in the wall, once or twice on the way up, a shelf that one could walk on)
+      const heap = c * Math.min(250, w * 0.5) * clamp(0.36 + 0.85 * cone + 0.5 * noise(x / 640 + 3, z / 640), 0.12, 1.4), back = 0.36 * heap / 0.66, fan = heap - 0.66 * (back - past); let wall = rise(out - back, steep, c < 1 ? mix(Math.min(130, w * 0.25), 45, c) : 45) + 0.5 * heap;
+      if (wall > 60 && c > 0) { const T = 640, f0 = wall / T + 0.55 * noise(x / 1900 + 6, z / 1900) + 0.12 * noise(x / 380, z / 380) + 0.5, f = f0 - Math.floor(f0); wall += c * smooth(60, 200, wall) * T * (0.62 + 0.55 * noise(x / 820 + 1, z / 820 + 5)) * (f * f * (3 - 2 * f) - f); }
+      const up1 = past < -back * 3 ? 0 : heap > 0 ? Math.max(0, Math.max(fan, wall * smooth(-30, 30, out - back)) + (Math.abs(fan - wall) < 60 ? (60 - Math.abs(fan - wall)) ** 2 / 240 : 0)) : wall, y = base + (past < 0 ? 7 * (d / w) * (d / w) : 7) + up1; if (d < dist[o]) { dist[o] = d; own[o] = y; }      // (of one valley the nearest place counts, of two the deeper)
     } }
   } for (let o = 0; o < m; o++) if (own[o] < trough[o]) trough[o] = own[o]; yield; }
   return { trough, over, old };
@@ -162,7 +168,7 @@ function* wearing() {
   const W = new Wearing(RIM_N, RIM_CELL, true), n0 = RIM_N, T0 = yield* troughs(n0, RIM_CELL, MID, true, 1500);
   for (let j = 0, o = 0; j < n0; j++) for (let i = 0; i < n0; i++, o++) { const x = i * RIM_CELL - MID, z = j * RIM_CELL - MID; W.h[o] = 1500 + 500 * noise(x / 1024 + 0.5, z / 1024) + 200 * noise(x / 512, z / 512 + 0.5); W.soft[o] = clamp(1 + 0.55 * noise(x / 2048 + 5, z / 2048) + 0.6 * noise(x * 0.37 + 3, z * 0.29), 0.45, 1.7); }
   lay(W, T0, MID, true); const force = new Float32Array(n0 * n0).fill(1), own = W.soft.slice();
-  for (let r = 0; r < 34; r++) { yield* W.flood(); W.wear(+(process.env.KS ?? 560), +(process.env.CAP ?? 0.9), r < 26 ? 1 : 0.6); yield;
+  for (let r = 0; r < 34; r++) { yield* W.flood(); W.wear(560, 0.9, r < 26 ? 1 : 0.6); yield;
     if (r === 9 || r === 15 || r === 21) { const top = widest(W.h, n0, 11, true, 1), low = widest(W.h, n0, 20, true, -1); yield; for (let j = 0, o = 0; j < n0; j++) for (let i = 0; i < n0; i++, o++) { const x = i * RIM_CELL - MID, z = j * RIM_CELL - MID, want = (wanted(x, z) - low[o]) / Math.max(60, top[o] - low[o]); force[o] = clamp(force[o] * clamp(want, 0.55, 1.8), 0.2, 2.5); } yield; for (let q = 0; q < 6; q++) { const g = force.slice(); for (let j = 0; j < n0; j++) for (let i = 0; i < n0; i++) { const o = j * n0 + i; force[o] = (g[o] * 2 + g[j * n0 + ((i + 1) & (n0 - 1))] + g[j * n0 + ((i + n0 - 1) & (n0 - 1))] + g[((j + 1) & (n0 - 1)) * n0 + i] + g[((j + n0 - 1) & (n0 - 1)) * n0 + i]) / 6; } } for (let o = 0; o < own.length; o++) W.soft[o] = own[o] * force[o]; } }
   yield;
   // the country, 80 m, then 40
@@ -170,7 +176,7 @@ function* wearing() {
   for (const [cell, turns] of [[80, 14], [40, 3]]) {
     const n = SIZE / cell + 1; V = new Wearing(n, cell, false); yield* finer(from, fn, fc, fh, V.h, n, cell, ring); if (cell === 40) yield* bentBy(V.h, n, cell); yield* finer(force, n0, RIM_CELL, MID, V.soft, n, cell, true); yield;
     for (let j = 0, o = 0; j < n; j++) { for (let i = 0; i < n; i++, o++) { const x = i * cell - HALF, z = j * cell - HALF; V.h[o] += 14 * noise(x / 330, z / 330 + 9) + (cell === 80 ? 20 : 3) * noise(x * 0.31, z * 0.37); V.soft[o] *= clamp(1 + 0.55 * noise(x / 2048 + 5, z / 2048) + 0.35 * noise(x / 420, z / 420) + 0.6 * noise(x * 0.37 + 3, z * 0.29), 0.45, 1.8); if (i === 0 || j === 0 || i === n - 1 || j === n - 1) V.fix[o] = 1; } if (j % 128 === 127) yield; }
-    lay(V, null, HALF, false); for (let r = 0; r < turns; r++) { yield* V.flood(); V.wear(+(process.env.KS ?? 560), +(process.env.CAP ?? 0.9) + 0.08, r < 3 ? 0.7 : 0.85); yield; }
+    lay(V, null, HALF, false); for (let r = 0; r < turns; r++) { yield* V.flood(); V.wear(560, 0.98, r < 3 ? 0.7 : 0.85); yield; }
     from = V.h; fn = n; fc = cell; fh = HALF; ring = false;
   }
   // the ice
@@ -178,7 +184,7 @@ function* wearing() {
   const soft = (a, b, k) => { const d = Math.abs(a - b); return Math.min(a, b) - (d < k ? (k - d) * (k - d) / (4 * k) : 0); };
   for (let o = 0; o < m; o++) if (T.trough[o] < 9e4) h[o] = soft(h[o], T.trough[o], 40);
   yield; const cut = h.slice(), depth = new Float32Array(m); for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const x = i * CELL - HALF, z = j * CELL - HALF, c = calmAt(x, z); if (T.over[o] < 0) { V.fix[o] = 1; h[o] = cut[o] = T.trough[o]; } V.soft[o] = clamp(1 + 0.7 * noise(x / 300, z / 300 + 2) + 0.5 * noise(x * 0.41, z * 0.33), 0.35, 1.8); depth[o] = cut[o] - (c < 1 ? -1e4 * (1 - c) : 0); }
-  yield; for (let r = 0; r < 7; r++) { yield* V.flood(); V.wear(105, 2.3, 0.55, cut, 85); yield; }
+  yield; for (let r = 0; r < 7; r++) { yield* V.flood(); V.wear(95, 2.3, 0.55, cut, 100); yield; }
   for (let o = 0; o < m; o++) { const i = o % N, j = (o / N) | 0, c = calmAt(i * CELL - HALF, j * CELL - HALF); if (c < 1) h[o] = mix(cut[o], h[o], c); }
   // (what is narrower than two squares is the net's and not the mountain's)
   for (let q = 0; q < 2; q++) { const g = h.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i, k = q ? 0.35 : 0.8; if (T.over[o] > 0) h[o] += k * ((4 * g[o] + 2 * (g[o + 1] + g[o - 1] + g[o + N] + g[o - N]) + g[o + N + 1] + g[o + N - 1] + g[o - N + 1] + g[o - N - 1]) / 16 - g[o]); } yield; }
@@ -245,7 +251,7 @@ const at4 = (x, z) => {
 // beds of hard and soft rock: a wall goes up in steps, sheer and then a ledge where snow lies and firs stand; and what frost has broken out of it
 function ledged(x, z, h) {
   const k = smooth(0.75, 1.5, G.slope); let y = h; const c = G.slope > 0.35 ? calmAt(x, z) : 0;
-  if (k > 0 && c > 0) { const T = 118 + 40 * noise(x / 3100, z / 3100 + 6), p = (h + 420 * noise(x / 5200 + 2, z / 5200) + 46 * noise(x / 640, z / 640 + 1)) / T, f = p - Math.floor(p); y += c * k * T * (0.45 + 0.75 * smooth(-0.3, 0.3, noise(x / 760 + 4, z / 760))) * (f * f * (3 - 2 * f) - f) * 0.95; }
+  if (k > 0 && c > 0) { const T = 118, p = (h + 520 * noise(x / 4100 + 2, z / 4100) + 95 * noise(x / 640, z / 640 + 1) + 30 * noise(x / 170, z / 170 + 7)) / T, f = p - Math.floor(p); y += c * k * T * (0.12 + 0.78 * smooth(-0.15, 0.4, noise(x / 760 + 4, z / 760) + 0.5 * noise(x / 210, z / 210 + 6))) * (f * f * (3 - 2 * f) - f) * 0.95; }
   if (c > 0) { const m = c * smooth(0.35, 1.2, G.slope); y += m * (21 * noise(x / 118, z / 118 + 8) + 14 * noise(x / 53 + 3, z / 53)); }
   else if (G.slope < 0.2) y += (1 - G.slope * 5) * (6 * noise(x / 420, z / 420 + 3) + 2.5 * noise(x / 130 + 1, z / 130));
   return y;
@@ -269,15 +275,18 @@ function padded(x, z, h) {
 }
 // the line's bed, as RAIL's LINE.ground asks for it, but in rock as rock is cut: steep walls beside it above and below, no plane that runs up a mountain; and over a tunnel a nose of rock, not a block
 const _b = {}, NINE = LINE.kinds.find(k => k.id === 'nine'), HARP = LINE.kinds.find(k => k.id === 'harp');
+const steeper = e => (e > 34 ? (e - 34) * (e - 34) * 0.11 : 0);      // (no cutting runs up a mountain for ever)
 function onLine(x, z, h) {
-  const b = LINE.beside(x, z, 0, _b); if (!b) return h; const s = b.s, side = b.side, y = b.y, n = noise(x / 74, z / 74 + 11), d = Math.abs(side); if (d > 560) return h; const k = LINE.kind(s), bed = y - 1.6;
+  const b = LINE.beside(x, z, 0, _b); if (!b) return h; const s = b.s, side = b.side, y = b.y, n = noise(x / 74, z / 74 + 11), d = Math.abs(side); if (d > 560) return h; const k = LINE.kind(s), bed = y - 1.6; let flat = k.kind === 'station' ? (k.id === 'halt' ? 100 : 160) : k.kind === 'shed' ? 60 : 42;
+  // (before a mouth as wide as the tunnel, for him who flies in; the rock begins 26 m inside it, behind the portal's face: RAIL)
+  for (let i = 0; i < TUNNELS.length; i++) { const t = TUNNELS[i], e = Math.max(t.from + 26 - s, s - t.to + 26); if (e > 0 && e < 330) flat = Math.max(flat, 42 + (t.w / 2 - 32) * clamp((330 - e) / 130, 0, 1)); }
   if (k.kind === 'tunnel') {
-    const t = LINE.tunnelAt(s); if (!t) return h; const deep = Math.min(s - t.from, t.to - s), w = t.w / 2 + 30 + (t.hall && s > t.hall.from - 40 && s < t.hall.to + 40 && side > 0 ? t.hall.deep : 0), e = Math.max(0, d - w + 22 * n * smooth(0, 60, deep));
-    return Math.max(h, y + t.h + 26 + Math.min(deep, 160) * 0.35 + 16 * n - e * 1.9);
+    const t = LINE.tunnelAt(s), deep = Math.min(s - t.from, t.to - s), w = t.w / 2 + 30 + (t.hall && s > t.hall.from - 40 && s < t.hall.to + 40 && side > 0 ? t.hall.deep : 0), e = Math.max(0, d - w + 22 * n * smooth(0, 60, deep));
+    if (deep >= 26) return Math.max(h, y + t.h + 26 + Math.min(deep, 160) * 0.35 + 16 * n - e * 1.9);
   }
-  if (k === NINE) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(112, 6 + Math.max(0, e - 8) * 1.5); return Math.min(h, low + Math.max(0, side - 54 + 14 * n) * (1.15 + 0.4 * noise(x / 160, z / 160))); }
-  if (k === HARP) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(60, 6 + Math.max(0, e - 8) * 2.5); return Math.min(h, low + Math.max(0, d - 86 + 16 * n) * 2.4); }
-  const flat = k.kind === 'station' ? (k.id === 'halt' ? 100 : 160) : 42, e = Math.max(0, d - flat); return clamp(h, bed - e * 2.3, bed + Math.max(0, e + Math.min(e, 14) * n) * (3.1 + n));
+  if (k === NINE) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(112, 6 + Math.max(0, e - 8) * 1.5); return Math.min(h, low + Math.max(0, side - 54 + 14 * n) * (1.15 + 0.4 * noise(x / 160, z / 160)) + steeper(side - 170)); }
+  if (k === HARP) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(60, 6 + Math.max(0, e - 8) * 2.5); return Math.min(h, low + Math.max(0, d - 86 + 16 * n) * 2.4 + steeper(d - 86)); }
+  const e = Math.max(0, d - flat); return clamp(h, bed - e * 2.3, bed + Math.max(0, e + Math.min(e, 14) * n) * (3.1 + n) + steeper(e));
 }
 const last = new Float64Array(4).fill(NaN);
 export const before = (x, z) => { height(x, z); return last[3]; };          // (the land without the line, for the tests)
