@@ -143,8 +143,8 @@ export function* steps({ far = false } = {}) {
 }
 // rings of gold film, thin and worn: one round the nose, one round each pod behind its eye; and, beside the nose where the sheet is empty, a piece of the same for the eyes themselves (`gold`)
 function band(g, isTop, R) {
-  const ring = (x, w, q, d) => { const gr = g.createLinearGradient(0, z(q), 0, z(q + d)); gr.addColorStop(0, 'rgba(104,76,36,0.9)'); gr.addColorStop(0.45, 'rgba(142,108,56,0.9)'); gr.addColorStop(1, 'rgba(84,60,30,0.9)'); g.fillStyle = gr; g.fillRect(x - w, z(q), 2 * w, d); for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(50,54,48,0.5)'; g.fillRect(x - w + 2 * w * R(), z(q) + d * R(), 0.02 + 0.05 * R(), 0.012); } };
+  const ring = (x, w, q, d) => { const gr = g.createLinearGradient(0, z(q), 0, z(q + d)); gr.addColorStop(0, 'rgba(84,62,34,0.9)'); gr.addColorStop(0.45, 'rgba(116,88,48,0.9)'); gr.addColorStop(1, 'rgba(70,51,28,0.9)'); g.fillStyle = gr; g.fillRect(x - w, z(q), 2 * w, d); for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(50,54,48,0.5)'; g.fillRect(x - w + 2 * w * R(), z(q) + d * R(), 0.02 + 0.05 * R(), 0.012); } };
   ring(0, 0.4, 1.28, 0.09); for (const s of [1, -1]) ring(s * KNEE, 0.34, 4.66, 0.06);
-  if (isTop) { g.fillStyle = 'rgba(134,98,48,0.88)'; g.fillRect(5.2, z(0.9), 0.8, 0.6); const gr = g.createRadialGradient(5.6, z(2.1), 0, 5.6, z(2.1), 0.24); for (const [t, c] of [[0, '10,9,13'], [0.3, '22,17,26'], [0.62, '58,40,46'], [0.86, '96,66,36'], [1, '58,44,26']]) gr.addColorStop(t, `rgba(${c},0.96)`); g.fillStyle = gr; g.fillRect(5.2, z(1.7), 0.8, 0.8); }          // (the glass: a coated lens, violet in the middle, bronze at its rim)
+  if (isTop) { g.fillStyle = 'rgba(98,71,38,0.9)'; g.fillRect(5.2, z(0.9), 0.8, 0.6); const gr = g.createRadialGradient(5.6, z(2.1), 0, 5.6, z(2.1), 0.24); for (const [t, c] of [[0, '10,9,13'], [0.3, '22,17,26'], [0.62, '44,31,40'], [0.88, '70,49,34'], [1, '46,35,24']]) gr.addColorStop(t, `rgba(${c},0.96)`); g.fillStyle = gr; g.fillRect(5.2, z(1.7), 0.8, 0.8); }          // (the glass: a coated lens, violet in the middle, bronze at its rim)
 }
 export const build = K.whole(steps);
