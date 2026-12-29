@@ -48,7 +48,7 @@ const CANT = 31 * DEG, FIN = { x: HULL_X + 0.12, y: 0.44, h: 2.62 }, FINS = [[0,
 const finAt = s => { const at = F.finSections(s, [FIN.x, FIN.y], CANT, FINS); return Object.assign(tipped(at, FIN.h, { run: 0.26, lead: 0.42, trail: 0.05, round: false }), { normal: at.normal, up: at.up }); };
 
 // ---- the glass: one wide low hood set into the arch
-const CAN = K.hood({ topY: W.topY, z0: -3.98, z1: 1.1, crown: [-2.05, 1.225], wide: [-2.5, 0.80], end: [-0.85, 1.045, 0.56], lean: 36, bend: 0.72, blunt: 1, tail: 0.34 });
+const CAN = K.hood({ topY: W.topY, z0: -3.98, z1: 1.36, crown: [-2.05, 1.225], wide: [-2.5, 0.80], end: [-0.35, 1.0, 0.5], lean: 36, bend: 0.72, blunt: 1, tail: 0.3 });
 const BOW_Z = -2.8, HEAD_Z = -2.12, HEAD = [0, 0.99, HEAD_Z], EYE = [0, 0.985, HEAD_Z - 0.33];
 
 // ---- the bomb: seven and a half metres long. Its paint lies where the sheet is empty, between the two prows (BZ)
@@ -77,7 +77,9 @@ function cradle() {
 }
 
 // ---- the small things
-const BRAKE = { w: 0.27, z0: 2.75, z1: 3.95 }, RAILS = [[4.2, 0.25, 2.3], [5.6, 1.35, 3.2]];
+const BRAKE = { w: 0.27, z0: 2.75, z1: 3.95 };
+// a bay in each hull's belly, one long missile in it: nothing hangs under the wings
+const BAYS = [1, -1].map(s => ({ x0: s * HULL_X - 0.43, x1: s * HULL_X + 0.43, z0: -3.85, z1: 0.6, deep: 0.8, every: 1.1, pipes: 1, nz: 4 }));
 // a pane or a strip on the arch's closed front: from x0 to x1, from the turn a0 to a1 (90 degrees the brow, -90 the chin), a hair proud
 const onNose = (x0, x1, a0, a1, lift, uv, n = 4) => K.surface(Array.from({ length: n + 1 }, (_, i) => { const a = lerp(a0, a1, i / n) * DEG; return (Math.abs(x1 - x0) > 1 ? [x0, -0.46, -0.25, 0, 0.25, 0.46, x1] : [x0, (x0 + x1) / 2, x1]).map(x => { return [x, W.midY(x) + (W.ARCH.G + lift) * Math.sin(a), W.front(x) - (W.nose(x) + lift) * Math.cos(a)]; }); }), uv, [0, 0, -1]);
 // the lamp's glass in a wingtip's front edge
@@ -89,7 +91,7 @@ export function* steps({ far = false } = {}) {
   yield;
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L', cx = s * HULL_X, body = HULLS[s];
-    for (const g of K.fuselage(HULL, { rings: far ? 12 : 36, cols: far ? 7 : 19, bias: 1.15, capCols: far ? 7 : 41, uvTop: (x, z) => uvTop(x + cx, z), uvBottom: (x, z) => uvBottom(x + cx, z), pipes: far ? null : { xs: [0], y: 0, r: 0.44 } })) { g.translate(cx, 0, 0); skin.push(g); }
+    for (const g of K.fuselage(HULL, { rings: far ? 12 : 34, cols: far ? 7 : 19, bias: 1.15, capCols: far ? 7 : 41, uvTop: (x, z) => uvTop(x + cx, z), uvBottom: (x, z) => uvBottom(x + cx, z), pipes: far ? null : { xs: [0], y: 0, r: 0.44 } })) { g.translate(cx, 0, 0); skin.push(g); }
     yield;
     const PIPE = { x: cx, y: 0, start: 7.72, exit: EXIT, r0: 0.475, r1: 0.365, pipeEnd: 6.95, petals: 12, n: far ? 8 : 22 }, nz = K.nozzle({ ...PIPE, tail: TAIL_Z, skin: K.edgeOf(body, TAIL_Z, cx, 0), far }), z2 = far ? nz : PIPES.petalled(nz, { ...PIPE, kind: 'feathers', count: 18 });
     noz.push(...z2.shell); bores.push(z2.bore); discs.push(z2.disc); dark.push(...z2.dark);
@@ -111,7 +113,6 @@ export function* steps({ far = false } = {}) {
     if (!far) {
       const b = K.airbrake({ x0: cx - BRAKE.w, x1: cx + BRAKE.w, z0: BRAKE.z0, z1: BRAKE.z1, skinY: body.topY, uv: uvTop, nx: 4, nz: 4 });
       F.mover(out, 'brake' + side, b.moving, b.hinge.origin, b.hinge.axis, { brake: 50 * DEG, max: 53 * DEG }); if (!plain) dark.push(b.well);
-      for (const [x, z0, z1] of RAILS) skin.push(...F.rail(s * x, wingY(x) - 0.06, z0, z1, 0.25));
       // the prow: a strip of light along its edge
       lights.push(K.bodyStrip(k => [-7.75, -7.6, -7.45, -7.3].map(z => { const x = cx + s * HULL.fus(z).w * k; return [x, body.topY(z, x), z]; }), 0.9, 0.93));
       // louvres over the engine, a scoop for the generator ahead of the fin, a jack's blister on it, and what listens at its top
@@ -154,12 +155,13 @@ export function* steps({ far = false } = {}) {
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(noz), bores: K.merge(bores), discs });
   if (!far) Object.assign(out, { frame: can.frame, pilot: c.pilot, seat: c.seat });
   if (lights.length) out.lights = K.merge(lights);
+  if (!far) out.bays = BAYS;
   const tipZ = TE(TIP_X) - 0.3;
   out.anchors = {
     eye: new THREE.Vector3(...EYE), head: new THREE.Vector3(...HEAD), flames: [[HULL_X, 0, EXIT - 0.12], [-HULL_X, 0, EXIT - 0.12]], flameWide: 0.475 / 0.66,
     wingtipR: [TIP_X, wingY(TIP_X), tipZ], wingtipL: [-TIP_X, wingY(TIP_X), tipZ],
     lights: { right: [TIP_X, wingY(TIP_X), LE(TIP_X) + 0.8], left: [-TIP_X, wingY(TIP_X), LE(TIP_X) + 0.8], tail: [0, W.topY(1.2, 0), 1.3], beacon: [0, W.topY(0.8, 0) + 0.05, 0.8] },
-    gun: [-HULL_X + 0.2, HULL.topY(-6.8, 0.2) + 0.04, -7.05], rails: [...RAILS].reverse().flatMap(([x, z0]) => [1, -1].map(s => [s * x, wingY(x) - 0.06 - 0.25 - 0.066, z0 - 0.35])),
+    gun: [-HULL_X + 0.2, HULL.topY(-6.8, 0.2) + 0.04, -7.05], rails: [1, -1].map(s => ({ at: [s * HULL_X, -0.06, -2.52], bay: true, leave: [s * HULL_X, -1.6, -2.7] })), stores: ['long', 'long'],
     trait: [[0, BOMB.y, -0.8]],          // (the middle of the bomb as it hangs)
     mist: [{ wing: [[ROOT, LE(ROOT)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [ROOT, TE(ROOT)]], y: 0.07, rise: -0.062 }],
   };
@@ -167,7 +169,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: z => ({ w: HULL_X + HULL.fus(clamp(z, NOSE_Z, TAIL_Z)).w }), NOSE_Z, TAIL_Z, WING, wingFull: [[2.4, LE(2.4)], ...WING, [2.4, TE(2.4)]], STAB: null,
     TAIL: [[4.75, 0], [7.55, FIN.h], [8.95, FIN.h], [7.95, 0]], tailFull: [[4.75, -0.3], [4.75, 0], [7.55, FIN.h], [8.95, FIN.h], [7.95, 0], [7.95, -0.3]], finMark: { x: 7.3, y: 0.95, sx: 7.1, sy: 0.45, rx: 7.9, ry: 1.7 },
-    soot: [[HULL_X, TAIL_Z], [-HULL_X, TAIL_Z]], mark: { x: 5.2, z: 2.1, tx: 5.2, tz: 2.2 }, well: CAN.well(EYE[2] - 0.75, EYE[2] + 1.2, 0.05, 8),
+    soot: [[HULL_X, TAIL_Z], [-HULL_X, TAIL_Z]], mark: { x: 5.2, z: 2.1, tx: 5.2, tz: 2.2 }, well: CAN.well(EYE[2] - 0.75, EYE[2] + 1.2, 0.13, 8),
     // the prows are radar noses, one shade off, with a hard joint; round the pipes bare metal that the heat has coloured; the arch behind the glass is trodden on
     radome: false,
     zones: [
@@ -194,7 +196,7 @@ export function* steps({ far = false } = {}) {
     more: [
       // round each hull where its lengths are joined, and the doors and hatches along it
       ...[-7.9, -6.35, -4.3, -2.1, 2.35, 4.4, 6.75].map(z => ({ pts: [[HULL_X - 0.72, z], [HULL_X + 0.72, z]], mirror: true })),
-      ...[[-0.22, -7.4, 0.22, -6.7], [0.18, -5.9, 0.5, -5.0], [-0.5, -5.9, -0.18, -5.0], [-0.24, -3.7, 0.24, -2.6], [0.2, -1.4, 0.58, -0.3], [-0.42, 0.4, -0.08, 1.2], [-0.4, 5.35, 0.4, 6.55]].map(([a, b, c, d]) => ({ pts: [[HULL_X + a, b], [HULL_X + c, b], [HULL_X + c, d], [HULL_X + a, d]], closed: true, mirror: true })),
+      ...[[-0.22, -7.4, 0.22, -6.7], [0.18, -5.9, 0.5, -5.0], [-0.5, -5.9, -0.18, -5.0], [0.2, -1.4, 0.58, -0.3], [-0.42, 0.4, -0.08, 1.2], [-0.4, 5.35, 0.4, 6.55]].map(([a, b, c, d]) => ({ pts: [[HULL_X + a, b], [HULL_X + c, b], [HULL_X + c, d], [HULL_X + a, d]], closed: true, mirror: true })),
       { pts: [[HULL_X - BRAKE.w, BRAKE.z0], [HULL_X + BRAKE.w, BRAKE.z0], [HULL_X + BRAKE.w, BRAKE.z1], [HULL_X - BRAKE.w, BRAKE.z1]], closed: true, mirror: true },
       // the arch: its two spars, the joint down the middle of each half, the tanks' covers, the edge behind the brow
       { pts: [-1.7, -1.2, -0.6, 0, 0.6, 1.2, 1.7].map(x => [x, W.front(x) + 0.32]) }, { pts: [-1.7, -1.2, -0.6, 0, 0.6, 1.2, 1.7].map(x => [x, W.front(x) + 3.1]) }, { pts: [-1.7, -1.2, -0.6, 0, 0.6, 1.2, 1.7].map(x => [x, W.front(x) + 4.55]) },
