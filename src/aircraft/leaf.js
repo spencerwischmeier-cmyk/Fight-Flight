@@ -126,14 +126,16 @@ export function lidOver(L, { x: X, half, lipF, lipB, rise, deep = 1.35, face = 1
 }
 // Wear along an edge, for a coat's own marks (`strokes`): `pts` [[x, z], ...] in metres seen from above; flecks in nests, each drawn out a little aft, bare metal in the middle of the larger ones
 export function chips(g, R, pts, { n = 26, deep = 0.07, size = 1, tint = '74,70,64', bare = '176,176,170' } = {}) {
-  const at = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), all = at.reduce((a, b) => a + b, 0);
+  const at = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), all = at.reduce((a, b) => a + b, 0), under = [], over = [];
+  const fleck = (list, m, r, cx, cz) => { const l = []; for (let a = 0; a < 6; a++) { const w = a * 1.047 + R() * 0.6, f = r * m * (0.6 + 0.6 * R()); l.push(cx + Math.cos(w) * f, cz + Math.sin(w) * f * 1.8 + r); } list.push(l); };
   for (let i = 0; i < n; i++) {
     let d = R() * all, k = 0; while (k < at.length - 1 && d > at[k]) d -= at[k++];
     const t = d / (at[k] || 1), x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, q = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t;
     for (let j = 0; j < 7; j++) {
       const r = (0.005 + 0.016 * R() * R()) * size, cx = x + (R() - 0.5) * 0.3, cz = q + (cx - x) * (pts[k + 1][1] - pts[k][1]) / ((pts[k + 1][0] - pts[k][0]) || 1e6) + deep * R() * R();
-      const fleck = (m, col) => { g.fillStyle = col; g.beginPath(); for (let a = 0; a < 6; a++) { const w = a * 1.047 + R() * 0.6, f = r * m * (0.6 + 0.6 * R()); g.lineTo(cx + Math.cos(w) * f, cz + Math.sin(w) * f * 1.8 + r); } g.closePath(); g.fill(); };
-      fleck(1.35, `rgba(${tint},0.5)`); if (r > 0.009) fleck(0.8, `rgba(${bare},0.75)`);
+      fleck(under, 1.35, r, cx, cz); if (r > 0.009) fleck(over, 0.8, r, cx, cz);
     }
   }
+  // (all of one color in one stroke of the pen: five hundred fillings, one by one, were a step of their own)
+  for (const [list, col] of [[under, `rgba(${tint},0.5)`], [over, `rgba(${bare},0.75)`]]) { g.fillStyle = col; g.beginPath(); for (const l of list) { g.moveTo(l[0], l[1]); for (let k = 2; k < 12; k += 2) g.lineTo(l[k], l[k + 1]); g.closePath(); } g.fill(); }
 }
