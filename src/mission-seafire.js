@@ -12,7 +12,7 @@ const G = at('The Mouths'), xz = (x, z) => p2(G(x, z)), ROW = [xz(11500, 16700),
 export const SEAFIRE = {
   id: 'sea-fire', name: 'Sea Fire', place: 'The Mouths', sky: 'moonless', hour: 'Night, no moon', kind: 'night raid', act: 4, area: 'delta',
   blurb: 'No moon and no lamps. The water shows them.',
-  medal: { name: 'Sea Fire', text: 'Stop the barges by the light of their wakes, and bring the people home.' },
+  medal: { name: 'Sea Fire', text: 'Bring forty people home by the light of the wakes.' },
   checkpoints: true,
   brief: ['a45Brief1', 's45Brief2', 'a45Brief3'],
   expect: 'Look for the light behind the barges: the deeper they lie, the brighter it burns. It is too dark to lock from afar. Your flares are lamps: drop one on the way in, and you have twenty seconds of light.',

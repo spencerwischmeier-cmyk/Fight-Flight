@@ -85,7 +85,7 @@ void main() {
   float lod = log2(max(vDist * 0.0012, 0.05) * 8.0); vec2 q = vOn; float a1 = textureLod(uNoise, q / vec2(173.0, 61.0) + 0.37, max(lod - 2.0, 0.0)).r, a2 = textureLod(uNoise, q / vec2(47.0, 23.0), lod).g, a3 = textureLod(uNoise, vec2(q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8) / 9.7, lod + 1.0).r;
   float v = q.y + 3.2 * (a1 - 0.5), e = abs(v) + 9.0 * (a2 - 0.5) + 5.0 * (a3 - 0.5), bare = 1.0 - smoothstep(3.6, 9.4, e), rut = 1.0 - smoothstep(0.5, 1.7, abs(abs(v) - 2.5) + 1.1 * (a3 - 0.5)), end = smoothstep(778.0, 640.0, abs(q.x) + 130.0 * (a2 - 0.5));
   float a = clamp(bare * (0.42 + 0.62 * a3) + 0.45 * rut * (0.4 + a2), 0.0, 0.93) * end; if (a < 0.01) discard;
-  vec3 c = mix(vec3(0.098, 0.088, 0.046), vec3(0.128, 0.094, 0.058), smoothstep(0.25, 0.75, bare * (0.5 + a2))) * (0.74 + 0.52 * a3); c = mix(c, vec3(0.070, 0.051, 0.034), rut * 0.6) * (1.0 - 0.28 * uWet); vec3 lit = c * vLit;
+  vec3 c = mix(vec3(0.098, 0.088, 0.046), vec3(0.128, 0.094, 0.058), smoothstep(0.25, 0.75, bare * (0.5 + a2))) * (0.74 + 0.52 * a3); c = mix(c, vec3(0.070, 0.051, 0.034), rut * 0.6) * (1.0 - 0.28 * uWet); vec3 lit = c * vLit * mix(0.70, 0.90, uWet);
   float pool = uWet * smoothstep(0.52, 0.66, a2 * 0.6 + a1 * 0.4 + 0.10 * rut) * bare; lit = mix(lit, vSky * 0.45, pool * 0.55);
   gl_FragColor = vec4(mix(vAir1, lit, vLeft) * a, a);
 }`;

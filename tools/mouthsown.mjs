@@ -21,8 +21,9 @@ export function own(T) {
   by['brown-water'] = how => {
     const J = M().job, L = J.list ?? [], armed = L.filter(b => b.e?.alive).map(b => b.e), dark = L.filter(b => !b.known && !b.dead && !b.out), n = M().run.phase, jet = near(jets(), P, 2600);
     if (n === 2 && J.barge) { const wait = J.loose >= 0 && !J.barge.e && !J.barge.dead, e = J.tug.e?.alive ? J.tug.e : J.barge.e?.alive ? J.barge.e : null; if (jet && !(e && flat(e.pos) < 2500)) { dog(jet); hills(); } else if (e) strafe(e, { close: e === J.barge.e ? 900 : 420 }); else if (how === 'careless' && J.barge) past(J.barge.pos, J.barge.y); else { const g = near(armed, P); if (g && !wait) strafe(g, { close: 380 }); else { const p = J.barge?.pos ?? M().goal, a = Math.atan2(P.z - p.z, P.x - p.x) + 0.35; go({ x: p.x + Math.cos(a) * 1900, z: p.z + Math.sin(a) * 1900 }, 420); inp.boost = 0; hills(); } } return; }
-    if (jet) { if (jet.kind === 'heli') slowly(jet); else { dog(jet); hills(60); } return; } const ahead = b => ((b.pos.x - P.x) * f.forward.x + (b.pos.z - P.z) * f.forward.z) / Math.max(1, flat(b.pos)), cost = b => flat(b.pos) * (1.6 - 0.6 * ahead(b)), all = [...dark, ...L.filter(b => b.e?.alive)].sort((a, b) => cost(a) - cost(b));
-    const b = keep(all[0], x => (dark.includes(x) || x.e?.alive) && all.includes(x)); if (!b) T.mark(); else if (b.e?.alive) strafe(b.e, { close: 330 }); else along2(b);
+    if (jet) { if (jet.kind === 'heli') slowly(jet); else { dog(jet); hills(60); } return; } const ahead = b => ((b.pos.x - P.x) * f.forward.x + (b.pos.z - P.z) * f.forward.z) / Math.max(1, flat(b.pos)), cost = b => flat(b.pos) * (1.6 - 0.6 * ahead(b)) * (b.e?.alive ? 0.35 : 1), all = [...dark, ...L.filter(b => b.e?.alive)].sort((a, b) => cost(a) - cost(b));
+    if (s1.on && !s1.on.e?.alive && all[0]?.e?.alive && s1.left < 10) s1.on = null; const b = keep(all[0], x => (dark.includes(x) || x.e?.alive) && all.includes(x));          // (one who has shown his guns goes before one who has not been looked at)
+    if (!b) T.mark(); else if (b.e?.alive) strafe(b.e, { close: 330 }); else along2(b);
   };
   by['under-the-edge'] = how => {
     const J = M().job, n = M().run.phase, F = J.frame; if (n < 0 || !J.road) return T.mark();
