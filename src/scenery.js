@@ -1131,7 +1131,7 @@ ${LAMP_SOFT_FRAG}  gl_FragColor = vec4(vCol * mix(a * a, (1.5 * core + 0.16 * ha
 const skyLamps = k => 7 * (k ?? 0);
 // How much more of the sky's light the green land of act 1 is given in the hours of little light (NORTH, round 38): grass and firs throw back a twentieth of what they get, so at dusk a third of the land, by night half and in the storm four
 // fifths were under 22 of 255, black behind an aircraft that shone. A camera opened for such an hour sees grass. Not over Hoarfell (snow needs none of it), nor in the countries beyond, which have light of their own
-const LAND_LIFT = { dusk: 1.7, night: 1.7, storm: 2.2, dawn: 1.25 };
+const LAND_LIFT = { dusk: 1.95, night: 2.3, storm: 2.6, dawn: 1.3 };
 const HOME_KEY = 'scenery.sky';                            // where the player's choice of sky for free flight is kept
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const HEADLANDS = { mountain: 8, cliffs: 8, atoll: 4 };    // kinds of island that get a lighthouse, and the least ground it needs
