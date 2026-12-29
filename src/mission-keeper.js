@@ -67,14 +67,14 @@ export class Keeper50 extends High {
     if (w) { C.spawnKeeper?.({ film: false, at: w.where ?? 'harp', gone: [...this.gone0] }); this.shown = true; }
   }
   _news(k, d) {
-    if (this.phase < 1) return; if (k === 'bore') { if (d?.in ?? d) this.once('b60Bore', 6, 0.4, 8); else this.once('b60Out', 8, 0, 5); }
-    else if (k === 'harp') this.once('v60Harp', 6, 0.6, 10); else if (k === 'shell') { this.shells++; this.tell.leaked(); this.once('v60Shell', 7, 0.8, 8); }
+    if (this.phase < 1) return; if (k === 'bore') { if (d?.in ?? d) this.once('b60Bore', 7, 0.4, 12); else this.once('b60Out', 8, 0, 5); }
+    else if (k === 'shell') { this.shells++; this.tell.leaked(); this.once('v60Shell', 7, 0.8, 8); }
     else if (k === 'down') { this.down1 = true; }
   }
   count(...kinds) { const K = this.K; let n = 0; if (K) for (const e of K.slots) if (kinds.includes(e.fort?.kind) && !K.left[e.fortI]) n++; return n; }
   total(...kinds) { const K = this.K; let n = 0; if (K) for (const e of K.slots) if (kinds.includes(e.fort?.kind)) n++; return n; }
   begin(n) {
-    this.wearT = 0; this.helpT = 0; this.helped = 0; if (n === 1) { this.after3(3.5, () => this.once('w60Street', 6, 0, 6)); this.after3(this.pick({ easy: 38, normal: 52, hard: 78 }), () => this._wings()); } if (n === 2) this.after3(12, () => this._wings()); if (n === 3) this.after3(6, () => this.once('v60Leave', 6, 0, 10));
+    this.wearT = 0; this.helpT = 0; this.helped = 0; if (n === 1) { this.after3(12, () => this.once('w60Street', 6, 0, 5)); this.after3(this.pick({ easy: 38, normal: 52, hard: 78 }), () => this._wings()); } if (n === 2) this.after3(12, () => this._wings()); if (n === 3) { this.after3(25, () => this.once('v60Harp', 4, 0, 14)); this.after3(47, () => this.once('v60Leave', 5, 0, 18)); }
     if (n === 4) { this.after3(5.5, () => this.once('b60Clocks', 7, 0, 9)); this.after3(17.2, () => this._look()); this.after3(27.5, () => this.once('b60Board', 7, 0, 8)); }
   }
   // Whistler and Ember Two come when it has been going on for a while
