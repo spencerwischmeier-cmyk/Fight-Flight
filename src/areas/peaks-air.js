@@ -66,7 +66,7 @@ precision highp float; uniform sampler2D uNoise; uniform float uTime; varying ve
 void main() {
   float r = length(vUv), a = max(1.0 - r * r, 0.0); a *= a; if (a <= 0.0) discard;      // (no edge anywhere: with one it was a lens lying on the wood)
   float n = texture2D(uNoise, vUv * vec2(0.36, 0.030) + vHow.xy * vec2(7.3, 3.1) + vec2(-0.0011 * uTime, 0.0)).r, m = texture2D(uNoise, vUv * vec2(0.95, 0.085) + vHow.zx * 3.7 + vec2(-0.0024 * uTime, 0.0)).g;
-  a *= smoothstep(0.40, 0.72, 0.55 * n + 0.45 * m) * vCol.a * smoothstep(0.0, 0.9, vHow.w) * 1.5; if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb * (0.95 + 0.10 * vUv.y), 0.72 * (1.0 - exp(-1.6 * a)));
+  a *= smoothstep(0.32, 0.62, 0.55 * n + 0.45 * m) * vCol.a * smoothstep(0.0, 0.9, vHow.w) * 2.4; if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb * (0.95 + 0.10 * vUv.y), 0.72 * (1.0 - exp(-1.6 * a)));
 }`;
 // Snow off a ridge. In every cell the sharpest crest of five places, if it is high enough to have snow; from there a card down the wind, turned about the wind's own line toward the eye
 export const PLUME_VERT = HEAD + /* glsl */`
