@@ -30,19 +30,19 @@ export function fit(eye, pts, free, near) {
 
 // ---- the names. Each: { w, on: [[x, y], ...] the points it names on the screen, old: 0 to 1 how much it is of a line gone by }; gives each x, y (its left top corner),
 // `ok` (it has a place), and keeps the place it had for as long as that will do.
-export const TALL = 17;
+export const TALL = 17, tall = L => L.high ?? TALL;      // (the one that is spoken of is larger)
 const PLACES = []; for (const r of [20, 34, 52, 74, 100, 130]) for (const [x, y, k] of [[1, -1, 0], [-1, -1, 2], [0.35, -1.3, 1], [-0.35, -1.3, 3], [1.3, -0.35, 5], [-1.3, -0.35, 6], [1, 0.8, 14], [-1, 0.8, 15]]) PLACES.push([x * r, y * r * 0.86, k + r * 0.42]);
-const over = (a, b, m) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + m) * Math.max(0, Math.min(a.y + TALL, b.y + TALL) - Math.max(a.y, b.y) + m);
+const over = (a, b, m) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + m) * Math.max(0, Math.min(a.y + tall(a), b.y + tall(b)) - Math.max(a.y, b.y) + m);
 const side = (ax, ay, bx, by, cx, cy) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
 const cross = (a, b, c, d) => side(...a, ...b, ...c) * side(...a, ...b, ...d) < 0 && side(...c, ...d, ...a) * side(...c, ...d, ...b) < 0;
-const spot = { x: 0, y: 0, w: 0 };
+const spot = { x: 0, y: 0, w: 0, high: TALL };
 function cost(L, place, set, marks, free) {
-  const [ax, ay] = L.head, [dx, dy, base] = place, x = dx >= 0 ? ax + dx : ax + dx - L.w, y = ay + dy - TALL; spot.x = x; spot.y = y; spot.w = L.w; let c = base;
-  c += 60 * (Math.max(0, free.l - x) + Math.max(0, x + L.w - free.r) + Math.max(0, free.t - y) + Math.max(0, y + TALL - free.b));
+  const [ax, ay] = L.head, [dx, dy, base] = place, H = tall(L), x = dx >= 0 ? ax + dx : ax + dx - L.w, y = ay + dy - H; spot.x = x; spot.y = y; spot.w = L.w; spot.high = H; let c = base;
+  c += 60 * (Math.max(0, free.l - x) + Math.max(0, x + L.w - free.r) + Math.max(0, free.t - y) + Math.max(0, y + H - free.b));
   for (const o of set) { const v = over(spot, o, 5); if (v > 0) c += 900 + v; }
-  for (const m of marks) if (m[0] > x - 9 && m[0] < x + L.w + 9 && m[1] > y - 9 && m[1] < y + TALL + 9) c += 90;      // (it hides a mark)
-  const foot = [dx >= 0 ? x : x + L.w, y + TALL];
-  for (const o of set) { if (o.foot && cross(L.head, foot, o.head, o.foot)) c += 60; for (let k = 0; k < 2; k++) { const ex = o.x + (k ? o.w : 0); if (cross(L.head, foot, [ex, o.y], [o.x + o.w - (k ? o.w : 0), o.y + TALL])) { c += 70; break; } } }
+  for (const m of marks) if (m[0] > x - 9 && m[0] < x + L.w + 9 && m[1] > y - 9 && m[1] < y + H + 9) c += 90;      // (it hides a mark)
+  const foot = [dx >= 0 ? x : x + L.w, y + H], end = [dx >= 0 ? x + L.w : x, y + H];
+  for (const o of set) { if (o.foot && (cross(L.head, foot, o.head, o.foot) || cross(foot, end, o.head, o.foot))) c += 420; for (let k = 0; k < 2; k++) { const ex = o.x + (k ? o.w : 0); if (cross(L.head, foot, [ex, o.y], [o.x + o.w - (k ? o.w : 0), o.y + tall(o)])) { c += 380; break; } } }      // (no line crosses another, nor a name)
   return c;
 }
 export function lay(labels, marks, free) {
@@ -55,7 +55,7 @@ export function lay(labels, marks, free) {
     L.head = head; let best = null, least = 1e9;
     for (const P of PLACES) { const c = cost(L, P, set, marks, free) - (P === L.was ? 75 : 0); if (c < least) { least = c; best = P; } }
     L.least = Math.round(least); if (least > (L.gone ? 150 : 800)) { L.was = null; continue; }      // (no room: it waits, rather than lie on another)
-    L.was = best; L.ok = true; L.dx = best[0] >= 0 ? best[0] : best[0] - L.w; L.dy = best[1] - TALL; L.x = head[0] + L.dx; L.y = head[1] + L.dy; L.foot = [best[0] >= 0 ? L.x : L.x + L.w, L.y + TALL]; L.flip = best[0] < 0; set.push(L);
+    L.was = best; L.ok = true; L.dx = best[0] >= 0 ? best[0] : best[0] - L.w; L.dy = best[1] - tall(L); L.x = head[0] + L.dx; L.y = head[1] + L.dy; L.foot = [best[0] >= 0 ? L.x : L.x + L.w, L.y + tall(L)]; L.flip = best[0] < 0; set.push(L);
   }
   return set.length;
 }
