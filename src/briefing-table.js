@@ -277,7 +277,7 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
     seg = { shot: b, t: 0, yaw, box: P, near: 1, pts: [], age: 0, great: b.on !== 'him' }; lensTo = b.lens ?? 1.1; shotAt.at.copy(want.at); shotAt.d = 1.2 * free.near;
   }
   function shooting(dt) {
-    const s = seg, b = s.shot, S = shotAt; s.t += dt; S.yaw = s.yaw + b.turn * 9 * (1 - Math.exp(-s.t / 9)); S.pitch = b.pitch + (b.rise ?? 0) * (1 - Math.exp(-s.t / 3.5)); const low_ = S.pitch; S.at.copy(want.at); frame(S, s.box, free, b.fill * (1 + (b.push ?? 0) * Math.min(1.4, s.t / 10)), b.lift ?? 0, s.t <= dt ? 24 : 5);
+    const s = seg, b = s.shot, S = shotAt; s.t += dt; S.yaw = s.yaw + b.turn * 9 * (1 - Math.exp(-s.t / 9)); S.pitch = b.pitch + (b.rise ?? 0) * (1 - Math.exp(-Math.max(0, s.t - (b.hold ?? 0)) / 3.5)); const low_ = S.pitch; S.at.copy(want.at); frame(S, s.box, free, b.fill * (1 + (b.push ?? 0) * Math.min(1.4, s.t / 10)), b.lift ?? 0, s.t <= dt ? 24 : 5);
     // (over the ground, and over the rim and its projectors where it stands outside them; and no hillside in the way)
     { const a = S.yaw * Math.PI / 180, x = S.at.x + Math.sin(a) * S.d, z = S.at.z + Math.cos(a) * S.d, r = Math.hypot(x, z), low = r < 1 ? floor_(x, z) + 0.085 : r < 1.34 ? 0.15 : 0.06; S.pitch = Math.max(low_, Math.asin(clamp((low - S.at.y) / S.d, -0.6, 0.6)) * 180 / Math.PI); S.pitch = clear_(S.at, S.d, S.yaw, S.pitch); }
     want.at.copy(S.at); want.d = S.d; want.yaw = S.yaw; want.pitch = S.pitch;
