@@ -244,6 +244,8 @@ const N1 = { s: -900, y: 0, dx: 0, dz: 0, half: 0 };
 function toRiver(x, z) {
   const l = inSq[clamp(Math.floor((z + HALF) / SQ1), 0, SN - 1) * SN + clamp(Math.floor((x + HALF) / SQ1), 0, SN - 1)]; N1.s = -900; if (l === null) return false; let best = -900;
   for (let i = 0; i < l.length; i++) { const o = l[i] * 8, ax = segs[o], az = segs[o + 1], ex = segs[o + 2] - ax, ez = segs[o + 3] - az, px = x - ax, pz = z - az; let t = (px * ex + pz * ez) / (ex * ex + ez * ez || 1); t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = ex * t - px, dz = ez * t - pz, w = segs[o + 4] + (segs[o + 5] - segs[o + 4]) * t, s = w - Math.sqrt(dx * dx + dz * dz); if (s > best) { best = s; N1.dx = dx; N1.dz = dz; N1.half = w; N1.y = segs[o + 6] + (segs[o + 7] - segs[o + 6]) * t; } }
+  // (its banks go in and out a little, a lake's a good deal)
+  if (best > -100) { const k = (N1.half > 45 ? 58 : 5) * noise(x / 210 + 5, z / 210) + (N1.half > 45 ? 20 : 3.5) * noise(x / 64, z / 64 + 9); N1.half += k; best += k; }
   N1.s = best; return best > -100;
 }
 // ...for the land's shader (land.js, streamWay): the way to its middle and half its width; false: none near
@@ -277,7 +279,7 @@ const L0 = LEDGE, HEAD = BELLS.r + 6;
 function padded(x, z, h) {
   // Underledge: a shelf in the west wall that slopes a little, open to the valley, sheer rock behind it
   if (x > -2420 && x < -1900 && z > L0.z - 420 && z < L0.z + 420) {
-    const along = smooth(L0.long / 2 + 110, L0.long / 2 + 10, Math.abs(z - L0.z)), t = (-2208 - x) / 118; let y = t < 0 ? mix(1085, 882, clamp(-t * 118 / 272, 0, 1)) : t < 1 ? 1085 + 60 * t : 1145 + (x + 2326 < 0 ? (-2326 - x) * 7 : 0); if (y < h) h = mix(h, y, along); else if (t >= -0.1 && t <= 1.05) h = mix(h, y, along);
+    const along = smooth(L0.long / 2 + 135, L0.long / 2 + 40, Math.abs(z - L0.z) + 52 * noise(x / 120, z / 120) + 18 * noise(x / 45, z / 45)), t = (-2208 - x) / 118; let y = t < 0 ? mix(1085, 882, clamp(-t * 118 / 272, 0, 1)) : t < 1 ? 1085 + 60 * t : 1145 + (x + 2326 < 0 ? (-2326 - x) * 7 : 0); if (y < h) h = mix(h, y, along); else if (t >= -0.1 && t <= 1.05) h = mix(h, y, along);
   }
   const list = padNear.get(Math.floor(z / PQ) * 1000 + Math.floor(x / PQ));
   if (list) for (let i = 0; i < list.length; i++) { const q = list[i], dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz > q.far) continue; const u = Math.abs(dx * q.c + dz * q.s) - q.half[0], v = Math.abs(dz * q.c - dx * q.s) - q.half[1], d = u > 0 && v > 0 ? Math.sqrt(u * u + v * v) : u > v ? u : v; if (d < q.soft + 14) h = mix(q.y, h, smooth(14, q.soft + 14, d)); }
@@ -332,7 +334,7 @@ export const over = (x, z) => (at2(floors, FN, FC, x, z) - 128) * 12;
 export const ice = (x, z) => { for (let i = 0; i < ICE.length; i++) { const g = ICE[i], dx = x - g[0], dz = z - g[1]; if (dx * dx + dz * dz < g[2] * g[2]) { const o = over(x, z), h = height(x, z); return smooth(70, -50, o + 60 * noise(x / 260, z / 260)) * smooth(g[3] - 40, g[3] + 60, h) * smooth(g[2], g[2] * 0.85, Math.sqrt(dx * dx + dz * dz)); } } return 0; };
 // where no wood may grow: the line, the towns, the dams, the bed of a lake
 export const bare = (x, z) => {
-  const b = LINE.beside(x, z); let k = 0; if (b) { const kind = LINE.kind(b.s).kind; if (kind !== 'tunnel') k = smooth(kind === 'viaduct' ? 90 : 78, 46, Math.abs(b.side)); }
+  let k = LINE.bare(x, z);          // (the bed, and before the mouths as wide as the cutting is: RAIL)
   const list = padNear.get(Math.floor(z / PQ) * 1000 + Math.floor(x / PQ)); if (list) for (const q of list) { const dx = x - q.x, dz = z - q.z, d = Math.max(Math.abs(dx * q.c + dz * q.s) - q.half[0], Math.abs(dz * q.c - dx * q.s) - q.half[1]); k = Math.max(k, smooth(40, 0, d)); }
   if (x > -2420 && x < -2020 && Math.abs(z - L0.z) < 330) k = 1; if (Math.hypot(x - BELLS.x, z - BELLS.z) < 200) k = 1; if (x < -10900 && x > -11500 && Math.abs(z - 3200) < 330) k = 1;
   for (const D of DAMS) if (Math.abs(x - D.x) < D.half + 40 && Math.abs(z - D.z) < 170) k = 1; const L = lakeIn(x, z); if (L && height(x, z) < L.level + 6) k = 1; return k;
