@@ -5,7 +5,7 @@
 import { game, on } from './game.js';
 import { TWISTS, payFor } from './mission-daily.js';
 import { KINDS } from './mission-data.js';
-import { prizeOf } from './airframes.js';
+import { prizesOf } from './airframes.js';
 import { ACTS, inWords } from './acts.js';
 
 // What comes first: { what, id, words, small }, or null. Pure, but for reading what it is given:
@@ -54,7 +54,7 @@ export function installTitle({ progress, toMission }) {
     if (start.hidden) return now;
     try {
       const g = game.store?.get?.bind(game.store);
-      now = firstFor({ sorties: progress.record.stats.sorties, flown: g?.('flown', '0') === '1', school: game.school ? g?.('school', '') || '' : null, missions: game.missions, left: leftAt(), brings: medal => { const a = prizeOf(medal); return a && !progress.owns('jet', a.id) ? a.short : ''; } });
+      now = firstFor({ sorties: progress.record.stats.sorties, flown: g?.('flown', '0') === '1', school: game.school ? g?.('school', '') || '' : null, missions: game.missions, left: leftAt(), brings: medal => { return prizesOf(medal).find(a => !progress.owns('jet', a.id))?.short ?? ''; } });
     } catch (e) { now = null; console.warn('The title does not know what comes next:', e?.message ?? e); }
     if (now) { put(words, now.words); put(small, now.small); const to = now.what === 'mission' ? now.id : ''; if (b.dataset.to !== to) { b.dataset.to = to; setTimeout(() => game.menus?.words?.(), 0); } }          // (menus.js puts its picture on the button)
     if (b.hidden !== !now) b.hidden = !now;
