@@ -130,13 +130,13 @@ export const ART = ['jets-2', 'apron', 'boil', 'corrugated', 'crag', 'deck', 'de
 
 // (and the pictures of the eight acts: photographed by tools/actfilm.chrome.mjs, painted by tools/actpaint.py for the countries still to come)
 ART.push(...Object.values(WORN));      // (each country's worn land: src/areas/worn.js)
-ART.push(...['home', 'north', 'desert', 'delta', 'peaks-2', 'fire', 'city', 'charter'].map(k => `art/pic-act-${k}.webp`), ...['home', 'north', 'desert', 'delta', 'peaks-2'].map(k => `art/pic2-act-${k}.webp`));
+ART.push(...['home', 'north', 'desert-2', 'delta-2', 'peaks-2', 'fire', 'city', 'charter'].map(k => `art/pic-act-${k}.webp`), ...['home', 'north', 'desert-2', 'delta-2', 'peaks-2'].map(k => `art/pic2-act-${k}.webp`));
 // (and those of act three's ten missions: tools/desertpics.py)
-ART.push(...['landfall', 'ninewells', 'dust-devil', 'red-stair', 'salt-and-glass', 'caravan', 'the-organ', 'tamar-by-night', 'the-quartermaster', 'old-patience'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
+ART.push(...['landfall-2', 'ninewells-2', 'dust-devil-2', 'red-stair-2', 'salt-and-glass-2', 'caravan-2', 'the-organ-2', 'tamar-by-night-2', 'the-quartermaster-2', 'old-patience-2'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
 // (and those of act four's: tools/deltapics.py, the last by tools/deltaferry.mjs)
-ART.push(...['brown-water', 'under-the-edge', 'cutgrass', 'the-teeth', 'sea-fire', 'stiltmarket', 'lantern-island', 'the-long-veil', 'firebreak', 'the-ferryman'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
+ART.push(...['brown-water-2', 'under-the-edge-2', 'cutgrass-2', 'the-teeth-2', 'sea-fire-2', 'stiltmarket-2', 'lantern-island-2', 'the-long-veil-2', 'firebreak-2', 'the-ferryman-2'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
 // (and those of act five's: tools/peakspics.mjs, the last by tools/peakskeeper.mjs)
-ART.push(...['above-the-weather-2', 'the-timetable-2', 'thin-air-2', 'the-bore', 'three-steps-2', 'the-flood-2', 'nine-bells-2', 'the-ropeway-2', 'last-train-down-2', 'the-stairkeeper'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
+ART.push(...['above-the-weather-2', 'the-timetable-2', 'thin-air-2', 'the-bore-2', 'three-steps-2', 'the-flood-2', 'nine-bells-2', 'the-ropeway-2', 'last-train-down-2', 'the-stairkeeper-2'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
 
 // The sounds kept for offline play, a lot at a time and never while somebody is flying: first what any flight needs, then the rest of the lines,
 // and of the music only the tracks that have been heard (all of it is forty megabytes; sw.js plays another of its kind in place of one not kept).
