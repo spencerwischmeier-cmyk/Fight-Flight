@@ -57,10 +57,11 @@ export function own(T) {
       if (e && !(c.target?.boat?.people)) { strafe(keep(e, x => x.alive, 20) ?? e, { close: 520 }); s1.keepFlares = true; return; } if (c.target?.boat?.people && e) { pick(e); }
       const d = flat(w.pos); s1.keepFlares = true; const on = ((w.pos.x - P.x) * f.forward.x + (w.pos.z - P.z) * f.forward.z) / Math.max(1, d); if (d < 2000 && on > 0.6 && !J.lit(w.pos) && how !== 'dark') c.flare(); if (d < 700 && on < 0.3) s1.past = 3.5; if ((s1.past = (s1.past ?? 0) - 1 / 60) > 0) { go({ x: P.x + f.forward.x * 3000, z: P.z + f.forward.z * 3000 }, 450); return; } go(w.pos, 430); inp.boost = d > 4000 ? 1 : 0; return;
     }
-    s1.keepFlares = false; const u = J.run1, a = J.spot, h = near((J.gunners ?? []).filter(b => b.e?.alive).map(b => b.e), P), part = J.sure ?? 0, came = J.boat; if (!a) return; if (h && (part > 0.6 || came?.stage === 'sat') && how !== 'lazy') { strafe(h, { close: 420 }); return; } if (part > 0.93 && came && !h) { go({ x: a.x + 1500, z: a.z - 1200 }, 500); inp.boost = 0; return; }
-    // (from the far end in: first to a place behind it, low; then along)
-    const long = J.N.long, at1 = s => ({ x: a.x - u[0] * s, z: a.z - u[1] * s }), s0 = -((P.x - a.x) * u[0] + (P.z - a.z) * u[1]), side = (P.x - a.x) * -u[1] + (P.z - a.z) * u[0]; if (s1.run) { const p = at1(s0 - 500), t = steer(p, 38); inp.brake = f.speed > 250 ? 1 : 0; void t; if (s0 < 0) s1.run = false; return; }
-    if (s0 > long + 350 && Math.abs(side) < 160 && f.forward.x * u[0] + f.forward.z * u[1] > 0.93) { s1.run = true; return; } const back = s0 > long + 900 && Math.abs(side) < 700, p = back ? at1(long + 300) : at1(long + 1900); steer(p, back ? 46 : 150); inp.boost = 0; if (P.y < 40) inp.y = Math.min(inp.y, 0.3);
+    s1.keepFlares = false; const u = J.run1 ?? [0, -1], a = J.spot, h = near((J.gunners ?? []).filter(b => b.e?.alive).map(b => b.e), P), part = J.sure ?? 0, came = J.boat; if (!a) return; if (h && (part > 0.6 || came?.stage === 'sat') && how !== 'lazy') { strafe(h, { close: 420 }); return; } if (part > 0.93 && came && !h) { go({ x: a.x + 1500, z: a.z - 1200 }, 500); inp.boost = 0; return; }
+    // (out past one end of it, round, and along it, low; and the same from the other end)
+    const long = J.N.long, at1 = s => ({ x: a.x - u[0] * s, z: a.z - u[1] * s }), s0 = -((P.x - a.x) * u[0] + (P.z - a.z) * u[1]), side = (P.x - a.x) * -u[1] + (P.z - a.z) * u[0]; s1.end1 ??= s0 > long / 2 ? 1 : -1; const E = s1.end1, far1 = E > 0 ? long + 1500 + 1700 / skill().stick : -1500 - 1700 / skill().stick;
+    if (!s1.run) { const p = at1(far1); const dd = flat(p); toward({ x: p.x, y: Math.max(130, P.y - 0.2 * dd), z: p.z }); inp.boost = 0; if (P.y < 100) inp.y = Math.max(inp.y, 0.1); if (flat(p) < 750) s1.run = true; return; }
+    const p = at1(s0 - E * 650), d = 650; toward({ x: p.x, y: Math.max(42, P.y - (0.1 + 0.32 * skill().stick) * d * (P.y < 130 ? 0.4 : 1)), z: p.z }); inp.brake = f.speed > 250 ? 1 : 0; if (E > 0 ? s0 < -200 : s0 > long + 200) { s1.run = false; s1.end1 = -E; } void side;
   };
   return by;
 }
