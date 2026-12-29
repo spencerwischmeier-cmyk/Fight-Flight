@@ -25,7 +25,7 @@ export const SHAPES = {
   bank: { form: 'crown', row: 3, pics: [0, 1, 2, 3], high: 1, colour: null, reach: 1000 },
   // (a fir of the mountains: a card that faces the eye, its picture taken from as far above as he looks down on it; `size` is how HIGH it is. The country's own picture: tools/bakefirs.mjs, sixteen of them, each 12 m wide and 24 high)
   conifer: { form: 'crown', row: 4, pics: [0, 1, 2, 3], high: 1, colour: null, reach: 1000 },
-  palm: { form: 'palm', pics: [0, 1, 2, 3], high: 1.5, colour: [0.060, 0.082, 0.026], reach: 1500 },
+  palm: { form: 'palm', pics: [0, 1, 2, 3], high: 2.05, colour: [0.060, 0.082, 0.026], reach: 1500 },
   tree: { form: 'pic', pics: [2, 2, 5], high: 1.15, colour: [0.041, 0.047, 0.016], reach: 1500 }, fir: { form: 'pic', pics: [0, 0, 1], high: 1.7, colour: [0.028, 0.040, 0.017], reach: 1500 },
   birch: { form: 'pic', pics: [4], high: 1.65, colour: [0.050, 0.052, 0.018], reach: 1500 }, wood: { form: 'pic', pics: [8.5, 11.5, 10.5], high: 0.55, colour: [0.030, 0.036, 0.013], reach: 3000 }, firwood: { form: 'pic', pics: [8, 11, 10], high: 0.55, colour: [0.021, 0.030, 0.013], reach: 3000 },
 };
@@ -283,6 +283,10 @@ void main() {
   float sun = clamp((textureLod(uShade, at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0) * cloudSun(at + 32768.0) * smoothstep(0.02, 0.12, uSunDir.y);
   float grey1 = smoothstep(1.1, 0.35, dot(uSunHigh, vec3(0.30, 0.60, 0.10)) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, vec3(0.30, 0.60, 0.10)) * uAmbK * 3.0, 1e-5)); sun *= 1.0 - grey1;      // (under a closed sky nothing throws a shadow: there is a little less light under it, that is all)
   vec2 way = -uSunDir.xz / max(length(uSunDir.xz), 1e-3), side = vec2(-way.y, way.x); float run = min(wide * uHigh * length(uSunDir.xz) / max(uSunDir.y, 0.03), wide * 5.0) * sun; vec2 p = side * position.x * wide * 0.62 + way * (position.y * (0.60 * wide + 0.5 * run) + 0.5 * run);
+#ifdef FRONDS
+  // (a palm's head stands on a stem as thick as a man: its shadow lies by itself, away from the foot, and round the foot there is hardly any)
+  { float off9 = min(wide * uHigh * 0.68 * length(uSunDir.xz) / max(uSunDir.y, 0.05), wide * 6.0), far9 = min(1.0 / max(uSunDir.y, 0.25), 3.0); p = side * position.x * wide * 0.44 + way * (position.y * 0.44 * wide * mix(1.0, far9, sun) + off9 * sun); }
+#endif
 #ifdef CONIFER
   if (textureLod(uGrows, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0)[0] > 0.45) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }      // (in a wood the others hide it; the first kind of the country's is the wood)
   wide *= mix(0.52, 1.0, smoothstep(1960.0, 1640.0, landAt(at))); { float on1 = position.y * 0.5 + 0.5, long1 = min(wide * length(uSunDir.xz) / max(uSunDir.y, 0.05), wide * 2.6) * sun; p = side * position.x * wide * 0.17 + way * (on1 * (long1 + 0.30 * wide) - 0.16 * wide); }
@@ -308,7 +312,7 @@ void main() { vec2 at = vUv;
 #endif
   float d = 1.0 - smoothstep(0.35, 1.0, length(at));
 #ifdef FRONDS
-  { float r1 = length(at), a1 = atan(at.y, at.x); float f1 = abs(sin(a1 * 8.5 + 2.0 * r1)); d = (1.0 - smoothstep(0.30 + 0.35 * f1, 1.0, r1)) * mix(1.0, 0.62 + 0.38 * f1, smoothstep(0.10, 0.75, r1)) * 0.62; }      // (a palm's: fronds, and light between them)
+  { float r1 = length(at), a1 = atan(at.y, at.x); float f1 = abs(sin(a1 * 8.5 + 2.0 * r1)); d = (1.0 - smoothstep(0.30 + 0.35 * f1, 1.0, r1)) * mix(1.0, 0.72 + 0.28 * f1, smoothstep(0.10, 0.75, r1)) * 0.62; }      // (a palm's: fronds, and light between them)
 #endif
   if (d <= 0.0) discard; gl_FragColor = vec4(vec3(1.0 - vDark * d), 1.0); }`;
 
@@ -365,11 +369,11 @@ export function* palmPicture() {
   const W = 256, H = 384, n = 4; if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = W * n; c.height = H; const g = c.getContext?.('2d', { willReadFrequently: true }); if (!g?.getImageData) return null;
   let seed = 11; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647, tone = (l, warm = 0) => `rgb(${Math.min(255, l * (1.0 + 0.55 * warm)) | 0},${Math.min(255, l) | 0},${Math.min(255, l * (0.72 + 0.1 * warm)) | 0})`; g.lineCap = 'round';
   for (let k = 0; k < n; k++) {
-    const x0 = W * (k + 0.5), lean = (dice() - 0.5) * 90, cx = x0 + lean, cy = 128 + 14 * dice(), at = t => [x0 + lean * t * t, H - 2 + (cy - H) * t];
-    for (let t = 0; t < 1; t += 0.006) { const [x, y] = at(t), w = 4.6 - 1.9 * t + 4 * Math.max(0, 0.06 - t) * 16; g.fillStyle = tone(70 + 26 * dice() + (Math.floor(t * 44) & 1) * 20, 0.9); g.fillRect(x - w, y - 2, w * 2, 3.4); }
-    const fronds = 17 + (k & 1) * 3, list = Array.from({ length: fronds }, (_, i) => ({ a: -Math.PI * 0.5 + (i / (fronds - 1) - 0.5) * 5.1 + (dice() - 0.5) * 0.24, l: 88 + 34 * dice(), z: dice() })).sort((a, b) => a.z - b.z);
+    const x0 = W * (k + 0.5), lean = (dice() - 0.5) * 90, cx = x0 + lean, cy = 98 + 14 * dice(), at = t => [x0 + lean * t * t, H - 2 + (cy - H) * t];
+    for (let t = 0; t < 1; t += 0.006) { const [x, y] = at(t), w = 5.0 - 2.0 * t + 4 * Math.max(0, 0.06 - t) * 16; g.fillStyle = tone(70 + 26 * dice() + (Math.floor(t * 44) & 1) * 20, 0.9); g.fillRect(x - w, y - 2, w * 2, 3.4); }
+    const fronds = 17 + (k & 1) * 3, list = Array.from({ length: fronds }, (_, i) => ({ a: -Math.PI * 0.5 + (i / (fronds - 1) - 0.5) * 5.1 + (dice() - 0.5) * 0.24, l: 72 + 32 * dice(), z: dice() })).sort((a, b) => a.z - b.z);
     let at1 = 0; for (const f of list) { if (++at1 % 2 === 0) { g.getImageData(0, 0, 1, 1); yield; }
-      const dx = Math.cos(f.a), dy = Math.sin(f.a), sag = 30 + 52 * Math.abs(dx) + 26 * dice(), rib = t => [cx + dx * f.l * t, cy + dy * f.l * t * (1 - 0.18 * t) + sag * t * t], light = (46 + 74 * f.z) * (dy < 0.2 ? 1.12 : 0.74);
+      const dx = Math.cos(f.a), dy = Math.sin(f.a), sag = 20 + 40 * Math.abs(dx) + 22 * dice(), rib = t => [cx + dx * f.l * t, cy + dy * f.l * t * (1 - 0.18 * t) + sag * t * t], light = (46 + 74 * f.z) * (dy < 0.2 ? 1.12 : 0.74);
       for (let t = 0.06; t < 1; t += 0.021) { const [x, y] = rib(t), [u, v] = rib(t + 0.02), q = Math.hypot(u - x, v - y) || 1, ex = (u - x) / q, ey = (v - y) / q, long = (19 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.92)) + 4) * (0.8 + 0.4 * dice());
         for (const s of [-1, 1]) { const px = x + (ex * 0.62 - ey * s * 0.62) * long, py = y + (ey * 0.62 + ex * s * 0.62) * long + long * 0.42; g.strokeStyle = tone(light * (0.72 + 0.6 * dice()) * (s * ex > 0 ? 0.86 : 1.14)); g.lineWidth = 1.7 - 0.9 * t; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + px) / 2, (y + py) / 2 - long * 0.10, px, py); g.stroke(); } }
       g.strokeStyle = tone(light * 1.35, 0.4); g.lineWidth = 1.7; g.beginPath(); for (let t = 0; t <= 1; t += 0.1) { const [x, y] = rib(t); if (t) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
