@@ -27,7 +27,8 @@ export const NORTH_GROUND = /* glsl */`
   {
     // the wind has one way over all the mountains: along it and across it
     vec2 wind9 = vec2(dot(p, vec2(0.80, 0.60)), dot(p, vec2(-0.60, 0.80)) + 14.0 * (mid - 0.5) + 210.0 * (big - 0.5) + 60.0 * (heathN - 0.5)), sun9 = vec2(dot(uSunAz, vec2(0.80, 0.60)), dot(uSunAz, vec2(-0.60, 0.80)));
-    float streak = textureLod(uNoise, wind9 / vec2(290.0, 83.0), (lodM + 1.62)).g, wall9 = smoothstep(0.24, 0.46, steep);
+    float streak = 0.5; if (metres > 0.7 || vIce > 0.0) streak = textureLod(uNoise, wind9 / vec2(290.0, 83.0), (lodM + 1.62)).g; if (vIce == 0.0 && metres < 1.4) streak = mix(0.5, streak, smoothstep(0.7, 1.4, metres));      // (from close by nothing asks for it)
+    float wall9 = smoothstep(0.24, 0.46, steep);
     // (metres along the face: by one of two level ways, whichever runs along it; and between the two both, or the seam is seen as a cut)
     float turn9 = Ng.x * Ng.x + (mid - 0.5) * 0.9 * steep - Ng.z * Ng.z, over9 = turn9 > 0.0 ? p.y : p.x + 700.0;
     // (what runs down a face from top to bottom: gullies, g)
@@ -52,7 +53,7 @@ export const NORTH_GROUND = /* glsl */`
           float cold9 = smoothstep(0.62, 0.70, own9 - 0.35 * spur); fall9 = wet9 * cold9 * smoothstep(950.0, 700.0, h); seep9 = wet9 * (1.0 - cold9);
         }
         // (and a few deep chimneys go up from bed to bed, dark to their ground)
-        chimney9 = (1.0 - smoothstep(0.27, 0.36, runs9 + 0.05 * (fine - 0.5))) * wall9 * smoothstep(0.40, 0.56, down9.r + 0.3 * (heathN - 0.5)) * smoothstep(0.0, 0.14, from9) * smoothstep(1.0, 0.86, from9);
+        if (runs9 < 0.40) chimney9 = (1.0 - smoothstep(0.27, 0.36, runs9 + 0.05 * (fine - 0.5))) * wall9 * smoothstep(0.40, 0.56, down9.r + 0.3 * (heathN - 0.5)) * smoothstep(0.0, 0.14, from9) * smoothstep(1.0, 0.86, from9);
         stone *= (1.0 - 0.52 * seep9) * (1.0 - 0.55 * chimney9) * (0.86 + 0.28 * smoothstep(0.32, 0.66, runs9));
       }
       // (hoar on whatever stands up into the wind, the more the higher)
@@ -116,9 +117,9 @@ export const NORTH_GROUND = /* glsl */`
     float ridge9 = 0.0, plate9 = 0.0, grit9 = 0.5;
     if (snow > 0.02 && metres < 12.0) {
       float much9 = smoothstep(0.47, 0.62, 0.5 * heathN + 0.5 * mid + 0.35 * (big - 0.5) + 0.12 * (fine - 0.5)), near9 = 1.0 - smoothstep(0.7, 1.8, metres);
-      ridge9 = (1.0 - smoothstep(5.0, 12.0, metres)) * 2.3 * (mid - textureLod(uNoise, (q + 7.0 * uSunAz) / 330.0, max(lodM + 0.5, 1.0)).r);
+      float far9 = metres < 5.0 ? 1.0 : 1.0 - smoothstep(5.0, 12.0, metres); ridge9 = far9 * 2.3 * (mid - textureLod(uNoise, (q + 7.0 * uSunAz) / 330.0, max(lodM + 0.5, 1.0)).r);
       // (from further off long low ridges; from near by they would be the strokes of a brush: nothing finer than five metres may be drawn out down the wind)
-      if (near9 < 1.0) ridge9 += (1.0 - near9) * (1.0 - smoothstep(5.0, 12.0, metres)) * (0.4 + 1.4 * much9) * (streak - textureLod(uNoise, (wind9 + 2.6 * sun9) / vec2(290.0, 83.0), (lodM + 1.62)).g);
+      if (near9 < 1.0) ridge9 += (1.0 - near9) * far9 * (0.4 + 1.4 * much9) * (streak - textureLod(uNoise, (wind9 + 2.6 * sun9) / vec2(290.0, 83.0), (lodM + 1.62)).g);
       if (near9 > 0.0) {
         vec2 way9 = wind9 + vec2(9.0 * (mid - 0.5), 7.0 * (fine - 0.5)); float soft9 = 0.012 + 0.05 * smoothstep(0.15, 1.2, metres), l9 = lodM + 3.2;
         vec2 a9 = textureLod(uNoise, way9 / vec2(74.0, 33.0) + 0.31, l9).rg, b9 = textureLod(uNoise, (way9 + (0.7 + 0.8 * metres) * sun9) / vec2(74.0, 33.0) + 0.31, l9).rg;
@@ -128,17 +129,16 @@ export const NORTH_GROUND = /* glsl */`
       ridge9 *= (1.0 - 0.6 * smoothstep(0.12, 0.30, steep));
     }
     float calm8 = smoothstep(1.8, 0.7, metres); vec3 white = vec3(0.532, 0.560, 0.604) * (0.88 + 0.12 * mix(streak, 0.5 * mid + 0.25, calm8) + 0.14 * mid) * (0.90 + 0.20 * big) * (1.0 + 0.05 * plate9 + 0.10 * clamp(ridge9, -1.0, 1.0));
-    white *= mix(vec3(1.0), vec3(0.86, 0.94, 1.03), smoothstep(0.50, 0.34, mid + 0.25 * (grit9 - 0.5)) * calm8);      // (where the drifts dip)
     white *= mix(1.0, 0.90 + 0.20 * soil.b, close9);      // (grain, from low down)
-    white = mix(white, stone * 0.9 + 0.12 * white, 0.62 * thin9 * smoothstep(0.62, 0.36, soil.b + 0.4 * (fine - 0.5)));
-    white *= mix(vec3(1.0), vec3(0.82, 0.91, 1.02), smoothstep(-0.05, -0.55, spur));      // (hollows see less of the sky's white and more of its blue)
+    if (thin9 > 0.0) white = mix(white, stone * 0.9 + 0.12 * white, 0.62 * thin9 * smoothstep(0.62, 0.36, soil.b + 0.4 * (fine - 0.5)));
+    white *= mix(vec3(1.0), vec3(0.82, 0.91, 1.02), min(smoothstep(-0.05, -0.55, spur) + 0.75 * calm8 * smoothstep(0.50, 0.34, mid + 0.25 * (grit9 - 0.5)), 1.0));      // (hollows see less of the sky's white and more of its blue; so do the dips between the drifts)
     alb = mix(stone, white, snow); rocky = 1.0 - snow; lift = snow * clamp(ridge9 + 0.10 * plate9, -0.75, 0.75) + (lift9 - 0.35 * chimney9) * rocky;
     bump *= mix(1.0, 0.35, snow);
     // (blocks that have come down the walls lie at their feet and stick out of the snow, a few have rolled on far over the open ground; along the shore the ice has pushed them up)
-    if (metres < 1.3 && vNormal.y > 0.62 && vIce < 0.5 && h > 1.0) {
-      float foot9 = smoothstep(0.050, 0.15, steep) * smoothstep(0.42, 0.30, steep) * smoothstep(0.40, 0.56, 0.45 * heathN + 0.55 * mid + 0.55 * (1.0 - worn.a)), chance9 = 0.012 + 0.80 * foot9 + 0.35 * smoothstep(9.0, 3.0, h);
-      vec4 b9 = boulder(vIsle, rd, vNormal, chance9, metres); float fade9 = 1.0 - smoothstep(0.7, 1.3, metres);
-      lift = mix(lift, -0.80, (1.0 - b9.w) * fade9 * boulderShade(vIsle, uSunDir, vNormal, chance9));
+    float chance9 = 0.0; if (metres < 1.1 && vNormal.y > 0.62 && vIce < 0.5 && h > 1.0) chance9 = max(0.95 * smoothstep(0.050, 0.15, steep) * smoothstep(0.46, 0.60, 0.40 * heathN + 0.60 * mid + 0.50 * (1.0 - worn.a)), h < 9.0 ? 0.4 * smoothstep(0.50, 0.58, mid) : 0.0);
+    if (chance9 > 0.03) {
+      vec4 b9 = boulder(vIsle, rd, vNormal, chance9, metres); float fade9 = 1.0 - smoothstep(0.6, 1.1, metres);
+      if (b9.w < 1.0 && metres < 0.8) lift = mix(lift, -0.80, (1.0 - b9.w) * fade9 * boulderShade(vIsle, uSunDir, vNormal, chance9));
       if (b9.w > 0.0) { b9.w *= smoothstep(0.05, 0.13, -dot(rd, vNormal)); float cap9 = smoothstep(0.52, 0.74, b9.y + 0.5 * (soil.b - 0.5)) * 0.92, on9 = b9.w * fade9; alb = mix(alb, mix(stone * (0.55 + 0.9 * soil.b), white, cap9), on9); Ng = normalize(mix(Ng, b9.xyz + 0.5 * vec3(soil.b - 0.5, 0.0, soil.g - 0.5), on9)); rocky = mix(rocky, 1.0 - cap9, on9); lift *= 1.0 - on9; bump *= 1.0 - on9; cut *= 1.0 - on9; }
     }
     // (and snow is always on its way: thin snakes of it run with the wind over the open ground, in gusts; seen from low down, and most against the light)

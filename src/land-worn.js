@@ -127,16 +127,15 @@ export const LEAF = 'vec3(0.66, 0.76, 0.96)';
 export const BOULDERS = /* glsl */`
 #define CELL9 11.0
 bool stoneIn(vec2 id, vec2 at, vec3 n, float much, out vec3 c, out vec3 s, out float r) {
-  vec4 k = fract(sin(vec4(dot(id, vec2(12.71, 31.17)), dot(id, vec2(26.95, 18.33)), dot(id, vec2(41.92, 37.19)), dot(id, vec2(7.31, 57.83)))) * 4375.5453);
-  vec2 g = floor((id + 0.5) / 3.0); float kin = fract(sin(dot(g, vec2(15.73, 47.11))) * 4375.5453);      // (they lie in families: many here, none there, a great one among small ones)
-  if (k.x > much * (0.12 + 2.0 * kin * kin)) return false;
-  r = 0.40 + 0.6 * k.w + 2.7 * k.y * k.y * k.y * k.y; vec2 d = (id + 0.32 + 0.36 * k.zw) * CELL9 - at; s = vec3(0.80 + 0.45 * k.z, 0.95 + 0.55 * k.w, 0.80 + 0.45 * fract(k.y * 7.7));
+  float k0 = fract(sin(dot(id, vec2(12.71, 31.17))) * 4375.5453); if (k0 > much) return false;      // (one throw of the dice for each cell; the rest only for a stone that is there)
+  vec3 k = fract(vec3(k0 * 917.31, k0 * 3571.7, k0 * 211.13));
+  r = 0.45 + 0.6 * k.z + 2.6 * k.x * k.x * k.x * k.x; vec2 d = (id + 0.32 + 0.36 * k.yz) * CELL9 - at; s = vec3(0.80 + 0.45 * k.y, 0.95 + 0.55 * k.z, 0.80 + 0.45 * k.x);
   c = vec3(d.x, -dot(n.xz, d) / max(n.y, 0.3), d.y) - 0.30 * r * n; return true;
 }
 vec4 boulder(vec2 at, vec3 rd, vec3 n, float much, float px) {
-  vec4 got = vec4(0.0); float k = max(-dot(rd, n), 0.05), far = 0.0, go = min(1.9 / k, 15.0), thick = px * sqrt(k); vec2 was = vec2(9e5);
+  vec4 got = vec4(0.0); float k = max(-dot(rd, n), 0.05), far = 0.0, thick = px * sqrt(k); vec2 was = vec2(9e5), from = at / CELL9, by = rd.xz * (min(0.95 / k, 7.5) / CELL9);
   for (int i = 0; i < 3; i++) {
-    vec2 id = floor((at - rd.xz * go * (0.5 * float(i))) / CELL9); if (id == was) continue; was = id; vec3 c, s; float r; if (!stoneIn(id, at, n, much, c, s, r)) continue;
+    vec2 id = floor(from); from -= by; if (id == was) continue; was = id; vec3 c, s; float r; if (!stoneIn(id, at, n, much, c, s, r)) continue;
     vec3 v = -rd * s, w = c * s; float l = length(v); v /= l; float b = dot(v, w); vec3 q = (v * b - w) / r; float lump = 1.0 + 0.17 * sin(q.x * 4.1 + 11.0 * s.x) * sin(q.y * 4.7 + 17.0 * s.z) + 0.12 * sin(q.z * 7.3 + 23.0 * s.y), on = clamp((lump - length(q)) * r / thick + 0.5, 0.0, 1.0), e = b + r * sqrt(max(lump * lump - dot(q, q), 0.0));
     if (on > 0.0 && e > far) { far = e; vec3 m = normalize((v * e - w) * s); m = normalize(m + 0.45 * (floor(m * 2.2 + 3.0 * s.zxy) - m * 2.2 - 3.0 * s.zxy + 0.5)); got = vec4(m, on); }
   }
