@@ -305,7 +305,7 @@ void main() { vec2 at = vUv;
 #endif
   float d = 1.0 - smoothstep(0.35, 1.0, length(at));
 #ifdef FRONDS
-  { float r1 = length(at), a1 = atan(at.y, at.x); d = (1.0 - smoothstep(0.55 + 0.32 * abs(sin(a1 * 5.5)), 1.0, r1)) * mix(1.0, 0.30 + 0.70 * abs(sin(a1 * 5.5)), smoothstep(0.10, 0.75, r1)) * 0.62; }      // (a palm's: fronds, and light between them)
+  { float r1 = length(at), a1 = atan(at.y, at.x); float f1 = abs(sin(a1 * 8.5 + 2.0 * r1)); d = (1.0 - smoothstep(0.30 + 0.35 * f1, 1.0, r1)) * mix(1.0, 0.62 + 0.38 * f1, smoothstep(0.10, 0.75, r1)) * 0.62; }      // (a palm's: fronds, and light between them)
 #endif
   if (d <= 0.0) discard; gl_FragColor = vec4(vec3(1.0 - vDark * d), 1.0); }`;
 
