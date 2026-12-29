@@ -43,10 +43,10 @@ float forestAt(vec2 at, vec2 at0, float up) {      // metres to the edge of the 
   return min(-8.0 - s, f > 0.95 ? 200.0 : (f - 0.5) * 26.0 + 7.0) + 24.0 * n.x + 12.0 * n.y - 5.0 * smoothstep(0.45, 0.0, up); }
 `;
 export const BANK_GLSL = /* glsl */`
-  float px9 = dist * 0.5 * (length(dFdx(rd)) + length(dFdy(rd)));
+  float px9 = dist * 2.0 / (projectionMatrix[1][1] * uVeilRes.y);
   if (vRel.z > 0.01 && inside > 0.5) {
     float top9 = vRel.y, a9 = clamp(vRel.x, 0.0, top9), l9 = max(length(rd.xz), 1e-3), m9 = rd.y / l9, far9 = dist * l9, moved9 = 0.0; vec2 go9 = rd.xz / l9; int hit9 = 0;      // (hit9: 1 the tops, 2 the side, 3 mud or water)
-    float s9 = (textureLod(uOpen, uv2, 0.0).g - 0.50196) * 255.0; bool out9 = a9 < 0.5 && s9 > 16.0 && m9 < 0.0 && (a9 - top9) / m9 < s9 - 16.0; if (!out9 && a9 < 4.0 && dist < 1500.0 && m9 < 0.0) { float u9 = (a9 - top9) / m9; if (u9 < 320.0) out9 = textureLod(uGround, uv - go9 * (0.5 * u9) / (2.0 * uHalf), log2(max(u9, 40.0) / 20.0) + 0.5).r < 0.01; }      // (nor on open ground: one look at the whole way says that no forest is on it)
+    float s9 = (textureLod(uOpen, uv2, max(0.0, log2(metres / 40.0))).g - 0.50196) * 255.0; bool out9 = a9 < 0.5 && s9 > 16.0 && m9 < 0.0 && (a9 - top9) / m9 < s9 - 16.0; if (!out9 && a9 < 4.0 && s9 < 16.0 && dist < 900.0 && m9 < 0.0) { float u9 = (a9 - top9) / m9; if (u9 < 320.0) out9 = textureLod(uGround, uv - go9 * (0.5 * u9) / (2.0 * uHalf), log2(max(u9, 40.0) / 20.0) + 0.5).r < 0.01; }      // (nor on open ground: one look at the whole way says that no forest is on it)
     if (out9) bank0 = 0.0; else {      // (so far out in the river no tree can stand before it)
     if (s9 > -42.0 || a9 < 0.6 * top9) {      // (deep in the forest the squares are as good)
       float t0 = m9 < -1e-4 ? (a9 - top9) / -m9 : -1e6; bool over9 = t0 > -0.98 * far9; t0 = max(t0, -0.98 * far9);
@@ -56,8 +56,8 @@ export const BANK_GLSL = /* glsl */`
       if (c0 > 0.0 && (t0 > -9.0 || c0 < mix(42.0, 200.0, smoothstep(3800.0, 6200.0, dist)))) { hit9 = 1; moved9 = t0; }
       else {
         float low9 = a9 * smoothstep(5.0, 11.0, a9), t1 = m9 < -1e-4 ? min(low9 / -m9, 200.0) : 200.0, t = 0.0, c = t0 > -0.01 ? -1.0 : forestAt(land, p, a9 / top9);
-        if (c >= 0.0) { hit9 = 2; for (int i = 0; i < 4; i++) { t = max(t - max(min(c, 60.0), 0.5), t0); c = forestAt(land + go9 * t, p + go9 * t, clamp((a9 + m9 * t) / top9, 0.0, 1.0)); if (c < 0.6) break; } moved9 = t; }
-        else if (low9 > 0.0 || m9 > -1e-4) { t = min(1.0, t1); for (int i = 0; i < 6; i++) { c = forestAt(land + go9 * t, p + go9 * t, clamp((a9 + m9 * t) / top9, 0.0, 1.0)); if (c > -1.0) { hit9 = 2; break; } if (t >= t1) break; t = min(t - c, t1); } moved9 = t; if (hit9 == 0) { if (m9 < -1e-4 && t1 < 199.0) hit9 = 3; else { moved9 = 0.0; hit9 = low9 > 0.0 ? 1 : 0; } } }
+        if (c >= 0.0) { hit9 = 2; for (int i = 0; i < 3; i++) { t = max(t - max(min(c, 60.0), 0.5), t0); c = forestAt(land + go9 * t, p + go9 * t, clamp((a9 + m9 * t) / top9, 0.0, 1.0)); if (c < 0.6) break; } moved9 = t; }
+        else if (low9 > 0.0 || m9 > -1e-4) { t = min(1.0, t1); for (int i = 0; i < 4; i++) { c = forestAt(land + go9 * t, p + go9 * t, clamp((a9 + m9 * t) / top9, 0.0, 1.0)); if (c > -1.0) { hit9 = 2; break; } if (t >= t1) break; t = min(t - c, t1); } moved9 = t; if (hit9 == 0) { if (m9 < -1e-4 && t1 < 199.0) hit9 = 3; else { moved9 = 0.0; hit9 = low9 > 0.0 ? 1 : 0; } } }
         else hit9 = 3;
       }
     }
@@ -95,8 +95,8 @@ export const WATER_GLSL = /* glsl */`
       if (much8 > 0.0) { alb = mix(alb, mix(vec3(0.021, 0.031, 0.011), vec3(0.053, 0.066, 0.023), clamp(0.5 + 2.6 * (textureLod(uNoise, p / 7.3, max(0.0, log2(metres * 128.0 / 7.3))).g - 0.5), 0.0, 1.0)) * (1.0 - 0.55 * night9), river * much8 * 0.94); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), much8)); foam9 = max(foam9, much8); } }
     float wind8 = smoothstep(-0.16, 0.18, 0.6 * (slow8.r - 0.5) + 0.35 * (mid - 0.5) + 0.25 * a8); rN = normalize(rN - vec3(rd.x, 0.0, rd.z) * (0.13 + 0.10 * smoothstep(0.30, 0.10, -rd.y)) * wind8); rough9 = wind8;
     // (and near by it is water and not a field of clay: the sea's own wind waves, a river's size, in two directions, running with the current)
-    if (metres < 2.7) { const mat2 u7 = mat2(0.829, 0.559, -0.559, 0.829), v7 = mat2(0.292, -0.956, 0.956, 0.292); vec2 p7 = p + run0 * uTime * 0.6, b7 = v7 * p7 / 61.0 + 0.05 * vec2(n8 - 0.5, mid - 0.5) + vec2(0.021 * uTime, 0.0); near7 = 1.0 - smoothstep(1.4, 2.7, metres);
-      vec2 lean7 = (textureGrad(uWave, b7, v7 * goX / 61.0, v7 * goY / 61.0).rg * 2.0 - 1.0) * v7 * 0.14; if (metres < 1.5) lean7 += (textureGrad(uWave, u7 * p7 / 17.0 + 0.07 * vec2(mid - 0.5, n8 - 0.5) + vec2(0.055 * uTime, 0.0), u7 * goX / 17.0, u7 * goY / 17.0).rg * 2.0 - 1.0) * u7 * (0.12 * (1.0 - smoothstep(0.8, 1.5, metres)));
+    if (metres < 2.0) { const mat2 u7 = mat2(0.829, 0.559, -0.559, 0.829), v7 = mat2(0.292, -0.956, 0.956, 0.292); vec2 p7 = p + run0 * uTime * 0.6, b7 = v7 * p7 / 61.0 + 0.05 * vec2(n8 - 0.5, mid - 0.5) + vec2(0.021 * uTime, 0.0); near7 = 1.0 - smoothstep(1.0, 2.0, metres);
+      vec2 lean7 = (textureLod(uWave, b7, max(0.0, log2(metres * 512.0 / 61.0) + 0.2)).rg * 2.0 - 1.0) * v7 * 0.14; if (metres < 1.1) lean7 += (textureGrad(uWave, u7 * p7 / 17.0 + 0.07 * vec2(mid - 0.5, n8 - 0.5) + vec2(0.055 * uTime, 0.0), u7 * goX / 17.0, u7 * goY / 17.0).rg * 2.0 - 1.0) * u7 * (0.12 * (1.0 - smoothstep(0.55, 1.1, metres)));
       lean7 *= (0.30 + 0.85 * wind8) * near7; rN = normalize(rN + vec3(lean7.x, 0.0, lean7.y)); alb *= mix(1.0, clamp(1.0 - 3.0 * dot(lean7, uSunAz), 0.45, 1.6) * (1.0 - 0.24 * near7), river); }      // (whoever looks steeply down sees no sky in them, but the light in the brown of their sides. The small ones only near by: a point of the picture farther off covers a whole one)
   }
   alb *= mix(1.0, 1.0 - 0.58 * uDayK.w, river) * mix(shade9, 1.0, 0.5 * river);      // (with a low sun a river gives back the sky and little of its own brown)
