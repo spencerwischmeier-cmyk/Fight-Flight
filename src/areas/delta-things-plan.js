@@ -48,7 +48,7 @@ export const CAMP = (() => {
 // ---- Cutgrass: the strip under nets
 export const STRIP = (() => {
   const o = { x: 12600, z: 5200, a: 1.25 }, at = (u, v, more) => ({ ...spot(o, u, v), u, v, ...more });
-  return { ...o, h: wayOf(1.25), long: 1560, wide: 34, nets: { from: -760, to: 760, half: 39, high: 17 },      // the nets hang over it from masts, so high, and draw back to both sides
+  return { ...o, h: wayOf(1.25), long: 1560, wide: 34, nets: { from: -760, to: 760, half: 50, high: 17 },      // the nets hang over it from masts, so high, and draw back to both sides
     hangars: [[-520, -72], [-300, -72], [-80, 72], [160, -72], [380, 72], [560, -72]].map(([u, v]) => at(u, v, { w: 34, d: 30, high: 10 })),      // under the trees, each with a taxiway on to the strip
     fuel: [[-410, 66], [-190, -66], [270, 68]].map(([u, v]) => at(u, v, { n: 6 })), guns: [[-700, 52], [-250, 54], [90, -54], [470, -54], [700, 50]].map(([u, v]) => at(u, v)),
     tower: at(20, -62, { high: 21 }), radar: at(-600, 64) };
