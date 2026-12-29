@@ -16,7 +16,7 @@ export const STEPS = {
   brief: ['a55Brief1', 'v55Brief2', 'a55Brief3'],
   expect: 'The gun alone. Come in low over the lake, level with the top of the wall, and shoot the box called Next: what misses flies on over the valley. Never aim down at a wall. The numbers count down to the next charge.',
   suits: { by: 'gun', text: 'One with a good gun, and steady when it is slow.' },
-  lives: 4, leaks: 6, par: 330, ranks: { S: 12600, A: 10400, B: 7600, easy: { S: 9800, A: 8200, B: 6000 }, hard: { S: 15200, A: 12400, B: 9000 } },
+  lives: 4, leaks: 6, par: 330, ranks: { S: 11600, A: 9600, B: 6800, easy: { S: 9200, A: 7600, B: 5400 }, hard: { S: 15000, A: 12200, B: 8800 } },
   through: { one: 'A charge', many: 'charges', row: 'Blows to the walls', why: 'A wall gave way' },
   hints: { leak: 'Fly in from the lake side, not from the valley, and level with the crest. One box in each run is enough. At the Second Step look for the lamp on the lake: without him nothing goes off any more.', down: 'Climb out over the valley after each run, and turn above the walls.' },
   goal: { island: 'Third Step', reach: 900 },
@@ -26,12 +26,12 @@ export const STEPS = {
     {
       goal: 'First Step: the charges', plan: 'Shoot the charges off the First Step, with the gun', mood: 'low',
       objective: { type: 'job' },
-      start: { toast: 'Over the wall, and back over the lake', say: 'a55Go' },
+      start: { toast: 'Over the wall, back over the lake', say: 'a55Go' },
       tips: [{ at: 14, toast: 'Gun only. Level with the crest' }],
       done: { toast: 'The First Step stands', say: 'a55One' }, rest: 0,
     },
     {
-      goal: 'Second Step: who fires them', plan: 'Find who fires them on the second lake', mood: 'low',
+      goal: 'Second Step: the launch', plan: 'Find who fires them on the second lake', mood: 'low',
       objective: { type: 'job' }, at: { ...T(9730, 7000), y: 1420, toward: T(9610, 5000) },
       groups: [{ n: 2, at: 46, kind: 'fighter', bearing: 20, distance: 6500, height: 500, hold: 8, toast: 'Two fighters, over the ridge' }],
       start: { toast: 'He is on the lake: look for a lamp', say: 'v55Boat' },
@@ -63,8 +63,9 @@ export class Steps extends High {
   constructor(...a) { super(...a); const w = this.was; this.taken = w?.taken ?? 0; this.off = w?.off ?? 0; this.scratch = w?.scratch ?? 0; this.boxes = []; this.rounds = 0; this.tick = 0; this.boat = null; this.wasp = null; this.fly = (C, e, dt) => this._hang(e, dt); this.posts = w?.posts ?? 0; this.big = []; this.clean = w?.clean ?? true; }
   get dams() { return this.thing('dams'); }
   crest(n, u, v, d = 0, out = new THREE.Vector3()) { const q = on(n, u, v, d); return this.here(q.x, q.z, q.y, out); }
-  begin(n) {
-    const S = this.dams; if (n < 3) this.lay(ORDER[n], n); if (n === 1) this._launch(); if (n === 2) this._wasp(); if (n === 3) this._bombers(); void S;
+  // (taken up again from a checkpoint, the part before it is told once more for a moment: that one is over)
+  begin(n, run) {
+    this.idle = !!run?.resumed && !run.st; if (this.idle) return; if (n < 3) this.lay(ORDER[n], n); if (n === 1) this._launch(); if (n === 2) this._wasp(); if (n === 3) this._bombers();
   }
   // ---- the charges: a box each on the crest, no missile takes it (`shy`)
   lay(n, k) {
@@ -128,14 +129,14 @@ export class Steps extends High {
     const B = this.boat; if (B && !B.r.dead && B.lamp) { const p = _v.copy(B.r.e.pos), d = p.distanceTo(cam); p.y += 7; S.add(p, Math.max(1.6, d * 0.0042), 11, 8.6, 4.4, 0, 0, 0); }
   }
   step(dt, n) {
-    const f = this.facts, P = this.C.player; this._walls(); if (f.failed) return;
+    if (this.idle) return; const f = this.facts, P = this.C.player; this._walls(); if (f.failed) return;
     if (n < 3) {
       const left = this._boxes(dt); if (f.failed) return; if (n === 1) this._row(dt); if (n === 2) this._bee(); f.total = this.boxes.length; f.done = this.boxes.filter(b => b.state !== 'set').length; const live = this.boxes.some(b => b.state === 'set'); f.complete = !live && this.pt > 1; if (!live) f.left = undefined;
       if (n === 0 && this.pt > 9) this.once('v55Clock', 5, 0, 10); if (n === 1 && this.pt > 50) this.once('w55Jets', 4, 0, 9); if (n === 2 && this.pt > 13) this.once('a55Along', 6, 0, 8); if (n === 2 && this.wasp && !this.wasp.dead && this.wasp.e.dist < 900) this.once('e55Heli', 5, 0, 6); if (n === 0 && this.off === 0 && this.taken >= 2) this.once('w55Neat', 4, 0, 8); void left; void P;
     } else { const up = this.up(this.big.filter(e => !this.leaving.has(e))); f.total = this.big.length; f.done = this.big.length - up; f.complete = up === 0 && this.pt > 4 && this.timers.length === 0; const near = Math.min(...this.big.filter(e => e.alive && !this.leaving.has(e)).map(e => this.far(e.pos, this.here(0, 0, 0, _w))), 1e9); f.far = near < 1e8 ? near : undefined; }
   }
   points(put, n) {
-    if (n > 2) { for (const e of this.big) if (e.alive && !this.leaving.has(e)) put(e.pos.x, e.pos.y, e.pos.z, 'Bomber'); return; } const X = this.next; if (X) put(X.r.e.pos.x, X.r.e.pos.y + 2, X.r.e.pos.z, 'Next');
+    if (this.idle) return; if (n > 2) { for (const e of this.big) if (e.alive && !this.leaving.has(e)) put(e.pos.x, e.pos.y, e.pos.z, 'Bomber'); return; } const X = this.next; if (X) put(X.r.e.pos.x, X.r.e.pos.y + 2, X.r.e.pos.z, 'Next');
     const B = this.boat, W = this.wasp; if (n === 1 && B && !B.r.dead && B.seen) put(B.r.e.pos.x, B.r.e.pos.y + 6, B.r.e.pos.z, 'Firing post'); if (n === 2 && W && !W.dead) put(W.e.pos.x, W.e.pos.y, W.e.pos.z, 'Firing post');
   }
   has(e) { return this.big.includes(e) || this.wasp?.e === e; }
