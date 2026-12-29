@@ -75,8 +75,30 @@ Object.assign(LINES_FIVE, {
 
 // ======================================================================== 54: The Bore (BORE)
 Object.assign(LINES_FIVE, {
-  a54Brief1: a('There is a works inside that mountain.'),
-  a54Brief2: a('The only way in is the railway.'),
+  a54Brief1: a('They are fitting a gun together inside that mountain. We have never seen it. We hear it being hammered.'),
+  b54Brief2: b('The noon goods goes in at the lower mouth. It is long and loud. Nobody looks at what comes behind it.'),
+  v54Brief3: v('Three cranes in the roof hold the barrel. Without them it is only very heavy.'),
+  b54Go: b('Noon goods is on the wall now, eight wagons. Tuck in behind it, Ember One. Low.'),
+  b54Noon: b('It is four minutes late. It is always four minutes late. I have written letters.', 'old, slow, a little hurt'),
+  w54Slow: w('Stay behind it. As far as they know you are the last wagon.'),
+  v54Seen: v('Somebody has counted the wagons. He got to nine. There are guns at the mouth.'),
+  w54In: w('It is in. Follow the red lamp. I shall meet you on the other side, I hope.'),
+  b54Middle: b('Keep to the middle, and look at the lamps, not at the walls. That is what I tell the drivers.'),
+  a54Cranes: a('Cranes, Ember One, in the roof, half way. Take them as they come.'),
+  w54What: w('What is that? Under the sheets, on the right. What is that?', 'whispering, shaken'),
+  v54Word: v('They have a word for it. The Stairkeeper. They say it quietly.'),
+  t54Lamps: t('The upper tunnel is closed for maintenance. All lamps will be extinguished. We apologise.'),
+  b54Back: b('One crane still holds it. Go back in from the top. I have nothing booked. They might.'),
+  w54Dark: w('They have put the lamps out!', 'sharp'),
+  w54Light: w('There is a light in there. It is coming up. It is a train!', 'fast, alarmed'),
+  b54Again: b('It has let nothing go yet. Round, and once more. The tunnel is not going anywhere.'),
+  a54Out: a('The barrel is down. The powder is burning. Out, Ember One, out!', 'urgent'),
+  b54Gate: b('They are letting the gate down. It sticks, that gate. Go under it.', 'old, quick for once'),
+  w54Behind: w('It is right behind you!', 'shouting'),
+  w54There: w('There you are. You are smoking. It suits you.', 'relieved, dry'),
+  b54Shook: b('My window has gone. Eleven winters it held.', 'old, slow, impressed'),
+  t54Delay: t('The Stairkeeper will depart with a delay of six days. I do not accept delays.', 'ice cold, exact'),
+  a54Win: a('Six days, Ember One. That is what one crane is worth. Come home.'),
 });
 
 // ======================================================================== 55: Three Steps (STEPS)
