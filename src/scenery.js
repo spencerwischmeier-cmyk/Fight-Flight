@@ -1011,7 +1011,7 @@ ${SURF}#ifdef NORTH
     vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = col * mix(1.0, cl.a, above) + cl.rgb * above;
   }
   gl_FragColor = vec4(col, alpha * uFade);
-}`, ['  vec4 soil = vec4(0.5); vec2 sq', '  float depth = max(-h, 0.0);'], ['    if (farm > 0.01) {', '    if (town > 0.01 ||'], ['  float woodShade = 1.0', '  // a burn, where the baker']);
+}`, ['  vec4 soil = vec4(0.5); vec2 sq', '  float depth = max(-h, 0.0);'], ['    if (farm > 0.01) {', '    if (town > 0.01 ||'], ['  float woodShade = 1.0', '  float burn = 0.0;']);
 
 // What the land's shader asks of the sun's height alone (uDayK): it was worked out at every point of every hill.
 const soft01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
