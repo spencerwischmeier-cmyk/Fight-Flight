@@ -100,13 +100,13 @@ export function* steps({ far = false } = {}) {
   const front = [[0.8, -4.35], [6.5, 2.0], [5.1, 2.8], [2.8, 0.35], [0.8, -1.3]], rear = [[0.5, 6.8], [5.1, 5.2], [6.5, 5.9], [4.4, 7.5], [0.5, 8.35]];
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING: front, wingFull: [[0.35, -4.75], [2.55, -2.65], [5.7, 0.75], [7.1, 3.9], [5.5, 4.2], [4.6, 2.1], [2.15, -0.15], [0.35, -1.55]], wings: [{ pts: rear }], STAB: null,
-    TAIL: [[5.75, 0], [7.35, FIN.h], [8.4, FIN.h], [7.75, 0]], tailFull: [[5.75, -0.2], [5.75, 0], [7.35, FIN.h], [8.4, FIN.h], [7.75, 0], [7.75, -0.2]], finMark: { x: 7.2, y: 0.8, sx: 7.05, sy: 0.38, rx: 7.65, ry: 1.3 },
-    soot: [[PIPE_X, TAIL_Z], [-PIPE_X, TAIL_Z]], mark: { x: 3.55, z: -0.25, tx: 3.55, tz: -0.25 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.2, 0.045, 8),
+    TAIL: [[4.95, 0], [6.88, FIN.h], [7.98, FIN.h], [7.45, 0]], tailFull: [[4.95, -0.2], [4.95, 0], [6.88, FIN.h], [7.98, FIN.h], [7.45, 0], [7.45, -0.2]], finMark: { x: 7.2, y: 0.8, sx: 7.05, sy: 0.38, rx: 7.65, ry: 1.3 },
+    finStands: [...FOOT, CANT], soot: [[PIPE_X, TAIL_Z], [-PIPE_X, TAIL_Z]], mark: { x: 3.55, z: -0.25, tx: 3.55, tz: -0.25 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.2, 0.045, 8),
     radome: false,
     zones: [
       { kind: 'tiles', on: 'both', pts: band(0.03, 0.52, -0.02, 0.17) }, { kind: 'tiles', on: 'both', pts: band(0.48, 1, 0.84, 1.02) },
       { kind: 'titanium', on: 'both', from: [PIPE_X, TAIL_Z + 0.25], pts: [[0, 6.55], [0.4, 6.35], [0.95, 6.6], [0.95, TAIL_Z + 0.1], [0, TAIL_Z + 0.1]] },
-      { kind: 'tiles', on: 'fin', pts: [[5.7, 0.02], [7.25, FIN.h], [7.5, FIN.h], [6.05, 0.02]] },
+      { kind: 'tiles', on: 'fin', pts: [[4.85, 0.02], [6.8, FIN.h], [7.08, FIN.h], [5.3, 0.02]] },
       { kind: 'soot', on: 'bottom', mirror: false, pts: [[-0.44, -7.8], [-0.16, -7.8], [-0.1, -6.0], [-0.5, -6.0]], from: [-0.3, -8.1] },
     ],
     vents: [[0.46, 5.4, 'top', 0.3], [0.5, 5.6, 'bottom', 0.2]],

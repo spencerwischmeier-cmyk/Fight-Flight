@@ -169,7 +169,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: z => ({ w: HULL_X + HULL.fus(clamp(z, NOSE_Z, TAIL_Z)).w }), NOSE_Z, TAIL_Z, WING, wingFull: [[2.4, LE(2.4)], ...WING, [2.4, TE(2.4)]], STAB: null,
     TAIL: [[4.75, 0], [7.55, FIN.h], [8.95, FIN.h], [7.95, 0]], tailFull: [[4.75, -0.3], [4.75, 0], [7.55, FIN.h], [8.95, FIN.h], [7.95, 0], [7.95, -0.3]], finMark: { x: 7.3, y: 0.95, sx: 7.1, sy: 0.45, rx: 7.9, ry: 1.7 },
-    soot: [[HULL_X, TAIL_Z], [-HULL_X, TAIL_Z]], mark: { x: 5.2, z: 2.1, tx: 5.2, tz: 2.2 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.2, 0.13, 8),
+    finStands: [FIN.x, FIN.y, CANT], soot: [[HULL_X, TAIL_Z], [-HULL_X, TAIL_Z]], mark: { x: 5.2, z: 2.1, tx: 5.2, tz: 2.2 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.2, 0.13, 8),
     // the prows are radar noses, one shade off, with a hard joint; round the pipes bare metal that the heat has coloured; the arch behind the glass is trodden on
     radome: false,
     zones: [
