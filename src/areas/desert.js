@@ -78,15 +78,15 @@ const WORDS = /* glsl */`
       float by5 = max(lies.g * inside - 0.7, 0.0) / 0.3, gone4 = lies.g > 0.69 ? 0.0 : lies.g * inside * 1.515, floor4 = smoothstep(0.445, 0.520, gone4 + 0.055 * (fine - 0.5)) * (1.0 - dune4), pan4 = smoothstep(0.30, 0.66, clay4 + 0.55 * (mid - 0.5) + 0.35 * (fine - 0.5)) * step(0.02, clay4), slow4 = vSlow.y;
       vec4 r4 = vec4(0.0); vec2 fall4 = dune4 < 1.0 ? 0.50196 - textureLod(uLean, uv, 3.0).rg : vec2(0.0); float turn4 = atan(fall4.y, fall4.x + 1e-5) * 1.2732395, k4 = floor(turn4), t4 = smoothstep(0.42, 0.58, turn4 - k4), step4 = max(1.5, metres * 1.3), shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(24.0, 60.0, metres)), lit4 = 0.0, high4 = 0.0;
       shown4 *= (0.22 + 0.78 * smoothstep(0.005, 0.026, length(fall4))) * mix(0.55, 1.15, smoothstep(0.38, 0.62, 0.6 * vSlow.x + 0.4 * mid));      // (level ground is smooth, a slope is gullied; and some country more than other)
-      if (shown4 > 0.0) { float wide4 = 0.9 * smoothstep(3.6, 5.6, metres), near4 = 1.0 - smoothstep(3.8, 6.4, metres), low4 = 1.0 - smoothstep(2.0, 3.6, metres);      // (from high up the great ones, that are drawn after the same laws)
+      if (shown4 > 0.0) { float wide4 = 0.9 * smoothstep(3.6, 5.6, metres), near4 = 1.0 - smoothstep(3.8, 6.4, metres), low4 = 1.0 - smoothstep(1.7, 2.9, metres);      // (from high up the great ones, that are drawn after the same laws)
         if (t4 < 1.0) { if (near4 > 0.0) { vec4 q4 = (1.0 - t4) * rill(k4, 640.0, vec2(0.0)); high4 += q4.g; r4 += near4 * q4; } if (wide4 > 0.0) r4 += (1.0 - t4) * wide4 * rill(k4, 2700.0, vec2(0.0)); if (low4 > 0.0 && uEase < 0.6) lit4 += (1.0 - t4) * rill(k4, 640.0, uSunAz * step4).g; }
         if (t4 > 0.0) { if (near4 > 0.0) { vec4 q4 = t4 * rill(k4 + 1.0, 640.0, vec2(0.0)); high4 += q4.g; r4 += near4 * q4; } if (wide4 > 0.0) r4 += t4 * wide4 * rill(k4 + 1.0, 2700.0, vec2(0.0)); if (low4 > 0.0 && uEase < 0.6) lit4 += t4 * rill(k4 + 1.0, 640.0, uSunAz * step4).g; }
         lit4 = uEase < 0.6 ? (high4 - lit4) * low4 * shown4 : 0.0; r4 *= shown4; }
       // (whatever the distance, there is something as small as can just be seen: stones, brush, boulders. Noise a point of the picture wide, one size taking over from the other as he comes nearer)
-      float grain4 = 0.0; if (metres > 0.8 && dune4 < 1.0) { float size4 = log2(metres), s4 = floor(size4), at5 = size4 - s4, e4 = exp2(-s4) / 230.0; grain4 = (mix(textureLod(uNoise, p * e4, at5).g, textureLod(uNoise, p * e4 * 0.5, max(at5 - 1.0, 0.0)).g, at5) - 0.5) * smoothstep(0.8, 1.6, metres); }
+      float grain4 = 0.0; if (metres > 1.0 && dune4 < 1.0) { float size4 = log2(metres), s4 = floor(size4), at5 = size4 - s4, e4 = exp2(-s4) / 230.0; grain4 = (mix(textureLod(uNoise, p * e4, at5).g, textureLod(uNoise, p * e4 * 0.5, max(at5 - 1.0, 0.0)).g, at5) - 0.5) * smoothstep(1.0, 1.9, metres); }
       // old ground, high between the beds, that no water has touched for ten thousand years: its stones lie close as a pavement and are nearly black. Lower down red earth, or gravel the colour of a lion, by the kilometre
       float kind4 = smoothstep(0.40, 0.60, 0.62 * slow4 + 0.38 * big + 0.16 * (mid - 0.5)), old4 = smoothstep(0.34, 0.17, gone4 + 0.30 * (mid - 0.5) + 0.22 * (fine - 0.5) + 1.0 * r4.r + 0.30 * grain4) * smoothstep(0.43, 0.60, 0.70 * big + 0.30 * (1.0 - slow4) + 0.12 * (mid - 0.5)) * (1.0 - floor4) * (1.0 - smoothstep(0.012, 0.06, steep));
-      vec3 earth = mix(vec3(0.300, 0.128, 0.062), vec3(0.352, 0.205, 0.116), kind4) * clamp(1.0 + 1.5 * (d2.x + max(d2.y, -0.13)) + 1.25 * r4.r + 0.40 * (mid - 0.5) + 0.30 * (big - 0.5) + 0.55 * grain4, 0.35, 1.8);
+      vec3 earth = mix(vec3(0.300, 0.128, 0.062), vec3(0.352, 0.205, 0.116), kind4) * clamp(1.0 + 1.5 * (d2.x) + 1.25 * r4.r + 0.40 * (mid - 0.5) + 0.30 * (big - 0.5) + 0.55 * grain4, 0.35, 1.8);
       earth = mix(earth, vec3(0.128, 0.076, 0.053) * clamp(1.0 + 1.8 * d2.x + 1.5 * r4.r + 0.4 * (fine - 0.5) + 0.8 * grain4, 0.4, 1.7), 0.80 * old4);
       earth = mix(earth, vec3(0.455, 0.285, 0.165) * (0.9 + 0.5 * d2.x), 0.62 * smoothstep(0.05, 0.26, r4.r + 0.25 * (gone4 - 0.25)));      // (silt in the rills)
       float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * max(tone.z, -0.2) + 0.9 * r4.r) * mix(0.75, 1.0, dune4);
@@ -107,9 +107,9 @@ const WORDS = /* glsl */`
         N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * l5); dry *= clamp(1.0 + 0.8 * l5, 0.6, 1.4); ripple4 = l5; }
       dry = mix(dry, vec3(0.150, 0.088, 0.050) * (0.75 + 0.6 * mid), 0.72 * damp); dry = mix(dry, ${v3(SAGE)} * (0.7 + 0.7 * fine), 0.85 * max(smoothstep(-0.24, -0.36, d2.x), smoothstep(-0.22, -0.34, r4.r) * smoothstep(5.0, 2.0, metres)) * (1.0 - s1) * (1.0 - pan4));
       // stones and cracks for whoever flies low: the same picture of heights at two sizes, asked twice, a step apart toward the sun
-      float low8 = (1.0 - smoothstep(0.6, 1.4, metres)) * (1.0 - white); if (low8 > 0.0 && uEase < 0.6) {
+      float low8 = (1.0 - smoothstep(0.5, 1.05, metres)) * (1.0 - white); if (low8 > 0.0 && uEase < 0.6) {
         const mat2 t8 = mat2(0.8, 0.6, -0.6, 0.8); float cot8 = min(length(uSunDir.xz) / max(uSunDir.y, 0.10), 3.2), many = low8 * mix(1.0, 0.34, s1) * (1.0 - smoothstep(0.80, 0.97, how.r)) * (0.45 + 1.1 * smoothstep(0.36, 0.62, 0.5 * mid + 0.5 * fine)), close8 = smoothstep(0.17, 0.05, metres), step8 = max(0.11, metres * 1.25);
-        if (many > 0.03) { vec2 p8 = t8 * p / 37.0, x8 = t8 * goX / 37.0, y8 = t8 * goY / 37.0; float h8 = photo1(uOwn, 1, p8, x8, y8), rel8 = h8 - photo1(uOwn, 1, p8 + t8 * uSunAz * step8 / 37.0, x8, y8), top8 = smoothstep(-0.12, 0.02, h8), crack8 = smoothstep(-0.27, -0.36, h8);
+        if (many > 0.07) { vec2 p8 = t8 * p / 37.0, x8 = t8 * goX / 37.0, y8 = t8 * goY / 37.0; float h8 = photo1(uOwn, 1, p8, x8, y8), rel8 = h8 - photo1(uOwn, 1, p8 + t8 * uSunAz * step8 / 37.0, x8, y8), top8 = smoothstep(-0.12, 0.02, h8), crack8 = smoothstep(-0.27, -0.36, h8);
         if (close8 > 0.0) { float s = 7.9, h9 = photo1(uOwn, 1, p / s, goX / s, goY / s); rel8 += close8 * (h9 - photo1(uOwn, 1, (p + uSunAz * max(0.024, metres * 1.25)) / s, goX / s, goY / s)); top8 = max(top8, close8 * smoothstep(-0.10, 0.04, h9)); crack8 = max(crack8, close8 * smoothstep(-0.27, -0.36, h9)); }
         dry = mix(dry, mix(vec3(0.215, 0.118, 0.074), vec3(0.42, 0.29, 0.20), fract(h8 * 23.0)), 0.55 * min(top8 * many, 1.0)); dry *= clamp(1.0 + 2.1 * cot8 * rel8 * many, 0.32, 1.85) * (1.0 - 0.45 * crack8 * many); } }
  alb = w.y * stone + loose * mix(dry, ${v3(SALTY)} * clamp(1.0 + 2.1 * tone.w + 0.3 * (mid - 0.5), 0.3, 1.6), white); gloss = max(gloss, 0.25 * damp * (1.0 - white)); }
@@ -219,7 +219,7 @@ export const AREA = {
   grounds: [
     { name: 'sand', colour: SAND, rough: 0.95, picture: 'own', scale: 11, lean: 0.5, strong: 0.55, patchy: 0.8 },
     { name: 'rock', colour: [0.34, 0.115, 0.05], rough: 0.85, picture: 'rock', scale: 26, lean: 1 },
-    { name: 'gravel', colour: GRAVEL, rough: 0.95, picture: 'own', scale: 85, lean: 0.7, strong: 1.15, patchy: 1.5 },
+    { name: 'gravel', colour: GRAVEL, rough: 0.95, picture: 'own', scale: 85, once: true, lean: 0.7, strong: 1.15, patchy: 1.5 },
     { name: 'salt', colour: SALTY, rough: 0.6, picture: 'own', scale: 34, lean: 0.6, strong: 0.7, patchy: 0.6 },
   ],
   uniforms: { uBlown: { value: 0 }, uBounce: { value: [0.42, 0.20, 0.095] } },                      // (how hard the sand blows along the ground here: dust.js)

@@ -186,6 +186,7 @@ export function greatFrag(A) {
   const look = G.map((g, i) => {
     const isles = names.indexOf(g.picture), own = isles < 0 && !!A.picture, chan = own ? i : isles >= 0 ? isles : plain[g.picture] ?? -1; if (isRock(g) || chan < 0) return 'vec2(0.0)';
     // (once at its own size, and once some five times as large and turned: the one takes over from the other as a point outgrows it, and between them no square of the picture is ever seen to come again)
+    if (g.once) return `(metres < ${f((g.scale ?? 14) / 58)} ? vec2(photo1(${own ? 'uOwn' : 'uSoil'}, ${chan}, p / ${f(g.scale ?? 14)}, goX / ${f(g.scale ?? 14)}, goY / ${f(g.scale ?? 14)}) * (1.0 - smoothstep(${f((g.scale ?? 14) / 140)}, ${f((g.scale ?? 14) / 58)}, metres)), 0.0) : vec2(0.0))`;      // (`once`: at its own size alone, by a country that draws the larger things itself)
     return `photo(${own ? 'uOwn' : 'uSoil'}, ${chan}, ${f(g.scale ?? 14)})`;
   });
   const rock = Math.max(0, G.findIndex(isRock)), hasRock = G.some(isRock);
