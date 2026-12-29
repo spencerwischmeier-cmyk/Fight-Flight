@@ -191,10 +191,10 @@ const GROUND_WORDS = /* glsl */`
       // glacier ice: old snow on it, cut across by cracks where it steepens, grey with rubble along its edges and at its end
       ice = smoothstep(0.10, 0.45, w.z) * smoothstep(1940.0, 1990.0, h);
       if (ice > 0.0) {
-        float bend8 = vWorld.y / 4.2 + 2.2 * mid + 0.16 * fine + 3.0 * big, line8 = abs(fract(bend8) - 0.5) * 2.0, field8 = textureLod(uNoise, p / 620.0 + 0.4, lodAt(620.0)).b + 0.05 * (fine - 0.5), wide8 = 0.03 + 0.24 * smoothstep(0.004, 0.05, steep) * smoothstep(0.38, 0.62, field8), px8 = max(fwidth(vWorld.y), metres * sqrt(max(1.0 - Ng.y * Ng.y, 0.0))) / 4.2;
-        float crack8 = (1.0 - smoothstep(wide8, wide8 + 0.12 + 1.5 * px8, line8)) * (1.0 - smoothstep(0.35, 1.0, px8)) * smoothstep(0.003, 0.012, steep) * smoothstep(0.36, 0.44, field8);
+        float bend8 = vWorld.y / 4.2 + 2.2 * mid + 0.16 * fine + 3.0 * big, line8 = abs(fract(bend8) - 0.5) * 2.0, field8 = textureLod(uNoise, p / 1300.0 + 0.4, lodAt(1300.0)).b + 0.07 * (fine - 0.5), wide8 = 0.03 + 0.24 * smoothstep(0.004, 0.05, steep) * smoothstep(0.47, 0.66, field8), px8 = max(fwidth(vWorld.y), metres * sqrt(max(1.0 - Ng.y * Ng.y, 0.0))) / 4.2;
+        float crack8 = (1.0 - smoothstep(wide8, wide8 + 0.12 + 1.5 * px8, line8)) * (1.0 - smoothstep(0.35, 1.0, px8)) * smoothstep(0.003, 0.012, steep) * smoothstep(0.47, 0.55, field8) * smoothstep(0.30, 0.58, 0.6 * fine + 0.4 * mid);
         float old8 = smoothstep(2750.0, 2150.0, h + 350.0 * (mid - 0.5)), dirt8 = smoothstep(0.70, 0.35, w.z) * smoothstep(0.46, 0.60, 0.6 * mid + 0.4 * fine) * smoothstep(2950.0, 2500.0, h) + old8 * smoothstep(0.52, 0.66, drawn(side8, vec2(wave1, 0.7), 120.0, 900.0, y8, 0, 0.0));
-        vec3 ice8 = mix(white8, mix(vec3(0.36, 0.52, 0.60), vec3(0.52, 0.63, 0.68), pile8), 0.80 * old8); ice8 *= 1.0 - 0.13 * smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(vWorld.y / 5.0 + 5.0 * mid + 9.0 * big)) * smoothstep(2900.0, 2500.0, h); ice8 *= 0.82 + 0.36 * smoothstep(0.30, 0.70, 0.5 * fine + 0.5 * textureLod(uNoise, p / 130.0 + 0.6, lodAt(130.0)).g); ice8 = mix(ice8, vec3(0.085, 0.165, 0.225), 0.88 * crack8); ice8 = mix(ice8, vec3(0.13, 0.13, 0.13) * (0.7 + 0.6 * fine), 0.8 * clamp(dirt8, 0.0, 1.0) * (1.0 - crack8));
+        vec3 ice8 = mix(white8, mix(vec3(0.36, 0.52, 0.60), vec3(0.52, 0.63, 0.68), pile8), 0.80 * old8); ice8 *= 1.0 - 0.13 * smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(vWorld.y / 5.0 + 5.0 * mid + 9.0 * big)) * smoothstep(2900.0, 2500.0, h); ice8 *= 0.82 + 0.36 * smoothstep(0.30, 0.70, 0.5 * fine + 0.5 * textureLod(uNoise, p / 130.0 + 0.6, lodAt(130.0)).g); ice8 = mix(ice8, vec3(0.085, 0.165, 0.225), 0.80 * crack8); ice8 = mix(ice8, vec3(0.13, 0.13, 0.13) * (0.7 + 0.6 * fine), 0.8 * clamp(dirt8, 0.0, 1.0) * (1.0 - crack8));
         alb = mix(alb, ice8, ice); gloss = max(gloss, 0.25 * ice * old8); snow = mix(snow, 0.75 * (1.0 - clamp(dirt8, 0.0, 1.0)) * (1.0 - 0.8 * crack8), ice); white8 = mix(white8, ice8, ice); }
       if (calm8 * snow > 0.02) shadeAt.x = mix(shadeAt.x, textureLod(uShade, uv, 2.0).r, 0.75 * calm8 * snow);      // (and a drift has no jagged shadow)
       // (form in a wide field of it: hollows hold blue shade, backs are packed hard and pale; and down every steep one the ways of small slides, a trough with a lit side and a dark one, side by side)
@@ -219,7 +219,7 @@ const LIGHT_WORDS = /* glsl */`
     vec3 col8 = alb * (sunE * (lit8 * 0.3183 * carve8 * (1.0 + 0.08 * low8)) + amb * blue8 * ((0.86 + 0.14 * clamp(1.0 + 1.4 * hush, 0.3, 1.5)) * mix(1.0, clamp(0.125 * dot(sunE, vec3(0.30, 0.60, 0.10)) / max(dot(amb, vec3(0.30, 0.60, 0.10)), 1e-4), 0.50, 0.88), low8))); 
 #ifdef RIVERS
     // (under a closed sky snow is not one white sheet: what leans away from the thin place in the cloud, and what is steep and sees half the sky, is a good deal darker than what lies open. So one ridge stands before the next)
-    col8 *= mix(1.0, clamp(0.60 + 0.44 * smoothstep(0.50, 0.97, Ng.y) + 0.34 * dot(Ng.xz, uSunAz) - 0.20 * max(-back, 0.0), 0.42, 1.15), vVeil.x * inside);
+    col8 *= mix(1.0, clamp(0.68 + 0.36 * smoothstep(0.50, 0.97, Ng.y) + 0.26 * dot(Ng.xz, uSunAz) - 0.12 * max(-back, 0.0), 0.55, 1.12), vVeil.x * inside);
 #endif
     col = mix(col, col8, snow * (1.0 - 0.5 * roof));
   }
