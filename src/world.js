@@ -120,7 +120,7 @@ export class World {
     this.prev = { uPrevPos: { value: new THREE.Vector3() }, uPrevRight: { value: new THREE.Vector3(1, 0, 0) }, uPrevUp: { value: new THREE.Vector3(0, 1, 0) }, uPrevFwd: { value: new THREE.Vector3(0, 0, -1) } };
     this.accumPass = new Pass(CLOUD_ACCUM_FRAG, {
       ...this.shared, ...this.prev,
-      uCurr: { value: null }, uDist: { value: null }, uHist: { value: null }, uTexel: { value: new THREE.Vector2() }, uRays: { value: new THREE.Vector4() }, uReset: { value: 1 }, uFresh: { value: 0.1 }, uEven: { value: 0.5 },
+      uCurr: { value: null }, uDist: { value: null }, uHist: { value: null }, uTexel: { value: new THREE.Vector2() }, uRays: { value: new THREE.Vector4() }, uReset: { value: 1 }, uFresh: { value: 0.1 }, uEven: { value: 0.5 }, uMisty: { value: 0 },
     });
     this.accum = []; this.accIdx = 0; this.reset = true;
     this.still = 0; this.seen = 0;                         // how much the view holds still, 0 to 1, and how many frames the clouds' picture has in it (_still)
@@ -187,7 +187,7 @@ export class World {
     this.cloudRT = this.fineRT && this.seen < FIRST ? this.fineRT : this.rayRT;
     const a = this.accumPass.u, wide = this.cloudRT === this.fineRT ? null : this.cloudRays; if (wide) { u.uShake.value.x = SHAKE[i][0] * wide.x; u.uShake.value.y = SHAKE[i][1] * wide.y; a.uRays.value.set(wide.x, wide.y, u.uShake.value.x, u.uShake.value.y); } else a.uRays.value.x = 0;
     this._march(k * (1 - 0.2 * s) * this.pace, this.q.steps * (1 + 0.15 * s) / this.pace);      // (pace: a sky with hardly a cloud asks for longer strides: `pace` in its cloud block)
-    const L = this.field.uCloudLook.value.x, B = this.cloudPass.u.uSplit.value.w > 0 ? this.cloudPass.u.uLookB.value.x : L; this.bgPass.u.uFeet.value = 1400 + Math.min(L, B) - 20;
+    const L = this.field.uCloudLook.value.x, B = this.cloudPass.u.uSplit.value.w > 0 ? this.cloudPass.u.uLookB.value.x : L; this.bgPass.u.uFeet.value = 1400 + Math.min(L, B) - 20; this.accumPass.u.uMisty.value = Math.min(L, B) < -1000 || this.field.uCloudSea?.value.w > 0.5 ? 1 : 0;
     this.accumPass.u.uFresh.value = Math.max(1 / (this.seen + 1), (wide ? 0.068 : 0.08) - 0.025 * s); this.accumPass.u.uEven.value = Math.max(wide ? 0.2 - 0.18 * s : 0.5 - 0.25 * s, 1 / (this.seen + 1));      // (rays further apart are evened out over a wider patch: so less of it)
   }
 

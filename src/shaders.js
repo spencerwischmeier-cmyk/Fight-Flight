@@ -503,7 +503,7 @@ uniform sampler2D uCurr, uDist, uHist;
 uniform vec2 uTexel;
 uniform vec3 uCamPos, uCamRight, uCamUp, uCamFwd;
 uniform vec3 uPrevPos, uPrevRight, uPrevUp, uPrevFwd;
-uniform float uReset, uFresh, uEven;   // uFresh: how much of this frame goes into the picture; uEven: how much of that is the neighbours'
+uniform float uReset, uFresh, uEven, uMisty;   // uFresh: how much of this frame goes into the picture; uEven: how much of that is the neighbours'
 #define HIT_K 2.0
 #define HIT_W 5.0
 #define HIT_A 0.6
@@ -547,8 +547,8 @@ void main() {
   float young = 1.0 / (min(came.x, came.y) + 1.5), fresh = max(uFresh * hit, young), even = max(uEven, young);
   // (a first look is grainy: it is taken a little softer, over a wider patch, and gives way to finer ones within a tenth of a second)
   float close = 1.0 - smoothstep(100.0, uRays.x > 0.0 ? 760.0 : 360.0, off1), soft = max(max(smoothstep(0.17, 0.5, fresh), close), 1.0 - ok);      // (nor where there is no old picture at all: bursting out of a cloud at five hundred knots it was a sieve of dark squares for a moment. And cloud right before the eye, which has nothing fine in it: seen through its rim, sky and sea were strewn with sand)
-  // (round 39: a scrap of mist that comes up a mile ahead is met by some rays and missed by others: where the four beside one agreed by chance the old picture was thrown away for them, and it stood there as confetti. Out to two thousand metres four more are asked whether they agree too)
-  float near2 = 1.0 - smoothstep(900.0, 2300.0, off1);
+  // (round 39: a scrap of mist that comes up a mile ahead is met by some rays and missed by others: where the four beside one agreed by chance the old picture was thrown away for them, and it stood there as confetti. Out to two thousand metres four more are asked whether they agree too. Only of mist, which has nothing fine in it: a heap went soft)
+  float near2 = uMisty * (1.0 - smoothstep(900.0, 2300.0, off1));
   if (soft + near2 > 0.0) {
     vec4 wide = vec4(0.0); for (int i = 0; i < 4; i++) wide += texture(uCurr, mid1 + (vec2(i & 1, i >> 1) * 3.0 - 1.5) * step1);
     dev += abs(wide * 0.25 - avg) * (1.6 * near2); avg = mix(avg, avg * 0.45 + wide * 0.1375, max(soft, 0.7 * near2)); even = max(even, max(close, 0.6 * near2));
