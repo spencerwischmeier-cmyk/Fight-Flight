@@ -21,7 +21,7 @@ const pieceAt = s => max(0, min(PIECES - 1, floor((s - HARP.from) / (HARP.to - H
 export const pierGone = k => gone[2 * k + 1] && gone[2 * k + 2];          // (a pier goes when the deck on both sides of it has gone)
 
 const _b = {}, _l = {}, FACE = 24;
-export const PORTAL = { face: FACE, side: 26, top: 26 };          // a portal: stone round the opening, metres to each side and over it
+export const PORTAL = { face: FACE, side: 26, top: 26, long: 120 };          // a portal: stone round the opening, metres to each side and over it
 // 0, or the height of the top of the stone for whoever is inside it
 export function lineOver(x, z, y) {
   const b = LINE.beside(x, z, y, _b); if (!b) return 0; const s = b.s, a = abs(b.side), v = b.up; if (a > 130 || v > 200) return 0;
@@ -35,7 +35,7 @@ export function lineOver(x, z, y) {
     return k > r - max(0, -up) * 0.03 || up > 0 && hypot(k, up) > r ? b.y + PARAPET : 0;
   }
   for (const t of TUNNELS) { const e = max(t.from - s, s - t.to), rock = heaps[s < (t.from + t.to) / 2 ? `${t.id}:down` : `${t.id}:up`]; if (rock > 0.2 && e > -30 && e < 70) { const top = 40 * rock * (1 - abs(e - 14) / 62) - max(0, a - t.w / 2 + 4) * 0.6; if (v < top) return b.y + top; }
-    if (e > -40 && e < 2) { const r = t.w / 2, f = t.h - r, wide = r + PORTAL.side; if (a > wide || v > t.h + PORTAL.top) return 0; const open = v < f ? a < r : hypot(a, v - f) < r; return open ? 0 : b.y + t.h + PORTAL.top; } }
+    if (e > -118 && e < 2) { const r = t.w / 2, f = t.h - r, wide = r + PORTAL.side; if (a > wide || v > t.h + PORTAL.top) return 0; const open = v < f ? a < r : hypot(a, v - f) < r; return open ? 0 : b.y + t.h + PORTAL.top; } }
   for (const t of SHEDS) if (s > t.from && s < t.to) { if (v > t.h - 3 && v < t.h + 6 && a < t.w / 2 + 6) return b.y + t.h + 6; if (b.side * t.side > t.w / 2 && a < t.w / 2 + 8 && v < t.h) return b.y + t.h; }
   return 0;
 }

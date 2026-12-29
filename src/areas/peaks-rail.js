@@ -3,7 +3,7 @@
 // On `game.scenery`: line (= rail: src/train.js, `line`; and line.bore, see peaks-rail-bore.js), harp { n, at(i), break(i), whole(), broken }.
 import { LINE, TUNNELS, NINE, HARP, SHEDS, SIGNALS, POINTS, STATIONS, BORE, at } from './peaks-line.js';
 import { ARCH, NAVE, HALF, DECK, PARAPET, HORN, PIERS, PITCH, PIECES, TIES, tieLow, PORTAL, pierAt, pierGone, leg } from './peaks-rail-solid.js';
-import { railLook, lampMesh, BITS } from './peaks-rail-look.js';
+import { railLook, lampMesh, shadedHigh, BITS } from './peaks-rail-look.js';
 import { shapes, STEEL, DARK } from './desert-kit.js';
 import { line, trains } from '../train.js';
 import { game } from '../game.js';
@@ -99,7 +99,7 @@ function* oldNine(kit) {
     if (k % 3 === 2) yield;
   }
   for (const [s0, s1] of [[NINE.from - 26, NINE.from], [NINE.to, NINE.to + 26]]) block(s0, s1, -HALF, HALF, -34, -0.4, STONE, CUT + 0.1, { top: null });
-  yield; yield* T.doneSoft('Old Nine', 15000, kit.railMat); kit.list.at(-1).still = true; kit.list.at(-1).own = false; yield;
+  yield; const m = yield* T.doneSoft('Old Nine', 15000, kit.railMat); kit.list.at(-1).still = true; kit.list.at(-1).own = false; if (kit.land.u) shadedHigh(kit, m); yield;
 }
 
 // ---- the Harp
@@ -139,7 +139,7 @@ function* theHarp(kit) {
     yield;
   }
   mark(255); const bits = { how: { value: Array.from({ length: BITS }, () => new kit.THREE.Vector4()) }, at: { value: Array.from({ length: BITS }, () => new kit.THREE.Vector3()) } }; for (let i = 0; i < PIECES; i++) { const p = P(HARP.from + (HARP.to - HARP.from) * (i + 0.5) / PIECES, 0, 0); bits.at.value[i].set(p[0] + MID, p[1], p[2] + MID); } for (let k = 0; k < PIERS; k++) { const p = P(pierAt(k), 0, 0); bits.at.value[PIECES + k].set(p[0] + MID, h(p[0], p[2]), p[2] + MID); }
-  const m = T.done('The Harp', 24000, kit.land.u ? railLook(kit, bits) : undefined), g = m?.geometry; if (g) g.setAttribute('aBit', new kit.THREE.BufferAttribute(new Uint8Array(bit.slice(0, g.attributes.position.count)), 1)); yield; return bits;          // (its corners move: no sorting of its triangles, and none of its strings is left out from afar)
+  const m = T.done('The Harp', 24000, kit.land.u ? railLook(kit, bits) : undefined), g = m?.geometry; if (g) g.setAttribute('aBit', new kit.THREE.BufferAttribute(new Uint8Array(bit.slice(0, g.attributes.position.count)), 1)); if (kit.land.u) shadedHigh(kit, m); yield; return bits;          // (its corners move: no sorting of its triangles, and none of its strings is left out from afar)
 }
 
 // ---- the mouths of the tunnels: a face of cut stone with the opening in it, two towers, a cornice, and a block behind it that goes into the hill
@@ -154,8 +154,8 @@ function* portals(kit) {
       quad([[s + e * O, A1[0], A1[1]], [s + e * O, B1[0], B1[1]], [s, B1[0], B1[1]], [s, A1[0], A1[1]]], [s, 0, foot], PALE, [[0, 0], [6, 0], [6, 1.2], [0, 1.2]], CUT + 0.9); quad([[s + e * O, a[0], a[1]], [s + e * O, b[0], b[1]], [s - e * 4, b[0], b[1]], [s - e * 4, a[0], a[1]]], [s, a[0] * 3, foot + (a[1] - foot) * 3 + 1], SHADE, [[0, 0], [6, 0], [6, 5], [0, 5]], CUT + 0.9); }
     for (const q of [-1, 1]) { const a = q * (r + 12), b = q * (W + 4), s0 = Math.min(s - e * 6, s + e * 7), s1 = Math.max(s - e * 6, s + e * 7); block(s0, s1, Math.min(a, b), Math.max(a, b), -14, H + 9, STONE, CUT + 0.35, { top: PALE }); block(s0 - 1.2, s1 + 1.2, Math.min(a, b) - 1.2, Math.max(a, b) + 1.2, H + 3, H + 6.5, PALE, CUT + 0.8, { under: true });          // the towers
       const w0 = q * W, w1 = q * (W + 60), back2 = [s - e * 40, q * (W + 20), -20]; quad([[s, w0, -10], [s, w1, -10], [s, w1, 6], [s, w0, H - 40]], back2, STONE, [[0, -10], [60, -10], [60, 6], [0, H - 40]], CUT + 0.3); quad([[s, w0, H - 40], [s, w1, 6], [s - e * 34, w1, 6], [s - e * 34, w0, H - 40]], [s - e * 20, q * W, -60], PALE, [[0, 0], [90, 0], [90, 34], [0, 34]], CUT + 0.8);          // wings that hold the cutting back
-      const f0 = Math.min(s, s - e * 66), f1 = Math.max(s, s - e * 66); quad([[f0, w0, -12], [f1, w0, -12], [f1, w0, H], [f0, w0, H]], [(f0 + f1) / 2, 0, 40], STONE, [[f0, -12], [f1, -12], [f1, H], [f0, H]], CUT + 0.3); }
-    { const f0 = Math.min(s, s - e * 66), f1 = Math.max(s, s - e * 66); quad([[f0, -W, H], [f1, -W, H], [f1, W, H], [f0, W, H]], [s, 0, 0], PALE, [[0, 0], [66, 0], [66, 2 * W], [0, 2 * W]], CUT + 0.8); block(Math.min(s, s + e * 3), Math.max(s, s + e * 3), -r - 12, r + 12, H - 5, H + 1.6, PALE, CUT + 0.8, { under: true }); block(Math.min(s + e * 1, s + e * 4), Math.max(s + e * 1, s + e * 4), -5.5, 5.5, t.h + 0.8, H - 5, PALE, CUT + 0.95, { under: true }); }          // roof, cornice, keystone
+      for (let j = 0; j < 3; j++) { const a = s - e * 40 * j, b = s - e * 40 * (j + 1), f0 = Math.min(a, b), f1 = Math.max(a, b); quad([[f0, w0, -12], [f1, w0, -12], [f1, w0, H], [f0, w0, H]], [(f0 + f1) / 2, 0, 40], STONE, [[f0, -12], [f1, -12], [f1, H], [f0, H]], CUT + 0.3); } }
+    { for (let j = 0; j < 3; j++) { const a = s - e * 40 * j, b = s - e * 40 * (j + 1), f0 = Math.min(a, b), f1 = Math.max(a, b); quad([[f0, -W, H], [f1, -W, H], [f1, W, H], [f0, W, H]], [s, 0, 0], PALE, [[f0, 0], [f1, 0], [f1, 2 * W], [f0, 2 * W]], CUT + 0.8); } block(Math.min(s, s + e * 3), Math.max(s, s + e * 3), -r - 12, r + 12, H - 5, H + 1.6, PALE, CUT + 0.8, { under: true }); block(Math.min(s + e * 1, s + e * 4), Math.max(s + e * 1, s + e * 4), -5.5, 5.5, t.h + 0.8, H - 5, PALE, CUT + 0.95, { under: true }); }          // roof, cornice, keystone
     for (let k = -4; k <= 4; k++) { const p = LINE.place(s + e * 3.6, k * (r + 8) / 4.5, H - 6.5); kit.railLamps.push([p.x, p.y, p.z, t.great ? 3.4 : 2.6, [1.0, 0.66, 0.32], 1.5]); }
     yield;
   }
