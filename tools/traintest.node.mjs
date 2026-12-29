@@ -1,0 +1,31 @@
+// The trains of the Highstair (src/train.js) with the real fight in plain Node: they keep to the rails, go into the fight and out of it, come off the line, run into rock, change tracks and fall off the Harp. node tools/traintest.node.mjs
+import * as THREE from 'three';
+import { Flight } from '../src/flight.js';
+import { Combat } from '../src/combat.js';
+import { trains, line, CARS } from '../src/train.js';
+import { LINE, HARP, at, beside } from '../src/areas/peaks-line.js';
+let bad = 0; const ok = (what, good, more = '') => { console.log(`${good ? 'PASS' : 'FAIL'} ${what} ${more}`); if (!good) bad++; };
+const MID = 32768, flight = new Flight({ pitch: 0 }), world = { noise: null, cloudAt: () => 0, cloudBetween: () => 0, reset: false }, news = [];
+const C = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight }); C.onEvent = (n, a, b) => { if (/^train|^kill/.test(n)) news.push([+C.now.toFixed(1), n, typeof b === 'object' ? '' : b]); }; C.toast = () => {}; C.setEnabled(false); C.setLevel?.('normal');
+const land = (x, z) => LINE.ground(x, z, LINE.kind(beside(x, z)?.s ?? 0).kind === 'viaduct' ? 1060 : (beside(x, z)?.y ?? 900)); C.ground = (x, z) => land(x - MID, z - MID); C.landBetween = () => false;
+const M = trains(C), still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0 }; let now = 0;
+const near = s => { const p = LINE.place(s, 900, 700); flight.pos.set(p.x + MID, p.y, p.z + MID); };
+const run = (secs, each) => { for (let t = 0; t < secs; t += 1 / 60) { C.player.invuln = 9; C.update(1 / 60, still, now += 1 / 60); each?.(); } };
+const fresh = (s, o) => { M.clear(); C.reset(); news.length = 0; near(s); return C.spawnTrain({ s, ...o }); };
+
+let T = fresh(9600, { cars: ['loco', 'tender', 'ammo', 'ammo', 'gun', 'wagon', 'van'], speed: 28, dir: -1 }); run(0.5);
+ok('seven cars, all in the fight', T.cars.filter(q => q.e.alive && q.real).length === 7, T.cars.map(q => q.e.kind).join(' '));
+let far = 0, gap = 0; run(20, () => { for (const q of T.cars) { const b = beside(q.x, q.z); far = Math.max(far, Math.abs(Math.abs(b.side) - 14)); } for (let i = 1; i < 7; i++) gap = Math.max(gap, Math.abs(Math.hypot(T.cars[i].x - T.cars[i - 1].x, T.cars[i].z - T.cars[i - 1].z) - (CARS[T.cars[i].kind].long + CARS[T.cars[i - 1].kind].long) / 2 - 1.4)); });
+ok('each keeps to its rails', far < 0.6, far.toFixed(2)); ok('and to the one before it', gap < 1.2, gap.toFixed(2)); ok('it has gone 560 m', Math.abs(9600 - T.s - 28 * 20.5) < 12, T.s.toFixed(0));
+near(8000); run(45); ok('into the fifth tunnel and out again', news.some(n => n[1] === 'train:in') && news.some(n => n[1] === 'train:out'), JSON.stringify(news.slice(0, 4)));
+T = fresh(8050, { cars: ['loco', 'tender', 'ammo', 'van'], speed: 0, dir: -1 }); run(1); ok('in a tunnel nobody finds it', T.cars.every(q => !q.real));
+T = fresh(10500, { cars: ['loco', 'tender', 'ammo', 'ammo', 'ammo', 'wagon', 'van'], speed: 28, dir: 1 }); run(1); C._kill(T.cars[2].e, 'missile'); run(6); ok('one ammunition wagon takes the others with it', T.left('ammo') === 0, `left ${T.left()} ${JSON.stringify(news.map(n => n.slice(0, 3).join(' ')))}`); ok('the locomotive goes on, or the train is told as gone', T.gone || T.speed > 10);
+T = fresh(11500, { cars: ['loco', 'tender', 'wagon', 'wagon', 'van'], speed: 28, dir: 1 }); run(1); C._kill(T.cars[0].e, 'missile'); run(14); ok('without its locomotive it is gone, and stands', T.gone && T.units.every(u => u.v === 0), T.units.map(u => u.v).join());
+T = fresh(9000, { cars: ['loco', 'tender', 'ammo', 'wagon'], speed: 28, dir: -1 }); line.shut('five', 1); run(45); ok('it runs into the rock before the shut tunnel', T.gone, `s ${T.s?.toFixed?.(0)} ${JSON.stringify(news.map(n => n.slice(0, 3).join(' ')))}`);
+T = fresh(9000, { cars: ['loco', 'tender', 'coach', 'coach'], speed: 28, dir: -1, ours: true }); line.shut('five', 1); run(60); ok('ours stops before it', !T.gone && T.speed === 0 && T.held, `s ${T.s.toFixed(0)}, mouth 8250`); line.clear(); run(30); ok('and goes on when it is free', T.speed > 10, T.speed.toFixed(1));
+T = fresh(9500, { cars: ['loco', 'tender', 'coach', 'coach', 'van'], speed: 24, dir: 1, ours: true }); line.points[1].set = 1; run(30); ok('points lead it over to the other track', T.track === 0 && Math.abs(beside(T.cars[0].x, T.cars[0].z).side + 14) < 0.5, beside(T.cars[0].x, T.cars[0].z).side.toFixed(1));
+T = fresh(HARP.from + 900, { cars: ['loco', 'tender', 'wagon', 'flat', 'van'], speed: 28, dir: 1 }); run(1); C._kill(T.cars[2].e, 'missile'); run(16); const low = Math.min(...T.cars.map(q => q.y)); ok('off the Harp it falls to the floor of the valley', low < 1100, low.toFixed(0));
+T = fresh(HARP.from + 200, { cars: ['loco', 'tender', 'wagon'], speed: 28, dir: 1 }); line.harp[2] = line.now; run(16); ok('where the Harp is gone it falls', T.cars[0].y < 1100, T.cars[0].y.toFixed(0));
+T = fresh(15000, { cars: ['loco', 'tender', 'coach'], speed: 20, dir: -1, ours: true }); C._hitFriend?.(T.cars[2].e, 500); run(0.2); ok('one of ours can be lost', !T.cars[2].alive, news.map(n => n[1]).join()); M.clear(); ok('nothing is left', !C.enemies.some(e => e.alive && e.site) && !line.trains.length);
+const t0 = performance.now(); T = fresh(15000, { cars: Array(9).fill('wagon').map((k, i) => i ? k : 'loco'), speed: 20 }); const M2 = M; let t1 = performance.now(); for (let i = 0; i < 2000; i++) M2.update(1 / 60); console.log('a train of nine:', ((performance.now() - t1) / 2000).toFixed(3), 'ms a frame'); void t0; void at;
+console.log(bad ? `${bad} FAIL` : 'all good'); process.exit(bad ? 1 : 0);
