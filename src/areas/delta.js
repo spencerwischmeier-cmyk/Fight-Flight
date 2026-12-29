@@ -3,7 +3,7 @@
 import { height, ground, water, mist, Shape, PLACES, COURSES, TEETH, roofAt, bankAt, inAt, beachAt, cliffAt, sandAt, nearFall } from './delta-shape.js';
 import { noise } from './desert-shape.js';
 import { SKY } from './delta-sky.js';
-import { CLIFF_GLSL, GLITTER_GLSL, LEAF_GLSL, WATER_GLSL, WATER_PARS, roofWords } from './delta-roof.js';
+import { BANK_GLSL, BANK_PARS, CLIFF_GLSL, GLITTER_GLSL, LEAF_GLSL, WATER_GLSL, WATER_PARS, roofWords } from './delta-roof.js';
 import { under, hold, atDoor } from './delta-cave.js';          // (the hall behind the Long Veil)
 export { COURSES };
 const LEAF = [0.038, 0.055, 0.0205];      // (the green all its trees are measured from)
@@ -23,7 +23,7 @@ export const AREA = {
     { name: 'grass', colour: [0.060, 0.066, 0.027], picture: 'grass', scale: 12, strong: 1, patchy: 1.4 },
     { name: 'mud', colour: [0.190, 0.118, 0.060], picture: 'stone', scale: 17, strong: 0.45, patchy: 1.2 },
   ],
-  glsl: { pars: LEAF_GLSL + WATER_PARS, ground: `${WATER_GLSL}
+  glsl: { pars: LEAF_GLSL + WATER_PARS + BANK_PARS.replaceAll('UGRID', '2048.0'), relief: BANK_GLSL.replaceAll('UGRID', '2048.0'), ground: `${WATER_GLSL}
   // banks: mud by the water, pale sand on the back of a beach, drawn in low ripples; and what the last flood left, in lines along the shore
   { float bank1 = w.w * smoothstep(-130.0, -60.0, shoreM) * (1.0 - river); if (bank1 > 0.02) { float dry = smoothstep(-6.0, -34.0, shoreM + 16.0 * (mid - 0.5) + 8.0 * (fine - 0.5)); vec3 sand1 = mix(vec3(0.182, 0.142, 0.090) * (0.74 + 0.52 * fine), vec3(0.050, 0.058, 0.024) * (0.6 + 0.8 * fine), smoothstep(0.50, 0.62, 0.55 * mid + 0.45 * fine + 0.06 * smoothstep(-20.0, -70.0, shoreM))),      /* (scrub and creepers come down over it) */ mud1 = vec3(0.112, 0.076, 0.045) * (0.8 + 0.4 * fine);
       float left9 = 1.0 - smoothstep(0.0, 1.6 + metres, abs(fract((shoreM + 11.0 * (mid - 0.5)) / 13.0) - 0.5) * 13.0); vec3 lie = mix(mud1, sand1, dry) * (1.0 - 0.30 * left9 * min(1.0, 1.6 / (1.6 + metres))); { float black1 = blackOf(land); if (black1 > 0.0) { lie = mix(lie, vec3(0.040, 0.031, 0.021) * (0.7 + 0.6 * fine), 0.85 * black1); bank1 *= 1.0 - black1 * smoothstep(-5.0, -14.0, shoreM + 14.0 * (mid - 0.5)); } }      /* (dark water has dark banks, and narrow ones) */ float slope1 = smoothstep(0.15, 0.24, 1.0 - flat1.y); lie = mix(lie * (1.0 - 0.66 * night9), vec3(0.034, 0.047, 0.018) * (0.55 + 0.9 * fine), slope1);      /* (where a corner of the bank stands up it is overgrown: a cone of bare sand by the river is a tent) */ { float camp1 = 1.0 - smoothstep(210.0, 290.0, length((land - vec2(500.0, -900.0)) * vec2(1.0, 1.2))); if (camp1 > 0.0) lie = mix(lie, mix(vec3(0.050, 0.038, 0.026), vec3(0.102, 0.080, 0.054), smoothstep(0.38, 0.62, 0.6 * fine + 0.4 * mid)) * (1.0 - 0.45 * night9), camp1 * 0.85); }      /* (the camp's yard: earth that hundreds walk on) */ alb = mix(alb, lie, bank1 * 0.92); bank1 *= 1.0 - slope1; gloss = max(gloss, bank1 * (1.0 - dry) * 0.5); } }

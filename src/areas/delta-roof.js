@@ -23,13 +23,45 @@ export const roofWords = (leaf, colour, scale) => /* glsl */`
     if (far5 > 0.0) { const mat2 e5 = mat2(0.39, 0.92, -0.92, 0.39) / 73.0; float l5b = max(0.0, log2(across5 * 128.0 / 73.0)); n5b = textureLod(uNoise, e5 * p + 0.3, l5b).g - 0.5; emb5 = n5b + 0.5 - textureLod(uNoise, e5 * (p + uSunAz * 7.0) + 0.3, l5b).g; }      // (a crown is a hump of this noise: lighter toward the light than behind)
     leafy *= mix(0.10 + 1.22 * deep5, 0.60 + 0.9 * (deep5 - 0.45), far5 * 0.6) * max(1.0 + 0.30 * (fine - 0.5) + n5a * (0.30 + 1.1 * far5) + n5b * 1.0 * far5 + emb5 * (1.2 + 2.4 * vVeil.x) * far5, 0.22);
     leafy *= mix(0.55, 1.0, smoothstep(300.0, 760.0, dist));      // (near by, and as far as a phone that has to save still lays them, the trees of scatter.js stand on it, and what is seen of it is what lies between them)
-    { float side5 = smoothstep(0.08, 0.28, 1.0 - flat1.y); if (side5 > 0.0) { float a5 = shoreM > -40.0 && vBank > 0.01 ? textureLod(uNoise, p / 83.0 + 0.3, max(0.0, log2(metres * 128.0 / 83.0))).r - 0.5 : 0.0; leafy *= 1.0 - (0.34 - 0.24 * vBank) * side5; leafy *= mix(1.0, (0.55 + 0.95 * smoothstep(-4.0, -15.0, shoreM + 14.0 * a5)) * (1.0 + 2.6 * a5), side5 * vBank); } }      // (the side of a wall of trees: what is behind the leaves of those in front; along a river it is no slab: heads that lean out over the water with the light on them, and dark between and under them)
+    { float side5 = smoothstep(0.08, 0.28, 1.0 - flat1.y); if (side5 > 0.0) { float a5 = shoreM > -40.0 && bank0 > 0.01 ? textureLod(uNoise, p / 83.0 + 0.3, max(0.0, log2(metres * 128.0 / 83.0))).r - 0.5 : 0.0; leafy *= 1.0 - (0.34 - 0.24 * bank0) * side5; leafy *= mix(1.0, (0.55 + 0.95 * smoothstep(-4.0, -15.0, shoreM + 14.0 * a5)) * (1.0 + 2.6 * a5), side5 * bank0); } }      // (the side of a wall of trees: what is behind the leaves of those in front; along a river it is no slab: heads that lean out over the water with the light on them, and dark between and under them)
     // (how it faces: every crown its own way, and farther off heaps of crowns)
-    float l5h = max(0.0, log2(across5 * 128.0 / 143.0)); vec2 ph5 = mat2(0.94, 0.34, -0.34, 0.94) * p / 143.0; vec2 heap5 = vec2(textureLod(uNoise, ph5 + 0.13, l5h).b, textureLod(uNoise, ph5 + 0.61, l5h).b) - 0.5; lean5 = vec3(n5.x * 0.80 + heap5.x * (0.4 + 1.1 * far5), 0.0, n5.y * 0.80 + heap5.y * (0.4 + 1.1 * far5)) * roof; reach5 = mix(1.0, smoothstep(0.08, 0.55, deep5) * 1.12, roof * (1.0 - 0.6 * far5)); reach5 *= 1.0 - (0.55 - 0.25 * vBank) * roof * smoothstep(0.15, 0.5, 1.0 - flat1.y);      // (a wall of trees shades itself: with the sun low it stood there like a bank of clay)
+    float l5h = max(0.0, log2(across5 * 128.0 / 143.0)); vec2 ph5 = mat2(0.94, 0.34, -0.34, 0.94) * p / 143.0; vec2 heap5 = vec2(textureLod(uNoise, ph5 + 0.13, l5h).b, textureLod(uNoise, ph5 + 0.61, l5h).b) - 0.5; lean5 = vec3(n5.x * 0.80 + heap5.x * (0.4 + 1.1 * far5), 0.0, n5.y * 0.80 + heap5.y * (0.4 + 1.1 * far5)) * roof; reach5 = mix(1.0, smoothstep(0.08, 0.55, deep5) * 1.12, roof * (1.0 - 0.6 * far5)); reach5 *= 1.0 - (0.55 - 0.25 * bank0) * roof * smoothstep(0.15, 0.5, 1.0 - flat1.y);      // (a wall of trees shades itself: with the sun low it stood there like a bank of clay)
     if (uDayK.w > 0.0) reach5 *= 1.0 - 0.80 * uDayK.w * roof * smoothstep(0.05, 0.80, dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz));      // (whoever looks toward a low sun sees the side of every crown that is in its own shade. Painted flat they were all lit, and the forest beyond the last standing trees a dry plain with bushes on it)
     // (an open bog: sedge and floating grass, and black pools that hold the sky)
     if (stand5.w > 0.0) { float pool5 = smoothstep(0.52, 0.60, 0.55 * mid + 0.45 * fine + 0.10 * (n2 - 0.5)), bog5 = stand5.w; leafy = mix(leafy, mix(mix(vec3(0.052, 0.058, 0.022), vec3(0.090, 0.084, 0.036), smoothstep(0.35, 0.65, fine)), vec3(0.012, 0.012, 0.009), pool5), bog5); lean5 *= 1.0 - bog5; reach5 = mix(reach5, 1.0, bog5); pond9 = bog5 * pool5; roof *= 1.0 - bog5; }
   }`;
+// The banks of the rivers, for every point of the picture (DELTA, round 38). The land's squares are 20 to 160 metres wide and an arm of the river is a hundred: whatever was done to their corners, now one stood in the water and now one in the trees, and the banks ran along
+// like the teeth of a saw. So the squares are only the screen that this is painted on. A look goes in a straight line; where it comes down through the height of the tree tops (vRel.y over the water), is there forest? Then that is what he sees, and not what lies behind it. If
+// not, it goes on down until it meets the side of the forest, or the mud, or the water. The picture of shores says to the metre where they are, and it is smooth. p, land, uv, uv2, flat1, metres, goX, goY, mid and fine are moved to the place that is really seen.
+export const BANK_PARS = /* glsl */`
+float wall9 = 0.0, high9 = 0.0;      // (1: this is the side of the forest; how high up it, 0 at the water to 1 at the tops)
+float forestAt(vec2 at, vec2 at0) {      // metres to the edge of the forest: over 0 in it
+  vec2 u = at / (2.0 * uHalf) + 0.5 + 0.5 / UGRID; float s = (textureLod(uOpen, u + 0.5 / UGRID, max(0.0, log2(metres / 60.0))).g - 0.50196) * 255.0, f = textureLod(uGround, u, max(0.0, log2(metres / 30.0))).r; vec2 n = textureLod(uNoise, at0 / 71.0, max(0.0, log2(metres * 128.0 / 71.0))).rg - 0.5;
+  return min(-8.0 - s, f > 0.95 ? 200.0 : f < 0.05 ? -20.0 : (f - 0.5) * 26.0 + 7.0) + 20.0 * n.x + 7.0 * n.y; }
+`;
+export const BANK_GLSL = /* glsl */`
+  float px9 = dist * 0.5 * (length(dFdx(rd)) + length(dFdy(rd)));
+  if (vRel.z > 0.01 && inside > 0.5) {
+    float top9 = vRel.y, a9 = clamp(vRel.x, 0.0, top9), l9 = max(length(rd.xz), 1e-3), m9 = rd.y / l9, far9 = dist * l9, moved9 = 0.0; vec2 go9 = rd.xz / l9; int hit9 = 0;      // (hit9: 1 the tops, 2 the side, 3 mud or water)
+    float s9 = (textureLod(uOpen, uv2, 0.0).g - 0.50196) * 255.0;
+    if (s9 > -100.0 || a9 < top9 - 0.5) {
+      float t0 = m9 < -1e-4 ? (a9 - top9) / -m9 : -1e6; bool over9 = t0 > -0.98 * far9; t0 = max(t0, -0.98 * far9);
+      if (over9 && forestAt(land + go9 * t0, p + go9 * t0) > 0.0) { hit9 = 1; moved9 = t0; }
+      else {
+        float low9 = a9 * smoothstep(5.0, 11.0, a9), t1 = m9 < -1e-4 ? min(low9 / -m9, 200.0) : 200.0, t = 0.0, c = t0 > -0.01 ? -1.0 : forestAt(land, p);
+        if (c >= 0.0) { hit9 = 2; for (int i = 0; i < 4; i++) { t = max(t - max(min(c, 60.0), 0.5), t0); c = forestAt(land + go9 * t, p + go9 * t); if (c < 0.6) break; } moved9 = t; }
+        else if (low9 > 0.0 || m9 > -1e-4) { t = min(1.0, t1); for (int i = 0; i < 6; i++) { c = forestAt(land + go9 * t, p + go9 * t); if (c > -1.0) { hit9 = 2; break; } if (t >= t1) break; t = min(t - c, t1); } moved9 = t; if (hit9 == 0) { if (m9 < -1e-4) hit9 = 3; else moved9 = 0.0; } }
+        else hit9 = 3;
+      }
+    }
+    if (hit9 > 0) {
+      vec2 by9 = go9 * moved9; p += by9; land += by9; uv += by9 / (2.0 * uHalf); uv2 = uv + 0.5 / UGRID; high9 = clamp((a9 + m9 * moved9) / max(top9, 1.0), 0.0, 1.0); bank0 = hit9 < 3 ? vRel.z : 0.0;
+      if (hit9 == 2) { wall9 = 1.0; vec2 e9 = vec2(24.0 / (2.0 * uHalf), 0.0), w9 = vec2(textureLod(uOpen, uv2 + e9, 0.0).g - textureLod(uOpen, uv2 - e9, 0.0).g, textureLod(uOpen, uv2 + e9.yx, 0.0).g - textureLod(uOpen, uv2 - e9.yx, 0.0).g); w9 = normalize(w9 - go9 * 0.01); flat1 = normalize(vec3(w9.x, 0.45, w9.y)); metres = px9; goX = vec2(px9, 0.0); goY = vec2(0.0, px9); }
+      else if (a9 < top9 - 0.5) { float k9 = smoothstep(0.5, 3.0, top9 - a9); flat1 = normalize(mix(flat1, vec3(0.0, 1.0, 0.0), k9)); float n9 = max(-rd.y, 0.03); metres = mix(metres, px9 * max(inversesqrt(n9), 0.26 / n9), k9); goX = mix(goX, vec2(-go9.y, go9.x) * px9, k9); goY = mix(goY, go9 * px9 / n9, k9); }
+      lodM = log2(metres); vec2 q9 = p + vWorld.y * vec2(0.30, 0.20); mid = textureLod(uNoise, q9 / 330.0, max(0.0, lodM - 1.4)).r; fine = textureLod(uNoise, q9 / 41.0, lodM + 2.632268).g;
+    }
+  }
+`;
 // The rivers as they are from above (the land's own water, land-shader.js, has ripples, froth and mirror, all of them gone by 700 metres: from there it was beige paint). The current draws what it carries out into streaks a quarter of a mile long, pale and dark;
 // along the inner banks lie shoals and bars of sand, drawn out the same way; and the wind roughens it in fields, darker, for they lean toward whoever looks
 export const WATER_PARS = /* glsl */`
