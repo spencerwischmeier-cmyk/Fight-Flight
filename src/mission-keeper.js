@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { game, on } from './game.js';
 import { High, at, me, foe, p2, clamp } from './peak-kit.js';
 import { behind, wantBehind } from './behind.js';
+import { HALT, spotAt } from './areas/peaks-things-plan.js';
 
 const H = at('The Harp'), SEEN = 21;          // (seconds that something is not right before it is seen)
 const LINE = [[4400, -15800], [3000, -12200], [900, -10600], [1500, -9300], [2400, -8000], [900, -5400], [-300, -3300], [-900, -3000]].map(([x, z]) => p2(H(x, z)));
@@ -75,7 +76,7 @@ export class Keeper50 extends High {
   total(...kinds) { const K = this.K; let n = 0; if (K) for (const e of K.slots) if (kinds.includes(e.fort?.kind)) n++; return n; }
   begin(n) {
     this.wearT = 0; this.helpT = 0; this.helped = 0; if (n === 1) { this.after3(3.5, () => this.once('w60Street', 6, 0, 6)); this.after3(this.pick({ easy: 38, normal: 52, hard: 78 }), () => this._wings()); } if (n === 2) this.after3(12, () => this._wings()); if (n === 3) this.after3(6, () => this.once('v60Leave', 6, 0, 10));
-    if (n === 4) { this.after3(5.5, () => this.once('b60Clocks', 7, 0, 9)); this.after3(19, () => this.once('b60Board', 7, 0, 10)); this.after3(15, () => this._look()); }
+    if (n === 4) { this.after3(5.5, () => this.once('b60Clocks', 7, 0, 9)); this.after3(17.2, () => this._look()); this.after3(27.5, () => this.once('b60Board', 7, 0, 8)); }
   }
   // Whistler and Ember Two come when it has been going on for a while
   _wings(late = false) { if (this.winged) return; this.winged = true; const l = this.C.spawnFriends?.(2, { bearing: 150, distance: 900, hold: 4, quiet: true }) ?? []; l.forEach((f, i) => { f.name = i ? 'Ember Two' : 'Whistler'; f.hp = f.maxHp = 700; f.after = 'jets'; }); if (l.length && !late) { this.tell.toast('Whistler and Ember Two are with you', 'good'); this.once('i60With', 6, 0.3, 9); } this.mates = l; }
@@ -103,10 +104,13 @@ export class Keeper50 extends High {
     if (n === 1) { f.total = K.need?.[0] ?? 6; f.done = Math.min(f.total, this.count(...ROOFS)); f.complete = f.done >= f.total || at0 > 0 || falling; }
     else if (n === 2) { f.total = K.need?.[1] ?? 4; f.done = Math.min(f.total, this.count('engine')); f.complete = f.done >= f.total || at0 > 1 || falling; }
     else if (n === 3) { f.total = 0; f.complete = falling; }
-    else { f.left = undefined; f.complete = this.pt > 33; }
+    else { f.left = undefined; f.complete = this.pt > 34; }
   }
-  // the morning: over the valley, the first smoke from the chimneys of Underledge
-  _look() { const B = game.boss; if (!B?.glimpse) return; const eye = this.world(-250, 2500, 1330, new THREE.Vector3()), to = this.world(-1900, 700, 1000, new THREE.Vector3()); eye.y = Math.max(eye.y, this.land(eye.x, eye.z) + 40); B.glimpse({ s: 7, eye, at: to, fov: 44 }); }
+  // the morning after: the first light on the pass, and the one lit window of signal box nine. (Asked again until the film of the end is over)
+  _look() {
+    const B = game.boss; if (!B?.glimpse || this.looked || this.pt > 27) return; const h = spotAt(HALT, HALT.box.u, HALT.box.v), e = spotAt(HALT, HALT.box.u - 62, HALT.box.v + 46), at1 = this.world(h.x, h.z, 0, new THREE.Vector3()), eye = this.world(e.x, e.z, 0, new THREE.Vector3()); at1.y = this.land(at1.x, at1.z) + 11; eye.y = this.land(eye.x, eye.z) + 17;
+    if (B.glimpse({ s: 7.5, eye, at: at1, fov: 46 })) { this.looked = true; this.thing('halt')?.light?.(1); this.once('b60Board', 8, 0.6, 10); } else this.after3(0.5, () => this._look());
+  }
   points(put, n) {
     const K = this.K; if (n <= 0) { this.world(3000, -12200, 0, _w); put(_w.x, this.land(_w.x, _w.z) + 60, _w.z, 'High Halt'); return; } if (n >= 4 || !K?.busy) return; if (K.hidden && K.leadAt) { put(K.leadAt.x, K.leadAt.y + 90, K.leadAt.z, 'The lower mouth'); return; } if (K.pos.distanceTo(this.C.player.pos) > 2600) put(K.pos.x, K.pos.y + 160, K.pos.z, 'The Stairkeeper');
   }
