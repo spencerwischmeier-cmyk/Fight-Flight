@@ -168,8 +168,19 @@ export const LINES_FOUR = {
   i49Lit: i('Desk is boring. I am coming out. Leave me one of those who lit it.', 'grinning'),
   a49Win: a('The fire is out at the foot of the steps. Drover says he has been wetter, but not often.'),
   // ---- 50: The Ferryman
-  a50Brief1: a('One island in the Sleeping Pool was never on the map, Ember One.'),
+  a50Brief1: a('One island in the Sleeping Pool was never on the map, Ember One. Yesterday we counted it twice.'),
   h50Brief2: h('I asked them to let it lie. I want that written down somewhere. I did ask.'),
+  s50Brief3: s('My grandmother told us about a stone man in the river, who carried people over for nothing. One night he was gone. Now you know what I know.', 'quiet, for once'),
+  a50Go: a('Down the river to the Pool. Have a look at it. Only a look.'),
+  v50Still: v('There is nobody on their radio tonight. Nobody at all. I do not like it.'),
+  i50Frogs: i('Listen. The frogs have stopped.', 'whisper'),
+  v50Crane: v('One crane less. It walks with a limp now.'),
+  i50Wheel: i('That was a wheel! I greased that wheel for a year. Badly!', 'fierce joy'),
+  i50With: i('Two more for you. I know this thing from the inside, and I hated every deck of it.'),
+  s50Near: s('We see its lamps from the bridge! We see it from the bridge!', 'frightened, loud'),
+  s50Him: s('That is him. That is the old ferryman. They built it round him.', 'very quiet'),
+  s50Stands: s('He is still standing. The river goes round him. My grandmother would have shouted at all of us to go home and sleep.', 'moved, dry'),
+  h50Wet: h('I am on the bank. I have wet feet, and nothing left to count. It is a curious feeling. Good night, pilot.', 'soft, tired, almost light'),
   a50Win: a('It is over. The river is going round it. It will do that for a long time.'),
 };
 // The last page of the act, and the words over the debrief of its last mission (VEIL's to better)

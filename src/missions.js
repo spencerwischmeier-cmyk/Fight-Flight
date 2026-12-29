@@ -1399,6 +1399,7 @@ function showBrief(id, again = false) {
   if (m.look && game.ahead) { wantBehind('act2'); game.ahead.want('north look', function* () { while (!behind('act2') && !lost('act2')) yield 'wait'; behind('act2')?.readyNorth(m); }); }
   if ((m.rescue || m.raid || m.lamp) && game.ahead) { wantBehind('act2'); game.ahead.want(m.raid ? 'lamps' : 'raft', function* () { while (!behind('act2') && !lost('act2')) yield 'wait'; const s = behind('act2'); s?.readyRaft(); yield; if (m.raid) s?.readyLamps(m.raid.lamps.length); }); }
   if (m.act === 3 && game.ahead) { wantBehind('act3'); game.ahead.want('act3-' + m.id, function* () { while (!behind('act3') && !lost('act3')) yield 'wait'; const s = behind('act3'); if (s) yield* s.readyAct3(game.combat, m); }); }          // (src/act3-show.js)
+  if (m.ahead && game.ahead) game.ahead.want('ahead-' + m.id, () => m.ahead(game.combat));          // (what a mission has to build itself while its briefing is read: a generator. src/mission-ferryman.js)
   game.sound?.expect?.(m);                    // (this mission's radio lines are fetched now)
   // Sundial reads the briefing out, once its lines have been recorded (until then the words above are all there is)
   hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (and stops reading the one before, seen in a browser: it went on over the next)
