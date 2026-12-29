@@ -32,12 +32,25 @@ const inside = s => { for (const t of TUNNELS) if (s > t.from + 1 && s < t.to - 
 
 // ---- the bed, forty-nine kilometres of it, with its shoulders of broken stone; poles and wires beside it
 function* bed(kit) {
-  const { T, quad, deck } = tools(kit); let n = 0;
+  const { T, quad, deck } = tools(kit), h = kit.heightAt, over = (s, u) => { const p = LINE.place(s, u, 0, F); return h(p.x, p.z) - p.y; }; let n = 0;
+  // Where the hill falls away beside it, a wall of great stones with buttresses holds the bed up; where it was cut into the hill, a lower one keeps the hill back. (Behind them the squares of the land come to its edge as they please.)
+  function walls(s0, s1, e) {
+    const m = (s0 + s1) / 2, f0 = LINE.flatAt(s0), f1 = LINE.flatAt(s1), d = Math.min(over(m, e * (LINE.flatAt(m) + 26)), over(s0, e * (f0 + 30))), up = Math.max(over(m, e * (LINE.flatAt(m) + 20)), over(s1, e * (f1 + 20)));
+    if (d < -7) {
+      const a0 = e * (f0 + 4), a1 = e * (f1 + 4), low = Math.max(-46, Math.min(over(s0, e * (f0 + 9)), over(s1, e * (f1 + 9)), over(m, e * (LINE.flatAt(m) + 9))) - 7), lean = 0.10 * -low, b = [m, 0, -8], T1 = 1.5;
+      quad([[s0, a0 + e * lean, low], [s1, a1 + e * lean, low], [s1, a1, T1], [s0, a0, T1]], b, STONE, [[s0, low], [s1, low], [s1, T1], [s0, T1]], CUT + 0.4); quad([[s0, a0, T1], [s1, a1, T1], [s1, a1 - e * 1.8, T1], [s0, a0 - e * 1.8, T1]], b, PALE, [[s0, 0], [s1, 0], [s1, 1.8], [s0, 1.8]], CUT + 0.8);
+      quad([[s0, a0 - e * 1.8, T1], [s1, a1 - e * 1.8, T1], [s1, a1 - e * 1.8, -1.2], [s0, a0 - e * 1.8, -1.2]], [m, e * 400, 0], STONE, [[s0, T1], [s1, T1], [s1, -1.2], [s0, -1.2]], CUT + 0.4); quad([[s0, a0 - e * 1.8, -1.2], [s1, a1 - e * 1.8, -1.2], [s1, a1 - e * 14, -0.9], [s0, a0 - e * 14, -0.9]], [m, 0, -30], STONE, [[s0 % 4000, 40], [s0 % 4000 + s1 - s0, 40], [s0 % 4000 + s1 - s0, 52], [s0 % 4000, 52]], TRACK + 0.3);
+      for (const s of [s0 + (s1 - s0) * 0.25, s0 + (s1 - s0) * 0.75]) { const A = e * ((f0 + f1) / 2 + 4), o = A + e * (3.4 + lean), i = A + e * 1.2; for (const q of [-1, 1]) quad([[s + q * 2, A - e, low], [s + q * 2, o, low], [s + q * 2, i, -1.4], [s + q * 2, A - e, -1.4]], [s, A, low / 2], STONE, [[0, low], [4 + lean, low], [2, -1.4], [0, -1.4]], CUT + 0.45); quad([[s - 2, o, low], [s + 2, o, low], [s + 2, i, -1.4], [s - 2, i, -1.4]], [s, 0, low / 2], PALE, [[0, low], [4, low], [4, -1.4], [0, -1.4]], CUT + 0.45); quad([[s - 2, i, -1.4], [s + 2, i, -1.4], [s + 2, A - e, 0], [s - 2, A - e, 0]], [s, A, -20], PALE, [[0, 0], [4, 0], [4, 2], [0, 2]], CUT + 0.8); }
+    } else if (up > 9) {
+      const a0 = e * (f0 - 1.5), a1 = e * (f1 - 1.5), T1 = 8.5, b = [m, e * 400, 3]; quad([[s0, a0, -2.4], [s1, a1, -2.4], [s1, a1 + e * 0.9, T1], [s0, a0 + e * 0.9, T1]], b, STONE, [[s0, -2.4], [s1, -2.4], [s1, T1], [s0, T1]], CUT + 0.55); quad([[s0, a0 + e * 0.9, T1], [s1, a1 + e * 0.9, T1], [s1, a1 + e * 10, T1 + 3.5], [s0, a0 + e * 10, T1 + 3.5]], [m, e * 45, -40], PALE, [[s0, 0], [s1, 0], [s1, 9], [s0, 9]], CUT + 0.8);
+    }
+  }
   const cuts = [0, LINE.length]; for (const k of LINE.kinds) cuts.push(k.from, k.to); cuts.sort((a, b) => a - b);
   for (let i = 1; i < cuts.length; i++) {
     const a = cuts[i - 1], b = cuts[i], m = (a + b) / 2, k = LINE.kind(m); if (b - a < 1 || k.kind === 'viaduct' || k.kind === 'tunnel') continue; const N = Math.ceil((b - a) / 48);
     for (let j = 0; j < N; j++) {
       const s0 = a + (b - a) * j / N, s1 = a + (b - a) * (j + 1) / N; deck(s0, s1, 28);
+      if (k.kind === 'ground') for (const e of [-1, 1]) walls(s0, s1, e);
       for (const e of [-1, 1]) quad([[s0, e * 28, -0.35], [s1, e * 28, -0.35], [s1, e * 33, -3.4], [s0, e * 33, -3.4]], [(s0 + s1) / 2, 0, -9], STONE, [[s0 % 4000, 28], [s0 % 4000 + s1 - s0, 28], [s0 % 4000 + s1 - s0, 34], [s0 % 4000, 34]], TRACK + 0.3);
       if (++n % 60 === 0) yield;
     }
@@ -49,10 +62,9 @@ function* beside(kit) {
   const { T, P, quad, block } = tools(kit), h = kit.heightAt; let n = 0;
   for (let s = 60; s < LINE.length; s += 64) {
     if (inside(s) || s > HARP.from - 20 && s < HARP.to + 20 || SHEDS.some(q => s > q.from - 5 && s < q.to + 5) || s < 1600) continue;
-    at(s, F); const c = cos(F.heading), q = sin(F.heading), l = h(F.x - c * 70, F.z + q * 70), r = h(F.x + c * 70, F.z - q * 70), up = l > r ? -1 : 1, u = up * 29.5, on = s > NINE.from && s < NINE.to ? -up : up;          // (poles on the mountain's side, the wall on the valley's)
+    at(s, F); const c = cos(F.heading), q = sin(F.heading), l = h(F.x - c * 70, F.z + q * 70), r = h(F.x + c * 70, F.z - q * 70), up = l > r ? -1 : 1, u = up * 29.5, on = up;          // (poles on the mountain's side, the wall on the valley's)
     const foot = P(s, on * 29.5, -0.6), top = P(s, on * 29.5, 9.4); T.bar(foot, top, 0.17, WOOD, 1); for (const v of [8.1, 9.0]) T.bar(P(s, on * 29.5 - 1.3, v), P(s, on * 29.5 + 1.3, v), 0.09, WOOD, 1);
     const e = Math.min(s + 64, LINE.length); if (!inside(e) && !inside(s + 32)) for (const v of [8.2, 9.1]) for (const d of [-1.1, 1.1]) { const a = P(s, on * 29.5 + d, v), m = P(s + 32, on * 29.5 + d, v - 0.8), b = P(e, on * 29.5 + d, v); for (const [p, w] of [[a, m], [m, b]]) { T.solid(p[0], p[1] - 9, p[2]); T.face([[p[0], p[1] - 0.12, p[2]], [w[0], w[1] - 0.12, w[2]], [w[0], w[1] + 0.12, w[2]], [p[0], p[1] + 0.12, p[2]]], [0.05, 0.05, 0.05], 0, [[0, -0.12], [32, -0.12], [32, 0.12], [0, 0.12]], 1, WIRE); } }
-    if (LINE.kind(s).kind === 'ground' && abs(l - r) > 9) block(s, s + 64, Math.min(-u * 0.99, -u * 1.03), Math.max(-u * 0.99, -u * 1.03), -2.4, 0.75, STONE, CUT + 0.4, { ends: false, top: PALE });
     if (++n % 40 === 0) yield;
   }
   void quad; yield* T.doneSoft('beside the line', 2600, kit.railMat); kit.list.at(-1).still = true; kit.list.at(-1).own = false; yield;
