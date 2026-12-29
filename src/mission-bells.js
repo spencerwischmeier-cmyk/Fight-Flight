@@ -45,7 +45,7 @@ export const BELLS = {
     {
       goal: 'Stop the gliders: gun only', plan: 'Go where the bell rings, and stop the gliders with the gun', mood: 'low',
       objective: { type: 'job' }, at: { ...B(-11200, -1600), y: 2950, toward: B(-7400, -3700) },
-      tips: [{ at: 15, say: 'v57Shadow' }, { at: 15.5, toast: 'Look for its shadow on the snow' }],
+      tips: [{ at: 15.5, toast: 'Look for its shadow on the snow' }, { at: 21, say: 'v57Shadow' }],
       done: { toast: 'The bells are quiet' }, rest: 0,
     },
     {
@@ -101,7 +101,7 @@ export class Bells extends High {
     if (!this.pool) { this.pool = this.stand(Array.from({ length: POOL }, (_, i) => ({ kind: 'fuel', as: 'glider', x: SAD[0] + 60 * i, z: SAD[1], y: 3000, k: { ...COLD, shy: (C, e) => this._cold(C, e) } }))); for (const r of this.pool) this.hide(r); } const r = this.pool[this.gliders.length]; if (!r) return null;
     const g = { on: false, r, pos: new THREE.Vector3(), h: 0, bank: 0, pitch: 0, fade: 1, tint: 1, state: '' }; this.gliders.push(g); return g;
   }
-  _cold(C, e) { if (C.target === e && C.now > (this.coldT ?? 0) && (this.colds ?? 0) < 3) { this.coldT = C.now + 30; this.colds = (this.colds ?? 0) + 1; this.tell.toast('No heat to lock on: use the gun', 'info'); if (this.heard.has('b57First')) this.once('w57Gun', 5, 0.3, 11); } return 0; }
+  _cold(C, e) { if (C.target === e && C.now > (this.coldT ?? 0) && (this.colds ?? 0) < 3) { this.coldT = C.now + 30; this.colds = (this.colds ?? 0) + 1; this.tell.toast('No heat to lock on: use the gun', 'info'); if (this.heard.has('b57First')) this.once('w57Gun', 5, Math.max(0.3, 9 - this.pt), 11); } return 0; }
   // a: { wind, far (metres), up (metres over where it comes down), s (where on the line), v, tow (the tug it hangs on, and how many metres behind), x, z, y (if it is somewhere already) }
   _send(o) {
     const g = this._free(); if (!g) return null; const L = this.L, s = clamp(o.s ?? L.s - 1600 * (0.15 + 0.7 * Math.random()), 200, L.length), to = L.at(s, _o), [ux, uz] = way(o.wind + 0.35 * (Math.random() - 0.5));
