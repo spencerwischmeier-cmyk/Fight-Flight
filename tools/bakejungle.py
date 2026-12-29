@@ -270,6 +270,6 @@ def show(a, file, alpha, sun=(0.55, 0.62, 0.56), leaf=(0.050, 0.085, 0.020)):
     Image.fromarray((np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)[::-1]).save(file)
 if __name__ == '__main__':
     what = sys.argv[1:]; look = 'look' in what; what = [w for w in what if w != 'look'] or ['crowns', 'heads', 'roof']
-    if 'crowns' in what: h = crowns(); pack(h, 'art/delta-crowns.webp', 30); (show(h, 'shots/jungle-crowns.png', True) if look else None)
-    if 'heads' in what: h = heads(); pack(h, 'art/delta-heads-2.webp', 28); (show(h, 'shots/jungle-heads.png', True) if look else None)
-    if 'roof' in what: r = roof(); pack(r, 'art/delta-roof-2.webp', 27); (show(r, 'shots/jungle-roof.png', False) if look else None)
+    if 'crowns' in what: h = crowns(); pack(h, 'art/delta-crowns.webp', 26); (show(h, 'shots/jungle-crowns.png', True) if look else None)
+    if 'heads' in what: h = heads(); pack(h, 'art/delta-heads-2.webp', 22); (show(h, 'shots/jungle-heads.png', True) if look else None)
+    if 'roof' in what: r = roof(); pack(r, 'art/delta-roof-2.webp', 20); (show(r, 'shots/jungle-roof.png', False) if look else None)
