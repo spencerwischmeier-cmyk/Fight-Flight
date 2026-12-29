@@ -16,7 +16,7 @@ export const BROWN = {
   brief: ['a41Brief1', 'v41Brief2', 's41Brief3'],
   expect: 'Fly low and close past a boat: your wind takes its nets off, and you see what it is. Fishermen wave. The others shoot. Mind where your missiles land.',
   suits: { by: 'turn', text: 'One that turns well: the river is narrow, and you come round often.' },
-  lives: 4, leaks: 3, par: 270, ranks: { S: 9000, A: 8000, B: 6000, easy: { S: 7500, A: 6500, B: 5000 }, hard: { S: 11000, A: 9500, B: 7000 } },
+  lives: 4, leaks: 3, par: 270, ranks: { S: 9300, A: 8300, B: 6500, easy: { S: 7900, A: 7000, B: 5500 }, hard: { S: 11800, A: 10300, B: 7800 } },
   through: { one: 'A gun runner', many: 'gun runners', row: 'Out at sea', why: 'Too many of them reached the sea' },
   whys: { fishers: 'Too many fishermen were hurt' },
   hints: { fishers: 'Look first: low and close past every boat. And no missile while a fisherman is near.', leak: 'Look at the ones nearest the sea first.', down: 'Their guns are small. Come in along the river, low, and go on past.' },

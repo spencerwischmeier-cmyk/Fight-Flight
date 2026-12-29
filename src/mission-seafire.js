@@ -17,7 +17,7 @@ export const SEAFIRE = {
   brief: ['a45Brief1', 's45Brief2', 'a45Brief3'],
   expect: 'Look for the light behind the barges: the deeper they lie, the brighter it burns. It is too dark to lock from afar. Your flares are lamps: drop one on the way in, and you have twenty seconds of light.',
   suits: { by: 'armour', text: 'One that can take a hit: over the water there is nothing to hide behind.' },
-  lives: 4, par: 270, ranks: { S: 9500, A: 8200, B: 6200, easy: { S: 7800, A: 6800, B: 5200 }, hard: { S: 11800, A: 10200, B: 7600 } },
+  lives: 4, par: 270, ranks: { S: 8000, A: 7000, B: 4600, easy: { S: 6700, A: 6000, B: 5000 }, hard: { S: 9800, A: 8300, B: 5000 } },
   whys: { people: 'There were people on that barge' },
   hints: { people: 'Look at the wake first. The one that hardly glows carries no ammunition.', down: 'They shoot at what they see. When your flare has burnt out, so has theirs.' },
   bar: 'The line', barOnly: true, near: 60,
@@ -123,7 +123,7 @@ export class Fire extends Reed {
     let some = false; for (const b of this.list ?? []) if (b.kind === 'barge' && !b.dead && b.known && (b.dark || !b.e)) { some = true; put(b.pos.x, 5, b.pos.z, b.people ? 'Thin wake' : 'Bright wake'); } if (!some && !(this.list ?? []).some(b => b.known && b.kind === 'barge')) { const b = this.want?.[0]; if (b) put(b.pos.x + 300, 40, b.pos.z + 200, 'Somewhere here'); }
   }
   has(f) { return this.boat?.f === f; } shot() {}
-  rows() { return [['Boats sunk', String(this.sunk), this.sunk * 420], ['The people', this.aboard ? 'All forty aboard' : 'Still out there', this.aboard ? 1500 : 0], ...(this.holed ? [['Their barge hit', String(this.holed), -500 * this.holed]] : [])]; }
+  rows() { return [['Boats sunk', String(this.sunk), this.sunk * 550], ['The people', this.aboard ? 'All forty aboard' : 'Still out there', this.aboard ? 2800 : 0], ...(this.holed ? [['Their barge hit', String(this.holed), -500 * this.holed]] : [])]; }
   keep() { return { ...super.keep(), sunk: this.sunk, holed: this.holed }; }
   tellTest() { return `${(this.list ?? []).map(b => `${b.kind[0]}${b.people ? 'P' : ''}${b.dead ? 'x' : b.dark ? '.' : '!'}${Math.round(this.far(b.pos) / 100)}`).join(' ')} lights ${this.lights.length} ${this.spot && this.phase === 2 ? `along ${Math.round(-((this.C.player.pos.x - this.spot.x) * this.run1[0] + (this.C.player.pos.z - this.spot.z) * this.run1[1]))} side ${Math.round((this.C.player.pos.x - this.spot.x) * -this.run1[1] + (this.C.player.pos.z - this.spot.z) * this.run1[0])} up ${Math.round(this.C.player.pos.y)}` : ''} ${this.cells ? 'line ' + Array.from(this.cells, x => (x > 0.12 ? '#' : '.')).join('') : ''} ${this.boat ? `drover ${this.boat.stage} ${Math.round(this.boat.s)}` : ''} hunters ${(this.gunners ?? []).map(h => (h.dead ? 'x' : Math.round(Math.hypot(h.pos.x - this.people.pos.x, h.pos.z - this.people.pos.z)))).join(' ')}`; }
   release() { super.release(); this.boats.release(); this.boat?.release(); this.lights.length = 0; const S = this.C.jet?.moment?.blasts?.[3]; if (S?.seed === -7) { S.seed = -1; S.born = -9; } }

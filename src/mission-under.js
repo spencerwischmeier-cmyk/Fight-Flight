@@ -18,10 +18,10 @@ export const UNDER = {
   brief: ['a42Brief1', 's42Brief2', 'v42Brief3'],
   expect: 'Stay lower than the trees and nobody sees you. The bar shows how sure they are. At the island come up, point the nose at what is marked and hold it still: the camera does the rest.',
   suits: { by: 'turn', text: 'One that turns well: the river has bends, and the trees stand close.' },
-  lives: 4, par: 230, ranks: { S: 9000, A: 7600, B: 5400, easy: { S: 7300, A: 6200, B: 4400 }, hard: { S: 11000, A: 9200, B: 6400 } },
+  lives: 4, par: 230, ranks: { S: 8300, A: 6000, B: 4200, easy: { S: 6600, A: 4800, B: 3300 }, hard: { S: 10300, A: 7400, B: 5000 } },
   whys: { warned: 'They know. The island has been cleared' },
   hints: { warned: 'Lower. Under the tops of the trees nobody sees you, and over them everybody does.', down: 'Ease the turns, and use the brake before a bend and not in it.' },
-  bar: 'Seen', barOnly: true, finds: { easy: 6, normal: 5, hard: 4 },
+  bar: 'Seen', barOnly: true, finds: { easy: 6, normal: 5, hard: 5 },
   goal: { island: GOAL, reach: 1600 },
   start: { at: { ...G(5550, 19300), y: 95, toward: G(5000, 16800) } },
   camera: { near: 330, far: { easy: 1700, normal: 1350, hard: 1150 }, cone: { easy: 11, normal: 8.5, hard: 7 }, hold: { easy: 0.75, normal: 0.95, hard: 1.15 }, down: 0.055, wind: 3.2 },          // (wind: seconds until the next picture can be taken)
@@ -80,7 +80,7 @@ export class Under extends Reed {
       this.gun = this.boats.put([{ kind: 'gunboat', road: new Road(loop.map(([x, z]) => [x + 330, z])), s: 0, speed: 5, looked: true, theirs: true, nets: 0, lamp: 1, deep: 0.4 }])[0]; E.add({ x: 0, z: 0, boat: this.gun, name: 'The gunboat', say: 'The gunboat sees you', reach: 2200, low: 560, h: 9 });
       const list = this.come(2, 'fighter', G(-1500, 3500).x + 2500, G(-1500, 3500).z, 520, G(-1500, 6000), { hold: 999 }); for (const e of list) { e.kWas = e.k; e.k = { ...e.k, own: this.round, tag: 'PATROL' }; E.add({ e, name: 'The patrol', say: 'The patrol sees you', reach: 2300 }); } this.patrol = list;
     }
-    if (n === 1) { for (const t of CAMP.towers) E.add({ x: t.x - this.mid[0], z: t.z - this.mid[1], h: 18, reach: 1800, low: 300, pace: 0.29, name: 'The camp', say: 'The camp sees you', camp: true }); this.frame.on = true; this.boats.off(this.gun); for (const e of E.eyes) if (e.tower) e.on = false; }          // (at the island only the camp and the patrol look out: he has to come up three times)
+    if (n === 1) { for (const t of CAMP.towers) E.add({ x: t.x - this.mid[0], z: t.z - this.mid[1], h: 18, reach: 1800, low: 300, pace: this.pick({ easy: 0.27, normal: 0.27, hard: 0.23 }), name: 'The camp', say: 'The camp sees you', camp: true }); this.frame.on = true; this.boats.off(this.gun); for (const e of E.eyes) if (e.tower) e.on = false; }          // (at the island only the camp and the patrol look out: he has to come up three times)
     if (n === 2) {
       this.frame.on = false; E.eyes = E.eyes.filter(e => !e.camp && !e.boat); this._lay(this.out, this.m.away); if (!this.patrol.some(e => e.alive && e.kWas)) this.patrol = []; const way = [5600, 4300, 3000, 1900, 3000, 4300].map(s => { const p = this.out.at(s), q = this.here(p.x, p.z); return { x: q.x, z: q.z }; });
       this.after3(4, () => { this.helis = this.C.spawnHelis?.({ n: 2, x: way[0].x, z: way[0].z, path: way, high: 48, hold: 7 }) ?? []; for (const e of this.helis) E.add({ e, name: 'A helicopter', say: 'A helicopter sees you', reach: 1500, low: 620 }); this.once('v42Heli', 7, 0, 9); });
@@ -131,7 +131,7 @@ export class Under extends Reed {
   }
   has() { return false; }
   warned() { if (!this.eyes.under && this.phase !== 1) this.once('a42Over', 6, 0, 5); }
-  rows() { return [['Pictures', `${this.taken.length} of 3`, this.taken.length * 700 + this.fine * 250], ['Found', this.found ? String(this.found) : 'Never', this.found ? -450 * this.found : 2000], ...(this.under ? [['Under a rope or a bridge', String(this.under), this.under * 200]] : []), ...(this.torn ? [['Torn down', String(this.torn), -150 * this.torn]] : [])]; }
+  rows() { return [['Pictures', `${this.taken.length} of 3`, this.taken.length * 1100 + this.fine * 300], ['Found', this.found ? String(this.found) : 'Never', this.found ? -400 * this.found : 2500], ...(this.under ? [['Under a rope or a bridge', String(this.under), this.under * 200]] : []), ...(this.torn ? [['Torn down', String(this.torn), -150 * this.torn]] : [])]; }
   keep() { return { ...super.keep(), found: this.found, under: this.under, torn: this.torn, taken: [...this.taken], fine: this.fine }; }
   tellTest() { return `s ${Math.round(this.s)}/${Math.round(this.road?.length ?? 0)} aside ${Math.round(this.aside ?? 0)} over ${Math.round(this.eyes.over)} sure ${this.eyes.m.toFixed(2)} ${this.eyes.word} found ${this.found} ${this.phase === 1 ? `${this.frame.name} ${this.frame.why} ${this.frame.k.toFixed(1)}` : ''}`; }
   release() { super.release(); this.boats.release(); this.thing('watch')?.gone?.(); this.thing('ropes')?.gone?.(); }

@@ -18,12 +18,12 @@ export const TEETH = {
   brief: ['a44Brief1', 'v44Brief2', 'a44Brief3'],
   expect: 'Over the stones they see you, and one comes out behind you. Down between the stones they lose you, and one comes out to look: he is yours. Watch the birds.',
   suits: { by: 'turn', text: 'One that turns well, and brakes: the gaps are three hundred metres wide.' },
-  lives: 4, par: 260, ranks: { S: 10500, A: 9000, B: 6800, easy: { S: 8600, A: 7400, B: 5600 }, hard: { S: 13200, A: 11200, B: 8200 } },
+  lives: 4, par: 260, ranks: { S: 10400, A: 9000, B: 7000, easy: { S: 8700, A: 7500, B: 5800 }, hard: { S: 13000, A: 11500, B: 8600 } },
   hints: { down: 'Go down between the stones and stay there for ten seconds. Then it is they who have to look for you.' },
   bar: 'Seen', barOnly: true,
   goal: { island: 'The Teeth', reach: 3600 },
   start: { at: { ...G(5200, -7000), y: 620, toward: G(9000, -3300) } },
-  lacquer: { tough: { easy: 1.4, normal: 1.8, hard: 2.1 }, hot: { easy: 17, normal: 22, hard: 27 }, calm: { easy: 18, normal: 14, hard: 10 }, patience: { easy: 5, normal: 6, hard: 8 }, search: 24 },
+  lacquer: { tough: { easy: 1.75, normal: 2.1, hard: 2.3 }, hot: { easy: 17, normal: 22, hard: 27 }, calm: { easy: 18, normal: 14, hard: 10 }, patience: { easy: 5, normal: 6, hard: 8 }, search: 24 },
   calls: { win: 'a44Win' },
   phases: [
     {
@@ -84,7 +84,7 @@ export class Teeth extends Reed {
   _out(A, how, quiet = false) {
     const d = A.den, P = this.C.player; if (!d) return; const q = this.here(d.x, d.z, 0, _w), dx = P.pos.x - q.x, dz = P.pos.z - q.z, l = Math.hypot(dx, dz) || 1, r = d.r + 95; this._hide(A, false); const e = A.e; e.pos.set(q.x - dz / l * r, 0, q.z + dx / l * r); const g = this.land(e.pos.x, e.pos.z); e.pos.y = Math.max(g + 70, Math.min(P.pos.y, g + d.high)); for (let i = 0; i < 6; i++) { _v.copy(e.pos); _v.y += i * 4; this.C._spawn?.('smoke', _v, 0, 7, 0, 3.2, 3, 13); }
     A.t = 0; A.state = how; A.eye.on = false; A.woke = A.whole = e.hp; if (how === 'hot') { e.k = A.k; e.fwd.set(dx / l, 0.05, dz / l).normalize(); e.speed = 235; e.vel.copy(e.fwd).multiplyScalar(235); e.cooldown = this.pick({ easy: 3.4, normal: 1.6, hard: 0.8 }); if (!quiet) this.tell.toast('Behind you: Lacquer', 'bad'); this.once('l44Guest', 6, 0, 7); }
-    else { e.k = A.own; A.h = Math.atan2(dz, -dx); const u = P.pos.x + P.fwd.x * 700 - e.pos.x, w = P.pos.z + P.fwd.z * 700 - e.pos.z, m = Math.hypot(u, w) || 1; e.fwd.set(u / m, 0, w / m); e.speed = 130; A.to = null; this.tell.toast('They have lost you: one comes to look', 'good'); this.once('v44Search', 7, 0.2, 9); }
+    else { e.k = A.own; A.h = Math.atan2(dz, -dx); const u = P.pos.x + P.fwd.x * 700 - e.pos.x, w = P.pos.z + P.fwd.z * 700 - e.pos.z, m = Math.hypot(u, w) || 1; e.fwd.set(u / m, 0, w / m); e.speed = 130; A.to = null; this.tell.toast('They lost you: one comes to look', 'good'); this.once('v44Search', 7, 0.2, 9); }
   }
   // His own flying: looking about slowly over the tops; showing himself, badly; or slipping away among the stones
   _own(e, dt) {
