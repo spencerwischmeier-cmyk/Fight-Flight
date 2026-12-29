@@ -16,6 +16,7 @@ import { Giant, trail } from './giant.js';
 
 let proved = null;                                       // (whether this chip gives the corners their heights: _proof)
 const TOP = 7, CELL = 5, MOST = 1500, FAR = 46000;      // the largest square is CELL * 2^TOP metres; pieces in a frame at most; how far they are laid
+export const HIDE = { off: false };                      // (off: what a mountain hides is drawn all the same, for a test that looks for a difference)
 const ROWS = 64;                                         // rows of a picture sent in one go (a quarter of a megabyte)
 
 // A picture of the land on the chip, sent row by row. `kind`: what a point is
@@ -161,7 +162,8 @@ export class GreatLand {
     };
     this.solid = mesh('great land', look(false), 900); this.even = mesh('great land, even', this.solid.mesh.material, 900.5, E); this.shore = mesh('great shore', look(true), 5);      // (the solid one after every solid thing, before the sky and the sea: main.js, solidFirst)
     // the rim: rings from where the last square ends
-    { const R = A.high ? [38000, 40000, 42200, 44600, 47200, 50200, 53600, 57500, 62000, 67500, 74000, 82000, 92000, 110000, 180000, 320000] : [38000, 45000, 56000, 75000, 110000, 180000, 320000], q = A.high ? 252 : 72, rp = [], ri = []; for (const r of R) for (let k = 0; k < q; k++) rp.push(Math.cos(k / q * 2 * Math.PI), Math.sin(k / q * 2 * Math.PI), r); for (let r = 0; r < R.length - 1; r++) for (let k = 0; k < q; k++) { const a = r * q + k, b = r * q + (k + 1) % q, c = a + q, d = b + q; ri.push(a, b, c, b, d, c); }
+    { const R = A.high ? [38000, 40000, 42200, 44600, 47200, 50200, 53600, 57500, 62000, 67500, 74000, 82000, 92000, 110000, 180000, 320000] : [38000, 45000, 56000, 75000, 110000, 180000, 320000], q = A.high ? 252 : 72, rp = [], ri = []; for (const r of R) for (let k = 0; k < q; k++) rp.push(Math.cos(k / q * 2 * Math.PI), Math.sin(k / q * 2 * Math.PI), r); for (let s = 0; s < (A.high ? 2 * q : q); s++) for (let r = 0; r < R.length - 1; r++) { const k = s % q, a = r * q + k, b = r * q + (k + 1) % q, c = a + q, d = b + q; ri.push(a, b, c, b, d, c); }      // (sector by sector; with many of them the round lies in the list twice, and only the stretch he looks at is drawn: _look)
+      this.rimOf = A.high ? { q, per: (R.length - 1) * 6 } : null;
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rp), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(ri), 1)); g.setAttribute('aPiece', new THREE.InstancedBufferAttribute(Float32Array.of(0, 0, 1, 9), 4)); g.instanceCount = 1;
       const m = new THREE.Mesh(g, (A.rim === 'sea' ? this.shore : this.solid).mesh.material); m.name = 'great rim'; m.frustumCulled = false; m.renderOrder = A.rim === 'sea' ? 4 : 901; m.matrixAutoUpdate = false; m.visible = A.rim !== 'sea'; this.group.add(m); this.rim = m; }
   }
@@ -220,7 +222,7 @@ export class GreatLand {
     // the lens's four sides, through the eye
     const e = camera.matrixWorld.elements, ty = Math.tan(camera.fov * Math.PI / 360) / (camera.zoom || 1), tx = ty * camera.aspect, S = this.sides ??= new Float32Array(12);
     for (let k = 0; k < 4; k++) { const s = k & 1 ? -1 : 1, t = k < 2 ? tx : ty, o = k < 2 ? 0 : 4; for (let a = 0; a < 3; a++) S[k * 3 + a] = -s * e[o + a] - t * e[8 + a]; }
-    this.ex = ex; this.ey = c.y; this.ez = ez; this.solid.n = this.shore.n = this.even.n = 0; this.r = reach;
+    this.ex = ex; this.ey = c.y; this.ez = ez; this.hides = !!this.A.high && !HIDE.off && over > 3 && !(this.A.under && this.A.under(ex, ez, c.y) !== null); this.solid.n = this.shore.n = this.even.n = 0; this.r = reach;
     const size = 2 * M * CELL * 2 ** TOP, i0 = Math.floor(ex / size), j0 = Math.floor(ez / size), many = Math.ceil(FAR / size);
     for (let ring = 0; ring <= many; ring++) for (let j = -ring; j <= ring; j++) for (let i = -ring; i <= ring; i += Math.abs(j) === ring ? 1 : Math.max(1, 2 * ring)) this._visit(TOP, (i0 + i) * size, (j0 + j) * size, size);
     for (const L of this.lots ??= [this.solid, this.shore, this.even]) { L.g.instanceCount = L.n; L.mesh.visible = L.n > 0; if (L.n) { L.a.clearUpdateRanges(); L.a.addUpdateRange(0, L.n * 4); L.a.needsUpdate = true; } }
@@ -228,14 +230,31 @@ export class GreatLand {
     if (this.plain) for (const p of this.plain) { const x = p.x - ex, z = p.z - ez; p.q.visible = Math.hypot(x, z) < FAR && (Math.hypot(x, z) < 6000 || x * e[8] + z * e[10] < 3700 + c.y); }
     // (the tall rocks: those in the picture, and not the near ones, which the land's own squares show as they are)
     if (this.tall) { const T = this.tall; T.start(); for (const p of T.places) { const d = seenAt(p.x, p.y, p.z, p.r); if (d > 900) T.put(p, d); } T.mesh.visible = true; T.end(); }
+    if (this.rimOf && this.rim) this._rimSeen(e, Math.hypot(tx, ty));
     this.great?.see(ex, ez); if (!this.plain) this.scatter.see(ex, ez, over, smooth); this.kit.see(camera, time);
+  }
+  // of the rim's round only the sectors before the lens: as wide as the picture's diagonal, all of them for who looks steeply up or down
+  _rimSeen(e, diag) {
+    const { q, per } = this.rimOf, g = this.rim.geometry, up = Math.abs(e[9]), two = Math.hypot(e[8], e[10]) || 1; if (up > 0.6) { g.setDrawRange(0, q * per); return; }
+    const wide = Math.min(Math.PI, Math.atan2(diag, Math.max(0.05, two - up * diag)) + 0.06), n = Math.min(q, Math.ceil(wide / Math.PI * q) + 2), mid = Math.atan2(-e[10], -e[8]) / (2 * Math.PI) * q, from = ((Math.floor(mid - n / 2) % q) + q) % q; g.setDrawRange(from * per, n * per);
+  }
+  // Between high mountains: does the ground hide all of a square (x, z its corner, s its side, hi its highest point)? One look for every hundred and fifty metres of its width, over the LOWEST ground of each 160 m on the way: what is hidden so is hidden
+  _hidden(x, z, s, hi) {
+    const cx = x + s / 2 - this.ex, cz = z + s / 2 - this.ez, d = Math.sqrt(cx * cx + cz * cz), w = s * 0.7072, near = d - w; if (near < 700) return false;
+    const B = this.bounds[0], m = B.m, lo = B.lo, H = this.H, half = H.half, one = m / (2 * half), up = hi + 12 - this.ey, slope = up > 0 ? up / near : up / (d + w), ux = cx / d, uz = cz / d, n = Math.ceil(2 * w / 150) + 1, base = H.lo, step = H.step, ey = this.ey, x0 = (this.ex + half) * one, z0 = (this.ez + half) * one;
+    for (let r = 0; r < n; r++) {
+      const off = ((r / (n - 1)) * 2 - 1) * w / d, l = 1 / Math.sqrt(1 + off * off), dx = (ux - uz * off) * l * one, dz = (uz + ux * off) * l * one; let shut = false;
+      for (let t = 240, end = near - 60; t < end; t += 130) { const i = x0 + dx * t | 0, j = z0 + dz * t | 0; if (i < 0 || j < 0 || i >= m || j >= m) break; if (base + lo[j * m + i] * step > ey + slope * t) { shut = true; break; } }
+      if (!shut) return false;
+    }
+    return true;
   }
   // one square of size 2 M cells of this level: its four quarters, the nearest first, each drawn at this level or, near enough, gone into
   _visit(level, x, z, size) {
     const h = size / 2, near = ((this.ex > x + h) ? 1 : 0) | ((this.ez > z + h) ? 2 : 0), finer = level > 0 ? this.r * CELL * 2 ** (level - 1) : -1;
     for (let q = 0; q < 4; q++) {
       const k = near ^ q, a = x + (k & 1) * h, b = z + (k >> 1) * h, dx = Math.max(a - this.ex, this.ex - a - h, 0), dz = Math.max(b - this.ez, this.ez - b - h, 0), d2 = dx * dx + dz * dz; if (d2 > FAR * FAR) continue;
-      const in1 = this._seen(a, b, h, level); if (in1 === 0) continue;
+      const in1 = this._seen(a, b, h, level); if (in1 === 0 || this.hides && this._hidden(a, b, h, this.top)) continue;
       if (level > 0 && d2 + this.up * this.up < finer * finer) this._visit(level - 1, a, b, h); else this._lay(in1, a, b, CELL * 2 ** level, level, d2);
     }
   }
@@ -253,7 +272,7 @@ export class GreatLand {
       let a = B.lo[o], b = B.hi[o]; const i2 = Math.min(B.m - 1, Math.floor((x + s + H - 1) / w)), j2 = Math.min(B.m - 1, Math.floor((z + s + H - 1) / w)); if (i2 > i || j2 > j) for (let y = j; y <= j2; y++) for (let v = i; v <= i2; v++) { const p = y * B.m + v; if (B.lo[p] < a) a = B.lo[p]; if (B.hi[p] > b) b = B.hi[p]; }
       a = l0 + a * st - 4; b = l0 + b * st + 4; if (Math.max(Math.abs(x), Math.abs(z), Math.abs(x + s), Math.abs(z + s)) > H - 700) { if (a < lo) lo = a; if (b > hi) hi = b; } else { lo = a; hi = b; }
     } else if (x + s > -H && z + s > -H && x < H && z < H) { lo = Math.min(lo, this.H.lo); hi = Math.max(hi, this.H.lo + 65535 * this.H.step); }
-    if (hi < SEEN_DEPTH) return 0;
+    if (hi < SEEN_DEPTH) return 0; this.top = hi;
     const S = this.sides, x0 = x - this.ex, z0 = z - this.ez, y0 = Math.max(lo, SEEN_DEPTH) - this.ey, y1 = hi - this.ey;
     for (let k = 0; k < 12; k += 3) if (S[k] * (S[k] > 0 ? x0 + s : x0) + S[k + 1] * (S[k + 1] > 0 ? y1 : y0) + S[k + 2] * (S[k + 2] > 0 ? z0 + s : z0) < 0) return 0;
     return lo > 1.5 ? 1 : 2;
