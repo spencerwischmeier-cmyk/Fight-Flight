@@ -98,8 +98,8 @@ precision highp float; uniform sampler2D uNoise; uniform float uTime; varying ve
 void main() {
   float u = vUv.x, t = uTime * 0.16 * vHow.z / vHow.w, l = u * vHow.w;
   // (it does not blow out of the ridge like the light out of a lamp: it wavers, billows and tears, more the farther it has come)
-  float w = texture2D(uNoise, vec2(l * 0.16 - t * 0.8, 0.31 + vHow.x)).b + 0.5 * texture2D(uNoise, vec2(l * 0.47 - t * 1.3, 0.77 + vHow.y)).r - 0.75, v = vUv.y + 1.7 * w * smoothstep(0.02, 0.45, u), a = smoothstep(1.0, 0.12, abs(v)) * smoothstep(1.0, 0.55, abs(vUv.y)) * smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.28, 0.98, u)); if (a <= 0.0) discard;
-  float n = texture2D(uNoise, vec2(l * 0.10 - 0.45 * t, v * 0.20 + u * 0.05) + vHow.xy * vec2(5.1, 3.3)).r, m = texture2D(uNoise, vec2(l * 0.30 - t, v * 0.50 - u * 0.10) + vHow.yx * 7.7).g, f = texture2D(uNoise, vec2(l * 0.85 - 1.7 * t, v * 0.90) + vHow.xy * 2.3).r;
+  float w = textureLod(uNoise, vec2(l * 0.13 - t * 0.6, 0.31 + vHow.x), 5.0).r - textureLod(uNoise, vec2(l * 0.13 - t * 0.6 + 0.37, 0.63 + vHow.y), 5.0).g, v = vUv.y + 2.2 * w * smoothstep(0.02, 0.50, u), a = smoothstep(1.0, 0.12, abs(v)) * smoothstep(1.0, 0.55, abs(vUv.y)) * smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.28, 0.98, u)); if (a <= 0.0) discard;
+  float n = texture2D(uNoise, vec2(l * 0.055 - 0.30 * t, v * 0.17 + u * 0.05) + vHow.xy * vec2(5.1, 3.3)).r, m = texture2D(uNoise, vec2(l * 0.12 - 0.6 * t, v * 0.42 - u * 0.10) + vHow.yx * 7.7).g, f = texture2D(uNoise, vec2(l * 0.26 - t, v * 0.95) + vHow.xy * 2.3).r;      // (threads along the wind)
   a *= smoothstep(0.34, 0.74, 0.45 * n + 0.35 * m + 0.20 * f + 0.22 * (1.0 - u) - 0.06) * vCol.a; if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb, min(a * 1.3, 0.86));
 }`;
 export const SHADERS = [['mist in strips', STRIP_VERT, STRIP_FRAG], ['snow off the ridges', PLUME_VERT, PLUME_FRAG]];
