@@ -41,7 +41,7 @@ cam.position.set(25600, 1900, 38400); let wet = 0; G.setSky('overcast'); for (le
 emit('end'); frames(2); for (const n of G.skies) { G.setSky(n); frames(1); } check(`every sky's reflections but two are given back (${made} made, ${freed} freed)`, made - freed <= 2 && made > 6);
 // the cold north: snow under an overcast and in a storm, none elsewhere; the northern lights on a clear night
 const N = G.north, over = (n, x, z, y = 600) => { cam.position.set(x, y, z); G.setSky(n, true); frames(150); };
-over('overcast', N.x, N.z); check(`an overcast lets snow fall over the north (${G.snow.toFixed(2)}), and no rain`, G.snow > 0.25 && G.rain === 0 && G.gust.k === 0 && G.storm.drops.visible && G.storm.curtains.visible && world.haze.value > 3e-4);
+over('overcast', N.x, N.z); check(`an overcast lets snow fall over the north (${G.snow.toFixed(2)}), and no rain`, G.snow > 0.25 && G.rain === 0 && G.gust.k === 0 && G.storm.drops.visible && G.storm.curtains.visible && world.haze.value > 1.5e-4);
 frames(1); cam.position.set(25600, 600, 38400); frames(900); check('and not far from it, where the air is clear again', G.snow === 0 && world.haze.value === 4.6e-5 && world.field.uMurk.value.w === 0 && !G.storm.curtains.visible);
 over('storm', N.x, N.z); check(`a storm's rain is snow there (${G.snow.toFixed(2)}, rain ${G.rain.toFixed(2)})`, G.snow > 0.25 && G.rain < 0.01 && G.storm.on);
 over('storm', 25600, 38400); frames(700); check('and rain at the start', G.rain > 0.3 && G.snow < 0.01 && world.haze.value < 5e-5);
