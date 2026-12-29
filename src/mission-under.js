@@ -58,7 +58,8 @@ export const UNDER = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), SIDES = [2.6, 2.6 - 2.1, 2.6 + 2.1], ROUND = 1.25;
 export class Under extends Reed {
   constructor(...a) {
-    super(...a); const w = this.was ?? {}; this.up = new Road(UP); this.out = new Road(OUT); this.boats = new Boats(this); this.found = w.found ?? 0; this.under = w.under ?? 0; this.torn = w.torn ?? 0; this.taken = w.taken ?? []; this.fine = w.fine ?? 0; this.most = this.pick(this.m.finds); this.s = 0; this.frame = { on: false, k: 0, why: '', name: '', at: new THREE.Vector3() }; this.snap = null;
+    super(...a); const w = this.was ?? {}; this.up = new Road(UP); this.out = new Road(OUT); this.boats = new Boats(this); this.found = w.found ?? 0; this.under = w.under ?? 0; this.torn = w.torn ?? 0; this.taken = w.taken ?? []; this.fine = w.fine ?? 0; this.most = this.pick(this.m.finds); this.found = Math.min(this.found, this.most - 2);          // (taken up again, he has one mistake left at the least)
+    this.s = 0; this.frame = { on: false, k: 0, why: '', name: '', at: new THREE.Vector3() }; this.snap = null;
     this.patrol = []; this.round = (C, e, dt) => this._round(e, dt); this.ropes = []; this.spots = [['The huts', -20, -39], ['The landing', CAMP.landing.u, CAMP.landing.v + 60], ['The aircraft', CAMP.plane.u, CAMP.plane.v]].map(([name, u, v], i) => ({ name, ...xzOf(u, v), from: SIDES[i], done: this.taken.includes(name) }));
     this.eyes = new Unseen(this, {}); import('./mouths-show.js').catch(e => console.warn('The finder did not come:', e));
   }

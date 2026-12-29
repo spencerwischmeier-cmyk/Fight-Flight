@@ -25,7 +25,7 @@ export const CUTGRASS = {
   goal: { island: 'Cutgrass', reach: 2600 },
   start: { at: { x: WAY[0][0] - 2100, y: 330, z: WAY[0][1] + 700, toward: { x: WAY[0][0], z: WAY[0][1] } } },
   guide: { speed: 218, high: 300, near: { easy: 520, normal: 640, hard: 760 }, far: 3300, low: { easy: 245, normal: 210, hard: 180 }, every: [13, 19], look: 5.6, sees: { easy: 3.6, normal: 2.9, hard: 2.6 }, turns: { easy: 4, normal: 3, hard: 3 } },
-  nets: { first: { easy: 58, normal: 44, hard: 36 }, again: { easy: 32, normal: 29, hard: 25 }, wait: { easy: 13, normal: 15, hard: 17 }, need: { easy: 8, normal: 9, hard: 9 }, burn: 6 },
+  nets: { first: { easy: 46, normal: 44, hard: 36 }, again: { easy: 32, normal: 29, hard: 25 }, wait: { easy: 13, normal: 15, hard: 17 }, need: { easy: 9, normal: 9, hard: 9 }, burn: 6 },
   calls: { win: 'a43Win' },
   phases: [
     {
@@ -117,9 +117,10 @@ export class Grass extends Reed {
     const burnt = this.gone.length >= this.N.burn; this.bare = (this.bare ?? 0) + dt; if (this.open > 0 || burnt) { this.open -= dt; if (this.bare > 2.2) for (const s of T) this._hide(s, false); } else if (!this.shut) { this.shut = true; for (const s of T) this._hide(s, true); this.thing('cutgrass')?.open?.(0); this.thing('cutgrass')?.lamps?.(0); } if (this.open > 0) this.shut = false;
     const jets = this.up1.filter(x => x.alive).length; f.total = this.need; f.done = Math.min(this.need, done); const enough = done >= this.need;
     if (n === 1) { f.left = this.open > 0 ? this.open : 0; f.complete = this.open <= 0 && !burnt || enough || (burnt && this.open <= 0); if (this.open < 12 && this.open > 0) this.once('a43Soon', 6, 0, 5); return; }
-    f.left = !burnt && this.open > 0 ? this.open : undefined; if (!enough && this.sorties < 4 && this.open <= 0 && (this.wait -= dt) <= 0) { this.wait = this.pick(this.N.wait); if (jets < this.pick({ easy: 2, normal: 2, hard: 1 })) this._scramble(); else { this.sorties++; this.tell.toast('Nets open: one wants to land', 'good'); } this._open(this.pick(this.N.again)); }          // (never more than three of them in the air)
+    f.left = !burnt && this.open > 0 ? this.open : undefined; if (enough && !this.sorties) this.wait = Math.min(this.wait, 4);          // (whoever has burnt it all at the first opening still meets the two who get out of it)
+    if ((!enough && this.open <= 0 || !this.sorties && enough) && this.sorties < 4 && (this.wait -= dt) <= 0) { this.wait = this.pick(this.N.wait); if (jets < this.pick({ easy: 2, normal: 2, hard: 1 })) this._scramble(); else { this.sorties++; this.tell.toast('Nets open: one wants to land', 'good'); } this._open(this.pick(this.N.again)); }          // (never more than three of them in the air)
     if (!enough && this.sorties >= 4 && this.open <= 0 && !burnt) this._open(20);          // (nobody is left waiting before shut nets)
-    f.complete = enough && !jets && this.pt > 2; if (enough && jets) this.once('a43Sky', 6, 0.4, 7);
+    f.complete = enough && this.sorties > 0 && !this.up1.some(x => x.alive) && this.pt > 2; if (enough && jets) this.once('a43Sky', 6, 0.4, 7);
   }
   // The nets themselves burn: there is nothing left to draw over it
   _burn() { this.thing('cutgrass')?.open?.(1); const F = this.thing('fires'); this.fires = [-420, -120, 210, 520].map(u => { const p = spot(u, u % 40 ? 26 : -26), f = F?.put?.({ x: p[0] + this.mid[0], z: p[1] + this.mid[1], y: this.strip() + 4, wide: 34, high: 24, smoke: 1 }) ?? null; if (f) f.k = 1; const q = this.here(p[0], p[1], 0, _v); q.y = this.strip() + 3; this.C.scars?.columns?.add?.(q, 0.7, 500); return f; }); this.tell.toast('The nets are burning: they stay open', 'good'); this.once('w43Burn', 6, 0.5, 7); }
