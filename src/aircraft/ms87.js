@@ -33,7 +33,7 @@ const NOSE_Z = -6.72, TAIL_Z = 8.0, EXIT = 8.95, PIPE_X = 0.445, PIPE_Y = 0.0;
 const BODY = K.makeBody(KEYS, null, [2.4, 0.54]), { topY, bottomY } = BODY;
 
 // ---- the wings: thin arrows, far behind; the rear edge runs forward to the boom and back again to the tip
-const ROOT = 1.1, TIP_X = 6.95, BOOM_X = 3.35, SECT = [[0.6, 0.95, 7.45, 0.02, 0.040], [ROOT, 1.42, 7.13, 0.02, 0.042], [BOOM_X, 3.48, 6.35, -0.035, 0.046], [TIP_X, 6.75, 8.0, -0.16, 0.042]];
+const ROOT = 1.1, TIP_X = 6.95, BOOM_X = 3.35, SECT = [[0.6, 0.95, 6.78, 0.02, 0.040], [ROOT, 1.42, 7.13, 0.02, 0.042], [BOOM_X, 3.48, 6.35, -0.035, 0.046], [TIP_X, 6.75, 8.0, -0.16, 0.042]];
 const wingAt = s => tipped(F.sections(s, SECT), TIP_X, { run: 0.32, lead: 0.52, trail: 0.1, round: false }), LE = x => F.sections(1, SECT)(x).le[2], TE = x => F.sections(1, SECT)(x).te[2], wingY = x => F.sections(1, SECT)(x).le[1];
 const FLAP = { a: 1.75, b: 3.12, frac: st => 1 - 0.82 / K.chordOf(st) }, AIL = { a: 3.62, b: 6.45, frac: st => 1 - lerp(0.72, 0.46, (st.s - 3.62) / 2.83) / K.chordOf(st) };
 const BOOM = { x: BOOM_X, y: wingY(BOOM_X) - 0.01, rx: 0.15, ry: 0.165, stations: [[2.75, 0.03], [3.2, 0.42], [3.9, 0.82], [4.8, 1], [6.6, 1], [7.7, 0.86], [8.5, 0.56], [8.95, 0.2], [9.02, 0.03]] };
@@ -41,8 +41,8 @@ const CANT = 9 * DEG, FIN = { h: 2.6 }, FINS = [[0, 4.55, 7.85, 0.05], [FIN.h, 7
 const finAt = s => { const at = F.finSections(s, [BOOM.x, BOOM.y + 0.06], CANT, FINS); return Object.assign(tipped(at, FIN.h, { run: 0.26, lead: 0.42, trail: 0.05, round: false }), { normal: at.normal, up: at.up }); };
 
 const BOX = { centre: [1.14, -0.14], half: [0.29, 0.27], square: 0.55, lean: 0.02, rakeFrom: [0.86, 0], rake: [1.5, 0.5] }, LIP = -1.7;
-const CAN = K.hood({ topY, z0: -5.85, z1: -0.2, crown: [-3.85, 1.075], wide: [-4.0, 0.475], end: [-2.3, 0.90, 0.35], lean: 28, bend: 0.95, blunt: 0.75, tail: 0.32 }), BOW_Z = -4.78;
-const HEAD_Z = -4.12, HEAD = [0, topY(HEAD_Z, 0) + 0.235, HEAD_Z], EYE = [0, HEAD[1] - 0.015, HEAD_Z - 0.33];
+const CAN = K.hood({ topY, z0: -5.85, z1: -0.2, crown: [-3.8, 1.05], wide: [-3.95, 0.475], end: [-2.15, 0.86, 0.34], lean: 28, bend: 0.95, blunt: 0.75, tail: 0.32 }), BOW_Z = -4.78;
+const HEAD_Z = -4.12, HEAD = [0, topY(HEAD_Z, 0) + 0.222, HEAD_Z], EYE = [0, HEAD[1] - 0.015, HEAD_Z - 0.33];
 const BAYS = [1, -1].map(s => ({ x0: s > 0 ? 0.19 : -0.84, x1: s > 0 ? 0.84 : -0.19, z0: -1.6, z1: 2.9, deep: 0.8, every: 1.1, pipes: 1, nz: 4 }));
 const BRAKE = { x0: 0.12, x1: 0.68, z0: 3.3, z1: 4.6 };
 
@@ -55,7 +55,7 @@ function barrel(far) {
   if (far) return [...g, tube(m, m + 0.75, GUN.r, GUN.r, STEEL, n)];
   // the brake at its mouth: a thicker head with three slots a side, and the bore
   g.push(face(m, GUN.r * 0.56, 0.112, STEEL, -1, n), tube(m, m + 0.04, 0.112, 0.128, STEEL, n), tube(m + 0.04, m + 0.62, 0.128, 0.122, STEEL, n), tube(m + 0.62, m + 0.76, 0.122, GUN.r, STEEL, n), face(m + 0.012, 0.004, GUN.r * 0.58, DARK_UV, -1, n));
-  for (const s of [1, -1]) for (let i = 0; i < 3; i++) { const z = m + 0.13 + i * 0.16, r = 0.1285; g.push(K.surface([z, z + 0.085].map(q => [-32, 0, 32].map(a => [s * Math.cos(a * DEG) * r, GUN.y + Math.sin(a * DEG) * r, q])), DARK_UV, [s, 0, 0])); }
+  for (const s of [1, -1]) for (let i = 0; i < 3; i++) { const z = m + 0.13 + i * 0.16, r = 0.1325; g.push(K.surface([z, z + 0.085].map(q => [-32, -16, 0, 16, 32].map(a => [s * Math.cos(a * DEG) * r, GUN.y + Math.sin(a * DEG) * r, q])), DARK_UV, [s, 0, 0])); }
   return g;
 }
 
@@ -67,7 +67,7 @@ export function* steps({ far = false } = {}) {
   {
     const st = [[GUN.sleeve, 0.72], [GUN.sleeve + 0.03, 0.8], [GUN.sleeve + 0.9, 0.86], [-5.6, 1.0], [-4.0, 1.12], [0.5, 1.12], [2.2, 0.9], [3.1, 0.4], [3.4, 0.03]];
     skin.push(K.pod({ x: 0, y: GUN.y, rx: 0.175, ry: 0.175, n: far ? 6 : 10, phase: Math.PI / 10, stations: st, uvTop, uvBottom }));
-    if (!far) { dark.push(face(GUN.sleeve + 0.004, GUN.r * 0.9, 0.128, DARK_UV, -1)); if (!plain) for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const z = GUN.sleeve + 0.22 + i * 0.2, r = 0.1525 + i * 0.002; dark.push(K.surface([z, z + 0.12].map(q => [-24, 0, 24].map(a => [s * Math.cos(a * DEG) * r, GUN.y + Math.sin(a * DEG) * r, q])), DARK_UV, [s, 0, 0])); } }
+    if (!far) { dark.push(face(GUN.sleeve + 0.004, GUN.r * 0.9, 0.128, DARK_UV, -1)); if (!plain) for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const z = GUN.sleeve + 0.22 + i * 0.2, r = 0.1565 + i * 0.002; dark.push(K.surface([z, z + 0.12].map(q => [-24, -12, 0, 12, 24].map(a => [s * Math.cos(a * DEG) * r, GUN.y + Math.sin(a * DEG) * r, q])), DARK_UV, [s, 0, 0])); } }
   }
   yield;
   for (const s of [1, -1]) {
