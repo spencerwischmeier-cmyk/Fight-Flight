@@ -78,7 +78,7 @@ export const SKY = {
     trails: 0.3, ice: 0.15, veil: [0.30, 0.70, 0.20, 0.74], veilK: 0.60, veilTint: [1.02, 1, 0.97], cloudSun: 0.9, cloudAmb: 0.95, lamps: 0, cloud: { kind: 'heaps', lift: 2300, dense: 0.9, fill: 0.3, billow: 1, drift: 4, thick: [0.04, 0.20], bare: 0.03 } },
   // 49: the storm on the pass by night: snow driven flat, the lamps of the line each in its own yellow ball. It turns into `greymorning` in flight (game.scenery.changeSky('greymorning', 60))
   blizzard: { el: 34, az: 60, E0: 1.6, mie: 1.0, ms: 1.5, dust: 0, sat: 0.42, tint: [1.05, 1.28, 1.52], lift: 0.8, sunTint: [0.20, 0.23, 0.26], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.66, 0.76, 0.90], air: 1.4, damp: 1.0,
-    water: [0.020, 0.024, 0.028], glint: 0.4, sea: [0.6, 0.2], under: [0, 0, 0], cloudSun: 1.8, cloudAmb: 2.4, landSun: 1, landAmb: 12, env: 3.8, caps: NONE, trails: 0, ice: 0, lamps: 1, snows: [1, 0, 0.70, 1.6],
+    water: [0.020, 0.024, 0.028], glint: 0.4, sea: [0.6, 0.2], under: [0, 0, 0], cloudSun: 1.8, cloudAmb: 2.4, landSun: 1, landAmb: 12, env: 3.8, caps: NONE, trails: 0, ice: 0, lamps: 1, snows: [1, 0, 0.44, 1.6],
     cloud: { kind: 'deck', lift: 1750, dense: 1, fill: 0.42, ragged: 0.05, billow: 0.9, drift: 12, clear: -0.05, whole: 0.10, cover: 0.97, thick: [0.10, 0.17] } },
   // (and what it turns into: the snow thins out, the cloud lifts, and there is a day behind it, grey and very wide)
   greymorning: { el: 24, az: 100, E0: 14, mie: 0.8, ms: 1.6, dust: 0.2, dustTo: [1.08, 1.0, 0.98], sat: 0.34, tint: [0.60, 0.65, 0.72], lift: 1.5, sunTint: [0.10, 0.10, 0.10], disc: 0, stars: 0, veil: [0.20, 0.44, 0.0, 0.34], veilK: 0.94, veilTint: [0.80, 0.83, 0.88], air: 1.1, damp: 0.6,
