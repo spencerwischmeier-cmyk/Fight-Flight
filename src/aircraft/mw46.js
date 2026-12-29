@@ -78,7 +78,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus, NOSE_Z, TAIL_Z, WING: [[1.45, LE(1.45) - 0.35], [TIP_X, LE(TIP_X) - 1.6], [TIP_X, TE(TIP_X)], [3.2, TE(3.2)], [1.45, TE(1.45)]], wingFull: [...edge(GLOVE_LE, 0.9, JOIN[0], 6), ...edge(LE, JOIN[0] + 0.1, TIP_X, 16), ...edge(TE, 0.95, TIP_X, 14).reverse()],
     STAB: [[0.75, TAIL_LE(0.75)], [TAIL_TIP, TAIL_LE(TAIL_TIP)], [TAIL_TIP, TAIL_TE(TAIL_TIP)], [0.75, TAIL_TE(0.75)]], stabHinge: [[0.98, 4.25], [2.1, 5.7]], TAIL: null, soot: [[0, TAIL_Z + 0.2]],
-    mark: { x: 3.55, z: 0.45, tx: 3.55, tz: 0.4 }, well: CAN.well(EYE[2] - 0.8, EYE[2] + 1.35, 0.045, 10), finish: 'smooth', radome: -6.45, tally: { from: -2.5, to: -1.2, at: z => [-0.44, topY(z, -0.44)] },
+    mark: { x: 3.55, z: 0.45, tx: 3.55, tz: 0.4 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.35, 0.045, 10), finish: 'smooth', radome: -6.45, tally: { from: -2.5, to: -1.2, at: z => [-0.44, topY(z, -0.44)] },
     zones: [
       // the whole front of the moon, from the body's edge to the tip, is bare metal, as wide as a hand; so are the two small ones behind
       { kind: 'titanium', on: 'both', from: [6.0, 6], pts: [...edge(GLOVE_LE, 0.95, JOIN[0], 8, -0.07), ...edge(LE, JOIN[0] + 0.1, TIP_X, 20, -0.07), ...edge(LE, JOIN[0] + 0.1, TIP_X, 20, 0.12).reverse(), ...edge(GLOVE_LE, 0.95, JOIN[0], 8, 0.12).reverse()] },

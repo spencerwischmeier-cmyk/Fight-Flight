@@ -6,7 +6,6 @@ import standIn from './airframe-bw52.js';
 export default {
   id: 'sq64', name: 'SQ-64 Squall', short: 'Squall', kind: 'Arsenal', price: Infinity, prize: 'act-7-third', serial: 'SQ 64-041',
   act: 7, place: 'third',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Look at them one after the other, then let go.',
   won: 'The Squall is yours. Twelve doors, Ember One. Count them shut.',
   trait: { word: 'SALVO', how: 'hold', say: 'Look at them one after the other, let go: twelve doors open' },

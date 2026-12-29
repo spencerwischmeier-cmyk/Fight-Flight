@@ -1,7 +1,7 @@
 // What the SQ-64 Squall is fitted with, as plain numbers: the rows other aircraft have in the shared tables (see fit-hd90.js for what each is). Null: none yet.
 export default {
   // two wheels a leg under the head; the mains stand out of the sponsons, wide apart, so that it can be loaded from a ladder
-  gear: { sit: 1.88, seg: 24, nose: { z: -5.9, r: 0.24, w: 0.16, wheels: 2 }, main: { x: 1.62, from: 1.36, z: 0.95, r: 0.34, w: 0.23, tube: 0.084 }, fold: { nose: [0.4, 0, 0, 88], main: [0.4, 345, 0, 98] } },
+  gear: { sit: 1.88, seg: 24, nose: { z: -5.9, r: 0.24, w: 0.115, wheels: 2, tube: 0.058 }, main: { x: 1.62, from: 1.36, z: 0.95, r: 0.34, w: 0.23, tube: 0.084 }, fold: { nose: [0.4, 0, 0, 88], main: [0.4, 345, 0, 98] } },
   // a wide desk: three pictures of one size in a row with room between them, for a pilot who watches many things at once
   cockpit: { age: 'glass', tint: [0.068, 0.076, 0.082], pz: 0.78, over: 0.034, lip: 14, sill: 0.085, stick: 'side',
     screens: { radar: [-0.268, -0.1, 0.02, 0.188], attitude: [-0.08, 0.08, 0.02, 0.188], status: [0.1, 0.268, 0.02, 0.188] },

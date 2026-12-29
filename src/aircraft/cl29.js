@@ -89,7 +89,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus, NOSE_Z, TAIL_Z, WING: [[1.0, LE(1.0) - 0.42], [TIP_X, LE(TIP_X) - 0.5], [TIP_X, TE(TIP_X)], [3.0, TE(3.0)], [1.0, TE(1.0)]], wingFull: [...edge(LE, 0.7, TIP_X, 14), ...edge(TE, 0.7, TIP_X, 14).reverse()],
     STAB: [xz(blades[0].le), xz(blades[5].le), xz(blades[5].te), xz(blades[0].te)], stabHinge: [0, 1].map(k => { const st = bladeAt(1)(BENDS[0]); return xz(k ? st.te : st.le); }), TAIL: null,
-    soot: [[0, TAIL_Z + 0.2]], mark: { x: 3.5, z: -0.12, tx: 3.5, tz: -0.1 }, well: CAN.well(EYE[2] - 0.8, EYE[2] + 1.25, 0.045, 10), finish: 'smooth', radome: -6.3,
+    soot: [[0, TAIL_Z + 0.2]], mark: { x: 3.5, z: -0.12, tx: 3.5, tz: -0.1 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.25, 0.045, 10), finish: 'smooth', radome: -6.3,
     tally: { from: -2.95, to: -1.6, at: z => [-0.4, topY(z, -0.4)] },          // (kill marks: on the shoulder behind the glass: beside it the skin is too narrow)
     // (the painter knows a wing's front edge as one straight line: it lies along the crown of the bow here, and the dark band on the true edge is a piece of its own)
     zones: [

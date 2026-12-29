@@ -41,7 +41,7 @@ export function* steps({ far = false } = {}) {
     if (!far) { skin.push(...K.fillet({ body: BODY, at, normal: [0, 1, 0], from: 0.5, r: 0.14, out: 0.26, fine: 0.4, to: FLAP.a - 0.05, K: 13, uvUp: F.up, uvDown: F.down })); yield; }
     // the vee: each blade with its rudder
     { const v = veeAt(s), n = veeAt.normal(s), p = K.flyingSurface({ at: v, spans: far ? [-0.1, 1.5, VEE.reach] : [-0.1, 0.35, 1.0, 1.7, 2.45, 2.65, 2.8, 2.92, VEE.reach], cut: RUDDER, normal: n, K: far ? 2 : plain ? 7 : 12, far, wicks: 2, uvUp: F.up, uvDown: F.down }); skin.push(...p.fixed);
-      if (p.moving) { if (s < 0) p.hinge.axis.negate(); dark.push(...p.dark); F.mover(out, 'ruddervator' + side, p.moving, p.hinge.origin, p.hinge.axis, { pitch: -16 * DEG, yaw: s * 15 * DEG, max: 27 * DEG }); }
+      if (p.moving) { if (s < 0) p.hinge.axis.negate(); dark.push(...p.dark); F.mover(out, 'ruddervator' + side, p.moving, p.hinge.origin, p.hinge.axis, { pitch: -21 * DEG, yaw: s * 19 * DEG, max: 32 * DEG }); }
       if (!far) skin.push(...K.fillet({ body: BODY, at: v, normal: n, from: -0.1, r: 0.16, out: 0.2, fine: 0.4, to: RUDDER.a - 0.04, K: 12, uvUp: F.up, uvDown: F.down })); }
     yield;
     const it = sponson(s, far); skin.push(it.skin); dark.push(it.inside); yield;
@@ -87,7 +87,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus, NOSE_Z, TAIL_Z, WING: [[1.2, LE(1.2)], [TIP_X, LE(TIP_X) - 0.9], [TIP_X, TE(TIP_X)], [3.4, TE(3.4)], [1.2, TE(1.2)]], wingFull: [...edge(LE, 0.9, TIP_X, 14), ...edge(TE, 0.9, TIP_X, 14).reverse()],
     STAB: [xz(v(0.1).le), xz(v(VEE.reach).le), xz(v(VEE.reach).te), xz(v(0.1).te)], stabHinge: [RUDDER.a, RUDDER.b].map(q => { const st = v(q); return xz(mix3(st.le, st.te, RUDDER.frac(st))); }), TAIL: null, soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z + 0.3]),
-    mark: { x: 3.7, z: -0.12, tx: 3.7, tz: -0.1 }, well: CAN.well(EYE[2] - 0.85, EYE[2] + 1.4, 0.05, 10), finish: 'plain', radome: -8.0, tally: { from: -5.4, to: -3.9, at: z => { const x = -(CAN.at(z).w + 0.12); return [x, topY(z, x)]; } },
+    mark: { x: 3.7, z: -0.12, tx: 3.7, tz: -0.1 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.4, 0.05, 10), finish: 'plain', radome: -8.0, tally: { from: -5.4, to: -3.9, at: z => { const x = -(CAN.at(z).w + 0.12); return [x, topY(z, x)]; } },
     zones: [
       { kind: 'titanium', on: 'both', mirror: false, from: [0, 6.6], pts: [[-1.05, 6.0], [1.05, 6.0], [1.05, 7.6], [0.2, 7.6], [0.2, 9.6], [-0.2, 9.6], [-0.2, 7.6], [-1.05, 7.6]] },
       { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.16, -8.2], [0.16, -8.2], [0.48, -7.4], [0.52, -6.8], [-0.52, -6.8], [-0.48, -7.4]] },
