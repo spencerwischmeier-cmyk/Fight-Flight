@@ -8,7 +8,7 @@ const cockpit = { age: 'glass', tint: [0.058, 0.066, 0.07], pz: 0.78, over: 0.03
 // A hook under each hull: one wire, two claws.
 const hook = { x: 2.35, z: 3.75, len: 1.75 };
 // Storm grey over a pale belly, the arch in bare metal, the prows a dark band: a ship breaker's coat, scrubbed by salt.
-const coat = { about: 'Storm grey over foam, the arch left bare. Salt does the rest.', swatch: ['#5f6a72', '#98a1a5', '#c39a35'], base: '#646f77', under: '#a3abad', surround: '#24282c',
+const coat = { about: 'Storm gray over foam, and we left the arch bare. The salt does the rest.', swatch: ['#5f6a72', '#98a1a5', '#c39a35'], base: '#646f77', under: '#a3abad', surround: '#24282c',
   light: 'rgba(255,255,255,0.075)', dark: 'rgba(0,0,0,0.09)', darker: 'rgba(0,0,0,0.24)', rough: 1.2, metal: 0.35, shine: 0.85, other: [0.5, 0.1], dirt: { salt: 0.22 },
   inks: ['205,211,213', '52,60,66', 0.76], touch: '195,154,53',
   layers: [{ kind: 'patches', col: '#515c65', big: 3.6, long: 1.9, cut: 0.52, soft: 0.09, seed: 41, a: 0.7 }, { kind: 'fade', col: '#8f9ba1', a: 0.36, seed: 11 }, { kind: 'panels', m: 0.8, cols: ['#6e7a82', '#59646c'], n: 8, seed: 7, a: 0.65, on: 'top fin bottom' }, { kind: 'lead', m: 0.9, col: '#8c9498', w: 0.09 }] };

@@ -7,7 +7,7 @@ const cockpit = { age: 'glass', tint: [0.06, 0.062, 0.066], pz: 0.77, over: 0.03
   screens: { radar: [-0.31, -0.115, 0.02, 0.18], attitude: [-0.095, 0.095, 0.02, 0.21], status: [0.115, 0.31, 0.02, 0.18] }, dials: [['compass', 0, 0.3, 0.028]], glass: [13, -8, 11, 0.007] };
 const hook = { z: 5.3, len: 1.8 };
 // Gunmetal and graphite, satin, like the thing it is built round; a pale worn band on the fins.
-const coat = { about: 'Gunmetal, oiled and wiped down, like the gun it is built around.', swatch: ['#4d5359', '#33373c', '#9a8f7a'], base: '#50565c', under: '#5d646a', surround: '#1b1d20', tone: 'deep', rough: 0.95, metal: 0.62, shine: 1, other: [0.4, 0.5], brush: 0.6, dirt: { oil: 0.26 },
+const coat = { about: 'Gunmetal, oiled and wiped down, like the gun it\'s built around.', swatch: ['#4d5359', '#33373c', '#9a8f7a'], base: '#50565c', under: '#5d646a', surround: '#1b1d20', tone: 'deep', rough: 0.95, metal: 0.62, shine: 1, other: [0.4, 0.5], brush: 0.6, dirt: { oil: 0.26 },
   inks: ['190,194,198', '190,194,198', 0.68], touch: '154,143,122',
   layers: [{ kind: 'sheets', m: 0.5, a: 0.3, seed: 62, on: 'top bottom fin' }, { kind: 'back', col: '#34383d', w: 0.8, soft: 0.5, a: 0.75, fin: 0.3 }, { kind: 'fade', col: '#7d858b', a: 0.2, seed: 17 }, { kind: 'lead', m: 0.9, col: '#868c91', w: 0.07, on: 'top bottom fin' }, { kind: 'panels', m: 1, cols: ['#5b6168', '#43484e'], n: 8, seed: 29, a: 0.55, on: 'top bottom' }] };
 const plan = { wing1: [1, 0.4, 0.42], hole: [-0.5, 1.6], panel: [0.4, -0.7], edge: ['flapL', 0.5], wing2: [-1, 0.6, 0.42], door: [-0.5, 5.6], petal: [0, 60] };

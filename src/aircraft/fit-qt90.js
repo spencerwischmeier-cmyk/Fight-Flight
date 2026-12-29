@@ -7,7 +7,7 @@ const cockpit = { age: 'glass', tint: [0.09, 0.088, 0.082], pz: 0.76, over: 0.02
   screens: { attitude: [-0.3, -0.1, 0.02, 0.21], status: [-0.1, 0.1, 0.02, 0.21], radar: [0.1, 0.3, 0.02, 0.21] }, dials: [['compass', 0, 0.305, 0.026]], glass: [13.5, -8, 11, 0.007] };
 const hook = { z: 4.6, len: 1.75 };
 // Ivory ceramic from end to end; dark tiles where the air strikes first.
-const coat = { about: 'Ivory ceramic, plate by plate. The dark tiles are where the air strikes first.', swatch: ['#c8c1ae', '#46474a', '#9d8f73'], base: '#bdb6a4', under: '#b3ad9d', surround: '#24262a',
+const coat = { about: 'Ivory ceramic, plate by plate. The dark tiles take the worst of the air.', swatch: ['#c8c1ae', '#46474a', '#9d8f73'], base: '#bdb6a4', under: '#b3ad9d', surround: '#24262a',
   line: 'rgba(52,48,40,0.5)', light: 'rgba(255,255,255,0.08)', dark: 'rgba(40,34,24,0.07)', darker: 'rgba(40,34,24,0.18)', rough: 0.8, metal: 0.16, shine: 1.05, other: [0.36, 0.1], dirt: { salt: 0.04, oil: 0.08 },
   inks: ['58,56,52', '58,56,52', 0.78], touch: '157,143,115',
   layers: [{ kind: 'fade', col: '#d3ccba', a: 0.34, seed: 52 }, { kind: 'panels', m: 0.8, cols: ['#b1a995', '#c9c2b0'], n: 9, seed: 41, a: 0.5, on: 'top fin bottom' }, { kind: 'back', col: '#a59c86', w: 0.5, soft: 0.4, a: 0.4, fin: 0 }] };
