@@ -3,7 +3,7 @@
 import { height, far, water, shore, bare, ice, Shape, PLACES, SUMMITS, RIVERS, LAKES, LINE } from './peaks-shape.js';
 import { damOver } from './peaks-dams-plan.js';
 import { over as thingsOver } from './peaks-solid.js';
-import { bore, under, hold, wayIn } from './peaks-bore.js';
+import { under, hold } from './peaks-bore.js';
 import { groundOf } from './peaks-ground.js';
 import { SKY } from './peaks-sky.js';
 import { noise } from './desert-shape.js';
@@ -11,7 +11,7 @@ import { takeWorn } from './worn.js';
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // (what builds in it: each file has `build(kit)`, a function, a promise or a generator. One that is not there yet, or fails, leaves the rest standing)
-const PARTS = [() => import('./peaks-rail.js'), () => import('./peaks-dams.js'), () => import('./peaks-things.js'), () => import('./peaks-air.js')];
+const PARTS = [() => import('./peaks-bore-light.js'), () => import('./peaks-rail.js'), () => import('./peaks-dams.js'), () => import('./peaks-things.js'), () => import('./peaks-air.js')];
 
 export const AREA = {
   id: 'peaks', name: 'The Highstair', size: 40960, cell: 20, range: [100, 4100],
