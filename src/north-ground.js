@@ -22,18 +22,6 @@ export const NORTH_BEDS = /* glsl */`
     strata = textureLod(uNoise, vec2((p.x + p.y) / 1300.0, bed9 / 121.0), far + 1.1).r;
 `;
 
-// What runs down a face, and whether snow lies deep there whatever the stone under it is like: then nothing at all is asked of the stone (round 39: three looks and four hundred sums at every such point of a snowy slope)
-export const NORTH_HOLD = /* glsl */`
-  // (metres along the face: by one of two level ways, whichever runs along it; and between the two both, or the seam is seen as a cut)
-  float turn9 = Ng.x * Ng.x + (mid - 0.5) * 0.9 * steep - Ng.z * Ng.z, over9 = turn9 > 0.0 ? p.y : p.x + 700.0;
-  // (what runs down a face from top to bottom: gullies, g)
-  vec4 down9 = vec4(0.5); if (steep > 0.14) {
-    vec2 to9 = vec2((46.0 * (mid - 0.5) + 30.0 * sin(vWorld.y / 95.0 + 9.0 * big)) / 350.0, vWorld.y / 1900.0 + 0.13); down9 = textureLod(uNoise, vec2(over9 / 350.0, 0.0) + to9, (lodM - 0.321928));
-    float both9 = 0.5 - 0.5 * smoothstep(0.0, 0.10, abs(turn9)); if (both9 > 0.0) down9 = mix(down9, textureLod(uNoise, vec2((turn9 > 0.0 ? p.x + 700.0 : p.y) / 350.0, 0.0) + to9, (lodM - 0.321928)), both9);
-  }
-  if (0.31 - steep - 0.23 * (mid - 0.5) - 0.14 * (vHeath - 0.5) + 0.62 * (down9.g - 0.5) - 0.07 * spur > 0.19 && h > 9.0) rocky = 0.0;
-`;
-
 export const NORTH_GROUND = /* glsl */`
   // the cold north: snow wherever the ground is not too steep to hold it, dark stone where it is and along the water; and ice, white on top, blue where it has broken off, cut across by cracks
   {
@@ -41,6 +29,13 @@ export const NORTH_GROUND = /* glsl */`
     vec2 wind9 = vec2(dot(p, vec2(0.80, 0.60)), dot(p, vec2(-0.60, 0.80)) + 14.0 * (mid - 0.5) + 210.0 * (big - 0.5) + 60.0 * (heathN - 0.5)), sun9 = vec2(dot(uSunAz, vec2(0.80, 0.60)), dot(uSunAz, vec2(-0.60, 0.80)));
     float streak = 0.5; if (metres > 0.7 || vIce > 0.0) streak = textureLod(uNoise, wind9 / vec2(290.0, 83.0), (lodM + 1.62)).g; if (vIce == 0.0 && metres < 1.4) streak = mix(0.5, streak, smoothstep(0.7, 1.4, metres));      // (from close by nothing asks for it)
     float wall9 = smoothstep(0.24, 0.46, steep);
+    // (metres along the face: by one of two level ways, whichever runs along it; and between the two both, or the seam is seen as a cut)
+    float turn9 = Ng.x * Ng.x + (mid - 0.5) * 0.9 * steep - Ng.z * Ng.z, over9 = turn9 > 0.0 ? p.y : p.x + 700.0;
+    // (what runs down a face from top to bottom: gullies, g)
+    vec4 down9 = vec4(0.5); if (steep > 0.14) {
+      vec2 to9 = vec2((46.0 * (mid - 0.5) + 30.0 * sin(vWorld.y / 95.0 + 9.0 * big)) / 350.0, vWorld.y / 1900.0 + 0.13); down9 = textureLod(uNoise, vec2(over9 / 350.0, 0.0) + to9, (lodM - 0.321928));
+      float both9 = 0.5 - 0.5 * smoothstep(0.0, 0.10, abs(turn9)); if (both9 > 0.0) down9 = mix(down9, textureLod(uNoise, vec2((turn9 > 0.0 ? p.x + 700.0 : p.y) / 350.0, 0.0) + to9, (lodM - 0.321928)), both9);
+    }
     // most of a wall is one stone from end to end: the beds come through here and there
     float lift9 = 0.0, beds9 = 0.0, runs9 = 0.5, seep9 = 0.0, fall9 = 0.0, chimney9 = 0.0;
     vec3 stone = mix(vec3(0.058, 0.066, 0.079), vec3(0.136, 0.149, 0.168), clamp(0.5 + 1.3 * (mid - 0.5) + 1.2 * (heathN - 0.5) + 0.5 * (big - 0.5), 0.0, 1.0));

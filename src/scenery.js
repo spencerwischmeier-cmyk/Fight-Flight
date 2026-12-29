@@ -38,7 +38,7 @@ import { installPlaces } from './places.js';
 import { CRAGS, TORS, findFeet, buildCrags, torsOn, buildTors, buildWalls } from './crags.js';
 import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth, TOWN as BAY, STATION as WATCH, THOLE } from './north.js';
 import { northSteps, northLamps } from './north-built.js';
-import { NORTH_PARS, NORTH_BEDS, NORTH_GROUND, NORTH_HOLD } from './north-ground.js';
+import { NORTH_PARS, NORTH_BEDS, NORTH_GROUND } from './north-ground.js';
 import { banners, bannerLook, airOf } from './north-air.js';
 import { behind, lost } from './behind.js';
 import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, photoIn, stepGround } from './base-ground.js';
@@ -472,8 +472,6 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
   // beds, facets and ledges of rock, along whichever way the face runs, and up it (only where there is rock)
   vec3 rock = vec3(0.17, 0.158, 0.14), cut = vec3(0.0);
   float shelf9 = 0.0, bed9 = 0.0, face = 0.0, strata = 0.5, crag = 0.0, ledge = 0.08, far = log2(max(metres, 0.6 * fwidth(vWorld.y)));
-#ifdef NORTH
-${ramps(NORTH_HOLD)}#endif
   if (rocky > 0.01) {
 #ifdef GORGE
     strata = textureLod(uNoise, vec2((p.x + p.y) / 1300.0, vWorld.y / 52.0), far + 2.3).r;      // uneven layers across a rock face
