@@ -12,6 +12,7 @@ const KINDS = /* glsl */`
     alb *= 1.0 - 0.60 * clamp((0.07 - min(e.x, e.y)) / hpx + 0.5, 0.0, 1.0) * min(1.0, 0.14 / hpx);
     alb *= mix(vec3(1.0), vec3(0.42, 0.41, 0.40), 0.85 * smoothstep(0.50, 0.70, run + 0.10 * (soft - 0.5)));      // (what water and soot have drawn down it)
     float cold1 = smoothstep(1150.0, 1900.0, vWorld.y + 420.0 * (soft - 0.5)); alb = mix(alb, vec3(0.80, 0.83, 0.87) * (0.90 + 0.16 * grit), smoothstep(0.40, 0.80, Ng.y) * cold1 * smoothstep(0.30, 0.55, grit + 0.5 * cold1)); alb = mix(alb, vec3(0.74, 0.78, 0.83), 0.55 * cold1 * smoothstep(0.62, 0.74, grit * 0.6 + soft * 0.5) * step(abs(Ng.y), 0.4)); glow = 0.0;
+    if (hz > 0.5) lineOwn = alb * vec3(1.0, 0.60, 0.26) * smoothstep(1.2, 5.0, uLamps) * (0.75 * exp(-abs(hp.y - 5.0) / 24.0) + 0.55 * exp(-abs(hp.y + 100.0) / 17.0) + 0.55 * exp(-abs(hp.y + 200.0) / 17.0));      // (after dark: lamps at its foot, at every arch and on the deck)
   } else if (hk == 22.0) {                                   // ---- the track
     float n1 = textureLod(uNoise, hp / 47.0, log2(hpx * 5.5)).r, n4 = textureLod(uNoise, hp / 1.9 + 0.2, log2(hpx * 135.0)).r, n2 = 0.5 * textureLod(uNoise, hp / 7.3, log2(hpx * 35.0)).g + 0.5 * n4, n3 = textureLod(uNoise, hp.yx / 17.0, log2(hpx * 15.0)).b, t1 = abs(abs(hp.y) - 14.0), cold1 = smoothstep(1150.0, 1850.0, vWorld.y + 500.0 * (n1 - 0.5));
     alb = mix(vec3(0.150, 0.141, 0.130), vec3(0.108, 0.101, 0.093), n1) * (0.35 + 1.30 * n2); alb = mix(alb, vec3(0.135, 0.122, 0.102) * (0.45 + 0.55 * n3 + 0.55 * n2), smoothstep(4.4, 5.6, t1 + 1.2 * (n2 - 0.5)));
@@ -20,7 +21,11 @@ const KINDS = /* glsl */`
     alb = mix(alb, vec3(0.082, 0.064, 0.048) * (0.6 + 0.8 * n2), 0.85 * sl * (1.0 - 0.35 * cold1)); alb *= 1.0 - 0.38 * clamp((1.1 - t1) / max(hw.y, 0.5) + 0.5, 0.0, 1.0);
     float r1 = clamp((0.17 - abs(t1 - 2.4)) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 0.34 / hw.y); alb = mix(alb, vec3(0.40, 0.41, 0.43), r1); gloss = 0.85 * r1; Ng = normalize(mix(Ng, vec3(0.0, 1.0, 0.0), r1)); glow = 0.0;
   } else if (hk == 24.0) {                                   // ---- a rope of steel
-    float r1 = 0.05 * hz; townThin = clamp((r1 - abs(hp.y)) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 2.0 * r1 / hw.y); if (townThin < 0.02) discard; alb = vTint.rgb; gloss = 0.25; glow = 0.0;
+    float r1 = 0.05 * hz; townThin = clamp((r1 - abs(hp.y)) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 4.2 * r1 / hw.y); if (townThin < 0.02) discard; alb = vTint.rgb; gloss = 0.25; glow = 0.0;          // (from afar twice as much as there truly is of it: the strings are what the Harp is known by)
+  } else if (hk == 27.0) {                                   // ---- an engine's enamel: black, kept, a little dust on it
+    float soft = textureLod(uNoise, hp / 6.0 + hs * 3.0, log2(hpx * 43.0)).r, run = textureLod(uNoise, vec2(hp.x / 3.0, hp.y / 11.0) + hs, log2(hpx * 85.0)).g; alb = mix(vTint.rgb, vec3(0.105, 0.095, 0.085), 0.10 + 0.32 * smoothstep(0.45, 0.75, 0.5 * soft + 0.5 * run)); gloss = 0.42; glow = 0.0;
+  } else if (hk == 28.0) {                                   // ---- broken rock
+    float a1 = textureLod(uNoise, hp / 11.0 + hs * 5.0, log2(hpx * 23.0)).r, a2 = textureLod(uNoise, hp.yx / 3.1 + hs * 3.0, log2(hpx * 82.0)).g; alb = vTint.rgb * (0.45 + 0.7 * a1) * (0.45 + 1.1 * a2); Ng = normalize(Ng + (vec3(a1, a2, a1 * a2 * 2.0) - 0.5) * 0.9); glow = 0.0;
   } else if (hk == 26.0) {                                   // ---- the side of a coach: two rows of windows, people in them, lit after dark (hz: 1 people at them, 0 blinds drawn)
     float B1 = 2.30, b1 = floor(hp.x / B1), up1 = step(6.05, hp.y), fx = (fract(hp.x / B1) - 0.5) * B1, fy = hp.y - mix(4.35, 7.75, up1), far1 = smoothstep(0.5, 1.6, hpx); vec2 id = vec2(b1, up1) + floor(hs * 91.0); float who = TH(id), who2 = TH(id + 7.3), dirt = textureLod(uNoise, vec2(hp.x / 5.0 + hs, hp.y / 13.0), log2(hw.x * 51.0)).r;
     alb = vTint.rgb * (0.80 + 0.40 * dirt); vec3 cream = vec3(0.52, 0.47, 0.36) * (0.75 + 0.4 * dirt); alb = mix(alb, cream, 0.92 * TC(abs(vec2(0.0, fy)) - vec2(9.0, 1.12), hw) * step(0.5, hz)); alb *= 1.0 - 0.45 * TC(vec2(-1.0, abs(hp.y - 6.05) - 0.07), hw);
@@ -47,8 +52,8 @@ export function railLook(kit, bits = null, patch = null) {
 // A lamp: a point of light that is as large in the picture as it is bright. aLamp: where (metres of the world) and how large; aHue: its colour and how strong; aWhen: which set it belongs to is the caller's
 export const LAMP_VERT = /* glsl */`
 precision highp float; attribute vec4 aLamp, aHue; varying vec2 vC; varying vec4 vHue; uniform float uHazeB, uDim;
-void main() { vec2 q = aLamp.xz; q += floor((cameraPosition.xz - q) / 65536.0 + 0.5) * 65536.0; vec3 w = vec3(q.x, aLamp.y, q.y) - cameraPosition; float d = length(w), s = max(aLamp.w, d * 0.0034); vec4 c = viewMatrix * vec4(w + cameraPosition, 1.0); c.xyz *= 1.0 - min(4.0 / d, 0.3); c.xy += position.xy * s; vC = position.xy;
-  float k = aHue.a * uDim * min(1.0, aLamp.w / s * 1.6 + 0.25) * exp(-d * uHazeB * 0.35) * (1.0 - smoothstep(9000.0, 13000.0, d)); vHue = vec4(aHue.rgb, k); gl_Position = k < 0.004 ? vec4(0.0, 0.0, 2.0, 1.0) : projectionMatrix * c; }`;
+void main() { vec2 q = aLamp.xz; q += floor((cameraPosition.xz - q) / 65536.0 + 0.5) * 65536.0; vec3 w = vec3(q.x, aLamp.y, q.y) - cameraPosition; float d = length(w), s = max(aLamp.w, d * 0.0050); vec4 c = viewMatrix * vec4(w + cameraPosition, 1.0); c.xyz *= 1.0 - min(4.0 / d, 0.3); c.xy += position.xy * s; vC = position.xy;
+  float k = aHue.a * uDim * min(1.0, aLamp.w / s * 1.4 + 0.42) * exp(-d * uHazeB * 0.35) * (1.0 - smoothstep(9000.0, 13000.0, d)); vHue = vec4(aHue.rgb, k); gl_Position = k < 0.004 ? vec4(0.0, 0.0, 2.0, 1.0) : projectionMatrix * c; }`;
 export const LAMP_FRAG = /* glsl */`
 precision highp float; varying vec2 vC; varying vec4 vHue;
 void main() { float r = dot(vC, vC); if (r > 1.0) discard; float g = exp(-r * 5.5) * 0.55 + exp(-r * 60.0) * 3.2; g *= 1.0 - r; gl_FragColor = vec4((vHue.rgb + 0.35 * exp(-r * 70.0)) * g * vHue.a, 0.0); }`;
