@@ -82,7 +82,7 @@ const WAKE_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime, uGlow; varying vec4 vOn, vLike; varying vec3 vLit, vAir1, vLeft; varying float vDist;
 void main() {
   float x = abs(vOn.x) * vOn.z, d = vOn.y, wide = vOn.z, beam = vLike.w, rest = vLike.z, lod = log2(max(vDist * 0.0012, 0.05) * 8.0);
-  vec2 q = vec2(vOn.x * wide, d); float n = textureLod(uNoise, q / 19.0 + vOn.w * 7.0, lod).r, m = textureLod(uNoise, q / 6.3 + vOn.w * 3.0 + uTime * 0.02, lod + 1.5).g;
+  vec2 q = vec2(vOn.x * wide, d); float n = textureLod(uNoise, q / 19.0 + vOn.w * 7.0, lod).r, m = textureLod(uNoise, q / 6.3 + vOn.w * 3.0 + uTime * 0.02, lod + 1.5).g; m = clamp(0.5 + 1.3 * (0.55 * m + 0.45 * textureLod(uNoise, vec2(q.x * 0.81 - q.y * 0.59, q.x * 0.59 + q.y * 0.81) / 11.7 + vOn.w * 5.0 - uTime * 0.013, lod + 0.7).r - 0.5), 0.0, 1.0);          // (two that lie across each other, or one sees the tiles from near)
   float arm = smoothstep(0.70 * wide, 0.90 * wide, x + 0.10 * wide * (m - 0.5)) * smoothstep(wide, 0.90 * wide, x + 0.16 * wide * (n - 0.5)), churn = smoothstep(beam * (0.62 + 0.006 * d) + 0.5, 0.0, x + 0.5 * beam * (n - 0.5));
   float ribs = 0.5 + 0.5 * sin((x * 0.72 + d * 0.55) * 1.25 + 5.0 * n), foam = (arm * (0.16 + 0.55 * ribs) * exp(-d / 70.0) * 0.6 + churn * exp(-d / 55.0) * 0.75) * smoothstep(0.36, 0.70, m + 0.22 * exp(-d / 14.0)) * vLike.x;
   float a = clamp(foam, 0.0, 0.72) * rest; vec3 col = mix(vAir1, vec3(0.34, 0.285, 0.205) * vLit * 0.72, vLeft) * a;

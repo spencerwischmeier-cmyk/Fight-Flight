@@ -32,7 +32,7 @@ for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.lan
   if (WORN[A.id]) {
     const was = globalThis.fetch; globalThis.fetch = async u => new Response(fs.readFileSync(new URL(`../${String(u).split('/').slice(-2).join('/')}`, import.meta.url))); const fresh = (A.shape?.lists?.() ?? []).map(q => q.a), F = new Heights(A); A.shape?.gone(); let k = 0, worst = 0, got = false; const it = takeWorn(F, 'http://x/');
     for (;;) { const t = performance.now(), r = it.next(); worst = Math.max(worst, performance.now() - t); k++; if (r.done) { got = r.value; break; } if (r.value) await r.value; } globalThis.fetch = was; const now = (A.shape?.lists?.() ?? []).map(q => q.a);
-    check(say('its worn land comes out of the file as it is worked out here (if not: node tools/wornland.mjs)'), got && (A.shape?.ready ?? true) && fresh.every((a, i) => a.every((v, o) => v === now[i][o])) && F.far.every((v, i) => v === whole.far[i]), `${k} steps, the longest ${worst.toFixed(1)} ms`);
+    check(say('its worn land comes out of the file as it is worked out here (if not: node tools/wornland.mjs)'), got && (A.shape?.lists ? A.shape.ready : true) && fresh.every((a, i) => a.every((v, o) => v === now[i][o])) && F.far.every((v, i) => v === whole.far[i]), `${k} steps, the longest ${worst.toFixed(1)} ms`);
     check(say('and has the same heights'), pts.every(([x, z], i) => Math.abs(F.at(x, z) - lazy[i]) < 1e-9));
   }
   // the rim: no step where the country ends, none where the world begins again
