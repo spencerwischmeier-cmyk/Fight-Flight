@@ -389,6 +389,7 @@ export function installTable({ renderer, world, post }) {
     if (next_ && shaped(next_, 8)) { asked = 19; next_ = null; }          // (its country's shape first, then its ground)
     if (laid) workFigures(1.5);
     if (laid && !ground.whole) { ground.work(5); const t = ground.sends(); if (t) try { renderer.initTexture?.(t); } catch { /* it goes with the first picture */ } }      // (sent while the list is still up)
+    if (laid) ground.bakes(renderer);
   }
   // The launch (src/briefing-dive.js): what stands on the table goes out, the ground grows and brightens, and the eye falls to where he is going. Only where this mission's own ground still lies there.
   let fall = null, last = null, tall = 1;
@@ -467,7 +468,7 @@ export function installTable({ renderer, world, post }) {
   }
   function draw(dt) {
     owed += dt; const rests = over && !shut && !pick && hand.still > 25 && (!tour || tour.stops.length < 2 || tour.t > 4.5) ? (hand.still > 180 ? 4 : 2) : 1; if (++turns % rests) return; dt = owed; owed = 0;
-    if (rests === 1) keepUp(dt); measure(); step(dt); if (!plan) return; aim(); label(dt);
+    if (rests === 1) keepUp(dt); measure(); step(dt); if (!plan) return; ground.bakes(renderer); aim(); label(dt);
     const was = renderer.autoClear; renderer.autoClear = true; renderer.setRenderTarget(world.hdr); renderer.render(scene, cam); renderer.autoClear = false; world.finish?.(); renderer.setRenderTarget(null); renderer.autoClear = was;
     post.look(grade); const f = post.final.u; f.uSunGlare.value.set(0, 0, 0, 0); f.uHeat.value.w = 0; f.uStrain.value = 0; post.render(world.hdr, T.value);
   }
