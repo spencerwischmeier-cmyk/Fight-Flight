@@ -2,6 +2,8 @@
 export function own(T) {
   const { near, go, dog, strafe, hills, jets, G, inp, c, f, P, M, clamp, toward, skill, along, s1, fire, pick } = T, by = {};
   const flat = p => Math.hypot(p.x - P.x, p.z - P.z);
+  // toward a place, with a level turn if it lies behind him (pulled straight at it he goes over the top, or into the sea), and never down steeper than one in six
+  const steer = (p, y) => { const d = flat(p), h = Math.atan2(p.z - P.z, p.x - P.x), h0 = Math.atan2(f.forward.z, f.forward.x), off = Math.atan2(Math.sin(h - h0), Math.cos(h - h0)), a = Math.abs(off) > 1 ? h0 + Math.sign(off) : h, l = Math.abs(off) > 1 ? 900 : Math.max(500, Math.min(d, 1500)); return toward({ x: P.x + Math.cos(a) * l, y: Math.max(P.y - l / 6, Math.min(P.y + l / 3, y)), z: P.z + Math.sin(a) * l }); };
   // low over somebody: high over the forest as far as the river, then down on to the water and past him
   const past = (p, y, over = 46) => { const d = flat(p), on = ((p.x - P.x) * f.forward.x + (p.z - P.z) * f.forward.z) / Math.max(1, d); if (s1.away) { if (d > 1700) s1.away = false; else { go({ x: P.x + f.forward.x * 3000, z: P.z + f.forward.z * 3000 }, G(P.x, P.z) + 240); inp.boost = 0; hills(60); return; } } else if (d < 1000 && on < 0.3) s1.away = true; if (d > 2300) { s1.away = false; go(p, G(P.x, P.z) + 260); inp.boost = d > 5000 ? 1 : 0; hills(60); return; } const t = toward({ x: p.x, y: Math.max(y + over + Math.max(0, d - 700) * 0.09, P.y - 0.22 * d), z: p.z }); inp.boost = 0; inp.brake = Math.abs(t.ex) > 0.5 ? 1 : 0; if (d > 600 || f.forward.y < -0.2) hills(24, d); };
   // somebody slow (a helicopter): not round and round him, but out and in again
@@ -27,7 +29,7 @@ export function own(T) {
     if (n === 1) {
       const sp = J.spots.filter(s => !s.done && s.pos).sort((a, b) => flat(a.pos) - flat(b.pos)), s = (s1.spot && !s1.spot.done && s1.spot) || (s1.spot = sp[0]); if (!s) { T.go(M().goal, 200); return; } const d = flat(s.pos), on = ((s.pos.x - P.x) * f.forward.x + (s.pos.z - P.z) * f.forward.z) / Math.max(1, d);
       // round to the side it is to be taken from, low; then in on it, up, and past it and away
-      const side = Math.atan2(P.z - s.pos.z, P.x - s.pos.x), off = Math.atan2(Math.sin(side - s.from), Math.cos(side - s.from)); if (d < 420) s1.off = true; if (s1.off && d > 1900) s1.off = false; const low = p => { const t = toward({ x: p.x, y: Math.max(G(P.x, P.z) + 85, P.y - 0.2 * flat(p)), z: p.z }); inp.brake = Math.abs(t.ex) > 0.6 ? 1 : 0; hills(55); };
+      const side = Math.atan2(P.z - s.pos.z, P.x - s.pos.x), off = Math.atan2(Math.sin(side - s.from), Math.cos(side - s.from)); if (d < 420) s1.off = true; if (s1.off && d > 1900) s1.off = false; const low = p => { const t = steer(p, G(P.x, P.z) + 85); inp.brake = Math.abs(t.ex) > 0.6 ? 1 : 0; hills(55); };
       if (s1.off) { low({ x: P.x + f.forward.x * 1500, z: P.z + f.forward.z * 1500 }); inp.boost = 1; return; } if (Math.abs(off) > 0.9 || d > 2600) { const a = Math.abs(off) > 0.9 ? side - Math.sign(off) * 0.7 : s.from; low({ x: s.pos.x + Math.cos(a) * 2100, z: s.pos.z + Math.sin(a) * 2100 }); return; } if (on < 0.4) { low({ x: s.pos.x + Math.cos(s.from) * 2400, z: s.pos.z + Math.sin(s.from) * 2400 }); if (d > 1700 || s1.turnIn) { s1.turnIn = true; low(s.pos); } return; } s1.turnIn = false;
       if (P.y - s.pos.y < d * 0.075) { const t = toward({ x: s.pos.x, y: s.pos.y + d * 0.22, z: s.pos.z }); void t; } else toward(s.pos); inp.brake = 1; return;
     }
@@ -57,8 +59,8 @@ export function own(T) {
     }
     s1.keepFlares = false; const u = J.run1, a = J.spot, h = near((J.gunners ?? []).filter(b => b.e?.alive).map(b => b.e), P), part = J.sure ?? 0, came = J.boat; if (!a) return; if (h && (part > 0.6 || came?.stage === 'sat') && how !== 'lazy') { strafe(h, { close: 420 }); return; } if (part > 0.93 && came && !h) { go({ x: a.x + 1500, z: a.z - 1200 }, 500); inp.boost = 0; return; }
     // (from the far end in: first to a place behind it, low; then along)
-    const long = J.N.long, at1 = s => ({ x: a.x - u[0] * s, z: a.z - u[1] * s }), s0 = -((P.x - a.x) * u[0] + (P.z - a.z) * u[1]), side = (P.x - a.x) * -u[1] + (P.z - a.z) * u[0]; if (s1.run) { const p = at1(s0 - 420), t = toward({ x: p.x, y: Math.max(36, P.y - 40), z: p.z }); inp.brake = f.speed > 250 ? 1 : 0; void t; if (s0 < 0) s1.run = false; return; }
-    if (s0 > long + 350 && Math.abs(side) < 160 && f.forward.x * u[0] + f.forward.z * u[1] > 0.93) { s1.run = true; return; } const back = s0 > long + 900 && Math.abs(side) < 700, p = back ? at1(long + 300) : at1(long + 1900); toward({ x: p.x, y: Math.max(back ? 46 : 150, P.y - 0.18 * flat(p)), z: p.z }); inp.boost = 0; if (P.y < 40) inp.y = Math.min(inp.y, 0.3);
+    const long = J.N.long, at1 = s => ({ x: a.x - u[0] * s, z: a.z - u[1] * s }), s0 = -((P.x - a.x) * u[0] + (P.z - a.z) * u[1]), side = (P.x - a.x) * -u[1] + (P.z - a.z) * u[0]; if (s1.run) { const p = at1(s0 - 500), t = steer(p, 38); inp.brake = f.speed > 250 ? 1 : 0; void t; if (s0 < 0) s1.run = false; return; }
+    if (s0 > long + 350 && Math.abs(side) < 160 && f.forward.x * u[0] + f.forward.z * u[1] > 0.93) { s1.run = true; return; } const back = s0 > long + 900 && Math.abs(side) < 700, p = back ? at1(long + 300) : at1(long + 1900); steer(p, back ? 46 : 150); inp.boost = 0; if (P.y < 40) inp.y = Math.min(inp.y, 0.3);
   };
   return by;
 }
