@@ -37,8 +37,8 @@ const GUN = { x: 0.7, z: z(3.05) };
 
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, xs = far ? [0, 0.08, 0.3, 0.8, 1.6, JOINT] : plain ? [0, 0.05, 0.15, 0.32, 0.55, 0.85, 1.2, 1.6, 2.0, JOINT] : [0, 0.025, 0.06, 0.11, 0.18, 0.26, 0.35, 0.45, 0.56, 0.68, 0.82, 0.98, 1.16, 1.36, 1.58, 1.82, 2.08, 2.28, JOINT], k = far ? 8 : plain ? 16 : 34;
-  const skin = across(VEE, { xs, K: k, uvTop: F.uvTop, uvBottom: F.uvBottom }), dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
-  yield;
+  const skin = [], dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
+  for (const side of [1, -1]) { skin.push(...across(VEE, { xs, K: k, uvTop: F.uvTop, uvBottom: F.uvBottom, sides: [side] })); yield; }
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L', at = wingAt(s);
     if (far) skin.push(...F.wingPanel({ sign: s, at, far, spans: [JOINT, 3.6, 4.8, TIP_X] }).fixed);

@@ -1,7 +1,7 @@
 // What the HR-61 Haar is fitted with, as plain numbers: the rows other aircraft have in the shared tables (see fit-hd90.js for what each is). Null: carries none.
 export default {
   finless: true,
-  coat: { about: 'The grey that comes in from the sea without a sound.', swatch: ['#7e8b94', '#a9b5bb', '#55626c'], base: '#74828c', under: '#87939b', surround: '#22282c', tone: 'soft', rough: 0.72, metal: 0.42, shine: 1.2, other: [0.5, 0.2], dirt: { salt: 0.05 },
+  coat: { about: 'The gray that rolls in off the sea without a sound.', swatch: ['#7e8b94', '#a9b5bb', '#55626c'], base: '#74828c', under: '#87939b', surround: '#22282c', tone: 'soft', rough: 0.72, metal: 0.42, shine: 1.2, other: [0.5, 0.2], dirt: { salt: 0.05 },
     inks: ['60,72,82', '66,78,88', 0.5], touch: '96,110,120',
     layers: [{ kind: 'fade', col: '#9aa7ae', a: 0.4, seed: 13 }, { kind: 'patches', col: '#617079', big: 3.6, long: 1.6, cut: 0.53, soft: 0.2, seed: 52, a: 0.5, on: 'top bottom' }] },
   metal: [0.45, 0.4],

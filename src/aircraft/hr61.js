@@ -33,8 +33,8 @@ const BAYS = [1, -1].map(s => ({ x0: s > 0 ? 0.04 : -0.74, x1: s > 0 ? 0.74 : -0
 
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, xs = far ? [0, 0.08, 0.35, 0.8, 1.2, 1.8, JOINT] : plain ? [0, 0.04, 0.12, 0.28, 0.5, 0.75, 1.0, 1.35, 1.85, JOINT] : [0, 0.02, 0.05, 0.1, 0.17, 0.26, 0.36, 0.47, 0.59, 0.71, 0.82, 0.93, 1.04, 1.16, 1.32, 1.52, 1.78, 2.08, 2.38, JOINT], k = far ? 8 : plain ? 14 : 30;
-  const skin = across(MOON, { xs, K: k, uvTop: F.uvTop, uvBottom: F.uvBottom }), dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
-  yield;
+  const skin = [], dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
+  for (const side of [1, -1]) { skin.push(...across(MOON, { xs, K: k, uvTop: F.uvTop, uvBottom: F.uvBottom, sides: [side] })); yield; }
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L', at = wingAt(s);
     if (far) skin.push(...F.wingPanel({ sign: s, at, far, spans: [JOINT, 3.6, 4.8, 5.8, TIP_X] }).fixed);
