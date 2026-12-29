@@ -35,12 +35,12 @@ const SEA = BOTH + WATER + `void main(){float r=length(vW.xz);if(r>1.013)discard
 //  Behind the light that runs out (COMES) it is a net of lines first, then hot, then itself. Once all is up none of this is worked out)
 // (lid: the sea of cloud that lies there, how high and how much of it: the net rises to it, and what stands out of it are summits)
 const LAND_V = COMES + 'attribute vec4 tint;attribute vec2 lid;uniform vec2 uLid;varying vec3 vW;varying vec2 vU,vL;varying vec4 vC;void main(){vU=uv;vC=tint;vL=vec2(lid.x*8192.,lid.y*uLid.x);vec4 w=modelMatrix*vec4(vec3(position.x,mix(position.y,max(position.y,vL.x*uLid.y),vL.y),position.z)*vec3(1.,comes(position.xz),1.),1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
-const LAND = 'varying vec4 vC;varying vec2 vL;' + BOTH + WATER + `uniform vec3 uSoilA,uSoilB;uniform vec4 uSnow;uniform float uPeak,uLevels,uNight;void main(){float r=length(vW.xz),w=uEdge-length(vW.xz-uFrom);if(r>1.||w<0.)discard;vec4 k4=texture2D(uMap,vU);if(k4.a<-max(.02,1.9*fwidth(k4.a)))discard;
-  float h=max(k4.r,0.),k=clamp(h/uPeak,0.,1.),st=length(k4.gb);vec4 sk=texture2D(uSkin,vU),g1=texture2D(uGrit,vW.xz*2.7),g2=texture2D(uGrit,vW.xz*7.3+vW.y*vec2(4.1,3.3)+.3);vec4 g3=texture2D(uGrit,vW.xz*21.7+vW.y*vec2(9.1,7.7));vec3 v=normalize(cameraPosition-vW);
+const LAND = 'varying vec4 vC;varying vec2 vL;' + BOTH + WATER + `uniform vec3 uSoilA,uSoilB;uniform vec4 uSnow;uniform float uPeak,uLevels,uNight,uSkinT;void main(){float r=length(vW.xz),w=uEdge-length(vW.xz-uFrom);if(r>1.||w<0.)discard;vec4 k4=texture2D(uMap,vU);if(k4.a<-max(.02,1.9*fwidth(k4.a)))discard;
+  float h=max(k4.r,0.),k=clamp(h/uPeak,0.,1.),st=length(k4.gb);float has=clamp((uT-uSkinT)*1.8,0.,1.);vec4 vD=mix(vec4(.27,.345,.365,.62),vC,has),sk=mix(vec4(1.,.5,0.,0.),texture2D(uSkin,vU),has),g1=texture2D(uGrit,vW.xz*2.7),g2=texture2D(uGrit,vW.xz*7.3+vW.y*vec2(4.1,3.3)+.3);vec4 g3=texture2D(uGrit,vW.xz*21.7+vW.y*vec2(9.1,7.7));vec3 v=normalize(cameraPosition-vW);
   float edge=sk.g*2.-1.,bed=texture2D(uGrit,vec2(dot(vW.xz,vec2(1.9,1.3)),vW.y*8.5)).a-.5,wood=smoothstep(.30,.62,sk.a+(g1.a-.5)*.5),steep=smoothstep(.35,1.1,st),rough=mix(.15,.8+2.1*st,steep)*(1.-.75*wood);vec2 br=(g1.rg-.502)*.9+(g2.rg-.502)*1.15+bed*steep*.38+(g3.rg-.502)*1.0;vec3 n=normalize(vec3(-k4.g+br.x*rough,1.,-k4.b+br.y*rough));
   float snow=smoothstep(uSnow.x,uSnow.y,h+(g1.a-.5)*uSnow.z-edge*180.)*(1.-smoothstep(-.10,.16,st*uSnow.w+(g2.a-.5)*.7+(g3.a-.5)*.45+edge*.35-.80-.45*smoothstep(uSnow.y,uSnow.y+900.,h)));
-  vec3 alb=vC.rgb*(.80+.40*g1.a+.36*(g2.a-.5)+.30*(g3.a-.5));alb*=1.+steep*(bed*1.3+(g3.a-.5)*.8);alb=mix(alb,vec3(.050,.250,.200)*(.10+1.55*g2.b+.42*g3.b)*(.72+.56*g1.a),wood*.94);alb=mix(alb,vec3(.56,.77,.88),snow*.95);
-  float sun=clamp(dot(n,vec3(${LIGHT.map(q => q.toFixed(4))})),0.,1.),open=clamp(vC.a+edge*.45,0.,1.),fr=pow(1.-clamp(dot(n,v),0.,1.),3.),up=.72+.46*k;sun=max(sun-.17,0.)*1.2;sun*=sqrt(sun)*sk.r;
+  vec3 alb=vD.rgb*(.80+.40*g1.a+.36*(g2.a-.5)+.30*(g3.a-.5));alb*=1.+steep*(bed*1.3+(g3.a-.5)*.8);alb=mix(alb,vec3(.050,.250,.200)*(.10+1.55*g2.b+.42*g3.b)*(.72+.56*g1.a),wood*.94);alb=mix(alb,vec3(.56,.77,.88),snow*.95);
+  float sun=clamp(dot(n,vec3(${LIGHT.map(q => q.toFixed(4))})),0.,1.),open=clamp(vD.a+edge*.45,0.,1.),fr=pow(1.-clamp(dot(n,v),0.,1.),3.),up=.72+.46*k;sun=max(sun-.17,0.)*1.2;sun*=sqrt(sun)*sk.r;
   float warm=clamp((alb.r-alb.b)*3.4,0.,1.);vec3 c=alb*(mix(vec3(1.62,1.95,2.05),vec3(2.20,1.78,1.22),warm)*sun+mix(vec3(.10,.31,.38),vec3(.10,.26,.36),warm)*(.18+.95*open*open)*(.45+.55*n.y))*up+vec3(.0015,.012,.017);c+=mix(vec3(.055,.21,.25),vec3(.07,.15,.17),warm)*fr*(.25+.75*open);
   c+=mix(vec3(.13,.46,.54),vec3(.52,.33,.15),warm)*smoothstep(.22,.95,edge)*(.35+.65*k)*(.30+.90*sk.r)*(1.-.5*wood);
   float bw=max(fwidth(sk.b)*.95,.055),wb=(sk.b-.5)/bw,wet=smoothstep(-.7,.7,wb)*step(.004,sk.b);if(wet>0.){vec3 wn;c=mix(c,mirror(v,vW.xz,.6,wn)+vec3(.010,.070,.085),wet);}c+=vec3(.10,.42,.50)*(1.-smoothstep(.1,1.9,abs(wb)))*(1.-smoothstep(.055,.16,bw)*.8)*step(.02,sk.b)*step(sk.b,.98);
@@ -71,7 +71,7 @@ export class TableGround {
     this.xs = new Float32Array(SIDE); this.zs = new Float32Array(SIDE);
     // (its pictures and its net are made for a mission and given back as the flight begins: `drop`)
     const pic = (w, a, type, o = {}) => Object.assign(new THREE.DataTexture(a, w, w, THREE.RGBAFormat, type), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, o); this.map = pic(1, new Uint16Array(4), THREE.HalfFloatType); this.skin = pic(1, new Uint8Array(4), THREE.UnsignedByteType); this.grit = pic(1, new Uint8Array(4), THREE.UnsignedByteType, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4 }); u.uMap = { value: this.map };
-    u.uSkin = { value: this.skin }; u.uWide = { value: 0 }; u.uLid = { value: new THREE.Vector2() }; u.uNight = { value: 0 }; u.uGrit = { value: this.grit }; u.uSnow = { value: new THREE.Vector4() }; u.uLevels = { value: 0 }; u.uSoilA = { value: new THREE.Vector3() }; u.uSoilB = { value: new THREE.Vector3() };          // (what its ground is made of, as it comes up at the launch)
+    u.uSkin = { value: this.skin }; u.uWide = { value: 0 }; u.uLid = { value: new THREE.Vector2() }; u.uNight = { value: 0 }; u.uSkinT = { value: -9 }; u.uGrit = { value: this.grit }; u.uSnow = { value: new THREE.Vector4() }; u.uLevels = { value: 0 }; u.uSoilA = { value: new THREE.Vector3() }; u.uSoilB = { value: new THREE.Vector3() };          // (what its ground is made of, as it comes up at the launch)
     const stub = (...names) => { const g = new THREE.BufferGeometry(); for (const [n, k] of names) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(k * 3), k)); return g; }, net0 = () => { const g = stub(['position', 3], ['uv', 2], ['tint', 4]); g.setIndex([0, 0, 0]); g.setDrawRange(0, 0); return g; };      // (a shader is made for the shape it is first asked for with: an empty one would have it made again at the first briefing)
     this.empty = { land: net0, made: () => stub(['position', 3], ['normal', 3], ['uv', 2], ['tint', 4]), lines: () => stub(['position', 3], ['pa', 3], ['pb', 3], ['e', 3]), lamps: () => stub(['position', 3]) }; const g = net0();
     this.land = new THREE.Mesh(g, mat(LAND, u, { side: THREE.DoubleSide, vertexShader: LAND_V })); this.land.frustumCulled = false; root.add(this.land);
@@ -94,7 +94,7 @@ export class TableGround {
   // A mission's place: { centre, span }; gx, gz: where on the table (-1 to 1) the points stand closest. Then work(ms) until `ready`.
   // (`lie`: whose ground it is, with its places and its airfield: the scenery, or a country asked before it is made, `areaOf` in src/areas/areas.js, which has `area` and land to every side)
   begin(plan, heightAt, lie, goal) {
-    this.bare(); this.plan = plan; this.lie = lie; const G = lie?.area?.grounds; this.u.uSnow.value.set(...snowOf(lie?.area?.id, this.north = this.northern(plan, lie)), 1 / this.u.uRise.value); this.lid = lidOf(lie?.area?.id, plan.sky); this.u.uLid.value.set(this.lid ? 1 : 0, 2 / plan.span * this.u.uRise.value); this.u.uNight.value = darkOf(plan.sky); this.u.uWide.value = lie?.area ? 1 : 0; this.u.uLevels.value = { peaks: 500, desert: 0, delta: 0 }[lie?.area?.id] ?? (this.u.uPeak.value > 500 ? 200 : 100); this.u.uSoilA.value.set(...(G?.[0]?.colour ?? [0.046, 0.066, 0.030])); this.u.uSoilB.value.set(...(G?.[1]?.colour ?? [0.170, 0.152, 0.130])); this.heightAt = heightAt; this.ready = false; this.k = 2 / plan.span;
+    this.bare(); this.plan = plan; this.lie = lie; const G = lie?.area?.grounds; this.u.uSnow.value.set(...snowOf(lie?.area?.id, this.north = this.northern(plan, lie)), 1 / this.u.uRise.value); this.lid = lidOf(lie?.area?.id, plan.sky); this.u.uLid.value.set(this.lid ? 1 : 0, 2 / plan.span * this.u.uRise.value); this.u.uNight.value = darkOf(plan.sky); this.u.uWide.value = lie?.area ? 1 : 0; this.u.uLevels.value = { peaks: 500, desert: 0, delta: 0 }[lie?.area?.id] ?? (this.u.uPeak.value > 500 ? 200 : 100); this.u.uSoilA.value.set(...(G?.[0]?.colour ?? [0.046, 0.066, 0.030])); this.u.uSoilB.value.set(...(G?.[1]?.colour ?? [0.170, 0.152, 0.130])); this.heightAt = heightAt; this.ready = false; this.u.uSkinT.value = 1e9; this.k = 2 / plan.span;
     const net = (k, g) => { const s = k < 0 ? -1 : 1, a = Math.abs(k), room = s < 0 ? 1 + g : 1 - g; return g + s * room * (0.42 * a + 0.58 * a * a * a); }, gx = clamp(goal[0], -0.8, 0.8), gz = clamp(goal[1], -0.8, 0.8);
     // (one point in the middle of the picture lies on the goal whatever its side: the net runs from -1 to 1 either way of it)
     const R = 1.014; for (let i = 0; i < SIDE; i++) { const t = i / (SIDE - 1) * 2 - 1; this.xs[i] = net(t, gx / R) * R; this.zs[i] = net(t, gz / R) * R; }
@@ -108,11 +108,12 @@ export class TableGround {
   sends() { const t = this.sent; this.sent = null; return t; }
   height(x, z) { return this.heightAt(this.plan.centre[0] + x * this.plan.span / 2, this.plan.centre[1] + z * this.plan.span / 2); }
 
-  // Works for about so many milliseconds; true when all of it is done.
+  // Works for about so many milliseconds; true when the land stands there and may come up (`ready`). Its skin, and what is built on it, may still be on their way then: go on until `whole`.
   work(ms) {
-    if (this.ready || !this.plan) return this.ready;
-    const end = performance.now() + ms; do { const r = this.job.next(); if (r.done) return this.ready = true; if (r.value === 'frame') return false; } while (performance.now() < end); return false;      // (a 'frame': what is ready now goes to the chip with this picture, the rest with the next)
+    if (!this.job || !this.plan) return this.ready;
+    const end = performance.now() + ms; do { const r = this.job.next(); if (r.done) { this.job = null; return this.ready = true; } if (r.value === 'up') return this.ready = true; if (r.value === 'frame') break; } while (performance.now() < end); return this.ready;      // (a 'frame': what is ready now goes to the chip with this picture, the rest with the next)
   }
+  get whole() { return this.ready && !this.job; }
   // Is it Hoarfell that lies here, snow from the shore up?
   northern(plan, lie) { return !lie?.area && (lie?.islands ?? []).some(s => s.kind === 'north' && Math.hypot(wrap(s.x - plan.centre[0]), wrap(s.z - plan.centre[1])) < plan.span * 0.5 + (s.radius ?? 6000) * 0.4); }
   // Who is asked for the heights: a country's own sum at every point (the squares it keeps for the flying are 20 m wide, and to fill sixteen of them for each point here took fifteen times as long)
@@ -150,19 +151,21 @@ export class TableGround {
       if (j % 24 === 23) yield;
     }
     this.map.needsUpdate = true; this.sent = this.map; yield 'frame';
+    const T = new Uint8Array(N * N * 4); for (let q = 0; q < N * N; q++) { T[q * 4] = 69; T[q * 4 + 1] = 88; T[q * 4 + 2] = 93; T[q * 4 + 3] = 158; }
+    let lid = null; if (this.lid) { lid = new Uint16Array(N * N * 2); const o = [0, 0]; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { lidAt(this.lid, wrap(c0[0] + xs[Math.min(S - 1, i * STEP)] * m - MID), wrap(c0[1] + zs[Math.min(S - 1, j * STEP)] * m - MID), o); const q = (j * N + i) * 2; lid[q] = o[0] / 8192 * 65535; lid[q + 1] = o[1] * 65535; } yield; }
+    yield* this.net(h, phi, T, lid); yield 'up';          // (it can come up now: what follows is laid over it as it does)
     // its skin: the sun and the shadows, ridge and hollow by what lies round a point near by and further off, the water, the trees
     const K = fresh(this.skin, SIDE, this.skin.image.width === SIDE ? null : new Uint8Array(Q * 4)), one = this.k * rise, near = a, far = b; yield* blur(h, near, S, 2, wide); yield* sunSteps(near, S, xs, zs, one, K, 0); yield* blur(h, far, S, 10, wide);
     if (wet) { for (let j = 0; j < S; j++) { const o = j * S, cz = (zs[Math.min(S - 1, j + 1)] - zs[Math.max(0, j - 1)]) / 2; for (let i = 0; i < S; i++) wet[o + i] = clamp(wet[o + i] / ((cz + (xs[Math.min(S - 1, i + 1)] - xs[Math.max(0, i - 1)]) / 2) / 2 * m) + 0.55, -3, 3); if (j % 32 === 31) yield; } yield* blur(wet, wet, S, 1, wide); yield* blur(wet, wet, S, 1, wide); }      // (in points of the picture now; a stream narrower than a point is a point wide)
     for (let j = 0; j < S; j++) { const o = j * S, cz = (zs[Math.min(S - 1, j + 1)] - zs[Math.max(0, j - 1)]) / 2; for (let i = 0; i < S; i++) { const q = o + i, v = h[q]; if (v <= 0) { K[q * 4 + 1] = 128; K[q * 4 + 2] = 0; continue; } const cell = (cz + (xs[Math.min(S - 1, i + 1)] - xs[Math.max(0, i - 1)]) / 2) / 2, e = (v - near[q]) * one / cell * 0.62 + (v - far[q]) * one / cell * 0.17;
       K[q * 4 + 1] = 127.5 + 127 * e / (1 + Math.abs(e)); K[q * 4 + 2] = wet ? 127.5 + wet[q] * 42 : 0; } if (j % 32 === 31) yield; }
     // what lies there: asked for each corner of the net, the trees spread between them
-    const T = new Uint8Array(N * N * 4), C4 = [0, 0, 0, 0], tree = new Uint8Array(N * N);
+    const C4 = [0, 0, 0, 0], tree = new Uint8Array(N * N);
     for (let j = 0; j < N; j++) { const y = Math.min(S - 1, j * STEP), z = zs[y]; for (let i = 0; i < N; i++) { const x = Math.min(S - 1, i * STEP), q = y * S + x, t = (j * N + i) * 4, X = xs[x]; let v = h[q]; if (v <= 0) v = 0.5; if (X * X + z * z > 1.06) continue; const g = q * 4, st = Math.hypot(THREE.DataUtils.fromHalfFloat(D[g + 1]), THREE.DataUtils.fromHalfFloat(D[g + 2])) / rise; coverAt(lie, wrap(c0[0] + X * m), wrap(c0[1] + z * m), v, st, C4, this.north); for (let e = 0; e < 3; e++) T[t + e] = clamp(C4[e] * 255, 0, 255); tree[j * N + i] = clamp(C4[3] * 255, 0, 255);
       const cell = (xs[Math.min(S - 1, x + 2)] - xs[Math.max(0, x - 2)]) / 4; T[t + 3] = clamp(0.62 + (v - far[q]) * one / cell * 0.055, 0.04, 1) * 255; } if (j % 4 === 3) yield; }
     for (let j = 0; j < S; j++) { const v = Math.min(N - 1.001, j / STEP), J = Math.floor(v), f = v - J; for (let i = 0; i < S; i++) { const u = Math.min(N - 1.001, i / STEP), I = Math.floor(u), g = u - I, t = J * N + I; K[(j * S + i) * 4 + 3] = (tree[t] * (1 - g) + tree[t + 1] * g) * (1 - f) + (tree[t + N] * (1 - g) + tree[t + N + 1] * g) * f; } if (j % 64 === 63) yield; }
-    this.skin.needsUpdate = true; this.sent = this.skin; yield 'frame';
-    let lid = null; if (this.lid) { lid = new Uint16Array(N * N * 2); const o = [0, 0]; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { lidAt(this.lid, wrap(c0[0] + xs[Math.min(S - 1, i * STEP)] * m - MID), wrap(c0[1] + zs[Math.min(S - 1, j * STEP)] * m - MID), o); const q = (j * N + i) * 2; lid[q] = o[0] / 8192 * 65535; lid[q + 1] = o[1] * 65535; } yield; }
-    yield* this.net(h, phi, T, lid); yield* this.built();
+    this.skin.needsUpdate = true; this.sent = this.skin; { const t = this.land.geometry.attributes.tint; if (t.array === T) t.needsUpdate = true; } this.u.uSkinT.value = this.u.uGrow.value > 0 ? this.u.uT.value : -9; yield 'frame';
+    yield* this.built();
   }
   *net(h, phi, tint, lid) {                         // the corners, and of the cells between them only those with land in them
     const { xs, zs } = this, k = this.k * this.u.uRise.value, pos = new Float32Array(N * N * 3), uv = new Float32Array(N * N * 2), S = SIDE; let I = new Uint32Array((N - 1) * (N - 1) * 6), n = 0;
