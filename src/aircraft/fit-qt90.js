@@ -14,13 +14,13 @@ const coat = { about: 'Ivory ceramic, plate by plate. The dark tiles take the wo
 const plan = { wing1: [1, 0.42, 0.45], hole: [-0.5, 1.9], panel: [0.45, -0.9], edge: ['elevon2L', 0.5], wing2: [-1, 0.6, 0.45], door: [-0.45, 4.9], petal: [0, 60] };
 // (printed by `node tools/hurtspots.mjs qt90` from `plan`)
 const hurt = [
-  {at: [3.194, -0.03, -0.579], n: [-0.015, 0.996, -0.09], r: 0.3, stage: 1, kind: 'through'},
+  {at: [3.194, -0.213, -0.579], n: [-0.044, 0.999, 0.031], r: 0.3, stage: 1, kind: 'through'},
   {at: [-0.5, 0.573, 1.9], n: [-0.415, 0.91, 0.016], r: 0.26, stage: 1, kind: 'hole'},
   {at: [0.45, 0.611, -0.9], n: [0.495, 0.869, -0.009], r: 0.42, stage: 2, kind: 'panel'},
-  {at: [-4.405, 0.857, 7.485], n: [-0.045, 0.994, 0.098], r: 0.5, stage: 2, kind: 'bite', on: 'elevon2L'},
+  {at: [-4.405, 2.29, 7.485], n: [-0.241, 0.97, -0.039], r: 0.5, stage: 2, kind: 'bite', on: 'elevon2L'},
   {at: [0.526, 0.315, 8.26], n: [0.702, 0.699, 0.14], r: 0.3, stage: 2, kind: 'petal', on: 'nozzles', pipe: [0.37, 0.045, 8.38]},
-  {at: [-1.976, 2.552, 7.875], n: [-0.966, 0.259, 0.004], r: 0.45, stage: 3, kind: 'tip', long: 1.25},
-  {at: [-4.22, 0.102, 0.541], n: [0.021, 0.994, -0.11], r: 0.56, stage: 3, kind: 'through'},
+  {at: [-0.254, 2.995, 7.875], n: [-0.945, -0.321, 0.067], r: 0.45, stage: 3, kind: 'tip', long: 1.25},
+  {at: [-4.22, -0.177, 0.541], n: [0.065, 0.998, 0.009], r: 0.56, stage: 3, kind: 'through'},
   {at: [-0.45, -0.447, 4.9], n: [-0.41, -0.911, 0.039], r: 0.46, stage: 3, kind: 'door'},
 ];
-export default { gear, cockpit, hook, coat, metal: [0.85, 0.25], tank: null, plan, hurt };
+export default { finless: true, gear, cockpit, hook, coat, metal: [0.85, 0.25], tank: null, plan, hurt };

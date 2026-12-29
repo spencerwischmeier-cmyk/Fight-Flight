@@ -1,7 +1,7 @@
 // The QT-90 Quoit: the beam (round 42), won in the eighth act.
 // An invented design (docs/AIRCRAFT.md is the contract). What says "this one and no other": the wing is one closed ring (qt90-ring.js). It leaves the shoulders swept back like an arrow,
-// goes round in a single curve and closes over the tail; a needle of a body runs through it, with sky on both sides. Light runs round in a seam of the ring before it leaves through
-// the glass at the tip of the nose. Ivory ceramic, a dark band of glassy tiles along the ring's edge; round mouths on the shoulders; two short fins where the ring is highest.
+// goes round in a single curve and closes in an arch high over the tail; a needle of a body runs through it, with sky on both sides and over its back. Light runs round in a seam of the ring before it leaves through
+// the glass at the tip of the nose. Ivory ceramic, a dark band of glassy tiles along the ring's edge; round mouths on the shoulders; two fins that stand out like a V and carry the arch.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
@@ -9,12 +9,11 @@ import * as R from './qt90-ring.js';
 import * as PIPES from './pipes.js';
 import { boatTail } from './boattail.js';
 import { boxRamp } from './boxmouth.js';
-import { tipped, tipSpans } from './tips.js';
 import { aerial, vents } from './vents.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, DARK_UV } = K, { ramp, up, down, gauss } = F;
 
-// ---- the body: a needle, a little wider than it is high, with a low spine that rises at the end to carry the ring
+// ---- the body: a needle, a little wider than it is high, with a low spine
 const KEYS = [
   // z      w     yt     yb     yc     a    b
   [-10.0, 0.10, -0.115, -0.285, -0.20, 2.0, 0.52],
@@ -31,11 +30,11 @@ const KEYS = [
   [7.6, 0.765, 0.485, -0.395, 0.045, 2.6, 0.52],
 ];
 const NOSE_Z = -10.0, TAIL_Z = 7.6, EXIT = 8.5, PIPE_X = 0.37, PIPE_Y = 0.045;
-const BODY = K.makeBody(KEYS, (z, x, xh) => (0.10 * ramp(-3.2, -1.0, z) + 0.26 * ramp(4.2, 6.9, z)) * gauss(x / lerp(0.30, 0.135, ramp(3.4, 6.6, z))) * (1 - xh ** 4), [2.3, 0.55]), { topY, bottomY } = BODY;
+const BODY = K.makeBody(KEYS, (z, x, xh) => (0.10 * ramp(-3.2, -1.0, z)) * gauss(x / 0.30) * (1 - xh ** 4), [2.3, 0.55]), { topY, bottomY } = BODY;
 
-// ---- two short fins on the ring, where it is nearly at its highest, leaning in a little
-const FT = 0.845, FOOT = R.point(FT, 0.5), FIN = { h: 1.72 }, CANT = -9 * DEG, FINS = [[0, 5.75, 7.75, 0.05], [FIN.h, 7.35, 8.4, 0.036]], RUDDER = { a: 0.28, b: 1.36 };
-const finAt = s => { const at = F.finSections(s, [FOOT[0], FOOT[1] + 0.03], CANT, FINS); return Object.assign(tipped(at, FIN.h, { run: 0.22, lead: 0.34, trail: 0.04, round: true }), { normal: at.normal, up: at.up }); };
+// ---- the two fins: from the body's shoulders out and up to the arch, which they carry
+const FOOT = [0.46, topY(6.3, 0.46) - 0.10], HOLD = R.point(0.905, 0.5), CANT = Math.atan2(HOLD[0] - FOOT[0], HOLD[1] - FOOT[1]), FIN = { h: Math.hypot(HOLD[0] - FOOT[0], HOLD[1] - FOOT[1]) }, FINS = [[0, 4.95, 7.45, 0.062], [FIN.h, 6.88, 7.98, 0.05]], RUDDER = { a: 0.42, b: 1.78 };
+const finAt = s => F.finSections(s, FOOT, CANT, FINS);
 
 const BOX = { centre: [1.01, 0.12], half: [0.29, 0.28], square: 0.66, lean: 0, rakeFrom: [0.85, 0], rake: [1.05, 0.55] }, LIP = -3.0;
 const CAN = K.hood({ topY, z0: -7.6, z1: -2.0, crown: [-5.55, 0.96], wide: [-5.7, 0.455], end: [-4.1, 0.80, 0.33], lean: 28, bend: 0.95, blunt: 0.72, tail: 0.3 }), BOW_Z = -6.54;
@@ -65,7 +64,7 @@ export function* steps({ far = false } = {}) {
       const r = boxRamp({ body: BODY, sign: s, box: BOX, lip: LIP, uv: uvTop, ahead: 0.28, gap: 0.05, deep: 1.5 }); skin.push(...r.skin); dark.push(...r.dark);
     }
     yield;
-    const fa = finAt(s), fin = F.fin({ sign: s, at: fa, spans: far ? [-0.08, FIN.h] : [-0.08, 0.1, 0.28, 0.9, 1.36, ...tipSpans(FIN.h, 0.22, true)], cut: { ...RUDDER, frac: st => 1 - lerp(0.6, 0.38, clamp(st.s / FIN.h, 0, 1)) / K.chordOf(st) }, far, k: 10 });
+    const fa = finAt(s), fin = F.fin({ sign: s, at: fa, spans: far ? [0, FIN.h] : [0, 0.2, 0.42, 1.1, 1.78, FIN.h], cut: { ...RUDDER, frac: st => 1 - lerp(0.6, 0.38, clamp(st.s / FIN.h, 0, 1)) / K.chordOf(st) }, far, k: 10 });
     skin.push(...fin.fixed); if (fin.moving) F.mover(out, 'rudder' + side, fin.moving, fin.hinge.origin, fin.hinge.axis, { yaw: 23 * DEG, max: 26 * DEG });
     yield;
   }
@@ -93,7 +92,7 @@ export function* steps({ far = false } = {}) {
   const seam = Array.from({ length: 33 }, (_, i) => { const u = i / 16, s = u <= 1 ? 1 : -1, t = u <= 1 ? u : 2 - u; return R.point(lerp(0.07, 1, t), SEAM, 1.06, s); }), wide = R.outer(0.5), W2 = t => R.outer(t), I2 = t => R.inner(t), tipP = R.point(0.5, 0.02);
   out.anchors = {
     eye: new THREE.Vector3(...EYE), head: new THREE.Vector3(...HEAD), flames: [[PIPE_X, PIPE_Y, EXIT - 0.12], [-PIPE_X, PIPE_Y, EXIT - 0.12]], flameWide: 0.35 / 0.66,
-    wingtipR: [wide[0], tipP[1], wide[1] + 0.4], wingtipL: [-wide[0], tipP[1], wide[1] + 0.4], lights: { right: [wide[0] + 0.02, tipP[1], wide[1]], left: [-wide[0] - 0.02, tipP[1], wide[1]], tail: [0, R.heightAt(8.3), 8.38], beacon: [0, topY(0.6, 0) + 0.05, 0.6] },
+    wingtipR: [wide[0], tipP[1], wide[1] + 0.4], wingtipL: [-wide[0], tipP[1], wide[1] + 0.4], lights: { right: [wide[0] + 0.02, tipP[1], wide[1]], left: [-wide[0] - 0.02, tipP[1], wide[1]], tail: [0, R.point(1, 0)[1], 8.38], beacon: [0, topY(0.6, 0) + 0.05, 0.6] },
     gun: [-0.3, bottomY(-7.95, -0.3) - 0.04, -8.2], rails: BAYS.map(b => { const x = (b.x0 + b.x1) / 2; return { at: [x, 0.04, -2.25], bay: true, leave: [x, -1.6, -2.45] }; }), stores: ['long', 'long'],
     trait: [[0, -0.2, -10.2], ...seam],          // ([0] the glass in the nose; [1..33] the seam of the ring, right shoulder, right side, over the tail (17), left side, left shoulder)
     mist: [{ wing: [[0.9, -4.2], [4.2, -0.95], [6.72, 2.4], [5.32, 3.2], [2.15, -0.15], [0.9, -1.2]], y: -0.3, rise: 0.055 }],
