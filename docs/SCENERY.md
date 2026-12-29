@@ -431,6 +431,10 @@ Dusk starts so low that it has less than a degree to go before it would be night
 - **Round 37, from high up**: under everything lie two trains of a long swell (`long1`: 245 and 295 m from crest to crest, in groups; a worn-down saw instead of a cosine), slicks wander through it (`slick`, where the third number of the lanes' noise is near nought), the lanes bend with `push`, a cloud's shadow is torn by
   the noise that is there already (`torn`), the plankton's green patches are half as strong, and from `lod.y` 2 on the slopes shade the water up to three times as much: it was a marbled cloth from 700 m. No look more than before, 40 to 50 sums. In motion no worse (`seamotion.mjs`: 0.64 of the contrast, 0.68 before).
 - **The reef by low light** (`src/shore.js`): darker and greener with depth, and over a flat shelf hardly any foam.
+- **Round 37, off the delta** (`mudOf` in `shaders.js`, `MOUTHS` and `uMud` in `sea-light.js`): the water of its skies is brown (`SILT`), and all of it was, a brushed plate from beach to horizon. Now `uWater` is only the colour
+  in the tongues that the five arms push out, five to nine kilometres long, bent to the west and torn by the noise, paler in the mouths themselves (as the river there); beside them the sea goes green, then blue. Two looks more, only in that country;
+  its waves throw half the light and shade. `uMud` is how brown the sky's own water is (red against blue), so no other country asks.
+- **A gale from high up**: its waves lose six tenths of their light and shade with height (it was hammered leather), and the sea in the holes of a storm's deck is a third darker than it would be: darker than the cloud, never black.
 
 ## Seeing the sea and the land without a browser (round 11)
 
