@@ -69,6 +69,13 @@ s._speak = (ch, item) => { const at = now; speak(ch, item); const cur = ch.cur; 
 s.play = (name, o) => { const h = play(name, o); if (h?.src) lateE.push({ name, at: now, src: h.src }); return h; };      // (what is far off is heard later on purpose: it comes through here again when it does)
 const MB = x => (x / 1e6).toFixed(1) + ' MB';
 
+// ---- more is wished for than fits, over and over (as the act bosses' fights do): nothing pushes out what was wished for a moment ago, so nothing is made ready twice; and what is needed gets in all the same
+{
+  const { SoundStore } = await import('../src/sound-store.js'); let t = 0, n = 0; const st = new SoundStore({ decode: async () => { n++; return { length: 250000, duration: 5, numberOfChannels: 1 }; }, ceiling: 20e6, clock: () => t }); for (let i = 0; i < 60; i++) st.bytes.set(`sfx/w${i}`, { byteLength: 73000 });
+  const breathe = async () => { for (let i = 0; i < 4; i++) await new Promise(res => real(res)); }; for (; t < 60; t++) { for (let i = 0; i < 40; i++) st.warm('sfx', `w${i}`); await breathe(); } check('wishes that do not fit wait, and nothing is made ready again and again', n <= 21 && st.total <= 20e6 && st.total > 17e6, `${n} made ready in a minute, ${(st.total / 1e6).toFixed(0)} of 20 MB, ${st.waited} waited`);
+  const m = n; for (let k = 0; k < 20; k++, t++) { st.need('sfx', `w${45 + (k % 3)}`); for (let i = 0; i < 40; i++) st.warm('sfx', `w${i}`); await breathe(); if (!st.has('sfx', `w${45 + (k % 3)}`)) n = 1e6; } check('what is needed is made ready at once, whatever is wished for', n - m <= 8, `${n - m} more in twenty seconds`);
+  t += 30; for (let i = 20; i < 30; i++) st.warm('sfx', `w${i + 28}`); await breathe(); check('what nobody has asked for lately makes room', [...Array(10)].every((_, i) => st.has('sfx', `w${i + 48}`)));
+}
 // ---- the first tap
 s.setScene('title'); s.unlock();
 const t0 = now; await step(60, () => s.state === 'ready'); const tReady = now - t0, atReady = S.total, dReady = down;

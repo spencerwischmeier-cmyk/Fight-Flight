@@ -373,7 +373,7 @@ export class Sound {
   // are let go), `rate` its pitch (kept within a few per cent of 1), `t` the sound chip's clock.
   _loop(L, level, rate, t) {
     const set = SFX[L.name], buf = set && level > 0.002 ? this.clips.get('sfx', set.files[0]) : null;
-    if (!buf && set && level > 0.002) this.clips.warm('sfx', set.files[0]);      // (a rare one: it swells up as soon as it is ready)
+    if (!buf && set && level > 0.002) this.clips.need('sfx', set.files[0]);      // (a rare one: it swells up as soon as it is ready)
     L.level = level;
     L.out.gain.setTargetAtTime(level * (set?.gain ?? 0.5) * (L.trim ?? 1), t, 0.12);
     if (!buf || !(level > 0.002)) {
@@ -661,7 +661,7 @@ export class Sound {
     if (!q) { if (L.length < 16) L.push(q = { name: '', born: 0, o: { pos: { x: 0, y: 0, z: 0 }, lag: 0, gain: 1, ref: 400, rate: 1, vary: 0.05, delay: 0, dry: false } }); else { q = L.reduce((a, b) => (b.born < a.born ? b : a)); this._arrive(q); } }
     q.name = name; q.born = this.clock + (o.delay ?? 0); q.o.pos.x = o.pos.x; q.o.pos.y = o.pos.y; q.o.pos.z = o.pos.z;
     q.o.gain = o.gain ?? 1; q.o.ref = o.ref ?? 400; q.o.rate = o.rate ?? 1; q.o.vary = o.vary ?? 0.05;
-    for (const f of set.files) this.clips.warm('sfx', f);
+    if (!set.files.some(f => this.clips.has('sfx', f))) this.clips.need('sfx', set.files[0]); for (const f of set.files) this.clips.warm('sfx', f);
     return GONE;
   }
   _arrive(q) { const name = q.name; q.name = ''; this.play(name, q.o); }
@@ -884,7 +884,7 @@ export class Sound {
     const item = { key, group, pri: o.pri ?? 1, at, until: at + (o.ttl ?? 2.5), line: group.lines[this._take(key, group.lines.length)], file: null };
     if (!group.words) {      // which take is settled now, so that it is ready to play by the time its turn comes
       item.file = item.line[1 + Math.floor(Math.random() * (item.line.length - 1))];
-      this.clips.warm('voice', item.file); this._expect(packOf(key));
+      this.clips.need('voice', item.file); this._expect(packOf(key));
     }
     ch.queue.push(item);
     return true;

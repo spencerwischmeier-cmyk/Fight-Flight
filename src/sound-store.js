@@ -20,6 +20,9 @@ export const SHOUTS = ['bMissile', 'bPullUp', 'bStall', 'bTerrain', 'warn'];
 // weigh half as much and sound the same. So do all voices: every radio here is cut at 3 kHz, the cockpit's own at 6.5.
 export const DULL = new Set(['ui-move', 'ui-back', 'flybyHeavy', 'gateFlat', 'thunderFar', 'thunderNear', 'hullGroan', 'masterAlarm', 'fortressLoop', 'gorgeLoop', 'fuelBlast', 'boomFar', 'burnerLight', 'stormLoop', 'buffetLoop',
   'killTick', 'burner', 'burnerLoop', 'burnerOff', 'cabinLoop', 'boomB', 'bigBoom', 'gulls', 'hangarLoop', 'flyby', 'breathCalm', 'windLoop', 'engineLoop', 'engineOldLoop', 'creak', 'cloudLoop', 'breakUp', 'rockHit', 'medal', 'bombDrop',
+  'yardLoop', 'valleySiren', 'tunnelLoop', 'trainLoop', 'ropewayLoop', 'ridgeLoop', 'railsSing', 'keeperTrain', 'quarryLoop', 'haltLoop', 'alpLoop', 'sandLoop', 'marketLoop', 'jungleLoop', 'jungleNightLoop', 'dunesLoop', 'flareLoop', 'harbourLoop', 'heliFar', 'airshipLoop',
+  'bossDeath', 'bossHorn', 'bossGroan', 'keeperGun', 'keeperBrakes', 'keeperHorn', 'clocksStop', 'rockFall', 'damGroan', 'monkBell', 'steelBreaks', 'ropeCut', 'rockDoor', 'trainFar', 'trainWhistle', 'snowFall', 'glacierFall', 'coldWind', 'strikeNear', 'fortressFall', 'buoyBell', 'rotorLoop', 'squallHit', 'gustFront', 'rollOut', 'catapult', 'trap',
+  'quadOutLoop', 'propfanLoop', 'propfanOutLoop', 'engineOutLoop', 'engineSmallLoop', 'brakeSqueal', 'bowSlam', 'shipBreak', 'gullsNear', 'deckCheer',      // (the second and third line: nothing to speak of above 10.5 kHz, measured: 24 dB and more under the whole)
   'fieldDay', 'fieldDusk', 'shedLoop', 'generatorLoop', 'pumpLoop', 'deckWind', 'islandLoop', 'bowWash', 'tugLoop', 'truckLoop', 'shipHorn', 'farJet', 'truckBy', 'domefall', 'tannoy', 'tannoyGo', 'tannoyHome', 'deckTannoy', 'deckShout', 'crewShout', 'hallNight', 'tableHum', 'tableWake', 'tableOff', 'uiStart', 'markFoe', 'markGoal'].flatMap(k => SFX[k]?.files ?? []));
 
 // Which lines go together: a mission's ('m7', with its enemies' and friends' own lines), a rival's ('rvWren'), the
@@ -76,25 +79,28 @@ export function offlineList() {
     later: Object.keys(PACKS).filter(p => p !== 'any').flatMap(v), music: Object.fromEntries(Object.keys(MUSIC).map(k => [k, m(k)])) };
 }
 
+const FRESH = 6;          // seconds: what was asked for since then is wanted still
+const WORDS = { sfx: new Map(), voice: new Map(), music: new Map() }, word = (kind, file) => { const id = kind + '/' + file; WORDS[kind].set(file, id); return id; };
 const weight = b => (b.length ?? b.duration * 48000) * (b.numberOfChannels ?? 1) * 4;
 
 export class SoundStore {
   // decode(bytes, dull) → a promise of an AudioBuffer (the bytes must be left as they are); onReady(kind, file, buffer)
-  constructor({ decode, onReady, ceiling = CEILING }) {
-    this.decode = decode; this.onReady = onReady; this.ceiling = ceiling;
+  constructor({ decode, onReady, ceiling = CEILING, clock = () => performance.now() / 1000 }) {
+    this.decode = decode; this.onReady = onReady; this.ceiling = ceiling; this.clock = clock;
     this.ready = { sfx: new Map(), voice: new Map(), music: new Map() };      // file → AudioBuffer
     this.bytes = new Map();            // 'kind/file' → as downloaded
     this.used = { sfx: new Map(), voice: new Map(), music: new Map() };      // file → when it was last asked for (a running number)
     this.kept = new Set();             // 'kind/file' that are never let go
     this.good = new Set();             // and of those the ones that never will be
     this.jobs = new Map(); this.coming = new Map();                 // being made ready; being fetched
-    this.n = 0; this.total = 0; this.most = 0; this.dropped = 0;       // total: bytes ready to play now; most: ever
+    this.when = new Map(); this.size = new Map();                   // 'kind/file' → when it was last asked for, by the clock; and what it weighs, once it has been made ready
+    this.n = 0; this.total = 0; this.due = 0; this.most = 0; this.dropped = 0; this.waited = 0; this.made = 0;       // total: bytes ready to play now; due: wishes on their way; most: ever; waited: wishes there was no room for; made: bytes made ready so far, all told
   }
 
   // Ready to play this instant? Its buffer, else null.
   get(kind, file) {
     const b = this.ready[kind].get(file);
-    if (b) this.used[kind].set(file, ++this.n);      // (twenty times a second for every loop that plays: no words are put together here)
+    if (b) { this.used[kind].set(file, ++this.n); this.when.set(WORDS[kind].get(file) ?? word(kind, file), this.clock()); }      // (twenty times a second for every loop that plays: no words are put together here)
     return b ?? null;
   }
   has(kind, file) { return this.ready[kind].has(file); }
@@ -126,9 +132,9 @@ export class SoundStore {
     if (!job) {
       job = (async () => {
         const b = await this.decode(await this.fetch(kind, file, kind !== 'music'), kind === 'voice' || (kind === 'sfx' && DULL.has(file)));
-        this._room(weight(b));
-        this.ready[kind].set(file, b); this.used[kind].set(file, ++this.n);
-        this.total += weight(b); this.most = Math.max(this.most, this.total);
+        const w = weight(b); this.size.set(id, w); this._room(w); this.made += w;
+        this.ready[kind].set(file, b); this.used[kind].set(file, ++this.n); this.when.set(id, this.clock());
+        this.total += w; this.most = Math.max(this.most, this.total);
         if (this.good.has(id)) this.bytes.delete(id);
         this.onReady?.(kind, file, b);
         return b;
@@ -137,8 +143,20 @@ export class SoundStore {
     }
     return job;
   }
-  // (one that is ready already is wanted still: it goes to the end of the line of what may be let go, or every spoken line would push out a clip that is made ready again a second later)
-  warm(kind, file) { if (this.ready[kind].has(file)) this.used[kind].set(file, ++this.n); else if (!this.jobs.has(kind + '/' + file)) this.load(kind, file).catch(() => { /* it stays silent */ }); }
+  // Two ways to ask ahead. `need`: it is about to be heard (a line that waits its turn, a loop that should be sounding): room is made for it, whatever goes.
+  // `warm`: a wish, it MAY be heard before long (asked again every second or two by whoever foresees it). A wish never pushes out what somebody else wished for a moment ago:
+  // if there is no room without that, it waits. (It did, until round 37: where more was wished for than fits, over the desert, the delta and the Highstair, every clip pushed out the
+  // next and was made ready again a second later, up to 36 MB of sound a second in the fight with the Stairkeeper, and an iPhone closed the page.) One that is ready goes to the end of the line of what may be let go.
+  warm(kind, file) {
+    const id = kind + '/' + file; if (this.ready[kind].has(file)) { this.used[kind].set(file, ++this.n); this.when.set(id, this.clock()); return true; }
+    if (this.jobs.has(id)) return true; const w = this.size.get(id) ?? this._guess(id); if (!this._fits(w)) { this.waited++; return false; }
+    this.due += w; const free = () => { this.due -= w; }; this.load(kind, file).then(free, free); return true;
+  }
+  need(kind, file) { if (this.ready[kind].has(file)) { this.used[kind].set(file, ++this.n); this.when.set(kind + '/' + file, this.clock()); } else if (!this.jobs.has(kind + '/' + file)) this.load(kind, file).catch(() => { /* it stays silent */ }); }
+  // Is there room for so much, if only what nobody has asked for lately goes?
+  _fits(w) { let free = this.ceiling - this.total - this.due - w; if (free >= 0) return true; const old = this.clock() - FRESH; for (const k in this.used) for (const f of this.used[k].keys()) { const id = k + '/' + f; if (this.kept.has(id) || (this.when.get(id) ?? -1e9) > old) continue; free += this.size.get(id) ?? 0; if (free >= 0) return true; } return false; }
+  // What it will weigh, before it has been made ready once: these clips have some 12 to 16 KB a second
+  _guess(id) { const b = this.bytes.get(id)?.byteLength; return b ? b / 14000 * 48000 * 4 : 8e5; }
 
   // The common ones: never let go (or, with `on` false, like any other again).
   // (`good`: for good. What such a one was made from is not wanted again: its bytes go)
@@ -177,5 +195,5 @@ export class SoundStore {
   // Let go of all that is not kept (the hangar is open: its showroom wants the memory more).
   trim() { for (const k in this.ready) for (const f of [...this.ready[k].keys()]) this._drop(k, f); }
   // for the checks, in megabytes: { ready, most, bytes, dropped }
-  weigh() { let b = 0; for (const x of this.bytes.values()) b += x.byteLength; return { ready: +(this.total / 1e6).toFixed(1), most: +(this.most / 1e6).toFixed(1), bytes: +(b / 1e6).toFixed(1), dropped: this.dropped }; }
+  weigh() { let b = 0; for (const x of this.bytes.values()) b += x.byteLength; return { ready: +(this.total / 1e6).toFixed(1), most: +(this.most / 1e6).toFixed(1), bytes: +(b / 1e6).toFixed(1), dropped: this.dropped, waited: this.waited, made: +(this.made / 1e6).toFixed(1) }; }
 }
