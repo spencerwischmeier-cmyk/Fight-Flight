@@ -37,6 +37,23 @@ export const LOOKS = [
   { name: '24-ridge-dusk', at: [-756, -1932], from: 330, off: 1500, y: 1380, down: 3, in: 'icebreaker' },
   { name: '25-ridge-noon', at: [-588, -504], from: 150, off: 1700, y: 1250, down: 2, in: 'the-cornice' },
   { name: '26-bay-dusk', at: [-2190, 2890], from: 320, off: 420, y: 80, down: 9, in: 'icebreaker' },
+  // act 1's land, low down (round 38; `world`: the world's own metres)
+  { name: 'h01-harrow-fields', world: [34750, 29900], from: 140, off: 900, over: 90, down: 6, in: 'noon' },
+  { name: 'h02-harrow-hill', world: [35600, 28700], from: 200, off: 1300, over: 80, down: 3, in: 'noon' },
+  { name: 'h03-harrow-heath', world: [37600, 28200], from: 90, off: 1500, over: 60, down: 5, in: 'noon' },
+  { name: 'h04-harrow-crag', world: [36200, 28400], from: 270, off: 1700, over: 250, down: 4, in: 'noon' },
+  { name: 'h05-harrow-coast', world: [33400, 27200], from: 285, off: 1500, y: 110, down: 4, in: 'noon' },
+  { name: 'h06-harrow-600', world: [36200, 29600], from: 170, off: 2600, y: 600, down: 12, in: 'noon' },
+  { name: 'h07-harrow-dusk', world: [35600, 28700], from: 200, off: 1700, over: 120, down: 3, in: 'dusk' },
+  { name: 'h08-harrow-night', world: [34750, 29900], from: 140, off: 1300, over: 160, down: 6, in: 'night' },
+  { name: 'h09-stonewake-low', world: [25000, 12700], from: 120, off: 1300, over: 70, down: 4, in: 'noon' },
+  { name: 'h10-stonewake-cliff', world: [25350, 12750], from: 20, off: 2700, y: 130, down: 1, in: 'noon' },
+  { name: 'h11-stonewake-dawn', world: [25000, 12700], from: 220, off: 1500, over: 150, down: 5, in: 'dawn' },
+  { name: 'h12-cleftmoor-top', world: [51500, 46000], from: 200, off: 1500, over: 90, down: 5, in: 'noon' },
+  { name: 'h13-cleftmoor-wall', world: [51500, 46000], from: 250, off: 5200, y: 220, down: 1, in: 'noon' },
+  { name: 'h14-lantern', world: [20700, 31300], from: 60, off: 1500, y: 130, down: 7, in: 'noon' },
+  { name: 'h15-kiln-dusk', world: [19000, 47800], from: 40, off: 1900, y: 150, down: 2, in: 'dusk' },
+  { name: 'h16-kiln-top', world: [19000, 47800], from: 160, off: 700, over: 60, down: 6, in: 'noon' },
   { name: '18-glacier', at: [1400, -2600], from: 120, off: 1500, over: 160, down: 7, in: 'dawn' },
 ];
 if (process.argv[1]?.endsWith('northeye.chrome.mjs')) {
@@ -49,8 +66,8 @@ if (process.argv[1]?.endsWith('northeye.chrome.mjs')) {
     for (const j of jobs) {
       const said = await p.evaluate(async j => {
         const F = window.__flight, G = F.game, S = G.scenery, { ACT_TWO } = await import('./src/mission-act2.js'), m = ACT_TWO.find(m => m.id === j.in), rest = ms => new Promise(r => setTimeout(r, ms));
-        S.light(m ?? null); S.setSky(m?.sky ?? j.in, true, true); await rest(300);
-        const X0 = 60480 + j.at[0], Z0 = 9980 + j.at[1], a = j.from * Math.PI / 180, X = X0 + Math.sin(a) * j.off, Z = Z0 - Math.cos(a) * j.off, g = Math.max(0, S.heightAt(X, Z)), y = j.y ?? g + j.over, to = Math.atan2(-(X0 - X), -(Z0 - Z)) * 180 / Math.PI, o = { w: 844, h: 390, pos: [X, Math.max(y, g + 25), Z], hdg: to, pitch: -j.down, cam: 'chase', frames: 10, t: 20 };
+        S.light(m ?? null); S.setSky(m?.sky ?? j.in, true, true); if (j.world) for (const i of S.islands) if (Math.hypot(i.x - j.world[0], i.z - j.world[1]) < i.radius * 1.5) S.pictures?.want?.(i.name); await rest(j.world ? 900 : 300);
+        const X0 = j.world?.[0] ?? 60480 + j.at[0], Z0 = j.world?.[1] ?? 9980 + j.at[1], a = j.from * Math.PI / 180, X = X0 + Math.sin(a) * j.off, Z = Z0 - Math.cos(a) * j.off, g = Math.max(0, S.heightAt(X, Z)), y = j.y ?? g + j.over, to = Math.atan2(-(X0 - X), -(Z0 - Z)) * 180 / Math.PI, o = { w: 844, h: 390, pos: [X, Math.max(y, g + 25), Z], hdg: to, pitch: -j.down, cam: 'chase', frames: 10, t: 20 };
         F.still({ ...o, frames: 3 }); await rest(1000); for (let k = 0; k < 4; k++) { F.still(o); await rest(200); } const I = (G.renderer ?? window.__game?.renderer)?.info; let c = '', n = ''; if (I) { I.autoReset = false; I.reset(); F.still({ ...o, frames: 1 }); c = I.render.calls + ' draws'; n = I.render.triangles + ' triangles'; I.autoReset = true; } return [S.sky, Math.round(g), Math.round(y), c, n];
       }, j);
       const f = `${out}/${j.name}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 92 }); files.push(f); console.log(j.name, said.join(' '));
