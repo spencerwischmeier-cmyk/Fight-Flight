@@ -8,7 +8,7 @@ import { HighAir, WAY } from '../high-air.js';
 import { game, on } from '../game.js';
 
 // (how thick it stands on the lakes)
-const ON_LAKES = { firstlight: 0.7, clear: 0, thin: 0, sleet: 0.35, lakemist: 1, cloudburst: 0, lantern: 0.6, haze: 0, blizzard: 0, greymorning: 0.6, redsnow: 0.45 };
+const ON_LAKES = { firstlight: 0.7, clear: 0, thin: 0, sleet: 0.35, lakemist: 1.8, cloudburst: 0, lantern: 0.6, haze: 0, blizzard: 0, greymorning: 0.6, redsnow: 0.5 };
 export const BLOWS = { firstlight: 0.7, clear: 0.9, thin: 1, sleet: 0.5, lakemist: 0.25, cloudburst: 0.8, lantern: 0.3, haze: 0.6, blizzard: 1, greymorning: 0.9, redsnow: 0.8 };
 // (how many of the strips there are, and how white the plumes stand)
 const STRIPS = { firstlight: 0.7, clear: 0.08, thin: 0, sleet: 0.85, lakemist: 1, cloudburst: 0.8, lantern: 0.45, haze: 0.12, blizzard: 0.35, greymorning: 0.7, redsnow: 0.35 };
