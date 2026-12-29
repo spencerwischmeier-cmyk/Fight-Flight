@@ -56,6 +56,7 @@ export function foamSun(out, E, k, sunY) {
 // The sky's share of it: half of its colour, or every wake under a red evening is a red line on blue water.
 export function grey(v) { const y = 0.2126 * v.x + 0.7152 * v.y + 0.0722 * v.z; return v.set(v.x + (0.98 * y - v.x) * 0.5, v.y + (y - v.y) * 0.5, v.z + (1.05 * y - v.z) * 0.5); }
 
+const NONE = new Float32Array(0);
 export class SeaLight {
   constructor(world) {
     this.world = world; this.cells = null; this.queue = null; this.round = 0; this.any = false;
@@ -140,8 +141,7 @@ export class SeaLight {
     this.queue ??= { list: [], i: 0, row: 0 };
     const q = this.queue, most = game.params?.has?.('still') ? 1e9 : 1000; let looks = 0;          // (staged pictures have no title to hide behind: all at once)
     while (q.i < G.islands.length) {
-      const s = G.islands[q.i]; if (s.mirror === false) { q.i++; continue; }      // (a place on a long low coast: its round of land alone lay in the sea as a black patch, torn off at both ends)
-      const reach = Math.min(s.radius, (s.land ?? s.radius) + 300), big = reach > 2600 ? 256 : 90, n = Math.ceil(2 * reach / big), step = big / 4;
+      const s = G.islands[q.i], reach = Math.min(s.radius, (s.land ?? s.radius) + 300), big = reach > 2600 ? 256 : 90, n = Math.ceil(2 * reach / big), step = big / 4;
       for (; q.row < n; q.row++) {
         if (looks > most) return false;
         for (let c = 0; c < n; c++) {
@@ -172,12 +172,14 @@ export class SeaLight {
 
   // One part in six of the skyline a frame; all of it when the camera has been cut to another place, or the old place's islands would stand in the new one's water.
   stand(u, eye) {
-    if (!this.cells && !this.gather()) return;
+    // (the list is home's, made once behind the title. A country's sea mirrored home's islands: black torn patches on open water. Its own coast is not in the list, its ships are)
+    const abroad = !!game.scenery?.islands?.[0]?.place; if (abroad !== !!this.abroad) { this.abroad = abroad; this.eye.x = 1e9; }
+    if (!abroad && !this.cells && !this.gather()) return;
     if (this.eye.distanceToSquared(eye) > 4e5) { this.round = 0; this.first.fill(1e6); for (let i = 0; i < ROUNDS * 2; i++) this.part(u, eye); } else this.part(u, eye);
   }
 
   part(u, eye) {
-    const c = this.cells, n = c.length / 4, N = this.next;
+    const c = this.abroad ? NONE : this.cells, n = c.length / 4, N = this.next;
     if (this.round === 0) {
       this.eye.copy(eye); this.az.copy(this.world.shared.uSunAz.value); const f = this.first; this.first = this.first2; this.first2 = f.fill(1e6);
       for (let i = 0; i < N.length; i += 4) { N[i] = N[i + 2] = 0; N[i + 1] = N[i + 3] = 3e4; }
