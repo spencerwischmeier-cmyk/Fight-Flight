@@ -983,7 +983,7 @@ ${SURF}#ifdef NORTH
 #endif
   if (cameraPosition.y > uCloudLow || vWorld.y > uCloudLow - 40.0 || rain1 > 0.0) {
     float above = max(smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y), smoothstep(uCloudLow - 40.0, uCloudLow + 160.0, vWorld.y));
-    above *= 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, vWorld.y);      // (a hilltop stands clear out of a mist that lies on the sea)
+    above *= 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 60.0, uCloudLow + 420.0, vWorld.y + 180.0 * smoothstep(uCloudLow + 110.0, uCloudLow + 200.0, cameraPosition.y)) * mix(0.45, 1.0, smoothstep(uCloudLow + 110.0, uCloudLow + 200.0, cameraPosition.y));      // (a hilltop stands clear out of a mist that lies on the sea)
     above = max(above, rain1);
     vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = col * mix(1.0, cl.a, above) + cl.rgb * above;
   }
