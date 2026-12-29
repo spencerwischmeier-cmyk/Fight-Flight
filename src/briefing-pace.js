@@ -12,7 +12,7 @@ export const STEPS = [
   { size: 0.9, glow: 1, spare: 0, cost: 0.81 },
   { size: 0.8, glow: 1, spare: 0, cost: 0.64 },
   { size: 0.72, glow: 1, spare: 0, cost: 0.52 },
-  { size: 0.7, glow: 2, spare: 1, cost: 0.46 },
+  { size: 0.72, glow: 2, spare: 1, cost: 0.48 },
   { size: 0.64, glow: 2, spare: 2, cost: 0.36 },
   { size: 0.57, glow: 2, spare: 3, cost: 0.27 },
   { size: 0.5, glow: 2, spare: 3, cost: 0.21 },
