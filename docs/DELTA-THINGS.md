@@ -22,7 +22,7 @@ The country's land, water and skies are LAND's (`src/areas/delta*.js`); this is 
 - `herons.sit([{ x, z, n, near }])`, `.rise(i)`, `.gone()`, `.told = f`; `birds.over([{ x, z, y, r }])`, `.start(i)`, `.gone()`.
 - `watch.put([{ x, z, h }])`, `.spots`, `.lit(i, k)`, `.fall(i)`, `.gone()`; `ropes.put([{ ax, az, bx, bz, y, rags, bridge }])`, `.at(i, t)`, `.cut(i)`, `.gone()`. Built as they are asked for.
 - `market.lamps(k)`, `.people(k)`; `camp.lamps(k)`, `.tower(i, { on, x, z, dead })`, `.people(k)`, `.plane(on)`; `cutgrass.open(t)` (six seconds), `.now`, `.lamps(k)`; `temple.people(k)`, `.spots`; `works.lamps(k)`, `.sparks(k)`, `.ships[i].hit`.
-- `heard`: { jungle, jungleNight, frogs, greatFall, market } 0..1: audio.js plays `jungleLoop`, `jungleNightLoop`, `frogsLoop`, `greatFallLoop`, `marketLoop` by them as soon as src/sounds.js has these names.
+- `heard`: { jungle, jungleNight, frogs, greatFall, market } 0..1 and `leaf` (1: this country's rain falls on leaves): audio.js plays `jungleLoop`, `jungleNightLoop` (the frogs are in it, louder by the banks), `greatFallLoop`, `marketLoop` by them, and `leafRainLoop` in place of `rainLoop`; a name that src/sounds.js does not have is silent. As `game.boss.omen(k)` begins, or while a boss is on, the frogs and the forest are silent within a quarter of a second; eight seconds after it is over they begin again (tools/looptest.node.mjs).
 
 ## How it is done, and what went wrong
 
@@ -32,4 +32,8 @@ The country's land, water and skies are LAND's (`src/areas/delta*.js`); this is 
 - The temple is in the land's heights a little under what is drawn: that is what stops an aircraft and a shot, and what throws its shadow. Whoever changes its size changes `TEMPLE` and nothing else; its bare place (`BARE` in delta-shape.js) must reach 10 m past its foot.
 - `kit.heightAt` gives the heads of the trees where the forest stands: `floorAt` (delta-shape.js) is the ground.
 - Looked at with `tools/areareal.chrome.mjs`; what moves by itself stands still there: step `kit.every` by hand (docs: the head of `tools/deltapics.py`).
+- `new THREE.Vector4()` begins as (0, 0, 0, **1**). `people()` read that 1 as "there is a place to gather" and sent every crowd to the corner of the world: nobody was seen in the town, the camp or on the temple for a whole evening, and no test said a word. Look at a crowd from 60 m before you believe in it (`tools/deltanear.py`, "bridge 2", "steps").
+- `LANDINGS` (delta-things-plan.js): the 21 landings are plain numbers, each with a clearing of its own in `POCKETS`, or the trees on the banks swallow them. Move one and the land's heights change with it (then `node tools/wornland.mjs delta`; areastest says so).
+- Herons turn, as they go up, until the way is clear of trees (`rise`).
+- Pictures of the act: `tools/deltapics.py` (ten, and `act`), `tools/deltaferry.mjs` (the Ferryman); how near things look: `tools/deltanear.py`. Take them on a quiet machine: with the forest's photograph late (land.js gives it nine seconds) every tree is a dark ball.
 - Checks: `node tools/deltathings.node.mjs [part]` (triangles, numbers that are none, steps), `node tools/deltaglsl.node.mjs` (every shader compiles).

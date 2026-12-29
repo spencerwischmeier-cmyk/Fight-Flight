@@ -1219,7 +1219,7 @@ export class Sound {
     if (heavy) want('flybyHeavy', 'breakUp', 'bigBoom');
     if (s.view === 'cockpit') want('cabinLoop', 'breathCalm');
     if ((W?.rain ?? 0) > 0.05) want('rainLoop', 'stormLoop', 'thunderNear', 'thunderFar');
-    if (W?.heard?.leaf) { if ((W.rain ?? 0) > 0.05) want('leafRainLoop'); want('jungleLoop', 'jungleNightLoop', 'greatFallLoop', 'marketLoop'); }
+    if (W?.heard?.leaf) { if ((W.rain ?? 0) > 0.05) want('leafRainLoop'); want(W.heard.jungleNight > 0 ? 'jungleNightLoop' : 'jungleLoop'); }          // (the fall and the market come as he comes near them: _loop asks for them itself)
     if (game.boss?.on || game.boss?.omenK > 0) want('bossHorn', 'bossGroan', 'bossCharge', 'bossBlast', 'bossTear', 'bossDeath');
     if (cb.fortress?.dist < 2e4) { want(cb.fortress.S?.loop ?? 'fortressLoop', 'bigBoom', 'strikeNear', 'hullGroan', 'beamStart', 'fortressFall', 'bombDrop'); this._expect('fw'); }
     if (cb.cruiser?.dist < 2e4) { want('bigBoom', 'hullGroan', 'beamStart', 'fortressFall', 'bombDrop'); this._expect('cr'); }
