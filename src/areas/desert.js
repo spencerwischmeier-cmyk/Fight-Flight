@@ -78,7 +78,7 @@ const WORDS = /* glsl */`
     // (what has come down lies at the foot of every wall: blocks as large as houses and rubble between them, of all the beds above it, light on top and dark underneath)
     float scree6 = rocky * (1.0 - mono6) * smoothstep(0.46, 0.26, steep) * smoothstep(0.012, 0.05, steep) * (1.0 - smoothstep(1.6, 3.2, metres)); if (scree6 > 0.03) {
       const mat2 t6 = mat2(0.6, 0.8, -0.8, 0.6); float big6 = photo1(uOwn, 1, t6 * p / 83.0, t6 * goX / 83.0, t6 * goY / 83.0), few6 = metres < 0.9 ? photo1(uOwn, 1, p.yx / 23.0, goX.yx / 23.0, goY.yx / 23.0) * smoothstep(0.9, 0.4, metres) : 0.0; big6 += 0.6 * few6;
-      alb = mix(alb, alb * clamp(1.0 + 2.3 * big6, 0.36, 1.9), scree6); alb = mix(alb, vec3(0.355, 0.215, 0.138) * (0.75 + 0.5 * fine), scree6 * 0.60 * smoothstep(0.03, 0.14, big6 + 0.25 * (mid - 0.5))); }
+      alb = mix(alb, vec3(0.330, 0.178, 0.102) * (0.70 + 0.6 * fine), scree6 * (0.22 + 0.45 * smoothstep(0.17, 0.05, steep))); alb = mix(alb, alb * clamp(1.22 + 2.1 * big6, 0.42, 1.8), scree6); alb = mix(alb, vec3(0.355, 0.215, 0.138) * (0.75 + 0.5 * fine), scree6 * 0.55 * smoothstep(0.03, 0.14, big6 + 0.25 * (mid - 0.5))); }
   }      // (sandstone is worn smooth: less of the photograph's black and white than the islands' granite has)
   {
     // (sand thins out over gravel: no edge anywhere, where the four grounds as they are mixed for every country would draw one round each drift)
@@ -261,7 +261,7 @@ const LIGHT = /* glsl */`
 export const AREA = {
   id: 'desert', name: 'The Cinnabar', size: 40960, cell: 20, range: [-80, 1000],
   height, ground, shape: Shape,                            // (shape.making(): a generator to be carried in steps before the first height is asked for; 1.3 s here. Without it the first height waits for all of it)
-  lower: 800, clumps: true,      // (lower: whoever is less than so many metres over a place sees its brush and gravel from as far off as anywhere; from higher up they are asked for near by alone. clumps: the brush stands in them)
+  joints: 0.24, lower: 800, clumps: true,      // (joints: how dark the cracks of the rock are near by; on red and white beds they were drawn with ink. lower: whoever is less than so many metres over a place sees its brush and gravel from as far off as anywhere; from higher up they are asked for near by alone. clumps: the brush stands in them)
   even: 0.46,      // (low backs a hundred metres wide need no more corners than the level plain had)
   picture: 'art/desert-ground-2.webp', drawn: 'art/desert-rills-2.webp',      // (tools/bakedesert.py, tools/bakerills.py)
   // (what the ground's shader is told besides, in one number: up to 0.66 how much water has gone by; over 0.7, on the canyon's floor, where no rain of the plain runs, how near the river it lies)
