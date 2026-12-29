@@ -135,7 +135,7 @@ export const NORTH_GROUND = /* glsl */`
     float chance9 = 0.0; if (metres < 1.1 && snow > 0.25 && vNormal.y > 0.62 && vIce < 0.5 && h > 1.0) chance9 = max(0.70 * smoothstep(0.050, 0.15, steep) * smoothstep(0.46, 0.60, 0.40 * heathN + 0.60 * mid + 0.50 * (1.0 - worn.a)), h < 9.0 ? 0.4 * smoothstep(0.50, 0.58, mid) : 0.0);
     if (chance9 > 0.03) {
       vec4 b9 = boulder(vIsle, rd, vNormal, chance9, metres); float fade9 = 1.0 - smoothstep(0.6, 1.1, metres);
-      if (b9.w < 1.0 && metres < 0.8) lift = mix(lift, -0.80, (1.0 - b9.w) * fade9 * boulderShade(vIsle, uSunDir, vNormal, chance9));
+      if (b9.w < 1.0 && metres < 0.8) lift = mix(lift, -0.62, (1.0 - b9.w) * fade9 * boulderShade(vIsle, uSunDir, vNormal, chance9));
       if (b9.w > 0.0) { b9.w *= smoothstep(0.05, 0.13, -dot(rd, vNormal)); float cap9 = smoothstep(0.52, 0.74, b9.y + 0.5 * (soil.b - 0.5)) * 0.92, on9 = b9.w * fade9; alb = mix(alb, mix(stone * (0.55 + 0.9 * soil.b), white, cap9), on9); Ng = normalize(mix(Ng, b9.xyz + 0.5 * vec3(soil.b - 0.5, 0.0, soil.g - 0.5), on9)); rocky = mix(rocky, 1.0 - cap9, on9); lift *= 1.0 - on9; bump *= 1.0 - on9; cut *= 1.0 - on9; }
     }
     // (and snow is always on its way: thin snakes of it run with the wind over the open ground, in gusts; seen from low down, and most against the light)

@@ -142,10 +142,11 @@ vec4 boulder(vec2 at, vec3 rd, vec3 n, float much, float px) {
   return got;
 }
 float boulderShade(vec2 at, vec3 sun, vec3 n, float much) {
+  sun = normalize(vec3(sun.x, max(sun.y, 0.62 * length(sun.xz)), sun.z));      // (never longer than a stone and a half: under a low moon they were black blades stuck into the snow of a slope)
   float dark = 0.0; vec2 was = vec2(9e5);
   for (int i = 0; i < 2; i++) {
     vec2 id = floor((at + sun.xz * (9.0 * float(i))) / CELL9); if (id == was) continue; was = id; vec3 c, s; float r; if (!stoneIn(id, at, n, much, c, s, r)) continue;
-    vec3 w = c - sun * dot(sun, c); if (dot(sun, c) > -0.5 * r) dark = max(dark, 1.0 - smoothstep(0.72, 1.02, length(w) / r));
+    vec3 w = c - sun * dot(sun, c); if (dot(sun, c) > -0.5 * r) dark = max(dark, (1.0 - smoothstep(0.45, 1.10, length(w) / r)) * smoothstep(0.35, 0.95, r));
   }
   return dark;
 }
