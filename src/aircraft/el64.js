@@ -128,7 +128,7 @@ function scales(g, isTop, R) {
       g.strokeStyle = `rgba(${150 + 30 * R()},${98 + 18 * R()},${58},${(0.62 * a).toFixed(2)})`; g.lineWidth = 0.014; g.beginPath(); g.ellipse(x, zz, r * 0.62, r, 0, 0.35, Math.PI - 0.35); g.stroke();
     }
     // (the hood's rim is a copper rail, worn bright: from behind it is what one sees of the hood)
-    { const E = [0.6, 1.2, 1.9, 2.6, 3.3, 4.0, 4.7, 5.4, 6.1, 6.8, 7.4, 8.0].map(q => [s * (LINES.w(z(q)) - 0.05), z(q)]); g.beginPath(); E.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.strokeStyle = 'rgba(158,106,68,0.85)'; g.lineWidth = 0.13; g.stroke(); chips(g, R, E, { n: 40, deep: 0.03, tint: '60,42,30', bare: '206,160,120' }); }
+    { const E = [2.2, 2.6, 3.3, 4.0, 4.7, 5.4, 6.1, 6.6, 7.0].map(q => [s * (LINES.w(z(q)) - 0.045), z(q)]); g.beginPath(); E.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.strokeStyle = 'rgba(126,88,62,0.85)'; g.lineWidth = 0.1; g.stroke(); chips(g, R, E, { n: 46, deep: 0.05, tint: '52,38,30', bare: '190,148,114' }); }
     g.strokeStyle = 'rgba(158,104,62,0.55)'; g.lineWidth = 0.016;
     for (const d of [0, 0.05, 0.1]) { g.beginPath(); g.moveTo(s * (LINES.w(z(6.9)) * 0.7 - d), z(6.9)); g.bezierCurveTo(s * (0.8 - d), z(8.2), s * (0.72 - d), z(9.5), s * (0.86 - d), z(12.6)); g.stroke(); }
     for (const [x, q] of [[2.0, 11.6], [3.2, 12.9]]) { g.beginPath(); g.moveTo(s * 0.95, z(q - 0.9)); g.lineTo(s * x, z(q)); g.lineTo(s * (x + 1.0), z(q + 0.95)); g.stroke(); }

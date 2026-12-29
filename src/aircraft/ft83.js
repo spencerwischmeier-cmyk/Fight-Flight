@@ -117,7 +117,7 @@ export function* steps({ far = false } = {}) {
   };
   const WING = [[2.42, LE(2.42)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [3.5, TE(3.5)], [2.42, TE(2.42)]], ws = [1.9, 2.6, 3.4, 4.2, TIP_X];
   out.paint = {
-    fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [...ws.map(x => [x, LE(x)]), ...ws.slice().reverse().map(x => [x, TE(x)])], STAB: null,
+    fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.5, LE(1.9)], ...ws.map(x => [x, LE(x)]), ...ws.slice().reverse().map(x => [x, TE(x)]), [1.5, TE(1.9)]], STAB: null,
     TAIL: [[FIN.le0, 0], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, 0]], tailFull: [[FIN.le0 - 0.3, -0.15], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, -0.15]], finMark: { x: z(16.6), y: 0.98, sx: z(16.0), sy: 0.36, rx: z(17.3), ry: 1.62 },
     soot: [[0, TAIL_Z], [POD.x, POD.tail], [-POD.x, POD.tail]], mark: { x: 3.55, z: z(15.9), tx: 3.55, tz: z(16.0) }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.25, 0.045, 10), finish: 'smooth', radome: false, strokes: weave,
     zones: [
