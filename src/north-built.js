@@ -92,7 +92,7 @@ export function* northSteps(B, ground) {
     // the lane: up from the road, along before the houses and to the church, as wide as a sledge; and beside each door the ways feet have found
     way([[-34, -141], [-24, -108], [-13, -76], [0, -48], [5, -36]], 1.35, 0.41); way([[0, -48], [-42, -45], [-82, -51], [-112, -33]], 1.1, 0.63); way([[0, -48], [36, -46], [70, -53], [102, -40], [108, -27]], 1.1, 0.27);
     // (the road, by the island's own metres)
-    T.pad(); const R = townShapes(B, { x: NORTH.x, z: NORTH.z, inland: Math.PI / 2 }, B.own), out = []; ROAD.forEach((p, i) => out.push(...(i ? wander(ROAD[i - 1], p, 26, 0.03, rnd).slice(1) : [p]))); track(R, out, 3.4, (u, v) => ground(NORTH.x + u, NORTH.z + v) + 0.5, [0.20, 0.215, 0.24]); R.pad?.();
+    T.pad(); const R = townShapes(B, { x: NORTH.x, z: NORTH.z, inland: Math.PI / 2 }, B.own), out = []; ROAD.forEach((p, i) => out.push(...(i ? wander(ROAD[i - 1], p, 26, 0.03, rnd).slice(1) : [p]))); track(R, out, 3.4, (u, v) => ground(NORTH.x + u, NORTH.z + v) + 0.5, [0.285, 0.298, 0.325]); R.pad?.();
   }
   B.marks.push(B.idx.length);
   yield;

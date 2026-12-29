@@ -37,10 +37,10 @@ void main() {
   vec3 mid1 = from + way * long1 * 0.35; float dist = length(mid1), reach = mix(14000.0, 5200.0, smoke); if (dist > reach || here < 0.01) return;
   // (a card along the wind, turned about it toward the eye; it spreads as it goes, rises over the ridge and sinks behind it)
   float u = position.x * 0.5 + 0.5; vec3 side = cross(normalize(mid1), way); float broad = length(side); vec3 up = side / max(broad, 1e-3); if (up.y < 0.0) up = -up; if (smoke < 0.5) up = normalize(up + vec3(0.0, 0.35, 0.0));
-  vec3 p = from + way * long1 * u + up * position.y * high * mix(0.34 + 0.80 * u, 0.10 + 1.75 * u, smoke) + (smoke < 0.5 ? vec3(0.0, high * (0.16 + 0.42 * u - 0.80 * u * u) - 7.0, 0.0) : vec3(${WIND[0]}, -0.35, ${WIND[1]}) * long1 * 0.45 * u * u);
+  vec3 p = from + way * long1 * u + up * position.y * high * mix(0.34 + 0.80 * u, 0.28 + 2.10 * u, smoke) + (smoke < 0.5 ? vec3(0.0, high * (0.16 + 0.42 * u - 0.80 * u * u) - 7.0, 0.0) : vec3(${WIND[0]}, -0.35, ${WIND[1]}) * long1 * 0.45 * u * u);
   vUv = vec2(u, position.y); vHow = vec4(own, fract(own * 7.31), smoke, long1 / 420.0); float y0 = base.y;
   vec3 air = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y), left = airLeft(uHazeB * dist * airShare(cameraPosition.y, y0), thinAir(dist, cameraPosition.y));
-  float toSun = max(dot(normalize(mid1), uSunDir), 0.0); vec3 sunW = mix(uSunLow, uSunHigh, clamp(y0 / 1400.0, 0.0, 1.0)) * uSunK; sunW = mix(sunW, vec3(dot(sunW, vec3(0.30, 0.60, 0.10))) * vec3(1.08, 1.0, 0.90), mix(0.35, 0.80, smoke));
+  float toSun = max(dot(normalize(mid1), uSunDir), 0.0); vec3 sunW = mix(uSunLow, uSunHigh, clamp(y0 / 1400.0, 0.0, 1.0)) * uSunK; sunW = mix(sunW, vec3(dot(sunW, vec3(0.30, 0.60, 0.10))) * vec3(1.08, 1.0, 0.90), mix(0.35, 0.98, smoke));
   vec3 lit = sunW * (0.085 + 0.20 * toSun * toSun * toSun) * mix(1.0, 0.95, smoke) + mix(uAmbSky, vec3(dot(uAmbSky, vec3(0.25, 0.60, 0.15))), 0.4) * min(uAmbK, 2.4) * 1.45; lit *= mix(vec3(1.12, 1.15, 1.20), vec3(0.84, 0.87, 0.93), smoke);
   vCol = vec4(mix(air, lit, left), here * uFade * smoothstep(0.12, 0.45, broad) * smoothstep(mix(60.0, 25.0, smoke), mix(300.0, 120.0, smoke), dist) * smoothstep(reach, reach * 0.7, dist));
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
@@ -50,8 +50,9 @@ uniform sampler2D uNoise; uniform float uTime; varying vec2 vUv; varying vec4 vC
 void main() {
   // (smoke: puffs that leave the chimney one after another, swell, sway and drift off, some five metres a second. With the banners' numbers its noise was as good as one grey the length of it: a ruled dark line over every house, round 38)
   if (vHow.z > 0.5) {
-    float q = vUv.x, s = q - 0.075 * uTime + 9.0 * vHow.x, w1 = textureLod(uNoise, vec2(s * 0.19, 0.31 + vHow.x), 5.0).r - 0.5, w2 = textureLod(uNoise, vec2(s * 0.62, 0.77 + vHow.y), 4.0).g - 0.5, y = vUv.y + (2.3 * w1 + 0.9 * w2) * smoothstep(0.02, 0.55, q);
-    float n1 = texture2D(uNoise, vec2(s * 0.34, y * 0.085 + vHow.y)).r, n2 = texture2D(uNoise, vec2(s * 1.10, y * 0.26 + vHow.x)).g, body = smoothstep(1.0, 0.10, abs(y)) * smoothstep(1.0, 0.70, abs(vUv.y)) * smoothstep(0.0, 0.03, q) * (1.0 - smoothstep(0.22, 0.98, q));
+    float q = vUv.x, s = q - 0.075 * uTime + 9.0 * vHow.x, w1 = textureLod(uNoise, vec2(s * 0.19, 0.31 + vHow.x), 5.0).r - 0.5, w2 = textureLod(uNoise, vec2(s * 0.62, 0.77 + vHow.y), 4.0).g - 0.5, y = (vUv.y - 0.40 * sin(3.1416 * pow(q, 0.7)) + (1.5 * w1 + 0.7 * w2) * smoothstep(0.02, 0.55, q)) * 1.9;      // (it goes up from the chimney and then lies down along the wind: the card is one flat piece, so the bend is drawn in it)
+   
+    float n1 = texture2D(uNoise, vec2(s * 0.34, y * 0.085 + vHow.y)).r, n2 = texture2D(uNoise, vec2(s * 1.10, y * 0.26 + vHow.x)).g, body = smoothstep(1.0, 0.10, abs(y)) * smoothstep(1.0, 0.70, abs(vUv.y)) * mix(0.45, 1.0, smoothstep(0.0, 0.16, q)) * smoothstep(0.0, 0.02, q) * (1.0 - smoothstep(0.22, 0.98, q));
     float b = body * smoothstep(0.34, 0.66, 0.56 * n1 + 0.44 * n2 + 0.24 * (1.0 - q) - 0.04) * vCol.a; if (b < 0.004) discard; gl_FragColor = vec4(vCol.rgb * (0.90 + 0.35 * (n2 - 0.5)), min(0.62 * b, 0.42)); return;
   }
   float u = vUv.x, t = uTime * mix(0.16, 0.30, vHow.z) / vHow.w, l = u * vHow.w;
