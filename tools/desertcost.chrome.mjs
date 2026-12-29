@@ -3,7 +3,7 @@
 // (drawn in software every look at a picture counts, much as on a phone; the milliseconds are not a phone's, the share between two copies is; `chip`: what a real chip says of itself, DPR=4 without SOFT). And how long the country took to be made, twice.
 import puppeteer from 'puppeteer-core'; import http from 'http'; import fs from 'fs'; import path from 'path';
 const [file, ...roots] = process.argv.slice(2), only = new RegExp(process.env.ONLY ?? '.'), jobs = JSON.parse(fs.readFileSync(file)).filter(j => only.test(j.name)), mime = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.mp3': 'audio/mpeg' };
-// (all copies are open at once and take turns, view by view, five rounds: a chip that runs slower while it is idle, or that others use as well, would else make whichever comes second look cheap. Name the first folder twice: how far those two differ is how far a number can be trusted)
+// (all copies are open at once and take turns, view by view, five rounds: a chip that runs slower while it is idle, or that others use as well, would else make whichever comes second look cheap. The chip's share is reckoned within each round and the middle of seven taken, for its clock jumps. Name the first folder twice: how far those two differ is how far a number can be trusted)
 const open1 = async root => {
   const s = http.createServer((q, r) => fs.readFile(path.join(path.resolve(root), decodeURIComponent(new URL(q.url, 'http://x').pathname)), (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(new URL(q.url, 'http://x').pathname)] ?? 'application/octet-stream' }); r.end(d); })); await new Promise(r => s.listen(0, r));
   const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, protocolTimeout: 180000, args: ['--no-sandbox', '--mute-audio', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage(); await p.setViewport({ width: 844, height: 390, deviceScaleFactor: +(process.env.DPR ?? 1) }); p.on('pageerror', e => console.log(root, 'ERROR', String(e).slice(0, 200)));
@@ -20,8 +20,8 @@ const look = j => (async j => {
 const pages = await Promise.all(roots.map(open1)), mid = a => { const b = [...a].sort((x, y) => x - y); return b.length ? b[b.length >> 1] : NaN; }, share = (a, b) => `(${(a / b * 100).toFixed(0)} %)`;
 for (let warm = 0; warm < 6; warm++) for (const q of pages) await q.p.evaluate(look, jobs[0]);      // (a chip that has slept runs at a sixth of its speed for some seconds: thrown away)
 for (const j of jobs) {
-  const got = roots.map(() => ({ ms: [], chip: [] }));
-  for (let round = 0; round < 5; round++) for (let q = 0; q < roots.length; q++) { const i = (q + round) % roots.length, r = await pages[i].p.evaluate(look, j); got[i].ms.push(...r.ms); got[i].chip.push(...r.chip); Object.assign(got[i], { land: r.land, draws: r.draws, tris: r.tris }); }
-  console.log(j.name.padEnd(24), got.map((o, i) => `${mid(o.ms).toFixed(1)} ms ${share(mid(o.ms), mid(got[0].ms))} chip ${mid(o.chip).toFixed(2)} ms ${share(mid(o.chip), mid(got[0].chip))} of ${o.chip.length}, land ${(o.land / 1000).toFixed(1)}k all ${(o.tris / 1000).toFixed(0)}k in ${o.draws}`).join('   |   '));
+  const got = roots.map(() => ({ ms: [], chip: [], by: [] }));
+  for (let round = 0; round < 7; round++) for (let q = 0; q < roots.length; q++) { const i = (q + round) % roots.length, r = await pages[i].p.evaluate(look, j); got[i].ms.push(...r.ms); got[i].chip.push(...r.chip); got[i].by[round] = mid(r.chip); Object.assign(got[i], { land: r.land, draws: r.draws, tris: r.tris }); }
+  console.log(j.name.padEnd(24), got.map((o, i) => `${mid(o.ms).toFixed(1)} ms ${share(mid(o.ms), mid(got[0].ms))} chip ${mid(o.chip).toFixed(2)} ms (${(mid(o.by.map((v, r) => v / got[0].by[r])) * 100).toFixed(0)} %), land ${(o.land / 1000).toFixed(1)}k all ${(o.tris / 1000).toFixed(0)}k in ${o.draws}`).join('   |   '));
 }
 for (const q of pages) { await q.b.close(); q.s.close(); }
