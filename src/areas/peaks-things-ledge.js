@@ -3,7 +3,7 @@
 import { shapes, dice, mul, WARM, COLD, SLATE, STONE, PALE, LARCH, GREY_WOOD, IRON, STEEL, DARK, CONCRETE, STEELY, PLAIN, PANEL, RUST, sinking } from './peaks-kit.js';
 import { LEDGE, OVER, ROPE, spotAt } from './peaks-things-plan.js';
 import { bridge } from './peaks-things-foot.js';
-import { solid } from './peaks-solid.js';
+import { solid, ROOF, roofK } from './peaks-solid.js';
 import { shore } from './peaks-shape.js';
 import { people } from '../delta-people.js';
 import { veil } from '../peaks-veil.js';
@@ -58,7 +58,7 @@ export function* underledge(kit) {
     T.at(0, 0, 0); const L = [G.lift.a, ...G.lift.mast, G.lift.b]; for (let i = 1; i < L.length; i++) for (const s of [-3.6, 3.6]) { const [p, q] = [L[i - 1], L[i]], ox = -Math.sin(t) * s, oz = Math.cos(t) * s; T.wire([p[0] + ox, p[1], p[2] + oz], [q[0] + ox, q[1], q[2] + oz]); } }
   yield* T.doneSoft('Underledge', 11000); yield;
   // the roof of rock: out of the wall, over the upper terrace and half the middle one, its underside dark, a drip along its lip
-  if (kit.land.u?.uBeds || kit.dry) { let look = null; yield rockLook().then(l => { look = l; }); const O = LEDGE.roof, cut = [[214, -34], [160, -14], [120, -9], [88, -3], [62, 1], [46, 5], [38, 12], [37, 22], [44, 36], [60, 54], [84, 72], [116, 92], [160, 118], [220, 150]], rows = [], N = 56; for (let i = 0; i <= N; i++) { const u = -420 + 840 * i / N, e = Math.min(1, (420 - Math.abs(u)) / 210), k = e * e * (3 - 2 * e); rows.push(cut.map(([v, y], j) => { const w = v + (1 - k) * (230 - v) * 0.9 + 13 * wave(i * 0.55, j * 0.5) + 5 * wave(i * 1.7, j * 1.9), t = O + y * (0.55 + 0.45 * k) + (j > 5 ? 8 : 4) * wave(i * 0.4, j) + (j > 6 ? -30 * (1 - k) : 0) + 5 * Math.round(wave(i * 0.23, 3) * 2), q = P(u + 6 * wave(j, i * 0.7), w); return [q[0], t, q[1]]; })); if (i % 12 === 11) yield; } yield* rockSkin(kit, rows, look, { name: 'Underledge, the roof of rock', see: 14000 }); } yield;
+  if (kit.land.u?.uBeds || kit.dry) { let look = null; yield rockLook().then(l => { look = l; }); const O = LEDGE.roof, cut = ROOF, rows = [], N = 56; for (let i = 0; i <= N; i++) { const u = -420 + 840 * i / N, k = roofK(u); rows.push(cut.map(([v, y], j) => { const w = v + (1 - k) * (230 - v) * 0.9 + 13 * wave(i * 0.55, j * 0.5) + 5 * wave(i * 1.7, j * 1.9), t = O + y * (0.55 + 0.45 * k) + (j > 5 ? 8 : 4) * wave(i * 0.4, j) + (j > 6 ? -30 * (1 - k) : 0) + 5 * Math.round(wave(i * 0.23, 3) * 2), q = P(u + 6 * wave(j, i * 0.7), w); return [q[0], t, q[1]]; })); if (i % 12 === 11) yield; } yield* rockSkin(kit, rows, look, { name: 'Underledge, the roof of rock', see: 14000 }); } yield;
   // the yard at its foot, where the ropeway ends: sheds, a loading house on legs, lorries, wagons on a siding
   T = shapes(kit); { const Y = LEDGE.yard, Q = (u, v, a = 0) => { const q = spotAt({ x: Y.x, z: Y.z, a: 0 }, u, v); return T.put(q.x, q.z, a); }, E = ROPE.to; ropeHouse(T, kit, E, ROPE.pylons.at(-1), 1); solid(E.x, E.z, 24, E.y - 12, E.y + 9); G.yard = { x: E.x, z: E.z, y: h(E.x, E.z) };
     for (const [u, v, w, d, a] of [[62, -70, 44, 18, 0.1], [70, 40, 36, 16, 0], [40, 96, 30, 14, 0.2], [96, -20, 22, 13, 1.5]]) Q(u, v, a).hall({ w, d, eaves: 6.4, rise: 2.4, wall: u > 65 ? [0.30, 0.30, 0.285] : [0.25, 0.13, 0.085], tone: [0.17, 0.17, 0.17], roof: 3, windows: 15, ends: 15, seed: u / 120 }); for (let k = 0; k < 7; k++) Q(28 + k * 13.6, 66, 0).wagon(0, 0, k % 3 === 1 ? 3 : 0, r()); { const pts = []; for (let k = 0; k <= 9; k++) { const q = Q(0, 0) && spotAt({ x: Y.x, z: Y.z, a: 0 }, 10 + k * 13, 66); pts.push([q.x, q.z]); } T.rails(pts); }
