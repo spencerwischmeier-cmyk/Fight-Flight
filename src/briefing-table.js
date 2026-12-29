@@ -476,7 +476,7 @@ export function installTable({ renderer, world, post }) {
     for (const t of names) {
       // (a new place near by it slides to; for one further off it goes out and comes up there)
       if (t.ok && t.k >= 0.05 && Math.abs(t.dx - t.sx) + Math.abs(t.dy - t.sy) > 40) t.hop = true;
-      const h0 = t.on[t.hi ?? 0], fast = h0 && t.hx != null && Math.hypot(h0[0] - t.hx, h0[1] - t.hy) > 400 * dt; if (h0) { t.hx = h0[0]; t.hy = h0[1]; }      // (what it names goes by quickly: it goes out till that is over)
+      const h0 = t.on[t.hi ?? 0], fast = h0 && t.hx != null && Math.hypot(h0[0] - t.hx, h0[1] - t.hy) > 400 * dt; if (h0) { t.hx = h0[0]; t.hy = h0[1]; } if (t.ok && h0 && t.k > 0.3) { const X = h0[0] + t.sx, Y = h0[1] + t.sy; if (X < free.l - 18 || X + t.w > free.r + 18 || Y < free.t - 12 || Y + 17 > free.b + 14) t.hop = true; }      // (what it names goes by quickly, or takes it out of the free part: it goes out till that is over)
       const k = t.ok && !shut && !fall && !t.hop && !fast ? ease(t.m.age * 1.8 - 0.25) * (t.m.k ?? 1) * (1 - t.m.off) * (t.gone ? (pick ? 0 : 0.62) : 1) : 0; t.k += (k - t.k) * Math.min(1, dt * (k < t.k ? 11 : 6)); const h = t.on[t.hi ?? 0];
       if (t.ok && h) { if (t.k < 0.05) { t.sx = t.dx; t.sy = t.dy; t.hop = false; } else { if (t.wasHi !== t.hi && t.on[t.wasHi]) { t.sx += t.on[t.wasHi][0] - h[0]; t.sy += t.on[t.wasHi][1] - h[1]; } const e = t.hop ? 0 : 1 - Math.exp(-dt * 6.5); t.sx += (t.dx - t.sx) * e; t.sy += (t.dy - t.sy) * e; } t.wasHi = t.hi; }
       const o = Math.round(t.k * 25) / 25; if (o !== t.said) { t.said = o; t.el.style.opacity = o; } if (o < 0.02 || !h) continue;
