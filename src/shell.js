@@ -138,6 +138,9 @@ ART.push(...['brown-water', 'under-the-edge', 'cutgrass', 'the-teeth', 'sea-fire
 // (and those of act five's: tools/peakspics.mjs, the last by tools/peakskeeper.mjs)
 ART.push(...['above-the-weather-2', 'the-timetable-2', 'thin-air-2', 'the-bore', 'three-steps-2', 'the-flood-2', 'nine-bells-2', 'the-ropeway-2', 'last-train-down-2', 'the-stairkeeper'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
 
+// (and the room the briefing table stands in, what one sees of it and what lights it: tools/bakeroom.mjs)
+ART.push('art/brief-room.webp', 'art/brief-room-2.webp');
+
 // The sounds kept for offline play, a lot at a time and never while somebody is flying: first what any flight needs, then the rest of the lines,
 // and of the music only the tracks that have been heard (all of it is forty megabytes; sw.js plays another of its kind in place of one not kept).
 // send(files) → a promise: was the saved copy asked? Its answer comes back through answered(). No page: tools/keepingtest.node.mjs runs it.
