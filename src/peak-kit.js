@@ -1,32 +1,14 @@
-// What the missions of the fifth act share (docs/AREAS.md, "Act 5, the Highstair"): where the places of the mountains are, and `High`, what a class of theirs may begin from: `Sand` of the third act (a part's own clock, places in his own lap of
-// the world, marks, words said once) with what `Reed` and `Veil` gave the fourth: the country's own metres, targets that stand (or move) exactly where they are told, a word beside a mark. Nothing of the delta is fetched for it.
-// No page in it: it runs in Node.
+// What some missions of the fifth act need beside `Crag` (src/mission-peaks.js): `High`: targets that stand, or fly, exactly where they are told, a word beside a mark, the clouds of snow. (What `Veil` in src/veil-kit.js is to the
+// fourth act; that one brings the delta's rivers with it, and nobody here should fetch those.) No page in it: it runs in Node.
 import * as THREE from 'three';
-import { Sand, foe, pal, me, clamp, rnd, turned, DEG, O } from './mission-sand.js';
+import { Crag } from './mission-peaks.js';
 import { SITES } from './weapon-data.js';
-import { Road } from './rides.js';
-export { foe, pal, me, clamp, rnd, turned, DEG, O, Road };
-
-// Metres from the middle of the country, x to the east and z to the south, and how high the ground is there (the lead's plan: they stand)
-export const PEAKS = {
-  Stairfoot: [-2200, 15500, 340], 'Old Nine': [1400, 8000, 560], 'The Door': [1400, 8000, 560], Underledge: [-1300, 800, 860], 'The Harp': [-900, -3000, 1060], 'High Halt': [3000, -12200, 2350], 'The Elder': [-1500, -13500, 3850], 'The Widow': [6800, -11500, 3600],
-  'Third Step': [9200, -1800, 1520], Overwater: [8900, -200, 1290], 'Second Step': [9600, 4600, 1240], 'First Step': [8400, 10200, 1030], 'Dynamo Hall': [8200, 10900, 905], 'Hollow Glen': [-12000, 10000, 620], Ironside: [-10800, 3200, 1000],
-  'Nine Bells': [-9800, -2400, 1900], 'Lantern Saddle': [-6000, -4200, 2050], 'The Great Bore': [2400, -8000, 1900],
-};
-// A mission's data has its places in metres from its goal: this takes them from the map as it is written.  at('Nine Bells')(x, z, y)
-export const at = name => { const [gx, gz] = PEAKS[name]; return (x, z, y) => (y == null ? { x: x - gx, z: z - gz } : { x: x - gx, y, z: z - gz }); };
-export const p2 = q => [q.x, q.z];
+export { PEAKS, at, p2, line, foe, pal, me, clamp, rnd, turned, DEG, O, Road } from './mission-peaks.js';
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 const _v = new THREE.Vector3();
-export class High extends Sand {
-  constructor(...a) { super(...a); this.mid = PEAKS[this.m.goal.island] ?? [0, 0]; this.own = []; }
-  _smoke() { this.smoked = true; }          // (the burning wells are the desert's)
-  // metres from the country's middle, of a place in the world; and the other way
-  map(p, out = {}) { out.x = p.x - this.goal.x + this.mid[0]; out.z = p.z - this.goal.z + this.mid[1]; out.x -= 65536 * Math.round(out.x / 65536); out.z -= 65536 * Math.round(out.z / 65536); return out; }
-  world(x, z, y = 0, out) { return this.here(x - this.mid[0], z - this.mid[1], y, out); }
-  // what stands and moves there (game.scenery), or null while it is missing: this.thing('bells')
-  thing(name) { return this.tell.scenery?.()?.[name] ?? null; }
+export class High extends Crag {
+  constructor(...a) { super(...a); this.own = []; }
   // Ground targets of the class's own: [{ kind: 'gun' | 'missile' | 'radar' | 'fuel', x, z (metres from the goal), y (metres over the sea; none said: on the ground), k: numbers in place of the usual ones, as: a kind with no picture, h: heading }].
   // Each is { e, ...what was given, dead }. The rules never hear of them (missions.js counts only what it put down itself): their points are a row of the class's
   stand(list) {
