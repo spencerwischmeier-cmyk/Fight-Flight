@@ -164,7 +164,7 @@ vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
   float f2 = 0.0; if (near > 0.01 && (d < 0.7 || soft1 > 0.4)) f2 = near * (0.70 - textureLod(uDetail, aslant(p) * (DETAIL_SCALE * 2.6) + uWind * 9.0 + n.agb * (0.25 * soft1), 0.0).r);
   if (far < 1.0 && d < 0.7 && near > -0.98) m = mix(fine(p, n, hr, lod) + 0.45 * f2, 0.45, far);      // (deeper in than that they change nothing: a read saved)
   if (near < 0.0) m = mix(m, 0.45, -near);      // (right before the eye a stride is as long as a knob: they came out as a spray of dots)
-  d = remap(d, m * mix(eaten(hr), 0.95, rag1) * (1.0 - 0.5 * far) * (1.0 - 0.40 * mild1), 1.0, 0.0, 1.0);
+  d = remap(d, m * mix(eaten(hr) + (DECK ? 0.55 * smoothstep(0.30, 0.48, w.g) : 0.0), 0.95, rag1) * (1.0 - 0.5 * far) * (1.0 - 0.40 * mild1), 1.0, 0.0, 1.0);
   if (d <= 0.0) return vec3(0.0);
   return vec3(share, firm(d * (1.0 - 0.55 * rag1)) * (1.0 + 2.0 * dense1 * d) * (0.6 + 0.8 * saturate(hr)) * (1.0 + LOOK.y), dot(n.gba, mix(vec3(0.0, 0.6, 0.4), vec3(0.46, 0.34, 0.20), DECK ? 1.0 : smoothstep(0.10, 0.40, w.g))) + (0.5 - m) * (0.55 + 0.35 * soft1 - 0.25 * mild1) * (DECK ? 0.45 : 1.0 - 0.45 * smoothstep(0.15, 0.50, w.g)) - (f2 + 0.04) * soft1 * 1.3);
 }
@@ -301,7 +301,7 @@ float level1, heave1;
 void heave(vec2 q) { q = (q - uDrift.xy) * 9.58738e-5; look.x = level1 + heave1 * (2.8 + sin(dot(q, vec2(7.0, 3.0))) + sin(dot(q, vec2(-4.0, 11.0))) + 0.8 * sin(dot(q, vec2(24.0, -17.0)))); }
 void numbers(bool below) {
   level1 = look.x; heave1 = look.w > 0.0 || MIST ? 0.0 : HEAVE;
-  bare = BARE; pace = MIST ? (below ? 2.2 : 1.35) : 1.0; lumps = 0.75 * max(max(uDrift.z, 1.6 * look.z), DUSKY); foot1 = look.z > 0.33 ? 1.0 : 0.08 + 0.92 * uIn;
+  bare = BARE; pace = MIST ? (below ? 2.2 : 1.35) : 1.0; lumps = (0.75 + 0.75 * uUnder.x) * max(max(uDrift.z, 1.6 * look.z), DUSKY); foot1 = look.z > 0.33 ? 1.0 : 0.08 + 0.92 * uIn;
   under1 = 0.52 * max(uDrift.z, look.z); thru = vec2(24.0 * (1.0 + look.y), 1.0 + 1.2 * look.z);
 }
 
@@ -399,7 +399,7 @@ vec4 march(vec3 ro, vec3 rd, vec2 span, vec2 next, float low, float mu, float ji
       // (a grey deck from above: nothing but the light of the whole sky, so its hollows are dark and its heads pale)
       // (uWall: a front that stands, seen from its clear side: nobody is under it, however low he flies. Lit as a deck's underside is, by the map alone, it was a quilt of pale blots. And a cloud's broad sides take the sun or turn from it, not only its knobs. Round 38)
       if (uWall > 0.5) sun *= clamp(0.95 + 3.2 * slant, 0.30, 1.15);
-      if (deck && !below) { amb *= mix(1.0, 0.60 + 0.72 * exp(-0.20 * dim), 1.0 - mild1) * mix(0.66, 1.28, smoothstep(0.10, 0.95, hr)) * clamp(1.0 + 4.5 * slant, 0.55, 2.0); amb += uAmbTop * (max(1.2 - 1.5 * hr, 0.0) * (1.0 - 0.6 * mild1)); }      // (and into its rifts the light comes down from the whole sky: their walls were as black as a coal cellar's. Round 39)
+      if (deck && !below) { amb *= mix(1.0, 0.60 + 0.72 * exp(-0.20 * dim), 1.0 - mild1) * mix(0.66 - 0.30 * uUnder.x, 1.28 + 0.10 * uUnder.x, smoothstep(0.10, 0.95, hr)) * clamp(1.0 + (4.5 + 4.5 * uUnder.x) * slant, 0.55 - 0.27 * uUnder.x, 2.0 + 0.5 * uUnder.x); amb += uAmbTop * (max(1.2 - 1.5 * hr, 0.0) * (1.0 - 0.6 * mild1) * (1.0 - uUnder.x)); }      // (and into its rifts the light comes down from the whole sky: their walls were as black as a coal cellar's. Round 39)
       else if (!below) amb *= clamp(1.0 + 1.6 * slant, 0.65, 1.4);
       // (from above, the mist on the sea: its troughs lie in their own blue shade, only the backs of its swells take the low sun)
       if (MIST) amb *= mix(vec3(0.60, 0.72, 0.92), vec3(1.08), smoothstep(0.15, 0.75, h * CLOUD_THICK / uCeiling));
