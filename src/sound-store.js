@@ -93,14 +93,14 @@ export class SoundStore {
     this.kept = new Set();             // 'kind/file' that are never let go
     this.good = new Set();             // and of those the ones that never will be
     this.jobs = new Map(); this.coming = new Map();                 // being made ready; being fetched
-    this.when = new Map(); this.size = new Map();                   // 'kind/file' → when it was last asked for, by the clock; and what it weighs, once it has been made ready
+    this.when = new Map(); this.heard = new Map(); this.size = new Map();                   // 'kind/file' → when it was last asked for, by the clock; when it was last played or needed; and what it weighs, once it has been made ready
     this.n = 0; this.total = 0; this.due = 0; this.most = 0; this.dropped = 0; this.waited = 0; this.made = 0;       // total: bytes ready to play now; due: wishes on their way; most: ever; waited: wishes there was no room for; made: bytes made ready so far, all told
   }
 
   // Ready to play this instant? Its buffer, else null.
   get(kind, file) {
     const b = this.ready[kind].get(file);
-    if (b) { this.used[kind].set(file, ++this.n); this.when.set(WORDS[kind].get(file) ?? word(kind, file), this.clock()); }      // (twenty times a second for every loop that plays: no words are put together here)
+    if (b) { const id = WORDS[kind].get(file) ?? word(kind, file), t = this.clock(); this.used[kind].set(file, ++this.n); this.when.set(id, t); this.heard.set(id, t); }      // (twenty times a second for every loop that plays: no words are put together here)
     return b ?? null;
   }
   has(kind, file) { return this.ready[kind].has(file); }
@@ -152,7 +152,7 @@ export class SoundStore {
     if (this.jobs.has(id)) return true; const w = this.size.get(id) ?? this._guess(id); if (!this._fits(w)) { this.waited++; return false; }
     this.due += w; const free = () => { this.due -= w; }; this.load(kind, file).then(free, free); return true;
   }
-  need(kind, file) { if (this.ready[kind].has(file)) { this.used[kind].set(file, ++this.n); this.when.set(kind + '/' + file, this.clock()); } else if (!this.jobs.has(kind + '/' + file)) this.load(kind, file).catch(() => { /* it stays silent */ }); }
+  need(kind, file) { const id = kind + '/' + file, t = this.clock(); this.when.set(id, t); this.heard.set(id, t); if (this.ready[kind].has(file)) this.used[kind].set(file, ++this.n); else if (!this.jobs.has(kind + '/' + file)) this.load(kind, file).catch(() => { /* it stays silent */ }); }
   // Is there room for so much, if only what nobody has asked for lately goes?
   _fits(w) { let free = this.ceiling - this.total - this.due - w; if (free >= 0) return true; const old = this.clock() - FRESH; for (const k in this.used) for (const f of this.used[k].keys()) { const id = k + '/' + f; if (this.kept.has(id) || (this.when.get(id) ?? -1e9) > old) continue; free += this.size.get(id) ?? 0; if (free >= 0) return true; } return false; }
   // What it will weigh, before it has been made ready once: these clips have some 12 to 16 KB a second
@@ -184,10 +184,11 @@ export class SoundStore {
     if (!b || this.kept.has(kind + '/' + file)) return;
     this.ready[kind].delete(file); this.used[kind].delete(file); this.total -= weight(b); this.dropped++;
   }
+  // (the one that was heard, or needed, longest ago goes first; to have been wished for a moment ago counts as heard twelve seconds ago)
   _room(need) {
     while (this.total + need > this.ceiling) {
-      let kind = null, old = null, at = Infinity;
-      for (const k in this.used) for (const [f, n] of this.used[k]) if (n < at && !this.kept.has(k + '/' + f)) { at = n; kind = k; old = f; }
+      let kind = null, old = null, at = Infinity, m = Infinity;
+      for (const k in this.used) for (const [f, n] of this.used[k]) { const id = k + '/' + f; if (this.kept.has(id)) continue; const t = Math.max(this.heard.get(id) ?? -1e9, (this.when.get(id) ?? -1e9) - 12); if (t < at || t === at && n < m) { at = t; m = n; kind = k; old = f; } }
       if (!old) return;
       this._drop(kind, old);
     }
