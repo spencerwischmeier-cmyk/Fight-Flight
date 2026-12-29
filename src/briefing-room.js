@@ -11,7 +11,7 @@ const f3 = v => v.toFixed(3), BOX = `vec3(${f3(ROOM.x)},${f3((ROOM.roof - ROOM.f
 // `roomAt(p, lod)`: the light at a place of its walls, softer with `lod`; `roomSee(p, d, lod)`: what is seen from p that way. Both in the room's own bearings (`rs` turns into them)
 export const SEE = `uniform sampler2D uRoom,uRoom2;uniform float uRoomK;uniform vec2 uTurn;uniform vec3 uHolo;uniform float uFlash;
 vec3 rs(vec3 v){return vec3(uTurn.x*v.x-uTurn.y*v.z,v.y,uTurn.y*v.x+uTurn.x*v.z);}
-vec2 rmUv(vec3 p){vec3 d=p-vec3(0.,${f3(EYE[1])},0.);float t=d.y/max(length(d.xz),1e-3);return vec2(atan(d.z,d.x)*.15915494+.5,.5+.5*t/(${f3(BEND)}+abs(t)));}
+vec2 rmUv(vec3 p){vec3 d=p-vec3(0.,${f3(EYE[1])},0.);float t=d.y/max(length(d.xz),1e-3);return vec2(atan(d.z,d.x+(d.x==0.?1e-5:0.))*.15915494+.5,.5+.5*t/(${f3(BEND)}+abs(t)));}
 vec3 roomAt(vec3 p,float lod){vec2 q=rmUv(p);vec3 c=textureLod(uRoom,q,lod).rgb;c*=c*${f3(LIFT)};vec2 s=textureLod(uRoom2,q,max(lod-1.,0.)).rg;s*=s;return c*uRoomK+uHolo*s.r*.55+vec3(.75,.88,1.1)*s.g*uFlash;}
 vec3 roomSee(vec3 p,vec3 d,float lod){vec3 e=d+vec3(equal(d,vec3(0.)))*1e-5,q=max((${BOX}+${MID}-p)/e,(${MID}-${BOX}-p)/e);return roomAt(p+d*min(min(q.x,q.y),q.z),lod);}\n`;
 const FALL = 'uniform sampler2D uSky;uniform vec2 uPix;uniform float uSkyK;vec3 toSky(vec3 c,float k){if(uSkyK>0.){vec2 q=gl_FragCoord.xy*uPix;c=mix(c,texture2D(uSky,vec2(q.x,1.-q.y)).rgb,uSkyK*k);}return c;}\n';      // (the sky of the flight to come, over all of it at the end of the fall)
@@ -37,7 +37,7 @@ function bodyShape() {
 }
 const BODY = SEE + FALL + `uniform sampler2D uMarks;uniform vec4 uCall;uniform float uVoice,uGrow;void main(){float r=length(vW.xz),m=floor(vU.x+.5),w=vU.y;vec2 rd=vW.xz/r;vec3 v=normalize(cameraPosition-vW),n=normalize(vN),R3=vec3(rd.x,0.,rd.y);if(dot(n,v)<0.&&m<6.5)n=-n;
   float b=atan(vW.z*.79864-vW.x*.60182,vW.x*.79864+vW.z*.60182)/6.2831853,a=b+.102778;vec2 pol=vec2(a*6.2831853*r,abs(n.y)>.5?r:vW.y);
-  float g1=fbm(pol*vec2(9.,26.)),g2=ns(pol*vec2(60.,170.)),px=fwidth(pol.y)+fwidth(pol.x)*.3;vec3 al=vec3(.055,.060,.066),em=vec3(0.);float ro=.42,F0=.10,dk=1.;
+  float g1=fbm(pol*vec2(9.,26.)),g2=ns(pol*vec2(60.,170.)),px=fwidth(pol.y)+fwidth(pol.x)*.3;vec3 al=vec3(.055,.060,.066),em=vec3(0.);float ro=.42,F0=.10,dk=1.,nv0=clamp(dot(n,v),0.,1.);
   if(m<.5){al=vec3(.004,.012,.014);ro=.08;F0=.05;em=uHolo*.62*(1.-smoothstep(0.,.010,abs(vW.y+.004)));}
   else if(m<1.5){al=vec3(.01);dk=.35;em=mix(uHolo*2.1,uCall.rgb*1.1,uCall.a)*(1.-smoothstep(.0028,.0062,abs(r-1.026)));}
   else if(m<2.5){al=vec3(.095,.102,.108);ro=.34;F0=.34;float f=1.-smoothstep(.0009,.0035,px);n=normalize(n+R3*(ns(vec2(r*900.,a*9.))-.5)*.14*f);al*=.75+.5*g1;}
@@ -45,11 +45,11 @@ const BODY = SEE + FALL + `uniform sampler2D uMarks;uniform vec4 uCall;uniform f
   else if(m<5.5){al=vec3(.012);float s=abs(fract(a*180.)-.5);dk=.3;em=uHolo*.26*smoothstep(.17,.12,s)*step(vW.y,-.176);}
   else if(m<6.5){al=vec3(.022,.024,.026)*(.6+.8*g1);ro=.55;F0=.05;}
   else if(m<7.5){al=vec3(.028,.030,.033);ro=.36;F0=.09;}
-  else{al=vec3(.004);ro=.05;F0=.08;em=mix(uHolo,uCall.rgb*.8,uCall.a*.7)*(1.6+5.*exp(-w*0.)*pow(max(dot(n,v),0.),2.)*w);}
+  else{al=vec3(.004);ro=.05;F0=.08;em=mix(uHolo,uCall.rgb*.8,uCall.a*.7)*(1.6+5.*w*nv0*nv0);}
   if(m>1.5&&m<7.5){float e=smoothstep(.80,1.02,w+.34*(g1-.5)+.42*(g2-.5));e*=m<2.5?.45:.85;al=mix(al,vec3(.155,.162,.170),e*.8);ro=mix(ro,.34,e);F0=mix(F0,.42,e*.8);float gr=smoothstep(.52,.74,fbm(pol*vec2(3.,8.)+7.));al*=1.-.35*gr;ro+=.12*gr;}
   // screws round the outer ring, two between every two projectors, let into the metal
   if(m>2.5&&m<3.5&&n.y>.5){float k=a*24.+.25,ci=floor(k+.5);vec2 q=vec2((k-ci)/24.*6.2831853*r,r-1.222);float d=length(q),s=1.-smoothstep(.0118,.0132,d),h=max(abs(q.x)*.866+abs(q.y)*.5,abs(q.y));al=mix(al,vec3(.20,.20,.195),s*.85);F0=mix(F0,.42,s);ro=mix(ro,.28,s);float bev=smoothstep(.0078,.0112,d)*s;n=normalize(n+vec3(q.x*rd.y+q.y*rd.x,0.,-q.x*rd.x+q.y*rd.y)/max(d,1e-4)*bev*-.7);dk*=1.-.9*(1.-smoothstep(.0052,.0062,h));dk*=1.-.6*smoothstep(.0128,.0136,d)*(1.-smoothstep(.0136,.0165,d));}
-  vec3 rp=rs(vW),rn=rs(n),rr=reflect(-v,n);float nv=max(dot(n,v),0.),F=F0+(1.-F0)*pow(1.-nv,5.)*(1.-ro*.85);
+  vec3 rp=rs(vW),rn=rs(n),rr=reflect(-v,n);float nv=clamp(dot(n,v),0.,1.),F=F0+(1.-F0)*pow(1.-nv,5.)*(1.-ro*.85);
   vec3 c=al*(roomSee(rp,rn,6.)*1.3+roomSee(rp,normalize(rn+vec3(0.,.9,0.)),6.5)*1.1+vec3(.030,.036,.040)*(1.1+n.y))*dk;c+=roomSee(rp,rs(rr),ro*7.5)*F*mix(vec3(1.),al/max(max(al.r,al.g),max(al.b,.01)),step(.2,F0))*dk*1.25;
   // the hologram's own light: a low column over the glass; on the metal that is turned to it, and mirrored where the ray goes through it
   vec3 l=normalize(vec3(-rd.x*.42,.17,-rd.y*.42));float near=exp(-max(r-1.02,0.)*5.5);c+=uHolo*al*(max(dot(n,l),0.)*.9+.12)*near*(m<2.5?1.5:2.6)*dk*step(-.2,vW.y);{float q=max(dot(rr.xz,rr.xz),1e-3),s=-dot(vW.xz,rr.xz)/q,y=vW.y+rr.y*s,o=length(vW.xz+rr.xz*s);c+=uHolo*F*dk*step(0.,s)*step(0.,y)*exp(-y*(4.5+4.*(1.-ro)))*(1.-smoothstep(.75,1.05,o))*1.7;}
@@ -60,14 +60,14 @@ const BODY = SEE + FALL + `uniform sampler2D uMarks;uniform vec4 uCall;uniform f
 const FLOOR = SEE + FALL + `uniform vec4 uCall;void main(){vec3 p=rs(vW);float r=length(p.xz),px=fwidth(p.x)+fwidth(p.z);vec3 c=roomAt(p,0.),v=normalize(cameraPosition-vW),rv=rs(-v);
   float f=fbm(p.xz*1.7+3.),g=fbm(p.xz*8.3),h=ns(p.xz*61.),near=1.-smoothstep(.01,.05,px);c*=.52+.62*f+.42*(g-.47)+.20*(h-.5)*near;vec2 j=abs(fract(p.xz/2.6+.5)-.5)*2.6;float jo=min(1.3-j.x,1.3-j.y);c*=1.-.62*(1.-smoothstep(.006,.010+px,jo));
   float q=max(abs(p.x),abs(p.z)),pa=(1.-smoothstep(.040,.046+px,abs(q-2.35)))*(.25+.75*smoothstep(.40,.56,g+.5*(h-.5)*near));c=mix(c,c*vec3(3.1,2.05,.34),pa);
-  vec3 n=normalize(vec3((ns(p.xz*3.1)-.5)*.026+(g-.5)*.030,1.,(ns(p.xz*3.1+9.)-.5)*.026+(f-.5)*.030)),d=reflect(rv,n);float w=smoothstep(.40,.62,f)*(1.-.7*pa),F=(.030+.80*pow(1.-max(dot(n,-rv),0.),4.))*(.5+1.0*w);
+  vec3 n=normalize(vec3((ns(p.xz*3.1)-.5)*.026+(g-.5)*.030,1.,(ns(p.xz*3.1+9.)-.5)*.026+(f-.5)*.030)),d=reflect(rv,n);float w=smoothstep(.40,.62,f)*(1.-.7*pa),F=(.030+.80*pow(1.-clamp(dot(n,-rv),0.,1.),4.))*(.5+1.0*w);
   float s=(1.15-.30)/max(d.y,.02),o=length(p.xz+d.xz*s);vec3 m=roomSee(p,d,3.6-2.4*w);m*=smoothstep(1.05,1.42,o);c+=m*F*1.5;
   c*=smoothstep(.55,1.0,r);gl_FragColor=vec4(toSky(c,1.),1.);}`;
 const WALL = SEE + FALL + `uniform float uRain;void main(){vec3 p=rs(vW);float lod=0.;float wet=0.;vec3 q=p;if(uRain>0.&&p.z<-${f3(ROOM.z - 0.02)}){float gl=textureLod(uRoom2,rmUv(p),0.).b;if(gl>.02){vec2 e=p.xy*vec2(7.,1.3);float ci=floor(e.x+.7*(ns(vec2(p.y*1.7,floor(e.x)))-.5)),h=h21(vec2(ci,3.));e.y+=uT*(.10+.34*h)+h*40.;float run=smoothstep(.55,.85,ns(vec2(ci*7.7,e.y)));vec2 dr=vec2(ns(p.xy*vec2(7.,4.)+vec2(0.,uT*.22))-.5,ns(p.xy*vec2(6.,5.)+7.+vec2(0.,uT*.19))-.5);q.xy+=(dr*.13+vec2(run*.10*(fract(e.x)-.5),run*.16))*uRain*gl;float fall=ns(vec2(p.x*34.+p.y*4.,p.y*1.7+uT*15.))*ns(vec2(p.x*57.+p.y*7.,p.y*2.3+uT*21.));wet=uRain*gl*(.06*run+.55*smoothstep(.34,.80,fall));lod=.6*uRain;}}
   vec3 c=roomAt(q,lod);if(wet>0.)c+=roomAt(p+vec3(0.,.25,0.),4.6)*wet*1.4+vec3(.004,.006,.008)*wet;gl_FragColor=vec4(toSky(c,1.),1.);}`;
 // what the glass mirrors of the room: laid over the sea, which is the glass; land hides it
-const GLASS = SEE + `uniform float uGlass,uGrow,uMelt;void main(){float r=length(vW.xz);if(r>1.009)discard;vec3 v=normalize(cameraPosition-vW);float F=.035+.80*pow(1.-max(v.y,0.),4.2);vec3 c=roomSee(rs(vW),rs(vec3(-v.x,v.y,-v.z)),.7);c=c/(1.+c*5.5);float k=F*uGlass*(1.-uMelt);gl_FragColor=vec4(c*k*1.5,k*.5);}`;
-const RAYS = `uniform vec3 uHolo;uniform vec4 uCall;uniform float uGrow,uSkyK;void main(){vec3 v=normalize(cameraPosition-vW);float s=vU.y,e=abs(dot(normalize(vN),v));float a=e*e*smoothstep(0.,.03,s)*pow(1.-s,1.6)/(.16+s*2.2);float d=.35+1.1*ns(vW.xz*17.+vec2(uT*.12,vW.y*23.-uT*.05))*ns(vW.zy*31.-uT*.09);gl_FragColor=vec4(mix(uHolo,uCall.rgb*.55,uCall.a*.75)*a*d*(.042+.026*uCall.a)*max(0.,1.-2.*uSkyK)*(.35+.65*uGrow),0.);}`;
+const GLASS = SEE + `uniform float uGlass,uGrow,uMelt;void main(){float r=length(vW.xz);if(r>1.009)discard;vec3 v=normalize(cameraPosition-vW);float F=.035+.80*pow(1.-clamp(v.y,0.,1.),4.2);vec3 c=roomSee(rs(vW),rs(vec3(-v.x,v.y,-v.z)),.7);c=c/(1.+c*5.5);float k=F*uGlass*(1.-uMelt);gl_FragColor=vec4(c*k*1.5,k*.5);}`;
+const RAYS = `uniform vec3 uHolo;uniform vec4 uCall;uniform float uGrow,uSkyK;void main(){vec3 v=normalize(cameraPosition-vW);float s=clamp(vU.y,0.,1.),e=abs(dot(normalize(vN),v));float a=e*e*smoothstep(0.,.03,s)*pow(1.-s,1.6)/(.16+s*2.2);float d=.35+1.1*ns(vW.xz*17.+vec2(uT*.12,vW.y*23.-uT*.05))*ns(vW.zy*31.-uT*.09);gl_FragColor=vec4(mix(uHolo,uCall.rgb*.55,uCall.a*.75)*a*d*(.042+.026*uCall.a)*max(0.,1.-2.*uSkyK)*(.35+.65*uGrow),0.);}`;
 function raysShape() {      // from each projector's glass a cone of light over the table
   const P = [], N = [], U = [], I = [], S = 14, far = 0.95; for (let k = 0; k < EYES; k++) { const t = (k + 0.5) / EYES * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), up = 0.24, ca = Math.cos(up), sa = Math.sin(up), f = P.length / 3; for (let i = 0; i <= S; i++) { const e = i / S * Math.PI * 2, x = Math.cos(e), y = Math.sin(e); for (const [d, R, h] of [[0.006, 0.014, 0], [far, 0.20, 1]]) { const r = LENS.r - d * ca + y * R * sa, Y = LENS.y + d * sa + y * R * ca, q = x * R; P.push(r * c - q * s, Y, r * s + q * c); N.push(y * sa * c - x * s, y * ca, y * sa * s + x * c); U.push(i / S, h); } } for (let i = 0; i < S; i++) { const q = f + i * 2; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
   const g = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), k)); g.setIndex(I); return g;
