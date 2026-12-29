@@ -22,7 +22,7 @@ export const BROWN = {
   hints: { fishers: 'Look first: low and close past every boat. And no missile while a fisherman is near.', leak: 'Look at the ones nearest the sea first.', down: 'Their guns are small. Come in along the river, low, and go on past.' },
   goal: { island: 'The Mouths', reach: 5200 },
   start: { at: { ...D(5700, 19600), y: 170, toward: D(5000, 16700) } },
-  look: { wide: { easy: 170, normal: 142, hard: 115 }, high: { easy: 130, normal: 110, hard: 92 }, wave: 1300 }, near: 42, spare: { easy: 4, normal: 3, hard: 2 },
+  look: { wide: { easy: 170, normal: 142, hard: 115 }, high: { easy: 130, normal: 110, hard: 92 }, wave: 1300 }, near: 34, spare: { easy: 4, normal: 3, hard: 2 },
   calls: { leak: 'a41Leak', lastLeak: 'a41Last', win: 'a41Win' },
   phases: [
     {
@@ -64,7 +64,7 @@ export class Brown extends Reed {
     if (n === 0) B.put([k('fisher', M, 1750, -50, 5, false, { name: 'Stilt', first: true }), k('longboat', M, 2500, 60, 7, true), k('fisher', M, 3150, -90, 5, false), k('fisher', M, 3750, 40, 5, false), k('longboat', M, 4500, -30, 7, true)]);
     if (n === 1) B.put([k('fisher', W, 1900, 60, 6, false), k('longboat', W, 2700, -70, 9, true), k('longboat', W, 3700, 40, 9, true), k('fisher', F, 2100, -40, 5, false), k('longboat', F, 2800, 45, 8.5, true)]);
     if (n === 2) {
-      const s = 6200, [tug, barge, a, b, g, q] = B.put([k('tug', W, s - 95, 0, 5.5, true, { looked: true, deep: 0.4 }), k('barge', W, s, 0, 5.5, true, { looked: true }), k('fisher', W, s + 6, 12.5, 5.5, false, { looked: true }), k('fisher', W, s - 4, -12.5, 5.5, false, { looked: true }), k('gunboat', W, s - 420, 50, 5.5, true, { looked: true, nets: 0 }), k('gunboat', W, s + 260, -50, 5.5, true, { looked: true, nets: 0 })]);
+      const s = 6200, [tug, barge, a, b, g, q] = B.put([k('tug', W, s - 175, 0, 5.5, true, { looked: true, deep: 0.4 }), k('barge', W, s, 0, 5.5, true, { looked: true }), k('fisher', W, s + 6, 12.5, 5.5, false, { looked: true }), k('fisher', W, s - 4, -12.5, 5.5, false, { looked: true }), k('gunboat', W, s - 520, 50, 5.5, true, { looked: true, nets: 0 }), k('gunboat', W, s + 260, -50, 5.5, true, { looked: true, nets: 0 })]);
       Object.assign(this, { tug, barge, tied: [a, b], guards: [g, q], loose: -1, armed: false }); for (const x of [tug, barge, a, b, g, q]) x.known = true;
       this.after3(9, () => { this.jetsIn = true; this.come(2, 'fighter', p2(D(-9000, 9500))[0], p2(D(-9000, 9500))[1], 900, { x: W.at(W.length - s).x, z: W.at(W.length - s).z }, { hold: 9 }); this.tell.toast('Two fighters, for company', 'bad'); });
     }
@@ -72,7 +72,7 @@ export class Brown extends Reed {
   }
   // He went by low, and what lay under the nets is there for everybody to see
   _look(b) {
-    b.known = b.looked = true; b.nets = 0; b.roll = 0; this.looked++; this.tell.beep?.(660, 0.08, 0.1); const C = this.C; for (let i = 0; i < 7; i++) { _v.copy(b.pos).setY(b.y + 2 + Math.random() * 4); C._spawn?.('foam', _v, (Math.random() - 0.5) * 26 + C.player.fwd.x * 24, 5 + 7 * Math.random(), (Math.random() - 0.5) * 26 + C.player.fwd.z * 24, 1.6, 2.5, 9); }
+    b.known = b.looked = true; b.nets = 0; b.roll = 0; this.looked++; this.tell.beep?.(660, 0.08, 0.1); const C = this.C; for (let i = 0; i < 9; i++) { _v.copy(b.pos).setY(b.y + 0.6 + Math.random() * 1.4); _v.x += (Math.random() - 0.5) * 12; _v.z += (Math.random() - 0.5) * 12; C._spawn?.('foam', _v, (Math.random() - 0.5) * 12 + C.player.fwd.x * 26, 2 + 4 * Math.random(), (Math.random() - 0.5) * 12 + C.player.fwd.z * 26, 0.9, 0.8, 3.2); }
     if (b.theirs) { b.angry = 0.7; this.tell.toast('Guns under the nets', 'bad'); if (!this.first) { this.first = true; this.once('v41Guns', 6, 0.3, 6); } }
     else { b.wave = 1; this.tell.toast(b.name === 'Stilt' ? 'Fishermen. And one of them is cross' : 'Fishermen', 'good'); if (b.name === 'Stilt') this.once('s41Awning', 6, 0.8, 9); }
   }
@@ -95,7 +95,7 @@ export class Brown extends Reed {
     f.total = 0; f.complete = this.barge.dead && this.bang > 3.4; if (this.barge.dead) this.bang = (this.bang ?? 0) + dt; void P;
   }
   // The tug is gone: the barge loses its way, and two crews find their knives
-  _cut() { const f = this.facts; this.loose = 0; for (const b of [this.barge, ...this.guards]) b.speed = 0; this.tied.forEach((b, i) => { this.after3(3 + 2.5 * i, () => { b.speed = 8; b.sideTo = i ? -150 : 150; b.drive = (x, dt) => { x.s += x.now * dt * 0.75; x.side += (i ? -1 : 1) * 2.4 * dt; }; b.wave = 1; }); }); this.tell.toast('Tug sunk. Wait for the fishermen', 'good'); this.once('s41Cut', 7, 0.5, 8); void f; }
+  _cut() { const f = this.facts; this.loose = 0; this.boats.safe = 3.5; for (const b of [this.barge, ...this.guards]) b.speed = 0; this.tied.forEach((b, i) => { this.after3(3 + 2.5 * i, () => { b.speed = 8; b.sideTo = i ? -150 : 150; b.drive = (x, dt) => { x.s += x.now * dt * 0.75; x.side += (i ? -1 : 1) * 2.4 * dt; }; b.wave = 1; }); }); this.tell.toast('Tug sunk. Wait for the fishermen', 'good'); this.once('s41Cut', 7, 0.5, 8); void f; }
   // What it carried goes up all at once
   _boom() {
     const C = this.C, p = this.barge.pos, q = new THREE.Vector3().copy(p); C.groundBlast?.(q.setY(p.y + 4), 3.6, true); this.tell.boom?.(q, 1); [0.25, 0.6, 1, 1.7].forEach((t, i) => this.after3(t, () => { q.set(p.x + Math.cos(i * 2) * 26, p.y + 8 + i * 6, p.z + Math.sin(i * 2) * 26); C.groundBlast?.(q, 2.6 - i * 0.3, i < 2); C.explode?.(q, 2.4); })); C.scars?.columns?.add?.(q.copy(p).setY(p.y + 2), 1, 600);

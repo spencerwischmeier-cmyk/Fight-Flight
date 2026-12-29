@@ -34,12 +34,14 @@ export class Boats {
     if (b.e || b.dead || !b.K.k) return !!b.e; const e = this.C.spawnSites?.([{ kind: b.K.k.gunRange ? 'gun' : 'fuel', x: b.pos.x, z: b.pos.z, heading: b.h * deg, calm: false }])?.[0]; if (!e) return false;
     const k = b.guns ? { ...b.K.k, ...b.guns } : b.K.k; e.kind = k.id; e.k = k; e.size = 1; e.score = k.score; e.hp = e.maxHp = Math.round(k.armour * b.armour * (this.C.level.armour ?? 1)); e.hot = true; e.tiltX = e.tiltZ = 0; e.boat = b; b.e = e; b.looked = true; b.nets = 0; b.wave = 0; this._place(b, 0); return true;
   }
+  // In the dark: still there and still the fight's, but with no box, no lock and no gun of its own until there is light on it again
+  dark(b, on) { const e = b.e, C = this.C; if (!e || b.dead || !!b.dark === on) return; b.dark = on; if (on) { b.kept = e.hp; e.alive = false; e.on = false; if (C.target === e) { C.target = null; C.lock = 0; C.locked = false; } } else { e.alive = true; e.hp = b.kept ?? e.hp; e.hot = true; } }
   // Out of the fight again, though it swims on (it has gone dark, or got away)
-  off(b) { if (b.e) { b.e.boat = null; this.C.remove?.(b.e); b.e = null; } }
+  off(b) { if (b.e) { if (b.dark) { b.dark = false; b.e.alive = true; } b.e.boat = null; this.C.remove?.(b.e); b.e = null; } }
   // One of the innocent is hurt: told to the class (`J.innocent(b, how)`) when it sinks, or the first time it is hit
   hurt(b, n, how) { if (b.dead || b.theirs && b.looked) return; b.hp -= n; if (b.hp > 0) return; this.sink(b); this.J.innocent?.(b, how); }
   sink(b, big = 1) { if (b.dead) return; b.dead = true; b.now = 0; b.speed = 0; b.burn = 1; if (!b.e?.wreck) { _v.copy(b.pos).setY(b.y + 3); this.C.groundBlast?.(_v, big, true); } }
-  blast(p, reach, n) { for (const b of this.list) if (!b.dead && !b.out && (!b.theirs || !b.looked) && Math.hypot(p.x - b.pos.x, p.z - b.pos.z) < reach + b.K.long / 2 && p.y - b.y < 70) this.hurt(b, n, 'blast'); }
+  blast(p, reach, n) { if (this.safe > 0) return; for (const b of this.list) if (!b.dead && !b.out && (!b.theirs || !b.looked) && Math.hypot(p.x - b.pos.x, p.z - b.pos.z) < reach + b.K.long / 2 && p.y - b.y < 70) this.hurt(b, n, 'blast'); }
   _watch() {
     const C = this.C, M = C.missiles ?? []; for (let i = 0; i < M.length; i++) { const m = M[i], a = this.air[i]; if (!a) break; if (m.alive && m.mine) { a.on = true; a.p.copy(m.pos); } else if (a.on) { a.on = false; if (!m.alive) this.blast(a.p, this.J.m.near ?? 45, 100); } }
     for (const t of C.tracers?.items ?? []) { if (!t.alive || t.foe || t.by) continue; for (const b of this.list) { if (b.dead || b.out || b.e || (b.theirs && b.looked)) continue; const r = 3.5 + b.K.long * 0.3; if (Math.abs(t.pos.y - b.y - 2) < 14 && Math.abs(t.pos.x - b.pos.x) < r + 6 && Math.abs(t.pos.z - b.pos.z) < r + 6) { this.hurt(b, 7, 'gun'); break; } } }
@@ -48,9 +50,9 @@ export class Boats {
   washed(b, wide = 105, high = 95) { const P = this.C.player; if (P.dead || P.pos.y - b.y > high) return false; const dx = P.pos.x - b.pos.x, dz = P.pos.z - b.pos.z; return dx * dx + dz * dz < wide * wide; }
   // Once a frame. lost(b): told once for each of theirs that is sunk
   update(dt, lost) {
-    const D = this.J.thing('boats'), mid = this.J.mid; this._watch();
+    const D = this.J.thing('boats'), mid = this.J.mid; this._watch(); if (this.safe > 0) this.safe -= dt;          // (safe: seconds for which nothing harms the innocent: a second missile that has lost the tug it was meant for)
     for (const b of this.list) {
-      if (b.e && !b.dead && !b.e.alive) { b.dead = true; b.now = 0; b.speed = 0; b.burn = 1; lost?.(b); }
+      if (b.e && !b.dead && !b.dark && !b.e.alive) { b.dead = true; b.now = 0; b.speed = 0; b.burn = 1; lost?.(b); }
       if (b.dead) { b.down = Math.min(1, b.down + dt / (b.kind === 'barge' ? 26 : 13)); b.burn = Math.max(0, 1 - Math.max(0, b.down - 0.55) / 0.45); if (!b.e) { b.smokeT = (b.smokeT ?? 0) - dt; if (b.smokeT <= 0 && b.down < 0.8 && b.pos.distanceToSquared(this.C.player.pos) < 36e6) { b.smokeT = 0.2; _v.copy(b.pos).setY(b.y + 3); this.C._spawn?.(Math.random() < 0.4 ? 'fire' : 'soot', _v, 1.5, 8, 1, 2.8, 3, 12); } } if (b.down >= 1) b.seen = false; }
       else if (!b.out) { const go = b.s < b.stop ? b.speed : 0; b.now += clamp(go - b.now, -2.2 * dt, 2.2 * dt); if (b.drive) b.drive(b, dt); else if (b.road) b.s += b.now * dt; else { b.x -= Math.sin(b.h) * b.now * dt; b.z -= Math.cos(b.h) * b.now * dt; } this._place(b, dt); }
       if (D) { const x = b.x + mid[0], z = b.z + mid[1]; let d = b.draw; if (!d && b.seen) { d = b.draw = D.put?.(b.kind, { x, z, h: b.h, v: b.now, deep: b.deep, lamp: b.lamp, paint: b.paint, nets: b.nets, crew: b.crew }) ?? null; } if (d) { d.x = x; d.z = z; d.h = b.h; d.v = b.now * this.stir; d.deep = b.deep; d.lamp = b.lamp; d.nets = b.nets; d.wave = b.wave; d.burn = b.burn; d.down = b.down; d.show = b.seen; } }
