@@ -36,9 +36,10 @@ import { AIR_GLSL } from './air.js';
 import { Life, STOVE } from './life.js';
 import { installPlaces } from './places.js';
 import { CRAGS, TORS, findFeet, buildCrags, torsOn, buildTors, buildWalls } from './crags.js';
-import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } from './north.js';
+import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth, TOWN as BAY, STATION as WATCH, THOLE } from './north.js';
 import { buildNorth, northLamps } from './north-built.js';
 import { NORTH_PARS, NORTH_BEDS, NORTH_GROUND } from './north-ground.js';
+import { banners, bannerLook, airOf } from './north-air.js';
 import { behind, lost } from './behind.js';
 import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, photoIn, stepGround } from './base-ground.js';
 import { FieldGround } from './base-lamps.js';
@@ -387,7 +388,10 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #else
   // the ground close to (ground.js): treetops, tussocks, rock and bushes in one look, and a second one a step nearer the sun, so
   // that whatever stands up is lit on one side and dark on the other. Their smaller copies fade all of it to its own average
-  vec2 cu = vec2(laid.x * 0.966 - laid.y * 0.259, laid.x * 0.259 + laid.y * 0.966) / 117.0, sunward = vec2(sunLaid.x * 0.966 - sunLaid.y * 0.259, sunLaid.x * 0.259 + sunLaid.y * 0.966) * (1.7 / 117.0);
+  vec2 cu = vec2(laid.x * 0.966 - laid.y * 0.259, laid.x * 0.259 + laid.y * 0.966) / 117.0, sunward = vec2(0.0);
+#ifndef NORTH
+  sunward = vec2(sunLaid.x * 0.966 - sunLaid.y * 0.259, sunLaid.x * 0.259 + sunLaid.y * 0.966) * (1.7 / 117.0);
+#endif
   vec4 cover = vec4(0.419, 0.469, 0.505, 0.0), toSun = cover;
 #ifdef BASE
   bool onField = inField && steep < 0.1;      // (runway, taxiway, apron and the grass between: base-ground.js puts colours of its own over all of it. No wood, farm, road, heather or rock to ask about)
@@ -409,9 +413,13 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
     tuft = max(tuft * (1.0 - 0.66 * small1) + (0.42 + 0.85 * small1) * max(soil.g - 0.5, -0.17), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
   }
 #endif
-  float bedRim = fwidth(worn.b) / metres;
-  float dryK = smoothstep(-0.4, 1.2, h); float level1 = smoothstep(0.015, 0.20, abs(dot(rd, Ng))); tuft *= dryK * (0.45 + 0.55 * level1);       // (no tussocks on the bed of the sea; and seen level, light and dark are drawn out into streaks: less of them there)
+  float dryK = smoothstep(-0.4, 1.2, h);
+#ifdef NORTH
+  vec2 bump = vec2(fine - 0.5, mid - 0.5) * (0.3 + 0.7 * dryK);
+#else
+  float bedRim = fwidth(worn.b) / metres; float level1 = smoothstep(0.015, 0.20, abs(dot(rd, Ng))); tuft *= dryK * (0.45 + 0.55 * level1);       // (no tussocks on the bed of the sea; and seen level, light and dark are drawn out into streaks: less of them there)
   vec2 bump = vec2(fine - 0.5, mid - 0.5) * (0.3 + 0.7 * dryK); bump.x += 0.35 * dryK * (cover.g - toSun.g) * mix(0.30, 1.0, smoothstep(0.10, 0.50, metres));      // (close to, the drawn tussocks are bigger than their own picture is fine: every slope was strewn with the same black commas)
+#endif
 #endif
 #ifdef STRUCT
   vec3 alb = vec3(0.0); float rocky = 0.0, wood = 0.0, lift = 0.0, beach = 1.0;
@@ -540,7 +548,7 @@ ${ROCK}#ifndef NORTH
 ${NORTH_GROUND}#endif
   float depth = max(-h, 0.0);
 #ifdef NORTH
-  alb = mix(alb, mix(vec3(0.030, 0.055, 0.060), vec3(0.24, 0.62, 0.68), vIce), smoothstep(0.0, 1.0, depth));
+  if (depth > 0.0) alb = mix(alb, mix(vec3(0.030, 0.055, 0.060), vec3(0.24, 0.62, 0.68), vIce), smoothstep(0.0, 1.0, depth));
 #else
 ${SEA_BED}#endif
   float paved = 0.0;
@@ -1294,7 +1302,7 @@ export function install() {
   // filled in a few rows a frame behind the title, its meshes one a frame once the camera is within COMING metres of its middle, and
   // all at once only if a flight begins there. Within NEARBY metres it is drawn in parts, further off as one coarse mesh.
   const COMING = 36000, NEARBY = 10500, frost = items.find(it => it.isl.kind === 'north');
-  let north = null, seeNorth = null, northNear = 1e9, lights = null;
+  let north = null, seeNorth = null, northNear = 1e9, lights = null; const LIVED = [BAY, WATCH, THOLE];
   if (frost) {
     const isl = frost.isl, mat = frost.mesh.material, k = items.indexOf(frost), extras = [];
     // (one speck of each kind, so that the warm-up behind the title builds the shaders)
@@ -1304,6 +1312,7 @@ export function install() {
     const bergs = thing('icebergs', aloft(mat), speck()), floes = { value: null };
     const drift = thing('drift ice', new THREE.ShaderMaterial({ uniforms: { ...shared, uFade: frost.fade, uFloes: floes }, vertexShader: FLOE_VERT, fragmentShader: FLOE_FRAG, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), speck(0, true));
+    const flying = bannerLook(THREE, { ...shared, uFade: frost.fade }), windy = thing('snow off the ridges, stoves', flying, speck(0, true)); windy.renderOrder = 5.6; windy.frustumCulled = false;
     const plates = new Uint8Array(256 * 256 * 2), depthAt = (x, z) => isl.h[Math.round(Math.min(isl.n, Math.max(0, (z + isl.radius) / isl.cell))) * (isl.n + 1) + Math.round(Math.min(isl.n, Math.max(0, (x + isl.radius) / isl.cell)))];      // (heightAt says 0 for all water)
     extras.push(() => {
       const M = bergMesh(), g = new THREE.BufferGeometry();
@@ -1320,6 +1329,7 @@ export function install() {
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2).fill(255), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
       const m = new THREE.Mesh(g, townMat); m.name = 'northern houses'; m.frustumCulled = false; m.visible = false; stand.add(m); frost.huts = { isl, meshes: [m], all: b.idx.length, fixed: b.standFrom }; north.standIns(north.stands !== false);
     });
+    extras.push(() => { windy.geometry = banners(THREE, isl); });
     // (a berg, or a tower of the ice front, is in the shadow that lies on the water where it stands)
     const shadeBergs = () => {
       const s = bergs.geometry.attributes.aShade, at = bergs.geometry.userData.at;
@@ -1354,7 +1364,8 @@ export function install() {
       if (world.qualityName === 'smooth') showParts(frost, c, near, BESIDE, 1500); else showParts(frost, c, near, 1700, 5000);
       bergs.visible = seen && ready === 2 && d < 20000; bergs.position.copy(p);
       drift.visible = seen && ready === 2 && d < 16000; drift.position.copy(p);
-      if (frost.huts) { camera.getWorldDirection(look3); frost.huts.meshes[0].visible = seen && ready === 2 && d < 15000 && (d < 5500 || c.dx * look3.x + c.dz * look3.z > 0); }
+      const flies = airOf(sky); flying.uniforms.uMany.value.set(flies[0], flies[1]); windy.visible = seen && ready === 2 && d < 15000 && flies[0] > 0; windy.position.copy(p);
+      if (frost.huts) { camera.getWorldDirection(look3); let any = false; if (seen && ready === 2 && d < 15000) for (const t of LIVED) { const x = c.dx + t.x, z = c.dz + t.z, r = Math.hypot(x, z); if (r < 900 || (r < 11000 && x * look3.x + z * look3.z > 0.25 * r)) any = true; } frost.huts.meshes[0].visible = any; }      // (the town, the station and the village are one draw: none when all three are behind him)
       world.chill?.(1 - smoothstep(9000, 17000, d));        // (dark cold water)
     };
     north = publishNorth();
