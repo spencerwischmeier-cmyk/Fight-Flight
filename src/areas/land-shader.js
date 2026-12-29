@@ -212,7 +212,7 @@ const MIST_GLSL = A => /* glsl */`
 // `A`: the country (its grounds, its strata, its own words)
 // Rock of a country that has a picture of its own for it (`massif`; tools/bakemassif.py): slabs between long upright cracks. The islands' is laid turned by 39 and 65 degrees over itself, so that nobody sees it come again; a crack that water and frost have opened runs
 // down, though, at every size, and turned it was the veins of marble. So here each size stands upright, leans a few degrees and is laid the other way round (round 39)
-const MASSIF_PARS = /* glsl */`
+export const MASSIF_PARS = /* glsl */`
 #define TURN2 mat2(0.777, 0.629, -0.629, 0.777)
 #define TURN3 mat2(0.423, -0.906, 0.906, 0.423)
 vec4 rockAt(vec2 at, vec2 ax, vec2 ay, float seen, float big1) {
