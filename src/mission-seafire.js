@@ -10,7 +10,7 @@ import { FlyingBoat } from './mission-drover.js';
 
 const G = at('The Mouths'), xz = (x, z) => p2(G(x, z)), ROW = [xz(11500, 16700), xz(10700, 18300), xz(7600, 19300), xz(2600, 19900), xz(-2400, 20200)];
 export const SEAFIRE = {
-  id: 'sea-fire', name: 'Sea Fire', place: 'The Mouths', sky: 'moonless', kind: 'night raid', act: 4, area: 'delta',
+  id: 'sea-fire', name: 'Sea Fire', place: 'The Mouths', sky: 'moonless', hour: 'Night, no moon', kind: 'night raid', act: 4, area: 'delta',
   blurb: 'No moon and no lamps. The water shows them.',
   medal: { name: 'Sea Fire', text: 'Stop the barges by the light of their wakes, and bring the people home.' },
   checkpoints: true,
