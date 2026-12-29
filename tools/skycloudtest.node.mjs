@@ -20,19 +20,19 @@ const N = world.shapeN; { const d = world.shapeData, w = 2 * Math.PI / N; for (l
 const words = CLOUD_FIELD.match(/float fillAt[^\n]*\n/)[0] + CLOUD_FIELD.match(/vec2 solid\([\s\S]*?\n}\n/)[0];
 const js = words.replace(/\/\/[^\n]*/g, '').replace(/(?:float|vec2) (\w+)\(([^)]*)\) {/g, (_, n, a) => `function ${n}(${a.replace(/(?:float|vec\d) /g, '')}) {`).replace(/\bfloat /g, 'let ')
   .replace(/n\.gba/g, '[n[1], n[2], n[3]]').replace(/\bn\.([rgba])/g, (_, c) => `n[${'rgba'.indexOf(c)}]`).replace(/\bw\.([rg])/g, (_, c) => `w[${'rg'.indexOf(c)}]`).replace(/LOOK\.([xyzw])/g, (_, c) => `L[${'xyzw'.indexOf(c)}]`)
-  .replace(/uDrift\.z/g, 'billow').replace(/vec[23]\(/g, 'list(');
+  .replace(/uDrift\.z/g, 'billow').replace(/\bDECK\b/g, '(L[3] > 0.02)').replace(/vec[23]\(/g, 'list(');
 const solid = new Function('n', 'w', 'h', 'hr', 'lod', 'L', 'billow', `
   const min = Math.min, max = Math.max, sqrt = Math.sqrt, saturate = x => min(1, max(0, x)), list = (...a) => a, dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
   const mix = (a, b, t) => Array.isArray(a) ? a.map((x, i) => x + (b[i] - x) * t) : a + (b - a) * t, smoothstep = (a, b, x) => { const t = saturate((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   const remap = (x, a, b, c, d) => c + (x - a) / (b - a) * (d - c);
   ${js}
   return solid(n, w, h, hr, lod);`);
-const eaten = CLOUD_FIELD.match(/float eaten\(float hr\) { return mix\(([\d.]+), ([\d.]+), uDrift\.z\); }/), firm = CLOUD_FIELD.match(/saturate\(d \* \(1\.0 \+ ([\d.]+) \* uDrift\.z \* \(1\.0 - [\d.]+ \* soft1\)\)\)/) && /float soft1 = 0\.0;/.test(CLOUD_FIELD) && CLOUD_FIELD.match(/saturate\(d \* \(1\.0 \+ ([\d.]+) \* uDrift/);      // (soft1: only the clouds' own picture softens an edge close to the eye; the fight asks about the cloud as it is)
+const eaten = CLOUD_FIELD.match(/float eaten\(float hr\) { return mix\(([\d.]+), DECK \? ([\d.]+) : ([\d.]+), uDrift\.z\); }/), firm = CLOUD_FIELD.match(/saturate\(d \* \(1\.0 \+ ([\d.]+) \* uDrift\.z \* \(1\.0 - [\d.]+ \* soft1\)\)\)/) && /float soft1 = 0\.0;/.test(CLOUD_FIELD) && CLOUD_FIELD.match(/saturate\(d \* \(1\.0 \+ ([\d.]+) \* uDrift/);      // (soft1: only the clouds' own picture softens an edge close to the eye; the fight asks about the cloud as it is)
 const lean = CLOUD_FIELD.match(/const vec2 LEAN = vec2\(([\d.]+), ([\d.]+)\)/)?.slice(1).map(Number);      // (how far a cloud leans down the wind for every metre up)
 // (and how it swells out and draws in on the way up: leant(), its own numbers, and the place that a square of the map has come to stand at so many metres up)
 const sway = [/sway = sin\(q\.yx \* ([\d.]+) \+ up \* vec2\(([-\d.]+), ([-\d.]+)\)\);/, /sway \+= ([\d.]+) \* sin\(q \* ([\d.]+) \+ up \* vec2\(([-\d.]+), ([-\d.]+)\) \+ ([\d.]+)\);/, /min\(up \* ([\d.]+), ([\d.]+)\) \* sway;/].flatMap(q => CLOUD_FIELD.match(q)?.slice(1).map(Number) ?? [NaN]);
 const stands = (mx, mz, up) => { const [k1, u1, v1, s2, k2, u2, v2, p, a, most] = sway, A = Math.min(up * a, most); let x = mx, z = mz; for (let i = 0; i < 80; i++) { const nx = mx - A * (Math.sin(z * k1 + up * u1) + s2 * Math.sin(x * k2 + up * u2 + p)), nz = mz - A * (Math.sin(x * k1 + up * v1) + s2 * Math.sin(z * k2 + up * v2 + p)); x = nx; z = nz; } return [x + lean[0] * up, z + lean[1] * up]; };
-check('the shader still says these things in the words this check reads', !!eaten && !!firm && !!lean && sway.length === 10);
+check('the shader still says these things in the words this check reads', /#define DECK \(LOOK\.w > 0\.02\)/.test(CLOUD_FIELD) && !!eaten && !!firm && !!lean && sway.length === 10);
 
 check('the sky the game starts under has its own kind of cloud before anybody has asked for a sky', world.cloudBillow === duskFrom(atmo).cloud.billow && world.cloudBillow > 0);
 const skies = { dusk: duskFrom(atmo), ...SKIES }, noise = { data: world.noise.image.data, N: world.noise.image.width };
@@ -48,8 +48,8 @@ for (const [name, p] of Object.entries(skies)) {
     asked++;
     const h = rnd() * Math.max(w[1], 0.04), [x, z] = stands((ix + 0.5) * 128, (iz + 0.5) * 128, h * 5000), y = low + (L[3] > 0 || L[0] < -1000 ? 0 : heave(x, z)) + h * 5000, hr = h / Math.max(w[1], 0.04);      // (the middle of a square of the map: nothing to blend)
     if (y >= 6400) continue;
-    const S = 12 / 65536, n = [...world._shape(x * S, y * S, z * S)], [a, k] = solid(n, w, h, hr, 0, L, b);
-    const e = 0.42 * (+eaten[1] + (eaten[2] - eaten[1]) * b), d = (Math.min(1, a / k) - e) / (1 - e);
+    const S = 12 / 65536, n = [...(L[0] < -1000 ? world._aslant(x, y, z, S, { x: 0, y: 0, z: 0 }) : world._shape(x * S, y * S, z * S))], [a, k] = solid(n, w, h, hr, 0, L, b);
+    const e = 0.42 * (+eaten[1] + (eaten[L[3] > 0.02 ? 2 : 3] - eaten[1]) * b), d = (Math.min(1, a / k) - e) / (1 - e);
     const chip = a > 0 && d > 0 ? Math.min(1, d * (1 + firm[1] * b)) * (0.6 + 0.8 * hr) * (1 + L[1]) : 0, fight = world.cloudAt(x, y, z);
     worst = Math.max(worst, Math.abs(chip - fight)); if (fight > 0.05) inside++;
   }

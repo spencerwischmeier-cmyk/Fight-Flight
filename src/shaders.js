@@ -106,7 +106,7 @@ vec2 solid(vec4 n, vec4 w, float h, float hr, float lod) {
   float torn = (remap(n.r, n.g * 0.625 + n.b * 0.25 + n.a * 0.125 - 1.0, 1.0, 0.0, 1.0) - 0.61) * 2.9;       // (this noise sits in a narrow band; stretch it to 0..1)
   x = min(max(torn, 0.0) + fill * w.r, 1.0) - 1.0 + covH;
   }
-  float big = smoothstep(0.08, 0.55, w.g), bump = saturate(0.5 + (dot(n.gba, DECK ? mix(vec3(0.42, 0.33, 0.25), vec3(0.62, 0.26, 0.12), saturate(1.0 - 1.6 * big)) : mix(vec3(0.05, 0.35, 0.60), vec3(0.56, 0.28, 0.16), big + 0.25 * lod)) - 0.68) * (2.7 + 0.25 * lod));      // (read coarser, the noise swings less: made up for)
+  float big = smoothstep(0.08, 0.55, w.g), bump = saturate(0.5 + (dot(n.gba, DECK ? vec3(0.62, 0.26, 0.12) : mix(vec3(0.05, 0.35, 0.60), vec3(0.56, 0.28, 0.16), big + 0.25 * lod)) - 0.68) * (2.7 + 0.25 * lod + 0.9 * big));      // (read coarser, the noise swings less: made up for)
   // (near its rim a heap's foot is bitten as deep as its top: the outline of the map alone was a smooth line, and from below a cloud was cut out of paper)
   float bite = mix(0.76 + 0.44 * saturate(1.455 - 1.82 * w.r), 1.0, smoothstep(0.02, 0.55, hb)) * (1.0 - 1.5 * fill); if (LOOK.w > 0.0) bite += 2.0 * LOOK.w * (1.0 - smoothstep(0.0, 0.2, hb));
   // (its base lies level, but not like a table: hollows and udders a hundred metres deep, or from below it was one flat grey)
@@ -208,12 +208,14 @@ float notLess(float d, vec3 q, vec4 w) { return w.r > 0.36 && d < 0.42 * uDrift.
 // (the looks toward the light take the sway of the place they start from, sway1: its sines were a fourteenth of the whole march, and a few hundred metres on they are nearly the same)
 vec2 sway1; vec2 leaned(vec3 q) { return q.xz - LEAN * max(q.y - CLOUD_BASE - look.x, 0.0) + sway1; }
 float graze1 = 0.0, low1 = 0.0;      // (low1: how low it is, whichever way one looks: from three kilometres on the first look is a coarser one everywhere, or a far wall was strewn with lit crumbs. a low sun from the side: it only grazes the knobs, and read as fine as they are it lit their tips one by one: a bank grown over with orange lichen. Then the first look is a coarser one)
+float slant = 0.0;      // (which way the cloud's side leans here, by how much lower it stands some way toward the light: over 0 it faces it. Known from the same looks. Round 37: a storm's towers had no light side)
 float lightDepth(vec3 p, vec4 w, float lod, float scale, float j, vec3 off) {
+  float here = w.g; slant = 0.0;
   float od = 0.0, s = 50.0 * scale * (1.0 - 0.55 * soft1), t = 0.0, graze = max(graze1, low1 * smoothstep(1.4, 2.0, scale));
   for (int i = 0; i < LIGHT_STEPS; i++) {
     if (i >= max(LIGHT_STEPS - (scale > 3.2 || graze > 0.5 ? 2 : 1), 2)) break;
     vec3 q = p + off + uSunDir * (t + s * j);
-    if (i > 0) w = weatherAt(leaned(q));
+    if (i > 0) { w = weatherAt(leaned(q)); slant = (here - w.g) * 430.0 / (t + s * j); }
     if (w.r > 0.01) od += (i == 0 ? cloudDensity(q, w, lod + 1.2 * graze, scale < 2.6 && graze < 0.3) : notLess(cloudDensity(q, w, min(lod + 1.0, 2.2), false), q, w)) * s;      // (the first look sees the fine knobs too: they shade one another)
     if (od > 420.0) break;            // (as dark as it gets: what is further on changes nothing)
     t += s; s *= 2.3;
@@ -403,7 +405,7 @@ void main() {
       vec3 amb = mix(uAmbBot, uAmbTop, hr * 0.75 + 0.25) * (1.15 + 0.6 * exp(-d * 2.5)) + ambE;
       amb *= 1.0 + lumps * (smoothstep(lump0, lump0 + 0.42, sd.z) - 0.5) * (1.0 + 1.1 * uDrift.z * smoothstep(0.35, 0.0, hr));      // (its billows show on the shaded side too: left out, that was one flat hollow, and a storm's tower a stump)
       // (a grey deck from above: nothing but the light of the whole sky, so its hollows are dark and its heads pale)
-      if (deck && !below) amb *= mix(0.46, 1.20, smoothstep(0.20, 0.95, hr));
+      if (deck && !below) amb *= mix(0.46, 1.20, smoothstep(0.20, 0.95, hr)) * clamp(1.0 + 3.2 * slant, 0.50, 1.8); else if (!below) amb *= clamp(1.0 + 1.6 * slant, 0.65, 1.4);
       // (from above, the mist on the sea: its troughs lie in their own blue shade, only the backs of its swells take the low sun)
       if (MIST) amb *= mix(vec3(0.60, 0.72, 0.92), vec3(1.08), smoothstep(0.15, 0.75, h * CLOUD_THICK / uCeiling));
       // a sun at the horizon shines along under a cloud too: its foot takes a little of that glow, in the lumps that hang lowest
@@ -982,7 +984,7 @@ void main() {
   if (cl.a >= 0.08) { if (rd.y < 0.0) col = ocean(uCamPos, rd); else col = sky(rd, cl.a); }
   else if (cl.a >= 0.002) col = skyLut(rd) * (rd.y < 0.0 ? 0.5 : 1.0);
   // (round 28: over a storm's deck the sea in its holes lies in the deck's own shade. It was the palest thing down there: sheets of light grey with cut edges)
-  if (rd.y < 0.0 && uVeilLook.r < 0.7 && uCamPos.y > uFeet) col *= 1.0 - 0.42 * smoothstep(0.70, 0.50, uVeilLook.r) * smoothstep(uFeet, uFeet + 700.0, uCamPos.y) * smoothstep(-0.03, -0.18, rd.y);
+  if (rd.y < 0.0 && uVeilLook.r < 0.7 && uCamPos.y > uFeet) col *= 1.0 - 0.22 * smoothstep(0.70, 0.50, uVeilLook.r) * smoothstep(uFeet, uFeet + 700.0, uCamPos.y) * smoothstep(-0.03, -0.18, rd.y);
   // (the clouds' picture is a third of the size of this one: a firm-edged cloud's rim is drawn in again, so it ends cleanly against the blue)
   // (only the rim itself: thin veils, and the shafts of light, stay as they are. rim is how much further than halfway a point is on its side; where nothing hangs at all there is nothing to do)
   cl.a = min(cl.a, 1.0);

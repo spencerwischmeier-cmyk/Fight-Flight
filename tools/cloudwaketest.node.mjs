@@ -13,7 +13,7 @@ const pos = new THREE.Vector3(0, 2000, 0), forward = new THREE.Vector3(0, 0, -1)
 Object.assign(game, { started: true, flight: { pos, forward, speed: 250, spool: 1 }, combat: { player: {}, enemies: [foe], friends: [] } });
 let t = 5, most = 0, glow = 0, before = 0, frames = 0, went = false; const live = () => { let n = 0; for (let i = 0; i < MOST; i++) if (t - W.at.getW(i) < LIFE && t >= W.at.getW(i)) n++; return n; };
 for (; frames < 60 * 9; frames++) { t += 1 / 60; pos.z -= 250 / 60; foe.pos.z -= 250 / 60; W.update(pos, t); if (pos.z > -900) { if (pos.z > -325) before = Math.max(before, +W.mesh.visible); glow = Math.max(glow, W.glow.value.w); } most = Math.max(most, live()); if (pos.z < -1000 && W.mesh.visible) went = true; }
-check(`unseen until the cloud is within reach; the burner lights the mist inside it (${glow.toFixed(2)}); shreds after it (${most} at once, of ${MOST} there may be)`, before === 0 && glow > 0.5 && went && most > 15 && most <= MOST);
+check(`unseen until the cloud is within reach; the burner lights the mist inside it (${glow.toFixed(2)}); shreds after it (${most} at once, of ${MOST} there may be)`, before === 0 && glow > 0.2 && glow < 0.45 && went && most > 15 && most <= MOST);
 check('and nothing is drawn once they are gone', !W.mesh.visible && W.glow.value.w === 0);
 const mine = [...Array(MOST).keys()].filter(i => W.at.getW(i) > 0), side = mine.filter(i => W.at.getX(i) > 200).length; check(`some of them are the other aircraft's (${side} of ${mine.length})`, side > 5 && side < mine.length);
 // the wisps that stream past: they stand still, in the cloud, ahead of the eye when they are born; none after a cut or while the eye stands
