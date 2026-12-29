@@ -79,6 +79,13 @@ export class LandPictures {
 }
 
 // ---- for the land's shader (LAND_FRAG in scenery.js; nothing of it for what people have built)
+// (RAMPS, round 39: a soft step between two plain numbers costs nine sums, a straight one three, and where what goes in is grain, noise or the lean of the ground nobody can tell them apart. There were forty of them at a point
+// of a snowy slope. Only steps with two plain numbers are changed; the straight one runs from a tenth after the first to a tenth before the last, which is as near as it can lie to the soft one: three hundredths off at most)
+const plain9 = v => { const t = String(+v.toPrecision(6)); return /[.e]/.test(t) ? t : t + '.0'; };
+export const ramps = text => text.replace(/\bsmoothstep\((-?[\d.]+), (-?[\d.]+), /g, (m, a, b) => { const w = (b - a) * 0.1; return `RAMP9(${plain9(+a + w)}, ${plain9(1 / (b - a - 2 * w))}, `; });
+// (the same for all that stands between two marks of a longer text)
+export const rampsIn = (text, ...marks) => marks.reduce((t, [from, to]) => { const i = t.indexOf(from), j = t.indexOf(to, i); if (i < 0 || j < 0) throw new Error('ramps: no such place: ' + from); return t.slice(0, i) + ramps(t.slice(i, j)) + t.slice(j); }, text);
+export const RAMP = '#define RAMP9(a, k, x) clamp(((x) - (a)) * (k), 0.0, 1.0)\n';
 export const WORN_PARS = /* glsl */`
 uniform sampler2D uWorn, uSoil;           // (uSoil: four photographs in one, light and dark only: r a wood from above, 95 m; g hill grass, 12 m; b broken stone, 12 m; a beach stones)
 uniform float uWornK, uWornAt, uPlain, uEase;     // (uPlain 1 on "Smoothest": the small look-ups are left out; uEase, a third at a time, how much of them the governor wants spared)

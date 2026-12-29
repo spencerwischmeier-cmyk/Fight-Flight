@@ -31,7 +31,7 @@ import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, archTop, archBetween, archNear, keepOut, publish } from './gorge.js';
 import { makeGround } from './ground.js';
-import { wear, LandPictures, WORN_PARS, WORN_LEAN, ROCK_PARS, ROCK, CLOUD_SUN, DAY_SHADE } from './land-worn.js';
+import { wear, LandPictures, WORN_PARS, WORN_LEAN, ROCK_PARS, ROCK, CLOUD_SUN, DAY_SHADE, ramps, rampsIn, RAMP } from './land-worn.js';
 import { AIR_GLSL } from './air.js';
 import { Life, STOVE } from './life.js';
 import { installPlaces } from './places.js';
@@ -213,7 +213,7 @@ ${WEAR_SOCK}  if (aTint.a < -2.5 && aTint.a > -4.5) { float k = -3.0 - aTint.a; 
 #endif
 }`;
 
-export const LAND_FRAG = /* glsl */`
+export const LAND_FRAG = rampsIn(/* glsl */`
 uniform sampler2D uSkyLut, uNoise, uCover, uCloudTex;
 uniform vec2 uSunAz, uVeilRes;
 uniform vec3 uSunDir, uSunLow, uSunHigh, uAmbSky;
@@ -226,7 +226,7 @@ varying vec3 vWorld, vNormal, vShade;
 #else
 #define SHADE_GREY 0.58
 #endif
-${DAY_SHADE}// The hills' shadow. The grid of heights says by how much the sun clears the hills there (island-shape.js, edge), 30 metres from one point to the next; the shadow
+${DAY_SHADE}${RAMP}// The hills' shadow. The grid of heights says by how much the sun clears the hills there (island-shape.js, edge), 30 metres from one point to the next; the shadow
 // ends where that is nought, moved by the lie of the ground (rough: a hollow is in shade first, a back last), so its edge is a torn line and not a ruled one
 vec3 shadeHere;
 void hillSun(float rough) {
@@ -477,8 +477,8 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
     strata = textureLod(uNoise, vec2((p.x + p.y) / 1300.0, vWorld.y / 52.0), far + 2.3).r;      // uneven layers across a rock face
 #endif
 #ifdef NORTH
-${NORTH_BEDS}#endif
-${ROCK}#ifndef NORTH
+${ramps(NORTH_BEDS)}#endif
+${ramps(ROCK)}#ifndef NORTH
     rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62 * smoothstep(0.70, 0.90, Ng.y) * (1.0 - uBare));      // (where it lies nearly level it is old: moss and lichen)
     // (as far up as the sea throws its spray it is dark: weed below, then black lichen)
     if (h < 22.0) rock = mix(rock, mix(vec3(0.030, 0.032, 0.020), vec3(0.062, 0.057, 0.050), smoothstep(1.0, 4.0, h)) * clamp(1.0 + 2.0 * face, 0.3, 2.0), 0.86 * (1.0 - smoothstep(3.0, 17.0, h * (1.0 + 1.6 * uBare) + 12.0 * (mid - 0.5) + 5.0 * (fine - 0.5))));
@@ -575,7 +575,7 @@ ${ROCK}#ifndef NORTH
 #endif
 #ifdef NORTH
   float glow9 = 0.0, fast9 = 0.0; vec3 ice9 = vec3(0.0);
-${NORTH_GROUND}#endif
+${ramps(NORTH_GROUND)}#endif
   float depth = max(-h, 0.0);
 #ifdef NORTH
   if (depth > 0.0) {      // (stones and weed under clear cold water, pale and green close to the shore. All one black it was a moat round the snow)
@@ -1010,7 +1010,7 @@ ${SURF}#ifdef NORTH
     vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = col * mix(1.0, cl.a, above) + cl.rgb * above;
   }
   gl_FragColor = vec4(col, alpha * uFade);
-}`;
+}`, ['  vec4 soil = vec4(0.5); vec2 sq', '  float depth = max(-h, 0.0);'], ['    if (farm > 0.01) {', '    if (town > 0.01 ||'], ['  float woodShade = 1.0', '  // a burn, where the baker']);
 
 // What the land's shader asks of the sun's height alone (uDayK): it was worked out at every point of every hill.
 const soft01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
