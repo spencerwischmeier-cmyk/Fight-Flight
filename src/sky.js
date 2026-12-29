@@ -132,7 +132,7 @@ export const SKIES = {
     disc: 0, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.50, 0.55, 0.62],
     water: [0.020, 0.036, 0.041], glint: 0.8, sea: [1.15, 1], under: [1, 0, 0], damp: 1.4,
-    cloudSun: 1, cloudAmb: 0.42, landSun: 1, landAmb: 1.2, env: 2.2,
+    cloudSun: 1, cloudAmb: 0.50, landSun: 1, landAmb: 1.2, env: 2.2,
     caps: [1, 0.7],
     cloud: { kind: 'storm', lift: -450, dense: 1, fill: 0.45, billow: 1, ragged: 0.065, clear: 0.10, whole: 0.30, cover: 0.97, thick: [0.10, 0.17], towers: [0.78, 0.94], tall: 0.80 },
     lamps: 0.9,
