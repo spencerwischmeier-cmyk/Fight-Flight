@@ -1,9 +1,9 @@
 // The third act (src/mission-act3.js) flown in plain Node: the real fight, jet and mission wiring behind a stand-in page, over the desert's own heights (tools/sandsland.mjs), by
-// the pilots of tools/sandspilots.mjs. `points`: broken off in every part, and from every checkpoint.   usage: node tools/sandstest.node.mjs [level] [flights] [mission,mission or all] [show]    BY=slow HOW=careless DICE=7 for one flight told in full
+// the pilots of tools/sandspilots.mjs. `points`: broken off in every part, and from every checkpoint.   usage: node tools/sandstest.node.mjs [level] [flights] [mission,mission or all] [show]    BY=slow HOW=careless DICE=7 for one flight told in full; AGAIN=1: as they are the second time (src/sand-again.js)
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat, PLAYER_TARGET } from '../src/combat.js';
-import { ACT_THREE, JOBS_THREE } from '../src/mission-act3.js';
+import { ACT_THREE, JOBS_THREE, vary } from '../src/mission-act3.js';
 import { LINES } from '../src/mission-lines.js';
 import { LINES_THREE } from '../src/mission-lines-3.js';
 import { score, clock, rank } from '../src/mission-logic.js';
@@ -35,7 +35,7 @@ const SKILLS = { sharp: { stick: 1, wait: 0 }, fair: { stick: 0.8, wait: 2.5 }, 
 const pilots = sandPilots({ game, combat, flight, inp, toward, skill: () => skill, fire: () => { if (combat.now - shot >= skill.wait) { shot = combat.now; combat.fireMissile(); } }, flares: () => { if (combat.inbound > 0 && combat.player.flares > 0) for (const m of combat.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(flight.pos) < 1100) { combat.flare(); break; } } });
 
 function fly(id, dice, { by = 'sharp', how = null, from = null, idle = false, limit = 900, each = null, lv = level } = {}) {
-  const m = ACT_THREE.find(x => x.id === id); combat.setLevel(lv); seed(dice); said.length = toasts.length = 0; shot = -99; skill = SKILLS[by]; Object.assign(inp, still); pilots.reset(); game.begin({ mode: 'mission', mission: id, from });
+  const m = vary(ACT_THREE.find(x => x.id === id), +(process.env.AGAIN ?? 0)); combat.setLevel(lv); seed(dice); said.length = toasts.length = 0; shot = -99; skill = SKILLS[by]; Object.assign(inp, still); pilots.reset(); game.begin({ mode: 'mission', mission: id, from });
   const c = combat, f = flight, run = game.missions.run, fn = pilots.of(m, how), parts = [], why = {}; let now = 0, was = -1, died = 0;
   while (!run.over && now < limit) {
     if (idle) { c.player.invuln = 60; Object.assign(inp, still); const g = game.missions.goal, a = Math.atan2(f.pos.z - g.z, f.pos.x - g.x) + 0.4; toward({ x: g.x + Math.cos(a) * 5500, y: 2600, z: g.z + Math.sin(a) * 5500 }); } else { fn(); inp.x *= skill.stick; inp.y *= skill.stick; }

@@ -2,7 +2,7 @@
 //   node tools/fillscreentest.node.mjs
 import fs from 'fs';
 let bad = 0; const ok = (what, a, b) => { const good = a === b; if (!good) bad++; console.log(`${good ? 'ok  ' : 'FAIL'} ${what}${good ? '' : `: ${a}, wanted ${b}`}`); };
-const src = fs.readFileSync(new URL('../src/shell.js', import.meta.url), 'utf8').replace(/^export /gm, '');
+const src = fs.readFileSync(new URL('../src/shell.js', import.meta.url), 'utf8').replace(/^export /gm, '').replace(/^import \{ WORN \}.*$/m, 'const WORN = {};');
 function phone({ ua = 'iPhone', standalone = true, w = 393, h = 793, screen = [393, 852], bar = 59 }) {
   const cls = new Set(), on = {}, vars = {}, size = { w, h, bar };
   const win = { get self() { return win; }, get top() { return win; } }; Object.defineProperty(win, 'innerHeight', { configurable: true, get() { return size.h; } });

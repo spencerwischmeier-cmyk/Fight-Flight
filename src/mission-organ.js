@@ -57,7 +57,7 @@ export class Organ extends Sand {
   begin(n) {
     const C = this.C, K = this.K;
     if (n === 0) {
-      const p = G(2600, -14100), e = this.e = this.come(1, 'ace', p.x, p.z, 160, { x: 0, z: 1400 }, { hold: 999 })[0]; if (!e) return; e.k = this._k ??= { ...e.k, name: 'The courier', tag: 'COURIER', own: this.fly, shy: (C, x, d) => this._shy(C, x, d), evade: false, flareAt: 1100, flareEvery: 1.1, spoof: 0.6 }; e.hp = e.maxHp = this.pick(K.armour); e.h = Math.atan2(-e.fwd.x, -e.fwd.z); this.a0 = null;
+      const p = G(2600, -14100), e = this.e = this.come(1, 'ace', p.x, p.z, 160, { x: 0, z: 1400 }, { hold: 999 })[0]; if (!e) return; if (this.m.again) this.hand = -1; e.k = this._k ??= { ...e.k, name: 'The courier', tag: 'COURIER', own: this.fly, shy: (C, x, d) => this._shy(C, x, d), evade: false, flareAt: 1100, flareEvery: 1.1, spoof: 0.6 }; e.hp = e.maxHp = this.pick(K.armour); e.h = Math.atan2(-e.fwd.x, -e.fwd.z); this.a0 = null;
     } else if (n === 1) {
       const b = this.bag ?? this.here(200, 200); this.spot = { x: b.x - this.goal.x, z: b.z - this.goal.z }; this._flat(this.spot); this.friends.call(this.spot.x - 2600, this.spot.z + 1700, 260, this.spot); this.sat = 0; this.stage = 'in'; for (const f of this.friends.list) f.pilot = (x, dt) => this._land(x, dt); this.flights = [[2, 'fighter', 5600, -3200, 8], [3, 'drone', -5200, 2600, 26], [2, 'fighter', -1800, -6400, 44]]; this.came = [];
     }
@@ -111,5 +111,5 @@ export class Organ extends Sand {
   points(put, n) { if (n <= 0) { const e = this.e; if (e?.alive && e.pos.distanceTo(this.C.player.pos) > 1500) put(e.pos.x, e.pos.y, e.pos.z, 'The courier'); else { const p = this.here(0, 0); if (!e?.alive) put(p.x, 200, p.z, 'The Organ'); } } else if (n === 1) { const p = this.here(this.spot.x, this.spot.z); put(p.x, this.land(p.x, p.z) + 20, p.z, this.stage === 'sat' ? 'Tamarisk Lead' : 'The bag'); } }
   rows() { const L = this.friends.list[0]; return [...(this.gave ? [['The courier', 'Let go', 800]] : []), ...(this.phase >= 1 && L ? [['Tamarisk Lead', `${Math.round(Math.max(0, L.hp / L.maxHp) * 100)}% whole`, Math.round(Math.max(0, L.hp / L.maxHp) * 1500)]] : []), ...this.mercy().filter(r => r[0] !== 'Let go home')]; }
   keep() { const b = this.bag; return { ...super.keep(), gave: this.gave }; void b; }
-  release() { if (this.e?.alive && this.e.k?.own === this.fly) this.C.remove?.(this.e); this.friends.release(); }
+  release() { super.release(); if (this.e?.alive && this.e.k?.own === this.fly) this.C.remove?.(this.e); this.friends.release(); }
 }

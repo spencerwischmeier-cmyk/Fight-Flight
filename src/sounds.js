@@ -174,6 +174,11 @@ export const SFX = {
   airshipLoop: { gain: 0.7, files: ["airshiploop-1"], loop: true },
   tracksLoop: { gain: 0.75, files: ["tracksloop-1"], loop: true },
   snowFall: { gain: 1.0, files: ["snowfall-1", "snowfall-2"] },
+  jungleLoop: { gain: 0.6, files: ["jungleloop-1"], loop: true },
+  jungleNightLoop: { gain: 0.6, files: ["junglenightloop-1"], loop: true },
+  greatFallLoop: { gain: 0.9, files: ["greatfallloop-1"], loop: true },
+  marketLoop: { gain: 0.55, files: ["marketloop-1"], loop: true },
+  leafRainLoop: { gain: 0.7, files: ["leafrainloop-1"], loop: true },
   sandLoop: { gain: 0.7, files: ["sandloop-1"], loop: true },
   flareLoop: { gain: 0.6, files: ["flareloop-1"], loop: true },
   dunesLoop: { gain: 0.5, files: ["dunesloop-1"], loop: true },
@@ -2983,9 +2988,762 @@ export const VOICE = {
   a39Cranes: { who: 'awacs', lines: [
     ["That plate is back up. The cranes, Ember One. Take the cranes.", "a39cranes-1a"],
   ] },
+  v26Mark: { who: 'evensong', lines: [
+    ["I know that stove, Ember One. I have put a mark on it for you.", "v26mark-1a"],
+  ] },
+  a27Sprung: { who: 'awacs', lines: [
+    ["Her plates are going, Ember One. Everything you put into her now goes deep.", "a27sprung-1a"],
+  ] },
+  w25Help: { who: 'wing', lines: [
+    ["She is too big for one. Three and I are coming in with you.", "w25help-1a"],
+  ] },
+  d30Wait: { who: 'drover', lines: [
+    ["The lorries have stopped. They will not come out until those guns are quiet.", "d30wait-1a"],
+  ] },
+  a29Home2: { who: 'awacs', lines: [
+    ["They are turning round, Ember One. There is nothing left for them to guard.", "a29home2-1a"],
+  ] },
+  a41Brief1: { who: 'awacs', lines: [
+    ["This is the Thousand Mouths, Ember One. Five arms of brown water, and forest up to the edge of it.", "a41brief1-1a"],
+  ] },
+  v41Brief2: { who: 'evensong', lines: [
+    ["A dozen boats go down to the sea this morning. They carry no flag. Some of them carry fish.", "v41brief2-1a"],
+  ] },
+  s41Brief3: { who: 'stilt', lines: [
+    ["Go low past them, nice and close. Your wind takes the nets off, and then you see. Do not do it to me.", "s41brief3-1a"],
+  ] },
+  a41Go: { who: 'awacs', lines: [
+    ["Boats ahead, coming down to the sea. Low past each of them, and look before you shoot.", "a41go-1a"],
+  ] },
+  v41Deep: { who: 'evensong', lines: [
+    ["Look how they lie in the water. Fish is light. What the others carry is not.", "v41deep-1a"],
+  ] },
+  s41Awning: { who: 'stilt', lines: [
+    ["Hey! That was my awning! You, with the noise! That is forty, and I know your number!", "s41awning-1a"],
+  ] },
+  v41Guns: { who: 'evensong', lines: [
+    ["That one is not fishing. He is asking somebody whether he may shoot. He may.", "v41guns-1a"],
+  ] },
+  s41Who: { who: 'stilt', lines: [
+    ["Stilt, from the Stiltmarket. I sell things. Some of them are true. Who does not wave is not one of ours.", "s41who-1a"],
+  ] },
+  v41Half: { who: 'evensong', lines: [
+    ["They are calling the Harbourmaster. He is having his tea. He will be told when he has finished.", "v41half-1a"],
+  ] },
+  a41Arms: { who: 'awacs', lines: [
+    ["Two more arms, west of you, both at once. The ones nearest the sea first, Ember One.", "a41arms-1a"],
+  ] },
+  h41First: { who: 'harbourmaster', lines: [
+    ["Good morning. This is the Harbourmaster. I am told I have lost some boats. I do wish you had asked.", "h41first-1a"],
+  ] },
+  v41Heli: { who: 'evensong', lines: [
+    ["Two helicopters, coming down the river. He sent them with an apology.", "v41heli-1a"],
+  ] },
+  a41Leak: { who: 'awacs', lines: [
+    ["One of the gun runners is out at sea. The Morrow is looking for it.", "a41leak-1a"],
+  ] },
+  a41Last: { who: 'awacs', lines: [
+    ["One more gets out, and this was for nothing.", "a41last-1a"],
+  ] },
+  s41Hurt: { who: 'stilt', lines: [
+    ["That was a fishing boat! His name is Oru, and now he is swimming!", "s41hurt-1a"],
+  ] },
+  a41Hurt: { who: 'awacs', lines: [
+    ["Those are not theirs, Ember One. Look first.", "a41hurt-1a"],
+  ] },
+  h41Tie: { who: 'harbourmaster', lines: [
+    ["Tie the fishermen alongside, please. Gently. I do not think anybody will shoot at them.", "h41tie-1a"],
+  ] },
+  v41Tied: { who: 'evensong', lines: [
+    ["Two fishing boats, tied to a barge. The barge is ammunition. Take the tug. Then wait.", "v41tied-1a"],
+  ] },
+  s41Cut: { who: 'stilt', lines: [
+    ["They have their knives out. Give them a moment. My cousin was never quick with knots.", "s41cut-1a"],
+  ] },
+  v41Clear: { who: 'evensong', lines: [
+    ["They are clear. Now it is only a barge. Be somewhere else when it goes.", "v41clear-1a"],
+  ] },
+  a41Boom: { who: 'awacs', lines: [
+    ["We felt that on the Morrow. Somebody has spilled the coffee.", "a41boom-1a"],
+  ] },
+  a41Win: { who: 'awacs', lines: [
+    ["That will do for a first morning. And there is a bill here, Ember One. It says one awning.", "a41win-1a"],
+  ] },
+  a42Brief1: { who: 'awacs', lines: [
+    ["There is a place up this river that is on no map of ours. We want a picture of it.", "a42brief1-1a"],
+  ] },
+  s42Brief2: { who: 'stilt', lines: [
+    ["Up the Amber? Under the trees, then. Over them they see you from here to the falls. That was free. The next one is not.", "s42brief2-1a"],
+  ] },
+  v42Brief3: { who: 'evensong', lines: [
+    ["They call it Lantern Island. They never say what it is. They only count the lamps.", "v42brief3-1a"],
+  ] },
+  a42Go: { who: 'awacs', lines: [
+    ["Up the river, Ember One, and under the trees. If you can see over them, they can see you.", "a42go-1a"],
+  ] },
+  a42Over: { who: 'awacs', lines: [
+    ["You are over the trees, and they can see you. Down, Ember One.", "a42over-1a"],
+  ] },
+  s42Herons: { who: 'stilt', lines: [
+    ["White birds on the bank. Keep away from them. They tell everybody, and they do it for nothing.", "s42herons-1a"],
+  ] },
+  s42Rope: { who: 'stilt', lines: [
+    ["There are ropes over the river. Over or under, as you like. We hung the rags on. You are welcome.", "s42rope-1a"],
+  ] },
+  w42Under: { who: 'wing', lines: [
+    ["Under it. You went under it. I am writing that down.", "w42under-1a"],
+  ] },
+  a42Rope: { who: 'awacs', lines: [
+    ["That was a rope, Ember One.", "a42rope-1a"],
+  ] },
+  s42Pool: { who: 'stilt', lines: [
+    ["The Sleeping Pool. Keep left, there is a gunboat. And one island more than when I was small.", "s42pool-1a"],
+  ] },
+  v42Seen: { who: 'evensong', lines: [
+    ["They have seen something. They are arguing about what it was.", "v42seen-1a"],
+  ] },
+  h42Report: { who: 'harbourmaster', lines: [
+    ["Somebody is on the river, I am told. Not one of ours? Then count the lamps again, please.", "h42report-1a"],
+  ] },
+  v42Seen2: { who: 'evensong', lines: [
+    ["Now they are not arguing. Stay down.", "v42seen2-1a"],
+  ] },
+  a42Camera: { who: 'awacs', lines: [
+    ["Lantern Island. Up, nose on it, hold it still, and the camera does the rest. Then down again.", "a42camera-1a"],
+  ] },
+  a42Up: { who: 'awacs', lines: [
+    ["You have to come up over the trees for this one. Six seconds. No more.", "a42up-1a"],
+  ] },
+  a42One: { who: 'awacs', lines: [
+    ["Those are huts. There is somebody standing between them, looking up.", "a42one-1a"],
+  ] },
+  a42Side: { who: 'awacs', lines: [
+    ["Got it. The next one from the other side. Go around the island, low.", "a42side-1a"],
+  ] },
+  x42Two: { who: 'wing3', lines: [
+    ["Somebody down there is waving with both arms. That is our signal. That is one of ours.", "x42two-1a"],
+  ] },
+  a42Got: { who: 'awacs', lines: [
+    ["That is all three. Now be gone. Up the river. They will look for you down it.", "a42got-1a"],
+  ] },
+  h42Close: { who: 'harbourmaster', lines: [
+    ["Somebody has been to look at the island. Close the river, please. Quietly. People are asleep.", "h42close-1a"],
+  ] },
+  v42Heli: { who: 'evensong', lines: [
+    ["Two helicopters, coming down the river to you. They fly as low as you do.", "v42heli-1a"],
+  ] },
+  a42Fall: { who: 'awacs', lines: [
+    ["That white wall is the Long Veil. Nobody will say what is behind it. Remember where it is.", "a42fall-1a"],
+  ] },
+  a42Win: { who: 'awacs', lines: [
+    ["Three pictures, and somebody who waved. We are going back there, Ember One.", "a42win-1a"],
+  ] },
+  a43Brief1: { who: 'awacs', lines: [
+    ["The Charter has an airstrip down there that nobody can find. We have flown over it eleven times.", "a43brief1-1a"],
+  ] },
+  v43Brief2: { who: 'evensong', lines: [
+    ["It opens its nets when one of theirs comes home. So let one of theirs show you the way.", "v43brief2-1a"],
+  ] },
+  s43Brief3: { who: 'stilt', lines: [
+    ["Everybody knows where it is. Nobody has seen it. That is what we call a good neighbor.", "s43brief3-1a"],
+  ] },
+  a43Go: { who: 'awacs', lines: [
+    ["There is your guide. It has no idea that it is one. Stay behind it, and keep it like that.", "a43go-1a"],
+  ] },
+  a43Near: { who: 'awacs', lines: [
+    ["Too close. If you can read its number, somebody can read yours.", "a43near-1a"],
+  ] },
+  v43Look: { who: 'evensong', lines: [
+    ["Its pilot is careful. Every so often he leans over and looks back. When he does, be down on the trees.", "v43look-1a"],
+  ] },
+  v43Saw: { who: 'evensong', lines: [
+    ["He has seen something. He is telling himself it was a bird. Let him.", "v43saw-1a"],
+  ] },
+  v43Lost: { who: 'evensong', lines: [
+    ["You are losing him in the rain. I can still hear him. I have marked it.", "v43lost-1a"],
+  ] },
+  s43Rain: { who: 'stilt', lines: [
+    ["This is not rain. This is only the forest breathing. Rain comes on Thursday.", "s43rain-1a"],
+  ] },
+  v43Field: { who: 'evensong', lines: [
+    ["He has asked for the field. Somebody is waking up the men with the ropes.", "v43field-1a"],
+  ] },
+  a43Open: { who: 'awacs', lines: [
+    ["The nets are opening! There it is, all of it! Forty seconds, Ember One!", "a43open-1a"],
+  ] },
+  a43Soon: { who: 'awacs', lines: [
+    ["They are pulling them shut again.", "a43soon-1a"],
+  ] },
+  h43Close: { who: 'harbourmaster', lines: [
+    ["Would somebody close the nets, please. It is raining in. And there is an aircraft.", "h43close-1a"],
+  ] },
+  v43Out: { who: 'evensong', lines: [
+    ["Now they want to come out after you. And for that they have to open.", "v43out-1a"],
+  ] },
+  a43Again: { who: 'awacs', lines: [
+    ["Open again. Two coming out. Take what you like best.", "a43again-1a"],
+  ] },
+  h43Dry: { who: 'harbourmaster', lines: [
+    ["That was the only dry place on this river. I had my books in there.", "h43dry-1a"],
+  ] },
+  w43Burn: { who: 'wing', lines: [
+    ["The nets are on fire. In this rain. What do they soak them in?", "w43burn-1a"],
+  ] },
+  a43Sky: { who: 'awacs', lines: [
+    ["Nothing left down there. Now whoever got off the ground.", "a43sky-1a"],
+  ] },
+  a43Win: { who: 'awacs', lines: [
+    ["Cutgrass is on the map now, Ember One. In red.", "a43win-1a"],
+  ] },
+  a44Brief1: { who: 'awacs', lines: [
+    ["Four aces, Ember One. They call themselves Lacquer, and they live among the stones they call the Teeth.", "a44brief1-1a"],
+  ] },
+  v44Brief2: { who: 'evensong', lines: [
+    ["They wait behind a rock with a cold engine, and come out when you have gone by. It is not brave. It works.", "v44brief2-1a"],
+  ] },
+  a44Brief3: { who: 'awacs', lines: [
+    ["So do not go by. Go down among them, wait, and let them be the ones who wonder.", "a44brief3-1a"],
+  ] },
+  a44Go: { who: 'awacs', lines: [
+    ["Four of them in there, Ember One. On my screen there is nobody. That is what they are good at.", "a44go-1a"],
+  ] },
+  a44Low: { who: 'awacs', lines: [
+    ["Over the stones they see you. Down between them you are as well hidden as they are.", "a44low-1a"],
+  ] },
+  v44Birds: { who: 'evensong', lines: [
+    ["Look at the birds. Nothing else down there is afraid of anything.", "v44birds-1a"],
+  ] },
+  v44Smoke: { who: 'evensong', lines: [
+    ["You have hurt one, and he is smoking. Behind a rock. He does not know that we can see it.", "v44smoke-1a"],
+  ] },
+  l44Guest: { who: 'lacquer', lines: [
+    ["We have a guest.", "l44guest-1a"],
+  ] },
+  v44Search: { who: 'evensong', lines: [
+    ["They have lost you. One of them is coming out to look. He is not looking behind him.", "v44search-1a"],
+  ] },
+  l44Seen: { who: 'lacquer', lines: [
+    ["Here. He is here.", "l44seen-1a"],
+  ] },
+  l44Gone: { who: 'lacquer', lines: [
+    ["Engines off.", "l44gone-1a"],
+  ] },
+  h44Rocks: { who: 'harbourmaster', lines: [
+    ["I told them rocks are no way to defend a river. Nobody asks me about rocks.", "h44rocks-1a"],
+  ] },
+  l44One: { who: 'lacquer', lines: [
+    ["One down. Quiet, now.", "l44one-1a"],
+  ] },
+  l44Quiet: { who: 'lacquer', lines: [
+    ["Answer me. No. Leave it. He is down.", "l44quiet-1a"],
+  ] },
+  v44Two: { who: 'evensong', lines: [
+    ["Two of them are on the radio who were never on the radio before. They are not saying anything.", "v44two-1a"],
+  ] },
+  l44Bait: { who: 'lacquer', lines: [
+    ["Four. Show yourself.", "l44bait-1a"],
+  ] },
+  v44Bait: { who: 'evensong', lines: [
+    ["One of them flies very badly, all at once. I do not believe it. Look at the stones he leads you past.", "v44bait-1a"],
+  ] },
+  l44Lead: { who: 'lacquer', lines: [
+    ["Enough of this. No rocks. Come up here.", "l44lead-1a"],
+  ] },
+  v44Lead: { who: 'evensong', lines: [
+    ["He means it. I have listened to liars for ten years. He means it.", "v44lead-1a"],
+  ] },
+  a44Win: { who: 'awacs', lines: [
+    ["Four out of four. The Teeth are only rocks again.", "a44win-1a"],
+  ] },
+  a45Brief1: { who: 'awacs', lines: [
+    ["No moon tonight, and no lamps on the water. Their barges go down to the sea like that.", "a45brief1-1a"],
+  ] },
+  s45Brief2: { who: 'stilt', lines: [
+    ["But the water is warm, and warm water burns when you stir it. Every child here knows that. Now you do.", "s45brief2-1a"],
+  ] },
+  a45Brief3: { who: 'awacs', lines: [
+    ["Stop them before they reach whoever is waiting out there. Mind what you hit.", "a45brief3-1a"],
+  ] },
+  a45Go: { who: 'awacs', lines: [
+    ["Black water, Ember One. There is a row of barges in front of you. Look for light on the sea.", "a45go-1a"],
+  ] },
+  s45Burns: { who: 'stilt', lines: [
+    ["You see it? That is not a lamp. That is the sea when you tickle it. The heavy ones burn the brightest.", "s45burns-1a"],
+  ] },
+  a45Flare: { who: 'awacs', lines: [
+    ["It is too dark to lock. Your flares are the only lamps out here. Drop one over them.", "a45flare-1a"],
+  ] },
+  v45Lit: { who: 'evensong', lines: [
+    ["There they are. You can see them now. And they can see you.", "v45lit-1a"],
+  ] },
+  h45Quiet: { who: 'harbourmaster', lines: [
+    ["No lamps, please, and no talking. And would whoever is singing stop singing.", "h45quiet-1a"],
+  ] },
+  w45Boom: { who: 'wing', lines: [
+    ["That was ammunition. I can read my own map by it.", "w45boom-1a"],
+  ] },
+  a45First: { who: 'awacs', lines: [
+    ["That was the first row. Another one is coming out of the mouth.", "a45first-1a"],
+  ] },
+  a45Row: { who: 'awacs', lines: [
+    ["Three barges behind one tug. Take a good look at them.", "a45row-1a"],
+  ] },
+  s45Thin: { who: 'stilt', lines: [
+    ["The one in the middle. Look behind it. It hardly burns. That is not cargo. Cargo is heavy.", "s45thin-1a"],
+  ] },
+  v45People: { who: 'evensong', lines: [
+    ["Forty people, under the deck. He had them put between the ammunition. He said please.", "v45people-1a"],
+  ] },
+  a45Not: { who: 'awacs', lines: [
+    ["Not that one!", "a45not-1a"],
+  ] },
+  a45Hole: { who: 'awacs', lines: [
+    ["You put a hole in the one with the people. Never again, Ember One.", "a45hole-1a"],
+  ] },
+  d45Line: { who: 'drover', lines: [
+    ["Drover here. I can hear them singing, and I can see nothing at all. Draw me a line on the water, would you? Low and straight.", "d45line-1a"],
+  ] },
+  d45Pretty: { who: 'drover', lines: [
+    ["Oh, that is pretty. That is a runway, that is. Coming in.", "d45pretty-1a"],
+  ] },
+  d45Again: { who: 'drover', lines: [
+    ["It is going out, my line. Same again, please, same place.", "d45again-1a"],
+  ] },
+  d45Round: { who: 'drover', lines: [
+    ["Lost it. Going round. No hurry. Well. Some hurry.", "d45round-1a"],
+  ] },
+  d45Down: { who: 'drover', lines: [
+    ["Down. Wet, but down. Somebody is climbing in already.", "d45down-1a"],
+  ] },
+  v45Hunt: { who: 'evensong', lines: [
+    ["Two gunboats, with their lamps on. They have not come to help.", "v45hunt-1a"],
+  ] },
+  v45Beat: { who: 'evensong', lines: [
+    ["They are firing on the barge. They want nobody left to tell it.", "v45beat-1a"],
+  ] },
+  v45Sing: { who: 'evensong', lines: [
+    ["They are still singing. I have never had anything like that on this radio.", "v45sing-1a"],
+  ] },
+  a45Win: { who: 'awacs', lines: [
+    ["Go home, Ember One. There are forty people on the Morrow tonight who were cargo this morning.", "a45win-1a"],
+  ] },
+  a46Brief1: { who: 'awacs', lines: [
+    ["The Stiltmarket has been talking to us, Ember One. The Charter found out.", "a46brief1-1a"],
+  ] },
+  s46Brief2: { who: 'stilt', lines: [
+    ["They are coming to burn it. We are going out by the bridges. All of us, all ways at once.", "s46brief2-1a"],
+  ] },
+  v46Brief3: { who: 'evensong', lines: [
+    ["Helicopters with drums of fire. They fly well. They were told it is only huts.", "v46brief3-1a"],
+  ] },
+  a46Go: { who: 'awacs', lines: [
+    ["Fire carriers from the east. The fat ones. Go out and meet them.", "a46go-1a"],
+  ] },
+  s46Fall: { who: 'stilt', lines: [
+    ["Listen. What you hit falls down. So not over my roofs. Over the trees, be my guest.", "s46fall-1a"],
+  ] },
+  s46Good: { who: 'stilt', lines: [
+    ["That one fell in the forest. The forest is wet. I like you.", "s46good-1a"],
+  ] },
+  s46Roofs: { who: 'stilt', lines: [
+    ["On the roofs! It fell on the roofs! I said not over the roofs!", "s46roofs-1a"],
+  ] },
+  w46Close: { who: 'wing', lines: [
+    ["It does not like you that close. It is over the water now. Take it.", "w46close-1a"],
+  ] },
+  s46Row: { who: 'stilt', lines: [
+    ["A whole row is gone. My cousin sold pots there.", "s46row-1a"],
+  ] },
+  a46Row: { who: 'awacs', lines: [
+    ["They have lost another row, Ember One.", "a46row-1a"],
+  ] },
+  s46Row2: { who: 'stilt', lines: [
+    ["It burns, it burns! Are you selling something up there or helping?", "s46row2-1a"],
+  ] },
+  s46Last: { who: 'stilt', lines: [
+    ["One more and there is no market.", "s46last-1a"],
+  ] },
+  s46First: { who: 'stilt', lines: [
+    ["The first ones are gone. Now watch, we go. Everybody, everybody!", "s46first-1a"],
+  ] },
+  s46Boats: { who: 'stilt', lines: [
+    ["Ten boats, five ways out. They cannot follow all of us. You can.", "s46boats-1a"],
+  ] },
+  v46Gun: { who: 'evensong', lines: [
+    ["They have put gun boats across the ways out. It was all in order, with a stamp on it.", "v46gun-1a"],
+  ] },
+  s46Clear: { who: 'stilt', lines: [
+    ["That way is open. Go, go, go!", "s46clear-1a"],
+  ] },
+  s46Half: { who: 'stilt', lines: [
+    ["Half of us are in the trees. The slow half is still here.", "s46half-1a"],
+  ] },
+  s46Lost: { who: 'stilt', lines: [
+    ["They sank one. They sank a boat with people in it.", "s46lost-1a"],
+  ] },
+  a46Yours: { who: 'awacs', lines: [
+    ["Check your fire! That boat was full of people!", "a46yours-1a"],
+  ] },
+  s46Away: { who: 'stilt', lines: [
+    ["All away. I am staying. Somebody has to mind the store.", "s46away-1a"],
+  ] },
+  v46Wait: { who: 'evensong', lines: [
+    ["Leave the fire to the rain. It needs half a minute, if nobody brings more.", "v46wait-1a"],
+  ] },
+  v46Rain: { who: 'evensong', lines: [
+    ["The rain is stopping, Ember One. What burns now will burn.", "v46rain-1a"],
+  ] },
+  a46Win: { who: 'awacs', lines: [
+    ["The market is standing. She says they open tomorrow.", "a46win-1a"],
+  ] },
+  a47Brief1: { who: 'awacs', lines: [
+    ["Lantern Island. Towers, lamps and guns, and ninety people in twelve huts. Some of them are ours.", "a47brief1-1a"],
+  ] },
+  x47Brief2: { who: 'wing3', lines: [
+    ["Whistler is in there. Three years now. He taught me to fly. Nothing falls on those huts.", "x47brief2-1a"],
+  ] },
+  d47Brief3: { who: 'drover', lines: [
+    ["You put the lights out, I put down on the river, they climb in. It is not a complicated plan. I like that about it.", "d47brief3-1a"],
+  ] },
+  a47Go: { who: 'awacs', lines: [
+    ["Up the river, Ember One. Below the trees nobody sees you.", "a47go-1a"],
+  ] },
+  a47Seen: { who: 'awacs', lines: [
+    ["They have you. So much for quiet.", "a47seen-1a"],
+  ] },
+  i47First: { who: 'whistler', lines: [
+    ["This is the camp kitchen calling, on the camp radio. If that is an engine I hear, I would like it to be yours.", "i47first-1a"],
+  ] },
+  x47Guns: { who: 'wing3', lines: [
+    ["Guns outside the fence first. Anything you like for those.", "x47guns-1a"],
+  ] },
+  x47Gun: { who: 'wing3', lines: [
+    ["Now the towers. Gun only. No missiles near those huts.", "x47gun-1a"],
+  ] },
+  v47Half: { who: 'evensong', lines: [
+    ["Three lamps left. They are asking headquarters what to do. Headquarters is asleep.", "v47half-1a"],
+  ] },
+  x47Hut: { who: 'wing3', lines: [
+    ["That was a hut! Those are ours in there!", "x47hut-1a"],
+  ] },
+  a47Hut: { who: 'awacs', lines: [
+    ["You hit a hut, Ember One. Come at them along the fence.", "a47hut-1a"],
+  ] },
+  x47Last: { who: 'wing3', lines: [
+    ["Not one more. Please.", "x47last-1a"],
+  ] },
+  d47Dark: { who: 'drover', lines: [
+    ["Nice and dark. Coming in. Somebody hold the river still.", "d47dark-1a"],
+  ] },
+  v47Boats: { who: 'evensong', lines: [
+    ["Gun boats, from down the river. They were told it was a fire.", "v47boats-1a"],
+  ] },
+  x47Boat: { who: 'wing3', lines: [
+    ["One boat down. Thank you.", "x47boat-1a"],
+  ] },
+  d47Down: { who: 'drover', lines: [
+    ["Drover is on the water. Watch your step, ladies and gentlemen.", "d47down-1a"],
+  ] },
+  d47Hit: { who: 'drover', lines: [
+    ["They are shooting at my boat. I only have the one.", "d47hit-1a"],
+  ] },
+  x47Run: { who: 'wing3', lines: [
+    ["They are on the landing. All of them. They are carrying each other.", "x47run-1a"],
+  ] },
+  i47Grass: { who: 'whistler', lines: [
+    ["Leave my seat to somebody else. There is an aircraft on the grass, and nobody is looking at it.", "i47grass-1a"],
+  ] },
+  i47Gun: { who: 'whistler', lines: [
+    ["There is a gun at the end of this strip. Would you mind?", "i47gun-1a"],
+  ] },
+  i47Roll: { who: 'whistler', lines: [
+    ["Three years. Let us see if my feet remember.", "i47roll-1a"],
+  ] },
+  i47Air: { who: 'whistler', lines: [
+    ["They remember. Whistler is in the air. Who am I following?", "i47air-1a"],
+  ] },
+  d47Load: { who: 'drover', lines: [
+    ["That is everybody. Drover is moving.", "d47load-1a"],
+  ] },
+  d47Up: { who: 'drover', lines: [
+    ["Off the water. Ninety passengers, and not one ticket.", "d47up-1a"],
+  ] },
+  v47Relief: { who: 'evensong', lines: [
+    ["Their relief flight is coming. It is six minutes late. That will go on their record.", "v47relief-1a"],
+  ] },
+  i47Home: { who: 'whistler', lines: [
+    ["Ember Three taught himself to land, you know. I only watched. Is he there?", "i47home-1a"],
+  ] },
+  a47Win: { who: 'awacs', lines: [
+    ["All of them are out. And one aircraft we did not come with.", "a47win-1a"],
+  ] },
+  a48Brief1: { who: 'awacs', lines: [
+    ["What the barges carry is made somewhere, Ember One. There is a warm wind out of the great fall.", "a48brief1-1a"],
+  ] },
+  i48Brief2: { who: 'whistler', lines: [
+    ["I loaded there for three years. You go in through the water. It looks like a wall. It is only water.", "i48brief2-1a"],
+  ] },
+  v48Brief3: { who: 'evensong', lines: [
+    ["Four stores of powder and one furnace. In by the water, out by the cliff. Nobody has ever left by air.", "v48brief3-1a"],
+  ] },
+  a48Go: { who: 'awacs', lines: [
+    ["There is a barge ahead of you with her lamp lit. Stay behind her.", "a48go-1a"],
+  ] },
+  i48Watch: { who: 'whistler', lines: [
+    ["Now watch her. She does not slow down.", "i48watch-1a"],
+  ] },
+  i48In: { who: 'whistler', lines: [
+    ["And in she goes. I told you.", "i48in-1a"],
+  ] },
+  a48Guns: { who: 'awacs', lines: [
+    ["They have seen you. The guns round the pool first.", "a48guns-1a"],
+  ] },
+  h48Hall: { who: 'harbourmaster', lines: [
+    ["That hall took us eleven years, pilot. I would ask you to leave it as it is.", "h48hall-1a"],
+  ] },
+  i48Now: { who: 'whistler', lines: [
+    ["Now you. Low, in the middle, and keep your eyes open. It is worth it.", "i48now-1a"],
+  ] },
+  i48Slow: { who: 'whistler', lines: [
+    ["Slower. The water does not mind waiting.", "i48slow-1a"],
+  ] },
+  a48Inside: { who: 'awacs', lines: [
+    ["Ember One, we have lost you. Ember One, where are you?", "a48inside-1a"],
+  ] },
+  v48Men: { who: 'evensong', lines: [
+    ["He has sent his people out by the stairs. He counts everything, but he does count them.", "v48men-1a"],
+  ] },
+  i48Again: { who: 'whistler', lines: [
+    ["Round to the right, and in again. She is still running.", "i48again-1a"],
+  ] },
+  i48One: { who: 'whistler', lines: [
+    ["One left. I stacked that one myself. Badly, I hope.", "i48one-1a"],
+  ] },
+  i48Door: { who: 'whistler', lines: [
+    ["The furnace door is open. Straight ahead as you come in. You cannot miss it.", "i48door-1a"],
+  ] },
+  h48Eleven: { who: 'harbourmaster', lines: [
+    ["Eleven years. Well. Watch your wings in the bend.", "h48eleven-1a"],
+  ] },
+  i48Out: { who: 'whistler', lines: [
+    ["That is the roof! Out! Keep right, and do not look back!", "i48out-1a"],
+  ] },
+  a48Out: { who: 'awacs', lines: [
+    ["Burner, Ember One. All of it.", "a48out-1a"],
+  ] },
+  v48Behind: { who: 'evensong', lines: [
+    ["It is right behind you.", "v48behind-1a"],
+  ] },
+  a48There: { who: 'awacs', lines: [
+    ["There you are. We saw the whole mountain sit down.", "a48there-1a"],
+  ] },
+  i48Quiet: { who: 'whistler', lines: [
+    ["Three years I listened to that water. It sounds better now.", "i48quiet-1a"],
+  ] },
+  a48Win: { who: 'awacs', lines: [
+    ["The Long Veil is only a waterfall again.", "a48win-1a"],
+  ] },
+  a49Brief1: { who: 'awacs', lines: [
+    ["They are burning the forest to burn what is in it. The wind is toward Hundred Steps, and there are eight hundred people on the stairs.", "a49brief1-1a"],
+  ] },
+  d49Brief2: { who: 'drover', lines: [
+    ["Three boats with full bellies. But in that smoke I could not find my own nose. You fly the line, we drop where you have been.", "d49brief2-1a"],
+  ] },
+  i49Brief3: { who: 'whistler', lines: [
+    ["Low along the slope, on this side of the fire. I would come along, but they have given me a desk for the day.", "i49brief3-1a"],
+  ] },
+  d49Go: { who: 'drover', lines: [
+    ["Drovers One to Three, on our way. Come along behind us, Ember One.", "d49go-1a"],
+  ] },
+  v49Island: { who: 'evensong', lines: [
+    ["I count one island too many in the Sleeping Pool. I have counted it twice.", "v49island-1a"],
+  ] },
+  a49Fire: { who: 'awacs', lines: [
+    ["There it is. It will be over the ridge in two minutes.", "a49fire-1a"],
+  ] },
+  d49Mark: { who: 'drover', lines: [
+    ["Fly low over the marks. Where you have been, I see a light. Where I see a light, it rains.", "d49mark-1a"],
+  ] },
+  d49See: { who: 'drover', lines: [
+    ["I see your light. Water on its way.", "d49see-1a"],
+  ] },
+  d49Full: { who: 'drover', lines: [
+    ["Tank is full and we are climbing. She flies like a bathtub, because she is one.", "d49full-1a"],
+  ] },
+  d49Blind: { who: 'drover', lines: [
+    ["I cannot see a thing. Half of that was for the frogs. Mark it for me.", "d49blind-1a"],
+  ] },
+  v49Come: { who: 'evensong', lines: [
+    ["Two of theirs. They have orders to let it burn.", "v49come-1a"],
+  ] },
+  d49Hit: { who: 'drover', lines: [
+    ["Somebody is shooting at my bathtub!", "d49hit-1a"],
+  ] },
+  d49Lost: { who: 'drover', lines: [
+    ["One of mine is down. Two parachutes. Keep going.", "d49lost-1a"],
+  ] },
+  v49Half: { who: 'evensong', lines: [
+    ["Half of the line is laid. The people on the steps have started to sing. I do not know the song.", "v49half-1a"],
+  ] },
+  i49Near: { who: 'whistler', lines: [
+    ["It is nearly at the line. That piece, now!", "i49near-1a"],
+  ] },
+  a49Through: { who: 'awacs', lines: [
+    ["It is through the line. Get water on it before it is at the steps!", "a49through-1a"],
+  ] },
+  d49Holds: { who: 'drover', lines: [
+    ["It came to the wet and lay down. Good dog.", "d49holds-1a"],
+  ] },
+  a49Steps: { who: 'awacs', lines: [
+    ["Fire at the foot of the steps.", "a49steps-1a"],
+  ] },
+  d49Steps: { who: 'drover', lines: [
+    ["Too late there. Next one, next one!", "d49steps-1a"],
+  ] },
+  a49Last: { who: 'awacs', lines: [
+    ["One more, and there is nowhere left to stand.", "a49last-1a"],
+  ] },
+  a49Bomb: { who: 'awacs', lines: [
+    ["That one was for the temple. It is still standing. It has stood through worse.", "a49bomb-1a"],
+  ] },
+  a49People: { who: 'awacs', lines: [
+    ["They are passing up water by hand, on every stair. Eight hundred of them.", "a49people-1a"],
+  ] },
+  d49Closed: { who: 'drover', lines: [
+    ["That is the line. All eight. Let it come and have a look.", "d49closed-1a"],
+  ] },
+  i49Lit: { who: 'whistler', lines: [
+    ["That desk was boring. I am coming out. Leave me one of the men who lit this.", "i49lit-1a"],
+  ] },
+  a49Win: { who: 'awacs', lines: [
+    ["The fire is out at the foot of the steps. Drover says he has been wetter, but not often.", "a49win-1a"],
+  ] },
+  a50Brief1: { who: 'awacs', lines: [
+    ["One island in the Sleeping Pool was never on the map, Ember One. Yesterday we counted it twice.", "a50brief1-1a"],
+  ] },
+  h50Brief2: { who: 'harbourmaster', lines: [
+    ["I asked them to let it lie. I want that written down somewhere. I did ask.", "h50brief2-1a"],
+  ] },
+  s50Brief3: { who: 'stilt', lines: [
+    ["My grandmother told us about a stone man in the river, who carried people across for nothing. One night he was gone. Now you know what I know.", "s50brief3-1a"],
+  ] },
+  a50Go: { who: 'awacs', lines: [
+    ["Down the river to the Pool. Have a look at it. Only a look.", "a50go-1a"],
+  ] },
+  v50Still: { who: 'evensong', lines: [
+    ["There is nobody on their radio tonight. Nobody at all. I do not like it.", "v50still-1a"],
+  ] },
+  i50Frogs: { who: 'whistler', lines: [
+    ["Listen. The frogs have stopped.", "i50frogs-1a"],
+  ] },
+  v50Crane: { who: 'evensong', lines: [
+    ["One crane down. It has a limp now.", "v50crane-1a"],
+  ] },
+  i50Wheel: { who: 'whistler', lines: [
+    ["That was a wheel! I greased that wheel for a year. Badly!", "i50wheel-1a"],
+  ] },
+  i50With: { who: 'whistler', lines: [
+    ["Two more for you. I know this thing from the inside, and I hated every deck of it.", "i50with-1a"],
+  ] },
+  s50Near: { who: 'stilt', lines: [
+    ["We see its lamps from the bridge! We see it from the bridge!", "s50near-1a"],
+  ] },
+  s50Bells: { who: 'stilt', lines: [
+    ["We hear it now. Every bell in the market is ringing. Nobody is asleep, believe me.", "s50bells-1a"],
+  ] },
+  s50Him: { who: 'stilt', lines: [
+    ["That is him. That is the old ferryman. They built it round him.", "s50him-1a"],
+  ] },
+  v50Leave: { who: 'evensong', lines: [
+    ["They are leaving it, in every boat they have. Let them go, Ember One. They are only tired.", "v50leave-1a"],
+  ] },
+  s50Stands: { who: 'stilt', lines: [
+    ["He is still standing. The river just goes around him. My grandmother would tell us all to go home and sleep.", "s50stands-1a"],
+  ] },
+  h50Wet: { who: 'harbourmaster', lines: [
+    ["I am on the bank. I have wet feet, and nothing left to count. It is a curious feeling. Good night, pilot.", "h50wet-1a"],
+  ] },
+  a50Win: { who: 'awacs', lines: [
+    ["It is over. The river is going around it. It will do that for a long time.", "a50win-1a"],
+  ] },
+  a50End1: { who: 'awacs', lines: [
+    ["The Thousand Mouths are open, and nobody has to pay to go down them.", "a50end1-1a"],
+  ] },
+  a50End2: { who: 'awacs', lines: [
+    ["Get some rest, Ember One. The next road goes up.", "a50end2-1a"],
+  ] },
+  fyArrive: { who: 'awacs', lines: [
+    ["Ember One, that island is moving. That is not an island.", "fyarrive-1a"],
+  ] },
+  fyHow: { who: 'awacs', lines: [
+    ["Guns under the trees, and four cranes that push it along. Start with those.", "fyhow-1a"],
+  ] },
+  fyUnder: { who: 'awacs', lines: [
+    ["Its guns cannot look down its own sides. Stay low along the river.", "fyunder-1a"],
+  ] },
+  fyDoors: { who: 'awacs', lines: [
+    ["It breathes through those doors, one side and then the other. Hit the wheels while they stand open!", "fydoors-1a"],
+  ] },
+  fyPut: { who: 'awacs', lines: [
+    ["That lamp in his hand is what drives it. Put out the lamp, and leave the old man standing.", "fyput-1a"],
+  ] },
+  fyOpen: { who: 'awacs', lines: [
+    ["The deck is opening. Something is standing up in there. Ember One, what is that?", "fyopen-1a"],
+  ] },
+  fyFall: { who: 'awacs', lines: [
+    ["It is breaking up. Get away from the river!", "fyfall-1a"],
+  ] },
+  fyDown: { who: 'awacs', lines: [
+    ["The works are gone. And he is still standing.", "fydown-1a"],
+  ] },
+  fyCapt1: { who: 'harbourmaster', lines: [
+    ["I am sorry you had to see it. Nobody was to see it.", "fycapt1-1a"],
+  ] },
+  fyCapt2: { who: 'harbourmaster', lines: [
+    ["Two of my wheels are gone. Please stop now.", "fycapt2-1a"],
+  ] },
+  fyCapt3: { who: 'harbourmaster', lines: [
+    ["Let him go, then. He was never ours.", "fycapt3-1a"],
+  ] },
+  fyWing: { who: 'wing', lines: [
+    ["The trees are falling off it. It just keeps coming up.", "fywing-1a"],
+  ] },
+  fyWing2: { who: 'wing', lines: [
+    ["Look at him. He was there all the time.", "fywing2-1a"],
+  ] },
+  fySteps1: { who: 'harbourmaster', lines: [
+    ["Shut the doors. Shut all of them, and keep her moving.", "fysteps1-1a"],
+  ] },
+  fyFlood: { who: 'awacs', lines: [
+    ["It is lifting its bow. It is going to throw the river at you. Climb!", "fyflood-1a"],
+  ] },
+  fyHit1: { who: 'harbourmaster', lines: [
+    ["The river takes what is low. I did warn them.", "fyhit1-1a"],
+  ] },
+  fyMiss1: { who: 'harbourmaster', lines: [
+    ["Over it. Well flown. I mean that.", "fymiss1-1a"],
+  ] },
+  fySky: { who: 'awacs', lines: [
+    ["Mortars, straight up! The sky is going to burn. Get down to the trees!", "fysky-1a"],
+  ] },
+  fyHit2: { who: 'harbourmaster', lines: [
+    ["You should have stayed with the trees.", "fyhit2-1a"],
+  ] },
+  fyMiss2: { who: 'harbourmaster', lines: [
+    ["Under it. You learn this country quickly.", "fymiss2-1a"],
+  ] },
+  fyLamp: { who: 'awacs', lines: [
+    ["That lamp is turning to you. Get out of its light!", "fylamp-1a"],
+  ] },
+  fyHit3: { who: 'harbourmaster', lines: [
+    ["They told me it was only a lamp.", "fyhit3-1a"],
+  ] },
+  fyMiss3: { who: 'harbourmaster', lines: [
+    ["Again. Turn it on him again.", "fymiss3-1a"],
+  ] },
 };
 
 // music, in audio/music/: each track and the level that evens out its loudness. title and fight are the title
 // screen and the flying; hangar is the hangar and the briefing; debrief follows a mission; sting holds the two
 // short pieces played once when a mission is won or lost.
-export const MUSIC = {"title": [["title-sundown", 0.61]], "fight": [["fight-afterburner", 0.55], ["fight-bandits", 0.65], ["fight-crosswind", 0.6], ["fight-ironwing", 0.56], ["fight-redline", 0.56], ["fight-vanguard", 0.52]], "boss": [["boss-leviathan", 0.53]], "brief": [["brief-coldlight", 1.1]], "dawn": [["dawn-longswell", 0.63]], "debrief": [["debrief-afterglow", 1.12]], "desert": [["desert-cinnabar", 0.6]], "duel": [["duel-crossfire", 0.55]], "hangar": [["hangar-standby", 0.68]], "home": [["home-firstlight", 0.9], ["home-landfall", 0.63]], "last": [["last-evensong", 0.58]], "longnight": [["longnight-vesperbell", 0.64]], "low": [["low-undertow", 1.07]], "menu": [["menu-harrow", 0.65]], "mist": [["mist-smalllight", 0.69]], "north": [["north-longsound", 0.55]], "patience": [["patience-saltgrinder", 0.55]], "storm": [["storm-thunderhead", 0.58]], "sting": {"act": ["sting-act", 1.22], "lose": ["sting-lose", 0.92], "takeoff": ["sting-takeoff", 0.79], "win": ["sting-win", 0.98]}};
+export const MUSIC = {"ferryman": [["ferryman-drownedbell", 0.55]], "delta": [["delta-undergreen", 0.79]], "title": [["title-sundown", 0.61]], "fight": [["fight-afterburner", 0.55], ["fight-bandits", 0.65], ["fight-crosswind", 0.6], ["fight-ironwing", 0.56], ["fight-redline", 0.56], ["fight-vanguard", 0.52]], "boss": [["boss-leviathan", 0.53]], "brief": [["brief-coldlight", 1.1]], "dawn": [["dawn-longswell", 0.63]], "debrief": [["debrief-afterglow", 1.12]], "desert": [["desert-cinnabar", 0.6]], "duel": [["duel-crossfire", 0.55]], "hangar": [["hangar-standby", 0.68]], "home": [["home-firstlight", 0.9], ["home-landfall", 0.63]], "last": [["last-evensong", 0.58]], "longnight": [["longnight-vesperbell", 0.64]], "low": [["low-undertow", 1.07]], "menu": [["menu-harrow", 0.65]], "mist": [["mist-smalllight", 0.69]], "north": [["north-longsound", 0.55]], "patience": [["patience-saltgrinder", 0.55]], "storm": [["storm-thunderhead", 0.58]], "sting": {"act": ["sting-act", 1.22], "lose": ["sting-lose", 0.92], "takeoff": ["sting-takeoff", 0.79], "win": ["sting-win", 0.98]}};
