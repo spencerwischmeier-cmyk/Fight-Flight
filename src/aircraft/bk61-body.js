@@ -1,7 +1,7 @@
 // The BK-61 Bodkin's body: a dragonfly's: a small head, a deep short chest that carries all four wings, and behind it a long thin tail that is the spine carried on, over the pipe and far past it.
 // It breathes over its shoulders: behind the seat the back narrows to a ridge, and a mouth stands on either side of it.
 import * as K from '../airframe-kit.js';
-import { barrel, endWall, flow, lune, mouth, over, ramp, roof, sheet, smax, spread, track } from './blend.js';
+import { barrel, endWall, flow, lune, mouth, over, point, ramp, roof, sheet, smax, spread, track } from './blend.js';
 
 const { lerp, clamp } = K;
 export const NOSE_Z = -7.9, TAIL_Z = 2.9, LIP = -2.25, ENGINE = { x: 0, y: -0.23 }, BOOM = { y: 0.42, r: 0.25, end: 9.55 };
@@ -31,6 +31,7 @@ export function* shell({ far = false, plain = false, uvTop, uvBottom, pipes }) {
   skin.push(trunks); yield;
   const m = mouth({ edge: trunks.userData.rows[0], inner: FORE.topY, sign: 1, uv: uvTop, plain, reach: 2.0, thick: 0.034, parts: [[-2, -0.15], [0.15, 2]] }); skin.push(...m.skin); dark.push(...m.dark, roof({ body: FORE, side: 1, from: LIP + 1.05, to: LIP + 2.75, plain })); yield;
   skin.push(...endWall({ body: AFT, pipes }));
+  skin.push(point(BODY, uvTop));
   return { skin, dark };
 }
 // ---- the four wings: two pairs, long, narrow, widest two thirds of the way out as a dragonfly's are, the front pair leaning a little forward and lifted, the hind pair leaning back and lowered, so that from behind they are two and not one

@@ -7,7 +7,7 @@
 //   mouth(...)              an intake that is the skin itself: a second underside (or back) that begins on a raked line; rolled lip, painted throat, dark duct
 //   endWall(...)            the body's end round its pipes
 import * as K from '../airframe-kit.js';
-import { ductUV, wallUV } from './duct-look.js';
+import { wallUV } from './duct-look.js';
 
 const { lerp, clamp } = K;
 export const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -55,7 +55,7 @@ export function mouth({ edge, inner, sign = -1, thick = 0.045, reach = 2.6, uv, 
     const T = thick, rolled = plain ? [line, roll(T * 0.5, -0.012), roll(T, 0.3)] : [line, roll(T * 0.12, -0.012), roll(T * 0.4, -0.017), roll(T * 0.75, -0.004), roll(T * 0.95, 0.05), roll(T * 1.1, 0.35)];
     skin.push(K.surface(rolled, put, [0, -sign, 0]));
     const zs = [0.35, 1.0, reach * 0.65, reach], wall = zs.map((d, i) => { const k = i / 3; return line.map((p, j) => { const q = rolled.at(-1)[j], z = p[2] + d, x = q[0] * lerp(1, 0.72, k), y1 = inner(z, x); return [x, lerp(q[1], y1, k * k * 0.98), z]; }); });
-    dark.push(K.surface(wall, plain ? K.DARK_UV : ductUV(zs), [0, -sign, 0]));
+    dark.push(K.surface(wall, plain ? K.DARK_UV : wallUV(0, 0.99), [0, -sign, 0]));          // (into the dark, and no engine's face at its end: drawn out along a closing slit its blades were a row of teeth)
   }
   return { skin, dark };
 }
@@ -63,11 +63,13 @@ export function mouth({ edge, inner, sign = -1, thick = 0.045, reach = 2.6, uv, 
 // in at the mouth from low ahead and out through the back into the sky (round 42: Celandine, Levanter, Bradawl, Moonwort).
 export function roof({ body, side = -1, from, to, plain = false }) {
   const Y = side > 0 ? body.topY : body.bottomY, zs = spread(from, to, plain ? 2 : 5), n = plain ? 8 : 16;
-  return K.surface(zs.map(z => Array.from({ length: n + 1 }, (_, c) => { const x = Math.sin((c / n - 0.5) * Math.PI) * 0.97 * body.fus(z).w; return [x, Y(z, x), z]; })), plain ? K.DARK_UV : wallUV(0.3, 0.99), [0, side, 0]);
+  return K.surface(zs.map(z => Array.from({ length: n + 1 }, (_, c) => { const x = Math.sin((c / n - 0.5) * Math.PI) * 0.97 * body.fus(z).w; return [x, Y(z, x) - side * 0.03, z]; })), plain ? K.DARK_UV : wallUV(0.3, 0.99), [0, side, 0]);
 }
 // A weapon bay that stands in such a duct: a prow ahead of it parts the air, and nobody looks into the bay (or at the noses in it) from in front. `half`: its half width, `z0` where the bay begins, `z1` how far back its sides go.
 export const prow = ({ fore, aft, half, z0, z1, long = 0.6 }) => { const side = [[half, z1], [half, (z0 + z1) / 2], [half, z0 + 0.05], [half * 0.78, z0 - long * 0.5], [half * 0.42, z0 - long * 0.87]], path = [...side.map(([x, z]) => [-x, z]), [0, z0 - long], ...side.reverse()];
   return K.surface([0, 1].map(k => path.map(([x, z]) => [x, lerp(fore.bottomY(z, x) + 0.03, aft.bottomY(z, x) + 0.012, k), z])), (x, y, z, v, u) => [2 + 0.98 * u, 0.5 + 0.3 * Math.abs(2 * u - 1)], [0, 0, -1]); };
+// The very point of a nose: the first row of a body's skin is a ring four centimetres wide, and from straight ahead one saw the sky through it.
+export const point = (body, uv, long = 0.035) => { const z = body.noseZ, { w, yc } = body.fus(z), ring = Array.from({ length: 13 }, (_, i) => { const a = 2 * Math.PI * i / 12, x = Math.cos(a) * w; return [x, i % 12 === 0 || i === 6 ? yc : Math.sin(a) > 0 ? body.topY(z, x) : body.bottomY(z, x), z]; }); return K.surface([ring, ring.map(p => [p[0] * 0.55, yc + (p[1] - yc) * 0.55, z - long * 0.75]), ring.map(() => [0, yc, z - long])], (x, y, q) => uv(x, Math.max(q, z)), [0, 0, -1]); };
 // The body's end, closed but for its pipes ({ xs, y, r, ry }), in soot (the picture's patch for it); `coat`: in the coat.
 export function endWall({ body, n = 81, pipes = null, coat = null }) {
   const z = body.tailZ, w = body.fus(z).w, lo = [[], []], hi = [[], []], cy = pipes?.y ?? body.fus(z).yc;

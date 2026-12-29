@@ -1,6 +1,6 @@
 // The MW-46 Moonwort's body: a falcon's: short, deep-chested, one edge that runs from the beak into the crescent of the wing. The mouth is a smile under the chest.
 import * as K from '../airframe-kit.js';
-import { bell, endWall, flow, lune, mouth, over, prow, ramp, roof, sheet, spread, track } from './blend.js';
+import { bell, endWall, flow, lune, mouth, over, point, prow, ramp, roof, sheet, spread, track } from './blend.js';
 
 const { lerp, clamp } = K;
 export const NOSE_Z = -7.3, TAIL_Z = 5.0, LIP = -3.0, ENGINE = { x: 0, y: 0.0 }, WY = 0.1;
@@ -31,6 +31,7 @@ export function* shell({ far = false, plain = false, uvTop, uvBottom, pipes }) {
   const m = mouth({ edge: trunks.userData.rows[0], inner: FORE.bottomY, uv: uvBottom, plain, reach: 2.4 }); skin.push(...m.skin); dark.push(...m.dark, roof({ body: FORE, from: LIP + 0.95, to: LIP + 3.1, plain })); yield;
   if (!plain) dark.push(prow({ fore: FORE, aft: AFT, half: 0.64, z0: -0.6, z1: 0.4 }));
   skin.push(...endWall({ body: AFT, pipes }));
+  skin.push(point(BODY, uvTop));
   return { skin, dark };
 }
 // ---- the crescent: front and rear edge as lines over x, open. It turns about PIVOT: its root is a round shoulder (RADIUS about the pivot) that slides under the glove, so that open or shut nothing gapes.

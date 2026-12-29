@@ -1,6 +1,6 @@
 // The CL-29 Celandine's body and its two kinds of blade: a swallow. A small pointed body whose edge runs into two thin curved wings, and two long blades that trail far behind it with the jet between them.
 import * as K from '../airframe-kit.js';
-import { endWall, flow, lune, mouth, over, ramp, roof, sheet, spread, track } from './blend.js';
+import { endWall, flow, lune, mouth, over, point, ramp, roof, sheet, spread, track } from './blend.js';
 
 const { lerp, clamp } = K;
 export const NOSE_Z = -7.2, TAIL_Z = 3.5, LIP = -2.35, ENGINE = { x: 0, y: 0.08 }, WY = 0.2;
@@ -32,6 +32,7 @@ export function* shell({ far = false, plain = false, uvTop, uvBottom, pipes }) {
   skin.push(trunks); yield;
   const m = mouth({ edge: trunks.userData.rows[0], inner: FORE.bottomY, uv: uvBottom, plain, reach: 2.2, thick: 0.04, parts: [[-2, -0.2], [0.2, 2]] }); skin.push(...m.skin); dark.push(...m.dark, roof({ body: FORE, from: LIP + 1.05, to: LIP + 3.0, plain })); yield;
   skin.push(...endWall({ body: AFT, pipes }));
+  skin.push(point(BODY, uvTop));
   return { skin, dark };
 }
 // ---- the wing: a drawn bow. Its two edges as lines over x; its ends rise. Ahead of it the edge of the body runs into its front without a corner

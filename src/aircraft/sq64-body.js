@@ -1,7 +1,7 @@
 // The SQ-64 Squall's body: a long box with a bird's head: a blunt round bow, a back as flat as a deck for the twelve doors in it, and a belly that hangs in one long curve. The wing is the longest and
 // thinnest of all, laid across the shoulders; a strut each side holds it from a sponson low on the flank, and in the front of each sponson is a mouth.
 import * as K from '../airframe-kit.js';
-import { endWall, flow, lune, over, ramp, sheet, spread, track } from './blend.js';
+import { endWall, flow, lune, over, point, ramp, sheet, spread, track } from './blend.js';
 
 const { lerp, clamp } = K;
 export const NOSE_Z = -8.6, TAIL_Z = 6.3, ENGINE = { x: 0.52, y: 0.2 }, BACK_Y = 0.8;
@@ -23,6 +23,7 @@ export function* shell({ far = false, plain = false, uvTop, uvBottom, pipes }) {
   skin.push(sheet({ body: BODY, side: 1, zs, cols, uv: uvTop, across })); yield;
   skin.push(sheet({ body: BODY, side: -1, zs, cols, uv: uvBottom })); yield;
   skin.push(...endWall({ body: BODY, n: far ? 9 : 81, pipes, coat: far ? null : (x, z) => uvTop(x, z) }));
+  skin.push(point(BODY, uvTop));
   return { skin, dark: [] };
 }
 // ---- the wing: an albatross's: long, thin, a bend at the wrist, the hand swept back to a point
