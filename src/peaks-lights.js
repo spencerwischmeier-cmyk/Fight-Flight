@@ -1,5 +1,5 @@
 // Lanterns that are carried through a night (act 5, the four hundred of mission 47): each a warm point that never gets smaller than a finger's breadth of light however far it is, a wide faint glow round it, and near by its pool on the snow. One draw.
-// They cover what is behind them (snow in moonlight is bright: light that is only added to it is lost). From far off every second, then every fourth of them stands for all, brighter: a string of beads and not a painted line.
+// They cover what is behind them (snow in moonlight is bright: light that is only added to it is lost). From far off every second, every fourth, every eighth of them stands for all, brighter: a string of beads and not a painted line.
 //   const L = new CarriedLights(kit, 400);   L.n = how many;   L.put(j, i, x, y, z, k, east, south)   place j of the list: lantern number i, the hand that holds it, how brightly (0..1), the ground's lean there;   L.sent() after the last
 import { LIT, lightFor, many, sent, over, MID } from './delta-air.js';
 const VERT = /* glsl */`
@@ -7,10 +7,10 @@ precision highp float; attribute vec4 aAt, aHow; varying vec2 vAt; varying float
 ${LIT}
 void main() {
   vec3 lamp = vec3(nearest(aAt.xz), aAt.y).xzy - cameraPosition; float dist = length(lamp), sort = position.z, i = aAt.w; vAt = position.xy; vSort = sort; vWarm = fract(aHow.w * 7.3);
-  float two = smoothstep(500.0, 900.0, dist), four = smoothstep(1500.0, 2300.0, dist), mine = mod(i, 4.0) < 0.5 ? 1.0 : mod(i, 2.0) < 0.5 ? 1.0 - four : 1.0 - two, stands = 1.0 + 0.35 * two + 0.5 * four;      // (which of them are still there)
+  float two = smoothstep(220.0, 420.0, dist), four = smoothstep(600.0, 1000.0, dist), eight = smoothstep(1900.0, 2700.0, dist), mine = mod(i, 8.0) < 0.5 ? 1.0 : mod(i, 4.0) < 0.5 ? 1.0 - eight : mod(i, 2.0) < 0.5 ? 1.0 - four : 1.0 - two, stands = 1.0 + 0.2 * two + 0.25 * four + 0.35 * eight;      // (which of them are still there)
   float flick = 0.88 + 0.12 * sin(uTime * (5.0 + 4.0 * vWarm) + i * 2.1) * (1.0 - 0.6 * two), left = max(0.5, exp(-uHazeB * dist)); vK = aHow.x * mine * flick * left; if (vK < 0.01) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   vec3 p; if (sort > 1.5) { float r = 6.5; vec2 o = position.xy * r; p = (lamp + vec3(o.x, dot(o, aHow.yz) - 0.85, o.y)) * 0.988; vK *= smoothstep(1700.0, 900.0, dist); if (vK < 0.01) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } }
-  else { float r = sort < 0.5 ? max(0.34, dist * 0.0040 * sqrt(stands)) : max(2.6, dist * 0.0150 * sqrt(stands)); vec3 f = lamp / dist, side = normalize(vec3(-f.z, 0.0, f.x) + 1e-5), up = cross(side, f); p = (lamp + (side * position.x + up * position.y) * r) * (1.0 - min(0.12, 3.0 / dist)); vK *= min(1.0, 0.75 + 0.25 * stands); }
+  else { float r = sort < 0.5 ? max(0.34, dist * 0.0038 * sqrt(stands)) * (0.8 + 0.4 * vWarm) : max(2.6, dist * 0.0135 * sqrt(stands)); vec3 f = lamp / dist, side = normalize(vec3(-f.z, 0.0, f.x) + 1e-5), up = cross(side, f); p = (lamp + (side * position.x + up * position.y) * r) * (1.0 - min(0.12, 3.0 / dist)); vK *= min(1.0, 0.75 + 0.25 * stands); }
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
 }`, FRAG = /* glsl */`
 precision highp float; varying vec2 vAt; varying float vSort, vK, vWarm;
