@@ -51,9 +51,9 @@ export const STEPS = {
     },
   ],
   plan: () => ({ centre: [-250, 6200], span: 19500, aims: ['0.0', '1.0', '1.2|2.0', '2.1'], lines: [
-    [{ t: 0, side: 'goal', ring: { at: p2(T(8420, 10150)), r: 420, name: 'First Step' }, look: { at: p2(T(8420, 9900)), d: 0.8, yaw: -20, pitch: 30 } }, { t: 0.2, ...me([p2(T(6640, 13780)), p2(T(8380, 10500)), p2(T(8900, 8600)), p2(T(8420, 10100))], 1100) }],
-    [{ t: 0, side: 'goal', ring: { at: p2(T(9600, 4550)), r: 420, name: 'Second Step' }, look: { at: p2(T(9500, 4000)), d: 0.9, yaw: 25, pitch: 30 } }, { t: 0.35, note: 'A launch, in the mist', at: p2(T(9450, 3300)), h: 60 }, { t: 0.6, side: 'goal', ring: { at: p2(T(9200, -1840)), r: 460, name: 'Third Step' } }],
-    [{ t: 0, ...foe('heli', 1, 'Before the wall', p2(T(8990, -1700)), p2(T(9400, -1700)), 1470), look: { at: p2(T(9200, -1700)), d: 0.7, yaw: 15, pitch: 24 } }, { t: 0.5, ...foe('heavy', 2, 'For the wall', p2(T(9780, -5000)), p2(T(9250, -2200)), 2500) }],
+    [{ t: 0, side: 'goal', ring: { at: p2(T(8420, 10150)), r: 420, name: 'First Step' }, look: { at: p2(T(8420, 10100)), d: 0.62, yaw: -25, pitch: 44 } }, { t: 0.2, ...me([p2(T(6640, 13780)), p2(T(8380, 10500)), p2(T(8900, 8600)), p2(T(8420, 10100))], 1100) }],
+    [{ t: 0, side: 'goal', ring: { at: p2(T(9600, 4550)), r: 420, name: 'Second Step' }, look: { at: p2(T(9560, 4300)), d: 0.62, yaw: -6, pitch: 46 } }, { t: 0.35, note: 'A launch, in the mist', at: p2(T(9450, 3300)), h: 60 }, { t: 0.6, side: 'goal', ring: { at: p2(T(9200, -1840)), r: 460, name: 'Third Step' } }],
+    [{ t: 0, ...foe('heli', 1, 'Before the wall', p2(T(8990, -1700)), p2(T(9400, -1700)), 1470), look: { at: p2(T(9200, -1700)), d: 0.62, yaw: 0, pitch: 44 } }, { t: 0.5, ...foe('heavy', 2, 'For the wall', p2(T(9780, -5000)), p2(T(9250, -2200)), 2500) }],
   ] }),
 };
 
