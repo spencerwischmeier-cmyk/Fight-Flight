@@ -68,7 +68,7 @@ export class Kit {
   see(camera, time) {
     const c = camera.position, dt = Math.min(0.1, Math.max(0, time - (this.time ?? time))); this.time = time; const e = camera.matrixWorld.elements;
     for (const q of this.list) { const x = wrap(q.x + MID - c.x), z = wrap(q.z + MID - c.z), d = Math.hypot(x, z); q.o.visible = d < q.see + q.r && q.hid !== true && (d < q.r + 400 || -(x * e[8] + z * e[10]) + q.r + 400 + c.y * Math.abs(e[9]) > 0); if (q.o.visible && q.sight) q.sight.see(); }
-    if (this.land.A.high && this.land.H.whole) this._behind(c);
+    if (this.land.A.high && this.land.H.whole && !this.land.nohide) this._behind(c);
     if (this.lit) this.lit.visible = this.lamps.value > 0.001;
     for (const f of this.every) f(camera, time, dt);
   }
