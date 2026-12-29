@@ -287,10 +287,12 @@ function order() {                            // true while there is something t
       }
     });
   }
-  const O = ordering, t = performance.now(); gov.pause(20);          // (these frames say nothing of what the chip can do)
+  const O = ordering, t = performance.now(), calm = !!table?.on && !holding; gov.pause(20); table?.pace?.pause();          // (these frames say nothing of what the chip can do)
+  // (while a briefing is looked at: one at every third picture. A country's forty at once were half a second of the great foe's coming up at fifteen pictures a second. Round 41)
+  if (calm && O.i < O.list.length && (O.turn = (O.turn ?? 0) + 1) % 3) return true;
   if (O.i < O.list.length) {
     renderer.setRenderTarget(world.hdr);      // (what it is drawn into is part of what a shader is built for)
-    try { do renderer.compile(O.list[O.i++], camera, jet.scene); while (O.i < O.list.length && performance.now() - t < 3); } catch (e) { console.warn('shaders ahead', e); O.i = O.list.length; }
+    try { do renderer.compile(O.list[O.i++], camera, jet.scene); while (!calm && O.i < O.list.length && performance.now() - t < 3); } catch (e) { console.warn('shaders ahead', e); O.i = O.list.length; }
     renderer.setRenderTarget(null);
     return true;
   }

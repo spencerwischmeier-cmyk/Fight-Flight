@@ -18,12 +18,12 @@ export const STEPS = [
   { size: 0.5, glow: 2, spare: 3, cost: 0.21 },
 ];
 export const MODES = { auto: { top: 0, low: 7, start: 0 }, best: { top: 0, low: 4, start: 0 }, smooth: { top: 2, low: 7, start: 2 } };      // (the setting "Picture")
-const FLIGHT = 1500, TABLE = 550, BUSY = 9;          // (sums a point of a picture of the flight, and of the table, at step 0; ms of script in a frame from which on its length says nothing of the chip)
+const FLIGHT = 1500, TABLE = 550, BUSY = 9, STUMBLE = 850;          // (sums a point of a picture of the flight, and of the table, at step 0; ms of script in a frame from which on its length says nothing of the chip)
 
 export class TablePace {
   // flight: the flight's own governor, if there is one; still: nothing is ever given up (the checks' pictures)
   constructor({ get = null, set = null, flight = null, still = false } = {}) {
-    this.get = get; this.flight = flight; this.still = still; this.told = 0;
+    this.get = get; this.flight = flight; this.still = still; this.told = 0; this.run = 0;
     this.gov = new Governor({ get, set, ladder: STEPS, ranges: MODES, name: 'table', mode: this._mode() }); if (get?.('table-' + this.gov.mode) == null) this._guess();
   }
   _mode() { const m = this.get?.('picture'); return MODES[m] ? m : 'auto'; }
@@ -33,7 +33,13 @@ export class TablePace {
   open() { const m = this._mode(), f = this.flight; if (m !== this.gov.mode) this.gov.setMode(m); this.gov.pause(5); this.gov.wait = Math.max(this.gov.wait, 12000);      // (a finer step is tried late: a try that fails is a third of a second of late frames, and a briefing is short)
     if (f?.sure && !this.gov.sure) { this.gov.pace = f.pace; this.gov.sure = true; } }
   // A frame took `ms`, and `work` of them went into the page's own script: one that was long because something was laid out says nothing of the chip. True: another step.
-  frame(ms, work = 0) { if (this.still || !(ms > 0) || ms > 400) return false; if (work > BUSY && ms < work + 24 && this.told++ < 180) return false; this.told = 0; return this.gov.frame(ms, false, false); }
+  // Nor does a stumble: a new thing's first drawing, a picture sent to the chip, half a second of it now and then. Late frames count from when they have gone on for nearly a second (at once while a finer step is on trial).
+  frame(ms, work = 0) {
+    if (this.still || !(ms > 0) || ms > 400) return false; if (work > BUSY && ms < work + 24 && this.told++ < 180) return false; this.told = 0;
+    const g = this.gov, late = ms > g.pace * 1.4; this.run = late ? this.run + ms : Math.max(0, this.run - ms * 0.5); if (late && this.run > STUMBLE) this.sure = true; else if (this.run === 0) this.sure = false;
+    if (late && !this.sure && !(g.trial > 0)) return false; return g.frame(ms, false, false);
+  }
+  pause(frames = 12) { this.run = 0; this.gov.pause(frames); }          // (others' work is on the chip just now)
   get step() { return this.still ? 0 : this.gov.step; }
   get now() { return STEPS[this.step]; }
   get size() { return this.now.size; }
