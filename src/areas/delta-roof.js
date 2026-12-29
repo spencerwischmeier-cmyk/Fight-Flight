@@ -45,8 +45,8 @@ export const BANK_GLSL = /* glsl */`
   if (vRel.z > 0.01 && inside > 0.5) {
     float top9 = vRel.y, a9 = clamp(vRel.x, 0.0, top9), l9 = max(length(rd.xz), 1e-3), m9 = rd.y / l9, far9 = dist * l9, moved9 = 0.0; vec2 go9 = rd.xz / l9; int hit9 = 0;      // (hit9: 1 the tops, 2 the side, 3 mud or water)
     float s9 = (textureLod(uOpen, uv2, 0.0).g - 0.50196) * 255.0;
-    if (s9 > -100.0 || a9 < top9 - 0.5) {
-      float t0 = m9 < -1e-4 ? (a9 - top9) / -m9 : -1e6; bool over9 = t0 > -0.98 * far9; t0 = max(t0, -0.98 * far9);
+    if (s9 > -34.0 || a9 < top9 - 0.5) {
+      float t0 = m9 < -1e-4 ? (a9 - top9) / -m9 : -1e6; bool over9 = t0 > -0.98 * far9; t0 = max(t0, -0.98 * far9); if (a9 < 0.5 && -t0 < s9 - 16.0) over9 = false;      // (so far out in the river no tree can stand before it)
       if (over9 && forestAt(land + go9 * t0, p + go9 * t0, 1.0) > 0.0) { hit9 = 1; moved9 = t0; }
       else {
         float low9 = a9 * smoothstep(5.0, 11.0, a9), t1 = m9 < -1e-4 ? min(low9 / -m9, 200.0) : 200.0, t = 0.0, c = t0 > -0.01 ? -1.0 : forestAt(land, p, a9 / top9);
@@ -57,7 +57,7 @@ export const BANK_GLSL = /* glsl */`
     }
     if (hit9 > 0) {
       vec2 by9 = go9 * moved9; p += by9; land += by9; uv += by9 / (2.0 * uHalf); uv2 = uv + 0.5 / UGRID; high9 = clamp((a9 + m9 * moved9) / max(top9, 1.0), 0.0, 1.0); bank0 = hit9 < 3 ? vRel.z : 0.0;
-      side9 = vWorld.y - a9 + high9 * top9; if (hit9 == 3 && s9 < 60.0) shade9 = mix(0.42, 1.0, smoothstep(-1.0, 13.0, -forestAt(land, p, 0.6)));      // (the mud under the first branches, and the water beside it)
+      side9 = vWorld.y - a9 + high9 * top9; if (hit9 == 3 && s9 < 9.0) shade9 = mix(0.42, 1.0, smoothstep(-1.0, 13.0, -forestAt(land, p, 0.6)));      // (the mud under the first branches, and the water beside it)
       if (hit9 == 2) { wall9 = 1.0; vec2 e9 = vec2(24.0 / (2.0 * uHalf), 0.0), w9 = vec2(textureLod(uOpen, uv2 + e9, 0.0).g - textureLod(uOpen, uv2 - e9, 0.0).g, textureLod(uOpen, uv2 + e9.yx, 0.0).g - textureLod(uOpen, uv2 - e9.yx, 0.0).g); w9 = normalize(w9 - go9 * 0.01); flat1 = normalize(vec3(w9.x, 0.45, w9.y)); metres = px9; goX = vec2(px9, 0.0); goY = vec2(0.0, px9); }
       else if (a9 < top9 - 0.5) { float k9 = smoothstep(0.5, 3.0, top9 - a9); flat1 = normalize(mix(flat1, vec3(0.0, 1.0, 0.0), k9)); float n9 = max(-rd.y, 0.03); metres = mix(metres, px9 * max(inversesqrt(n9), 0.26 / n9), k9); goX = mix(goX, vec2(-go9.y, go9.x) * px9, k9); goY = mix(goY, go9 * px9 / n9, k9); }
       lodM = log2(metres); vec2 q9 = p + vWorld.y * vec2(0.30, 0.20); mid = textureLod(uNoise, q9 / 330.0, max(0.0, lodM - 1.4)).r; fine = textureLod(uNoise, q9 / 41.0, lodM + 2.632268).g;
@@ -95,8 +95,8 @@ export const MIRROR_GLSL = /* glsl */`
     if (fallK < 0.2) {
       float sd8 = mix(0.022, 0.085, rough9); vec3 n8 = normalize(vec3(rN.x, rN.y * mix(1.8, 1.0, near7), rN.z)); sd8 *= 1.0 - 0.5 * near7; if (night9 < 0.5) { r9 = reflect(rd, n8); r9.y = sqrt(r9.y * r9.y + 0.0010) + sd8 * 0.8; r9 = normalize(r9); flat9 = max(length(r9.xz), 1e-3); far9 = skyAt(r9) * (0.80 + 0.20 * vCloud); far9 = mix(far9, vec3(dot(far9, vec3(0.3, 0.6, 0.1))) * vec3(1.06, 1.0, 0.94), 0.30 * uDayK.w); }
       float g8 = 1.0 - clamp(dot(-rd, n8), 0.0, 1.0); f9 = mix(0.02 + 0.98 * pow(g8, 5.0 * exp(-2.69 * sd8)) / (1.0 + 22.7 * sd8 * sd8 * sqrt(sd8)), f9, night9); f9 = min(f9 * (1.0 + 0.9 * uDayK.w), 0.95);
-      vec3 v8 = mat3(viewMatrix) * r9; if (v8.z < -0.1) { vec2 at8 = vec2(projectionMatrix[0][0] * v8.x, projectionMatrix[1][1] * v8.y) / -v8.z, rim8 = clamp((1.0 - abs(at8)) * 3.6, 0.0, 1.0); float edge8 = rim8.x * rim8.y;
-        if (edge8 > 0.0) { float d8 = sd8 * 1.9, j8 = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5) - 0.5; vec4 c8 = vec4(0.0); for (int i = 0; i < 3; i++) c8 += textureLod(uCloudTex, clamp(at8 + vec2(0.25 * d8 * j8, d8 * (float(i) - 1.0 + 0.7 * j8)), -0.99, 0.985) * 0.5 + 0.5, 0.0); c8 *= 0.33333; far9 = mix(far9, far9 * c8.a + c8.rgb, edge8); } }
+      vec3 v8 = mat3(viewMatrix) * r9; if (v8.z < -0.1 && f9 > 0.05) { vec2 at8 = vec2(projectionMatrix[0][0] * v8.x, projectionMatrix[1][1] * v8.y) / -v8.z, rim8 = clamp((1.0 - abs(at8)) * 3.6, 0.0, 1.0); float edge8 = rim8.x * rim8.y;
+        if (edge8 > 0.0) { float d8 = sd8 * 1.9, j8 = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5) - 0.5; vec4 c8 = 0.5 * (textureLod(uCloudTex, clamp(at8 + vec2(0.25 * d8 * j8, d8 * (0.7 * j8 - 0.55)), -0.99, 0.985) * 0.5 + 0.5, 0.0) + textureLod(uCloudTex, clamp(at8 + vec2(-0.25 * d8 * j8, d8 * (0.7 * j8 + 0.55)), -0.99, 0.985) * 0.5 + 0.5, 0.0)); far9 = mix(far9, far9 * c8.a + c8.rgb, edge8); } }
     }
 `;
 

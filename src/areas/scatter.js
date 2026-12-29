@@ -94,7 +94,7 @@ void main() {
     float l = length(g); if (l < 0.25) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } g /= l; at += g * (2.0 + 6.0 * own.z - s0) / max(l, 0.6); if ((textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).g - 0.50196) * 255.0 > 13.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }      // (one that was sent past its bank stood by itself in the river)
    
     // (every other one hangs in the wall behind and above those: curtains of lianas and heads that lean out over the water, or the wall over the first row is a painted slope)
-    if (fract(own.x * 11.7 + own.z * 5.1) < 0.5) { float foot0 = landAt(at + g * 8.0), top0 = landAt(at - g * 40.0); if (top0 - foot0 < 16.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } at -= g * 13.0; hung = mix(foot0, top0, 0.26 + 0.34 * own.y); } }
+    if (fract(own.x * 11.7 + own.z * 5.1) < 0.5) { float foot0 = landAt(at + g * 8.0), top0 = landAt(at - g * 40.0); if (top0 - foot0 < 16.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } at -= g * (9.0 + 14.0 * own.y); hung = mix(foot0, top0, 0.24 + 0.46 * own.y); } }
 #endif
   float ground = hung > -1e3 ? hung : landAt(at), high = wide * uHigh * (0.8 + 0.4 * own.y); vec3 foot = vec3(at.x - uEye.x, ground - cameraPosition.y, at.y - uEye.z), from;
 #ifdef STONE
@@ -102,13 +102,13 @@ void main() {
   from = foot + vec3((c * q.x - s * q.z) * wide * 0.5, (q.y * 0.5 + 0.30) * high, (s * q.x + c * q.z) * wide * 0.5); vUv = q.xz;
 #elif defined(CROWN)
 #if CROWN != 4
-  vec2 at8 = cameraPosition.xz + foot.xz; vec3 slow1 = vec3(textureLod(uNoise, at8 / 2900.0, 1.0).r, textureLod(uNoise, at8 / 790.0 + 0.37, 0.0).g, textureLod(uNoise, (at8 + ground * vec2(0.30, 0.20)) / 330.0, 0.0).r); vec4 grows1 = standOf(slow1.x, slow1.y, slow1.z, textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).b); float tone1 = 0.35 + 0.42 * own.z;
+  vec2 at8 = cameraPosition.xz + foot.xz; vec3 slow1 = vec3(textureLod(uNoise, at8 / 2900.0, 1.0).r, textureLod(uNoise, at8 / 790.0 + 0.37, 0.0).g, textureLod(uNoise, (at8 + ground * vec2(0.30, 0.20)) / 330.0, 0.0).r); vec4 open1 = textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0); vec4 grows1 = standOf(slow1.x, slow1.y, slow1.z, open1.b); float tone1 = 0.35 + 0.42 * own.z;
 #endif
   vec3 in1 = normalize(foot), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = cross(right, in1); float pick1 = fract(own.x * 7.13 + own.y * 3.71), down1 = smoothstep(0.42, 0.66, -in1.y + 0.10 * (own.z - 0.5)), row1 = float(CROWN);
 #if CROWN == 0
   // (a round head: from wherever it is seen it turns to the eye, and lies a little nearer than its place, or the roof it stands in would cut it)
-  // (which make: by the dice, and by what grows here. No tree stands in a creek)
-  if (grows1.z > 0.5 || grows1.w > 0.5 || (grows1.y > 0.5 && fract(own.z * 17.3) < 0.30)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } int make1 = 0; while (make1 < 7 && pick1 > UPTO[make1]) make1++; if (fract(pick1 * 13.7) < 0.55 * grows1.x) make1 = WETS[int(fract(pick1 * 57.3) * 3.999)]; else if (make1 > 4 && make1 != 6 && grows1.y > 0.5) make1 = 0;
+  // (which make: by the dice, and by what grows here. No tree stands in a creek, and none nearer than twenty metres to a river: that is the bank's own row, and a head of the roof was cut off by the water there)
+  if (open1.g > 0.4157 || grows1.z > 0.5 || grows1.w > 0.5 || (grows1.y > 0.5 && fract(own.z * 17.3) < 0.30)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } int make1 = 0; while (make1 < 7 && pick1 > UPTO[make1]) make1++; if (fract(pick1 * 13.7) < 0.55 * grows1.x) make1 = WETS[int(fract(pick1 * 57.3) * 3.999)]; else if (make1 > 4 && make1 != 6 && grows1.y > 0.5) make1 = 0;
   wide *= mix(MAKE[make1].x, MAKE[make1].y, pow(own.x, 1.7)) / mix(uSize.x, uSize.y, own.x * own.x) * (1.0 + 0.30 * grows1.y);
   from = foot + vec3(0.0, (-0.05 + 0.22 * own.y) * wide, 0.0) - in1 * wide * 0.36 + (right * position.x + up * position.y) * wide * 0.5; float col1 = float(make1 % 4); row1 = float(make1 / 4); tone1 = mix(MAKE[make1].z, MAKE[make1].w, own.z);
 #elif CROWN == 2
