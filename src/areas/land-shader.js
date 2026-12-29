@@ -5,6 +5,7 @@
 //   p (vec2, the world's metres), land (vec2, metres from the country's middle: vLand), h (metres up), steep (0 level to 1 a wall), Ng (the way the ground faces), metres (how much of the ground a point of the picture covers),
 //   w (vec4, how much of each of the four grounds), back (-1 in a hollow, 1 on the back of a ridge), open (0 to 1, how much sky it sees), mid, big, fine (noise 330 m, 2,900 m and 41 m across, about 0.5), dist, rd (metres from the eye, the way there)
 // `AREA.glsl.beds`: metres to be added to the height as the beds of the rock read it (land, vWorld, big, mid, fine are there): where they swell, thin out or bend.
+//   (`weigh`: words of its own before any of it is painted, on w, how much there is of each of its four grounds, and how, the picture that says so)
 //   and to change: alb (its colour), N (the way it faces, with its small relief), gloss (0 to 1: how much it shines), rocky, open
 // `AREA.glsl.relief`: see delta-roof.js, BANK_GLSL. `AREA.glsl.mirror`: what a river mirrors (far9: the sky's light, r9: the way there, f9: how much of a mirror it is), before the trees of the bank are laid over it; `AREA.glsl.road`: the sun's road on it, road9.
 // `AREA.glsl.light` comes after the light is laid on and before the haze: there is col as well (the finished colour) and uLamps (how brightly lamps show under this sky).
@@ -299,7 +300,7 @@ ${A.stream ? `  { vec4 st9 = textureLod(uStream, uv2, 0.0) * 255.0; float far9 =
   float h = vWorld.y + (mid - 0.5) * (abs(vWorld.y) < 9.0 ? 3.0 : 0.0), depth = max(-h, 0.0);
   vec4 w = vec4(how.rgb, max(1.0 - how.r - how.g - how.b, 0.0)); if (inside < 1.0) { vec4 out1 = vec4(${(A.rimGround ?? [0.45, 0.25, 0.1, 0.2]).map(f).join(', ')}); ${hasRock ? `out1[${rock}] += 1.6 * smoothstep(0.035, 0.16, steep + 0.05 * (mid - 0.5)) + 0.5 * smoothstep(0.52, 0.66, vSlow.y + 0.3 * (mid - 0.5));` : ''} out1[0] *= 1.6 * smoothstep(0.35, 0.62, big + 0.4 * (mid - 0.5)); out1 /= dot(out1, vec4(1.0)); w = mix(out1, w, inside); }      // (past the edge nobody has said what lies where: rock where it is steep, the first ground in broad sheets)
 ${rivers && L && (!L.words || L.banked) ? `  { vec4 only = vec4(0.0); only[${leaf}] = 1.0; w = mix(w, only, bank0 * smoothstep(-0.5, -3.0, shoreM)); w = mix(w, only, max(bank9 * smoothstep(0.03, 0.12, 1.0 - flat1.y), smoothstep(0.08, 0.24, 1.0 - flat1.y) * step(shoreM, -20.0) * inside)${hasRock ? ` * (1.0 - smoothstep(0.15, 0.5, how[${rock}]))` : ''}); }
-` : ''}  // each ground: its colour, its photograph where there is any of it
+` : ''}${A.glsl?.weigh ?? ''}  // each ground: its colour, its photograph where there is any of it
   vec2 d0 = ${dry}w.x > 0.03 ? ${look[0]} : vec2(0.0), d1 = ${dry}w.y > 0.03 ? ${look[1]} : vec2(0.0), d2 = ${dry}w.z > 0.03 ? ${look[2]} : vec2(0.0), d3 = ${dry}w.w > 0.03 ? ${look[3]} : vec2(0.0);
   vec4 tone = vec4(d0.x + d0.y, d1.x + d1.y, d2.x + d2.y, d3.x + d3.y);
   // (what stands up in one lies over what lies low in the other: an edge of stones and drifts, not a blur)

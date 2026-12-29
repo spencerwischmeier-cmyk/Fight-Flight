@@ -236,8 +236,13 @@ const LIGHT_WORDS = /* glsl */`
     col = mix(col, col8, snow * (1.0 - 0.5 * roof));
   }
 `;
+// (what lies where is told from above, a point every twenty metres: on a wall that is sixty or a hundred metres from point to point, and turf, scree and woods hung down it, and climbed it, in long triangles like the teeth of a saw. What is sheer is rock,
+// and where that begins is told by its own lean and by noise laid on the wall itself. Round 39)
+const WEIGH = /* glsl */`
+  if (steep > 0.30 && inside > 0.0) { float sheer4 = smoothstep(0.40, 0.50, steep + 0.12 * (mid - 0.5) + 0.34 * (textureLod(uNoise, vec2(p.x - p.y, vWorld.y * 0.8) / 59.0, max(0.0, lodM + 1.6)).g - 0.5)) * inside; how.r *= 1.0 - sheer4; w.y += (w.x + w.z + w.w) * sheer4; w.xzw *= 1.0 - sheer4; }
+`;
 export const GLSL = {
-  pars: PARS, light: LIGHT_WORDS, massif: true, seamless: true, streaked: true,      // (streaked: it draws its own water down the walls)
+  pars: PARS, weigh: WEIGH, light: LIGHT_WORDS, massif: true, seamless: true, streaked: true,      // (streaked: it draws its own water down the walls)
   // (a country without rivers has no shore: `wet` false)
   ground: GROUND_WORDS.replaceAll('SHORE_M', 'shoreM').replaceAll('RIVER_M', 'river'),
   // (the beds of the rock lie in folds: another way on every mountain, and steep in some)
