@@ -43,7 +43,7 @@ export function frame(eye, pts, free, fill = 1, lift = 0, turns = 10) {
 // ---- the names. Each: { w, on: [[x, y], ...] the points it names on the screen, old: 0 to 1 how much it is of a line gone by }; gives each x, y (its left top corner),
 // `ok` (it has a place), and keeps the place it had for as long as that will do.
 export const TALL = 17, tall = L => L.high ?? TALL;      // (the one that is spoken of is larger)
-const PLACES = []; for (const r of [20, 34, 52, 74, 100, 130, 165]) for (const [x, y, k] of [[1, -1, 0], [-1, -1, 2], [0.35, -1.3, 1], [-0.35, -1.3, 3], [1.3, -0.35, 5], [-1.3, -0.35, 6], [1, 0.8, 14], [-1, 0.8, 15]]) PLACES.push([x * r, y * r * 0.86, k + r * 0.42]);
+const PLACES = []; for (const r of [20, 34, 52, 74, 100, 130, 165]) for (const [x, y, k] of [[1, -1, 0], [-1, -1, 2], [0.35, -1.3, 1], [-0.35, -1.3, 3], [1.3, -0.35, 5], [-1.3, -0.35, 6], [1, 0.8, 14], [-1, 0.8, 15]]) PLACES.push([x * r, y * r * 0.86, k + r * 0.42, r]);
 const over = (a, b, m) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + m) * Math.max(0, Math.min(a.y + tall(a), b.y + tall(b)) - Math.max(a.y, b.y) + m);
 const side = (ax, ay, bx, by, cx, cy) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
 const cross = (a, b, c, d) => side(...a, ...b, ...c) * side(...a, ...b, ...d) < 0 && side(...c, ...d, ...a) * side(...c, ...d, ...b) < 0;
@@ -66,8 +66,8 @@ export function lay(labels, marks, free, blocks = []) {
     // (the point it hangs from: the highest of those it names that is in the free part, or none)
     let head = null; for (let i = 0; i < L.on.length; i++) { const p = L.on[i], y = p[1] - (i === L.hi ? 14 : 0); if (p[0] > free.l - 6 && p[0] < free.r + 6 && p[1] > free.t && p[1] < free.b + 6 && (!head || y < head.y)) { head = p; head.y = y; L.next = i; } }
     if (!head) { L.was = null; continue; } L.hi = L.next;
-    L.head = head; let best = null, least = 1e9;
-    for (const P of PLACES) { const c = cost(L, P, set, marks, free, blocks) - (P === L.was ? 75 : 0); if (c < least) { least = c; best = P; } }
+    L.head = head; let best = null, least = 1e9;      // (the great one's own name stands well clear of it)
+    for (const P of PLACES) { const c = (L.main && P[3] < 50 ? (52 - P[3]) * 2 : 0) + cost(L, P, set, marks, free, blocks) - (P === L.was ? 75 : 0); if (c < least) { least = c; best = P; } }
     L.least = Math.round(least); if (least > (L.gone ? 150 : L.size === 2 ? 1150 : 620)) { L.was = null; continue; }      // (no room: it waits, rather than lie on another)
     L.was = best; L.ok = true; L.dx = best[0] >= 0 ? best[0] : best[0] - L.w; L.dy = best[1] - tall(L); L.x = head[0] + L.dx; L.y = head[1] + L.dy; L.foot = [best[0] >= 0 ? L.x : L.x + L.w, L.y + tall(L)]; L.flip = best[0] < 0; set.push(L);
   }
