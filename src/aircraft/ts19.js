@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
-import { endWall, leaf, line, ramp, relit, sheets, shelf, smax } from './blend.js';
+import { endWall, leaf, line, ramp, relit, sheets, shelf, smax } from './leaf.js';
 import { tipped, tipSpans } from './tips.js';
 import { petalled } from './pipes.js';
 import { boatTail } from './boattail.js';

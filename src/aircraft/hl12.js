@@ -1,7 +1,7 @@
 // The HL-12 Hemlock: a night hunter that is nothing but a V: two long thin arms and the point where they meet (round 42). Whoever has not seen it takes its first shot three times as hard.
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
-import { across, line, lightAcross, ramp, relit, vee } from './blend.js';
+import { across, line, lightAcross, ramp, relit, vee } from './leaf.js';
 import { ductUV } from './duct-look.js';
 import { diamond } from './sv21-parts.js';
 import { hatches } from './trim.js';
