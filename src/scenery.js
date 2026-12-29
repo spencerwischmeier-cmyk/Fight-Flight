@@ -513,7 +513,7 @@ ${ramps(ROCK)}#ifndef NORTH
     float heather = heathN - 0.535 + 0.34 * tuft + 0.22 * (fine - 0.5) + 0.06 * spur, heath = smoothstep(0.015, 0.120, heather);
     if (heath > 0.0) { heath *= smoothstep(14.0, 60.0, h) * (1.0 - smoothstep(700.0, 1000.0, h)); 
       // (a moor is never one brown: old heather nearly black in clumps, what was burnt off some years ago paler and redder beside it, and grass coming through. All one tone it was a ploughed field, round 39)
-      green = mix(green, mix(vec3(0.038, 0.032, 0.023), vec3(0.094, 0.068, 0.046), clamp(0.5 + 2.3 * (fine - 0.5) + 1.2 * tuft + 1.4 * (mid - 0.5), 0.0, 1.0)), heath * clamp(0.80 + 1.8 * (0.52 - fine) - 0.9 * tuft, 0.35, 0.90)); }
+      green = mix(green, mix(vec3(0.038, 0.032, 0.023), vec3(0.094, 0.068, 0.046), clamp(0.5 + 2.3 * (fine - 0.5) + 1.2 * tuft + 1.4 * (mid - 0.5), 0.0, 1.0)), heath * clamp(0.82 + 1.6 * (0.52 - fine) - 0.45 * tuft, 0.45, 0.90)); }
     // (straw and green run into each other, and from further off a tussock is less of a light and a dark, round 39: with an edge to every patch a hillside was a soldier's coat)
     green *= 1.0 + mix(1.25, 0.82, clamp(1.6 * metres - 0.5, 0.0, 1.0)) * tuft + 0.9 * (mid - 0.5) + 0.5 * (heathN - 0.5);
     // meadows are never one green: buttercup, sorrel and clover in drifts a few metres wide, on the lower ground
