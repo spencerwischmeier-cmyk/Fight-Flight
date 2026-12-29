@@ -119,7 +119,7 @@ export function* steps({ far = false } = {}) {
     const on = f => (x, y, z) => f(x + s * SHEET_X, z), tee = K.flyingSurface({ at: teeAt(s), far, K: far ? 2 : 10, normal: [s * 0.233, 0.972, 0], rootWall: true, wicks: 2, spans: far ? [0.04, TW] : [0.04, 0.8, 1.6, ...tipSpans(TW, 0.35)], uvUp: on(uvTop), uvDown: on(uvBottom) }), sw = K.swing(tee.fixed, [0, TEE_Y, TEE_PIVOT], [0.972, -s * 0.233, 0]);
     F.mover(out, 'stab' + side, sw.moving, sw.hinge.origin, sw.hinge.axis, { pitch: -13 * DEG, roll: -s * 3 * DEG, max: 17 * DEG });
     if (far) continue;
-    lights.push(F.bodyStrip(BODY, s, -7.2, -6.5, 0.8, 0.9), F.finStrip(finAt, 1.75, 1.85, s));
+    lights.push(F.bodyStrip(BODY, s, -7.2, -6.5, 0.8, 0.9), F.finStrip(finAt, 0.32, 0.42, s));
     // the rail along the chine that throws the spray down and out
     const rz = [-7.4, -6.6, -5.4, -4.0, -2.4, -0.6, 0.8, STEP - 0.05], lip = (z, o, d) => { const w = BODY.sec(z).w, k = Math.min(1, (z + 7.4) / 1.2); return [s * (w + o * k), BODY.sec(z).yc + d * k, z]; };
     skin.push(K.surface([rz.map(z => lip(z, -0.03, 0.045)), rz.map(z => lip(z, 0.05, -0.035))], F.up, [s * 0.4, 1, 0]), K.surface([rz.map(z => lip(z, 0.05, -0.035)), rz.map(z => lip(z, -0.05, -0.05))], F.down, [0, -1, 0]));
