@@ -1,0 +1,18 @@
+// The line of the Highstair as numbers: no curve under 700 m, no grade over 1 in 14, through its fixed points, kinds without a gap. node tools/linetest.node.mjs [table]
+import { LINE, TUNNELS, VIADUCTS, STATIONS, SHEDS, SIGNALS, POINTS, BOXES, BORE, HARP, NINE, at, near, beside, place, ground, room } from '../src/areas/peaks-line.js';
+let bad = 0; const ok = (what, good, more = '') => { console.log(`${good ? 'ok  ' : 'BAD '} ${what} ${more}`); if (!good) bad++; };
+let tight = 1e9, steep = 0, jump = 0, a = at(0), long = 0;
+for (let s = 5; s <= LINE.length; s += 5) { const b = at(s), d = Math.hypot(b.x - a.x, b.z - a.z), t = Math.abs(Math.atan2(Math.sin(b.heading - a.heading), Math.cos(b.heading - a.heading))); long += d; if (t > 1e-7) tight = Math.min(tight, d / t); steep = Math.max(steep, Math.abs(b.y - a.y) / d); jump = Math.max(jump, Math.abs(b.pitch - a.pitch)); a = b; }
+ok('length', Math.abs(long - LINE.length) < 5, `${LINE.length} m, walked ${long.toFixed(0)}`); ok('no curve under 700 m', tight > 699, tight.toFixed(0)); ok('no grade over 1 in 14', steep <= 1 / 14 + 1e-4, `1 in ${(1 / steep).toFixed(2)}`); ok('grades change softly', jump < 0.002, jump.toFixed(5));
+for (const [name, x, z, y, far, high] of [['the Harp', -900, -3000, 1360, 10, 1], ['the Bore, south mouth', 2400, -8000, 1900, 10, 16], ['the Bore, upper mouth', 900, -10600, 2150, 10, 16], ['High Halt', 3000, -12200, 2350, 20, 1]]) { const s = near(x, z), p = at(s), d = Math.hypot(p.x - x, p.z - z); ok(name, d < far && Math.abs(p.y - y) < high, `s ${s.toFixed(0)}, ${d.toFixed(0)} m off, rails ${p.y.toFixed(1)}`); }
+let s = 0, gap = false; for (const k of LINE.kinds) { if (k.from !== s || k.to <= k.from) gap = true; s = k.to; } ok('kinds end to end', !gap && s === LINE.length);
+let off = 0; for (let q = 20; q < LINE.length; q += 137) for (const e of [-300, 0, 300]) { const p = place(q, e); const b = beside(p.x, p.z); off = Math.max(off, Math.abs(b.side - e), Math.abs(b.s - q)); } ok('near and beside find the way back', off < 1.5, off.toFixed(2));
+const m = place(BORE.from + 800, 0, 60); ok('room in the Bore', Math.abs(room(m.x, m.y, m.z) - 60) < 1);
+const t0 = process.hrtime.bigint(); let sum = 0; for (let i = 0; i < 1e6; i++) sum += ground((i * 7919 % 40960) - 20480, (i * 104729 % 40960) - 20480, 500); console.log('ground():', Number(process.hrtime.bigint() - t0) / 1e9, 'us each');
+if (process.argv[2]) {
+  for (const k of LINE.kinds) { const p = at(k.from); console.log(String(k.from).padStart(6), String(k.to).padStart(6), k.kind.padEnd(8), k.id ?? '', ` ${p.x.toFixed(0)}, ${p.z.toFixed(0)}  rails ${p.y.toFixed(0)}`); }
+  console.log('signals', SIGNALS.map(o => o.s).join(' '), '\npoints', POINTS.map(o => o.s).join(' '), '\nboxes', BOXES.map(o => o.no + ':' + o.s).join(' '));
+}
+if (process.argv[3]) { const V = [[-1500, 20000, 300], [-2200, 15500, 340], [-600, 11500, 430], [1400, 8000, 560], [900, 4200, 700], [-1300, 800, 860], [-900, -3000, 1060], [1200, -6600, 1320], [2600, -9800, 1700]];
+  for (let q = 0; q < BORE.from; q += 500) { const p = at(q); let b = [1e9]; for (let i = 0; i + 1 < V.length; i++) { const [x0, z0, y0] = V[i], [x1, z1, y1] = V[i + 1], dx = x1 - x0, dz = z1 - z0, t = Math.max(0, Math.min(1, ((p.x - x0) * dx + (p.z - z0) * dz) / (dx * dx + dz * dz))), d = Math.hypot(p.x - x0 - dx * t, p.z - z0 - dz * t); if (d < b[0]) b = [d, y0 + (y1 - y0) * t]; } console.log(q, `${p.x.toFixed(0)}, ${p.z.toFixed(0)}`, 'rails', p.y.toFixed(0), 'over the floor', (p.y - b[1]).toFixed(0), 'from its middle', b[0].toFixed(0)); } }
+console.log(bad ? `${bad} BAD` : 'all good'); process.exit(bad ? 1 : 0);
