@@ -96,7 +96,7 @@ uniform sampler2D uNoise; uniform vec3 uDayIn; uniform float uOut, uShut;
 ${LIT}
 varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit;
 void main() {
-  float up = vWay.z * 128.0 - 6.0, side = vWay.y; vec2 q = vec2(side, up); float n1 = texture2D(uNoise, q / 97.0).r - 0.5, n2 = texture2D(uNoise, q / 31.0 + 0.3).g - 0.5, n3 = texture2D(uNoise, q / 7.0).r - 0.5, edge = vLit.a + 0.34 * n1 + 0.24 * n2 + 0.12 * n3;
+  float up = vWay.z * 128.0 - 6.0, side = vWay.y; vec2 q = vec2(side, up); float n1 = texture2D(uNoise, q / 97.0).r - 0.5, n2 = texture2D(uNoise, q / 31.0 + 0.3).g - 0.5, n3 = texture2D(uNoise, q / 7.0).r - 0.5, edge = vLit.a * 1.06 + 0.72 * n1 + 0.46 * n2 + 0.18 * n3;
   // (what hangs from the lip, and what stands before it: higher toward its two sides)
   float over1 = smoothstep(25.0, 75.0, up), hangs = smoothstep(0.40, 0.66, texture2D(uNoise, vec2(side / 19.0, up / 260.0)).g + 0.5 * n1), trees = 7.0 + 46.0 * (texture2D(uNoise, vec2(side / 83.0, 0.31)).r - 0.30) + 16.0 * n2 + 9.0 * n3 + 0.0016 * side * side;
   float green = max(smoothstep(0.0, 0.05, edge - 0.90 + 0.42 * over1 * hangs), smoothstep(2.0, -2.0, up - trees)); if (edge > 1.0 + 0.10 * n3 && up > trees) discard; if (vLit.a > 0.93 + 0.5 * n2) discard;
