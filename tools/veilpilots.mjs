@@ -8,9 +8,7 @@ export function veilPilots(T) {
   const W = (x, z, y) => ({ x: x + MID, y, z: z + MID });
   // along the hall's own line, so far ahead as he is quick
   const hall = (up = 0.52, side = 0) => { const s = cave.s + 120 + f.speed * 0.85, p = caveAt(Math.min(s, LONG + 400), side), y = floorAt(s) + up * (roofAt(Math.min(s, LONG), 0) - floorAt(Math.min(s, LONG))), a = toward(W(p.x, p.z, y)); inp.brake = f.speed > 215 || Math.abs(a.ex) > 0.3 ? 1 : 0; return a; };
-  // ('thumb': the same way, a third of a second late, never steady, and he does not know of the brake)
-  const late = []; by['the-long-veil'] = how => { hallway(how); if (how !== 'thumb') return; late.push([inp.x, inp.y]); const q = late.length > 20 ? late.shift() : [0, 0], t = M().job.t; inp.x = clamp(q[0] + 0.22 * Math.sin(t * 2.1) + 0.12 * Math.sin(t * 5.3), -1, 1); inp.y = clamp(q[1] + 0.16 * Math.sin(t * 1.7 + 1), -1, 1); inp.brake = 0; };
-  const hallway = how => {
+  by['the-long-veil'] = how => {
     const J = M().job, run = M().run, n = run.phase, slowly = skill().stick < 0.7;
     if (cave.inside && cave.s > -60) {
       const e = n === 3 ? (near(J.stores.filter(r => !r.dead && P.z - r.e.pos.z > 60 && (P.z - r.e.pos.z > 2.6 * Math.abs(r.e.pos.x - P.x) || r.e === c.target && c.lock > 0.3)).map(r => r.e), P)) : n === 4 && !J.furnace.shut && J.furnace.e.pos.z < P.z - 80 ? J.furnace.e : null; if (e) { pick(e); if (c.locked) fire(); } const a = hall(); if (e) { const d = e.pos.distanceTo(P); if (d < 900 && d > 220) { const b = toward(e.pos); inp.gun = Math.hypot(b.ex, b.ey) < 0.07; if (Math.abs(b.ex) > 0.25) hall(); } } if (n === 5) { inp.boost = Math.abs(a.ex) < 0.35 && how !== 'proud' ? 1 : 0; inp.brake = 0; } return;
@@ -61,5 +59,7 @@ export function veilPilots(T) {
     pick(e); const d = e.pos.distanceTo(P), s = skill().stick; if (d < 640 / s) s1.away = true; else if (d > 1600) s1.away = false; if (s1.away) { const dx = P.x - F.pos.x, dz = P.z - F.pos.z, l = Math.hypot(dx, dz) || 1; go({ x: P.x + dx / l * 1200 + f.forward.x * 500, z: P.z + dz / l * 1200 + f.forward.z * 500 }, F.water + (kind === 'sky' ? 220 : 460)); hills(kind === 'sky' ? 60 : 120); return; }
     const a = toward({ x: e.pos.x, y: e.pos.y + Math.max(0, d - 900) * 0.12, z: e.pos.z }); inp.brake = d < 1500 && f.speed > 235 ? 1 : 0; inp.gun = d < 1050 && Math.hypot(a.ex, a.ey) < 0.05; if (c.locked) fire(); hills(50, d - 200);
   };
+  // 'thumb': the same way, a third of a second late, never steady, and he does not know of the brake
+  for (const id of Object.keys(by)) { const real = by[id], late = []; by[id] = how => { real(how); if (how !== 'thumb') return; late.push([inp.x, inp.y]); const q = late.length > 20 ? late.shift() : [0, 0], t = M().job.t; inp.x = clamp(q[0] + 0.22 * Math.sin(t * 2.1) + 0.12 * Math.sin(t * 5.3), -1, 1); inp.y = clamp(q[1] + 0.16 * Math.sin(t * 1.7 + 1), -1, 1); inp.brake = 0; }; }
   return by;
 }
