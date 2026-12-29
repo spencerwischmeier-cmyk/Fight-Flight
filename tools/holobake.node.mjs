@@ -140,7 +140,8 @@ function pack(m) {
   const head = Buffer.from(JSON.stringify({ v, k: +big.toFixed(6), i: m.idx.length, e: m.lines.length / 2, ...m.meta })), len = Buffer.alloc(4); len.writeUInt32LE(head.length); return Buffer.concat([len, head, ...S]);
 }
 
-const LISTED = path.join(root, 'src/briefing-figure-files.js'), had = fs.existsSync(LISTED) ? (await import(LISTED)).FIGURES : {}, ALL = { ...GREAT, ...SMALL, ...JETS, ...LARGE }, ask = process.argv.slice(2).filter(a => !a.startsWith('-')), now = { ...had };
+const LISTED = path.join(root, 'src/briefing-figure-files.js'), had = fs.existsSync(LISTED) ? (await import(LISTED)).FIGURES : {}, MINI = Object.fromEntries(['nightwharf', 'ironwake', 'hollowtide', 'patience', 'ferryman', 'stairkeeper', 'morrow'].map(k => [`mini-${k}`, async () => { const o = await GREAT[k](); return { list: o.list.map(([g, at]) => [g, at]), most: 1700, edges: 320, weak: [] }; }])), ALL = { ...GREAT, ...SMALL, ...JETS, ...LARGE, ...MINI }      /* (mini: the great ones as they lie on their own place, a finger long) */, ask = process.argv.slice(2).filter(a => !a.startsWith('-')), now = { ...had };
+delete ALL.morrow;      // (she is only ever shown small)
 for (const [name, f] of Object.entries(ALL)) {
   if (ask.length && !ask.includes(name)) continue; const t0 = performance.now(); let m; try { m = make(await f()); } catch (e) { console.log(name, 'FAILED', String(e.stack).slice(0, 400)); continue; }
   const z = zlib.deflateRawSync(pack(m), { level: 9 }), file = `art/holo-${name}-${crypto.createHash('sha256').update(z).digest('hex').slice(0, 8)}.bin`; if (now[name] && now[name] !== file) fs.rmSync(path.join(root, now[name]), { force: true }); fs.writeFileSync(path.join(root, file), z); now[name] = file; console.log(name.padEnd(12), `${(z.length / 1024).toFixed(0)} KB`.padStart(7), m.told, `${Math.round(performance.now() - t0)} ms`);
