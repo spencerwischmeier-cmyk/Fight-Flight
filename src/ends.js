@@ -478,7 +478,7 @@ export class Ends {
   }
   // One step of the way down.
   step(e, dt) {
-    const C = this.C, v = e.vel, w = big(e), land = C.ground && e.pos.y < 1500 ? Math.max(0, C.ground(e.pos.x, e.pos.z, e.pos.y)) : 0;
+    const C = this.C, v = e.vel, w = big(e), land = C.ground && e.pos.y < 4200 ? Math.max(0, C.ground(e.pos.x, e.pos.z, e.pos.y)) : 0;
     e.fall -= dt; e.endT += dt;
     const t = e.endT;
     if (e.end === 'skip') { if (!this._skip(e, dt, land, w)) return; }
@@ -608,7 +608,7 @@ export class Ends {
         if (!p.loose) { if (i === FIN && !h.of && !h.pieces[TAIL].alive) this._gone(p); else if (i !== ENGINE || h.of) left++; continue; }          // (a fin still on its tail goes with it)
         p.age += dt; p.vel.y -= G0 * 1.35 * dt; p.vel.multiplyScalar(Math.exp(-p.drag * dt)); p.pos.addScaledVector(p.vel, dt);
         p.quat.premultiply(_q.setFromAxisAngle(p.axis, p.rate * dt));
-        const land = G && p.pos.y < 1500 ? Math.max(0, G(p.pos.x, p.pos.z, p.pos.y)) : 0;
+        const land = G && p.pos.y < 4200 ? Math.max(0, G(p.pos.x, p.pos.z, p.pos.y)) : 0;
         if (p.pos.y < land + 1) { const cliff = land - p.pos.y > CLIFF; if (!cliff) p.pos.y = land + 1; this._lands(h, i, p, land, cliff); continue; }
         if (p.age > 34) { this._gone(p); continue; }
         left++;

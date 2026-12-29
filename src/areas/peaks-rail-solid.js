@@ -10,11 +10,11 @@ ARCH.r = (ARCH.pitch - ARCH.thick) / 2; ARCH.spring = -(ARCH.crown + ARCH.r);   
 export const HORN = 172, PIERS = 5, PITCH = (HARP.to - HARP.from) / (PIERS + 1), pierAt = k => HARP.from + PITCH * (k + 1);
 // a leg at v: out.u its middle to the side, out.a half its thickness along the line, out.c across it
 export function leg(v, out = {}) {
-  if (v >= 0) { const t = v / HORN; out.u = 43.5 + 9.5 * sin(PI * 1.12 * t) - 3 * t * t; out.a = 5.2 - 2.9 * t; out.c = 4.6 - 2.2 * t; }
-  else { const w = min(1.1, -v / 300); out.u = 43.5 - 12 * sin(PI * min(1, w)) + 7 * w; out.a = 5.2 + 4.0 * w * w + 1.6 * w; out.c = 4.6 + 5.0 * w; }
+  if (v >= 0) { const t = v / HORN; out.u = 43.5 + 11 * sin(PI * t ** 0.85) - 4 * t * t; out.a = 6.4 - 3.6 * t; out.c = 5.4 - 2.8 * t; }
+  else { const w = -v / 300; out.u = 43.5 + 14 * w; out.a = 6.4 + 6.0 * w; out.c = 5.4 + 5.0 * w; }
   return out;
 }
-export const TIES = [-52, -126, -204];          // arches of stone from leg to leg under the deck
+export const TIES = [-15, -112, -212], tieLow = (t, u, w) => t - 6 - 17 * (u / w) * (u / w);          // arches of stone from leg to leg: the first of them carries the deck
 export const PIECES = 12, gone = new Uint8Array(PIECES);          // the Harp's pieces that have fallen (train.js: line.harp)
 const pieceAt = s => max(0, min(PIECES - 1, floor((s - HARP.from) / (HARP.to - HARP.from) * PIECES)));
 export const pierGone = k => gone[2 * k + 1] && gone[2 * k + 2];          // (a pier goes when the deck on both sides of it has gone)
@@ -26,8 +26,8 @@ export function lineOver(x, z, y) {
   const b = LINE.beside(x, z, y, _b); if (!b) return 0; const s = b.s, a = abs(b.side), v = b.up; if (a > 130 || v > 200) return 0;
   if (s > HARP.from - 6 && s < HARP.to + 6) {
     if (a < HALF && v < PARAPET && v > -DECK && !gone[pieceAt(s)]) return b.y + PARAPET;
-    if (v > HORN + 2) return 0; const k = Math.round((s - HARP.from) / PITCH) - 1; if (k < 0 || k >= PIERS || pierGone(k)) return 0; const o = abs(s - pierAt(k)); if (o > 14) return 0;
-    const l = leg(v, _l); if (o < l.a + 2 && abs(a - l.u) < l.c + 2) return b.y + HORN; if (o < l.a && a < l.u) for (const t of TIES) if (v < t && v > t - 9 - 9 * (a / l.u) * (a / l.u)) return b.y + t; return 0;
+    if (v > HORN + 2) return 0; const k = Math.round((s - HARP.from) / PITCH) - 1; if (k < -1 || k > PIERS || pierGone(k)) return 0; const o = abs(s - pierAt(k)); if (o > 14) return 0;
+    const l = leg(v, _l); if (o < l.a + 2 && abs(a - l.u) < l.c + 2) return b.y + HORN; if (o < l.a && a < l.u) for (const t of TIES) if (v < t && v > tieLow(t, a, l.u)) return b.y + t; return 0;
   }
   if (s > NINE.from - 4 && s < NINE.to + 4) {
     if (a > HALF + 1 || v > PARAPET) return 0; if (v > -ARCH.crown) return b.y + PARAPET; const q = (s - NINE.from) / ARCH.pitch, k = abs(q - floor(q) - 0.5) * ARCH.pitch, r = ARCH.r, up = v - ARCH.spring;          // (k: metres from the middle of the bay)

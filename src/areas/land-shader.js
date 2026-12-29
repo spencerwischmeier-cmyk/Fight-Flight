@@ -59,6 +59,16 @@ bool banked(inout vec2 at, float cell, out float h, out float bank) {
   h = mix(foot, top, max(smoothstep(-1.5, -16.0, s0), thin)); float k = wall * max(near, thin); bank = k; if (k < 1.0) h = mix(landAt(at), h, k); return true;
 }
 #endif
+#ifdef BEDDED
+// ---- a bed cut into a hillside (AREA.bed: a railway's). It is 84 metres wide and the far squares are 40 to 160: from those alone the mountain came through it in teeth. A small picture tells every corner how far it is to the bed's middle, and
+// which way: a corner about the bed's edge is put on it, one that lies in the bed is as high as the bed is
+uniform sampler2D uBedWay;
+void bedded(inout vec2 at, float cell, inout float h) {
+  if (max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return; vec4 b = textureLod(uBedWay, at / (2.0 * uGrid.z) + 0.5, 0.0); float d = b.z, c = min(cell, 160.0), most = max(40.0 + 0.5 * min(c, 80.0), c), in1 = 40.0 - 0.5 * c; if (d > most || d < 0.01) return;
+  vec2 n = b.xy / max(length(b.xy), 0.001); float bed = landAt(at + n * d), go = smoothstep(9.0, 20.0, cell) * (1.0 - smoothstep(0.92, 1.0, d / most)) * (in1 > 2.0 ? smoothstep(in1 - 2.0, in1 + 2.0, d) : 1.0), on = 1.0 - smoothstep(40.5, 44.0, d);
+  at += n * (d - 40.0) * go; h = mix(landAt(at), bed, max(on, go));
+}
+#endif
 void main() {
   vec2 at = position.xy; float h;
 #ifdef RIVERS
@@ -67,6 +77,9 @@ void main() {
   if (aPiece.w > 9.5) { at = position.xz; h = position.y; }      // (a tall rock seen from far off: land.js, _tall)
   else if (aPiece.w > 8.5) {      // the rim: rings from 40 kilometres out to where the eye can tell no more
     vec2 way = aPiece.xy + position.xy * position.z; at = floor(uEye.xz / 640.0) * 640.0 + way; h = position.z > 60000.0 ? min(landAt(at), 60.0) : landAt(at);
+#ifdef HIGHRIM
+    h = mix(landAt(at), uGrid.y, smoothstep(110000.0, 200000.0, position.z));      // (mountains to the horizon, and there is a horizon behind them)
+#endif
   } else {
     // every other corner slides to its neighbour as it goes farther off, and is there before the piece beside it has only every other corner: no crack, and nothing that jumps
     float cell = aPiece.z; at = aPiece.xy + position.xy * cell;
@@ -76,6 +89,9 @@ void main() {
     if (!banked(at, cell * (1.0 + k), h, vBank))
 #endif
     h = landAt(at);
+#ifdef BEDDED
+    bedded(at, cell * (1.0 + k), h);
+#endif
   }
   vec3 from = vec3(at.x - uEye.x, h - cameraPosition.y, at.y - uEye.z);
   vLand = at; vWorld = cameraPosition + from;
@@ -88,7 +104,7 @@ void main() {
   vSkyA = sky1; vSkyB = 0.5 * (sky0 - sky2); vSkyC = 0.5 * (sky0 + sky2) - sky1;
   vHazeK = uHazeB * airShare(cameraPosition.y, h);
   vLeft = airLeft(vHazeK * dist, thinAir(dist, cameraPosition.y));
-  vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); if (uCloudSea.w > 0.5 && vUnder < 1.0) vAir *= mix(1.0, vUnder, smoothstep(uCloudSea.y + 300.0, uCloudSea.x, cameraPosition.y) * 0.75 + 0.25);      // (the air under a sea of cloud has no more light than the ground there)
+  vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); if (uCloudSea.w > 0.5 && vUnder < 1.0) { float k9 = (0.25 + 0.75 * smoothstep(uCloudSea.y + 300.0, uCloudSea.x, cameraPosition.y)) * smoothstep(1.0, 0.7, vUnder); vAir = mix(vAir, vec3(dot(vAir, vec3(0.30, 0.55, 0.15))) * vec3(0.80, 0.86, 0.93) * vUnder * 1.2, k9); }      // (the air under a sea of cloud has no more light than the ground there)
   vSunE = mix(uSunLow, uSunHigh, clamp(h / 1400.0, 0.0, 1.0)) * uSunK;
 #ifdef RIVERS
   { vec3 grey = vec3(0.30, 0.60, 0.10); vVeil.x = smoothstep(1.1, 0.35, dot(uSunHigh, grey) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, grey) * uAmbK * 3.0, 1e-5));
