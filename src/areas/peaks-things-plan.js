@@ -19,7 +19,7 @@ export const HALT = { x: 3000, z: -12200, a: -1.10, y: 2350, half: [330, 70], bo
 // ---- Ironside: a quarry cut into the western wall in steps, its works before it, the ropeway's lower house
 export const IRON = { x: -10800, z: 3200, a: 0, y: 1000, half: [260, 230], benches: { x: -11060, step: 28, deep: 34, n: 6 }, house: { x: -10560, z: 3150 } };
 // ---- the ropeway: from Ironside over the ridge to the yard under Underledge. Where its pylons stand (their feet on the ground, 90 m high and more where the ground asks for it)
-export const ROPE = { from: { x: -10540, z: 3140, y: 1026 }, to: { x: -1905, z: 905, y: 904 }, ridge: { x: -6000, z: 2600, y: 2250 }, high: 90, apart: 26, every: 380, speed: 15, box: [15, 9, 8], hang: 13,
+export const ROPE = { from: { x: -10540, z: 3140, y: 1026 }, to: { x: -1905, z: 905, y: 904 }, ridge: { x: -6000, z: 2600, y: 2250 }, high: 90, apart: 26, every: 500, speed: 26, box: [15, 9, 8], hang: 13,
   pylons: [[-9900, 3067], [-9200, 2988], [-8500, 2909], [-7800, 2807], [-7100, 2728], [-6500, 2655], [-6000, 2600], [-5450, 2372], [-4800, 2102], [-4150, 1833], [-3500, 1564], [-2850, 1296], [-2350, 1090]] };
 // ---- the footpath from Nine Bells over Lantern Saddle to the Harp's western end: down the stair in the rock, over the bridge, up the valley's side, over the snow
 export const PATH = [[-9722, -2400], [-9560, -2420], [-9360, -2560], [-9080, -2760], [-8720, -2940], [-8340, -3240], [-7900, -3420], [-7480, -3700], [-7040, -3820], [-6620, -4060], [-6300, -4120], [-6000, -4200], [-5640, -4160], [-5240, -3990], [-4800, -3960], [-4360, -3760], [-3900, -3700], [-3460, -3500], [-3020, -3440], [-2560, -3280], [-2120, -3180], [-1800, -3080]];
