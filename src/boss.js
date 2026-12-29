@@ -170,7 +170,7 @@ export class Stage {
       // (one who stands in it and stays: the eye beside him, over the water, going from one place to the other)
       _a.fromArray(s.from).lerp(_b.fromArray(s.to ?? s.from), k * k * (3 - 2 * k)); f.eye.set(_p.x + (_a.x * c + _a.z * n) * W, (F.water ?? 0) + _a.y * W, _p.z + (-_a.x * n + _a.z * c) * W); f.eye.y = Math.max(f.eye.y, Math.max(0, game.combat?.ground?.(f.eye.x, f.eye.z) ?? 0) + 6); _p.y += (s.look?.[1] ?? 0) * W; if (aspect < 1) fov = Math.min(84, fov * 1.25);
     } else {
-      if (!s.still) { _a.fromArray(s.from); if (s.to) _a.lerp(_b.fromArray(s.to), k * k * (3 - 2 * k)); at([_a.x, _a.y, _a.z], f.eye); } else if (cut) { at(s.from, f.eye); const G = game.combat?.ground?.(f.eye.x, f.eye.z) ?? 0; f.eye.y = Math.max(f.eye.y, Math.max(0, G) + 6); }
+      if (!s.still) { _a.fromArray(s.from); if (s.to) _a.lerp(_b.fromArray(s.to), k * k * (3 - 2 * k)); at([_a.x, _a.y, _a.z], f.eye); } else if (cut) { at(s.from, f.eye); const G = game.combat?.ground?.(f.eye.x, f.eye.z) ?? 0; f.eye.y = Math.max(f.eye.y, Math.max(0, G) + (s.clear ?? 6)); }
       at(s.look ?? [0, 0, 0], _p); if (aspect < 1) fov = Math.min(84, fov * 1.25);
     }
     // (the last second and a half of its coming: the long lens runs in and becomes his own view, with no cut between: camera() has just put the camera where that is)
@@ -198,8 +198,8 @@ export class Stage {
 
   // ---------------------------------------------------------------- its steps, and its end
   step(n) {
-    if (!this.on || n <= this.now) return; this.now = n; if (this.film || !this.F?.up) return;
-    this.slowT = 0; this.guideT = 0; if (this.T.guide) this.guided = game.combat?.target; this.fresh = game.combat?.now ?? 0; const says = this.T.says?.[n - 1]; if (says && !this.F.silent) word(...says); const F = this.F, P = game.flight?.pos; play('bossTear', F.pos, 1, 6000, { lag: 0 }); game.haptics?.pulse?.(1, 0.6, 700); if (P) game.rig?.knock?.(0.02 * clamp(1.4 - F.dist / 6000, 0.2, 1));
+    if (!this.on || n <= this.now) return; this.now = n; this.guideT = 0; if (this.T.guide) this.guided = game.combat?.target; if (this.film || !this.F?.up) return;
+    this.slowT = 0; this.fresh = game.combat?.now ?? 0; const says = this.T.says?.[n - 1]; if (says && !this.F.silent) word(...says); const F = this.F, P = game.flight?.pos; play('bossTear', F.pos, 1, 6000, { lag: 0 }); game.haptics?.pulse?.(1, 0.6, 700); if (P) game.rig?.knock?.(0.02 * clamp(1.4 - F.dist / 6000, 0.2, 1));
     F.torn?.(n); this.blowIn = Math.max(this.blowIn, 14); this._stop(); emit('boss', 'step', this);
   }
   fall() {
@@ -340,7 +340,8 @@ export class Stage {
   about(e) { const s = this.T?.steps[this.now]; return !s || (s.heart ? e.fort.kind === 'core' : s.kinds ? s.kinds.includes(e.fort.kind) : true); }
   _fight(dt) {
     this._hatch(dt);
-    const F = this.F, C = game.combat; let n = 0; while (n < this.T.steps.length && stepLeft(F, this.T.steps[n]) <= 0) n++; if (n > this.now) this.step(n);
+    const F = this.F, C = game.combat; let n = 0; while (n < this.T.steps.length && stepLeft(F, this.T.steps[n]) <= 0) n++; if (this.T.guide && F.phase === 'open') n = Math.max(n, this.T.steps.findIndex(q => q.heart)); if (n > this.now) this.step(n);          // (whoever has all its doors before its guns is at its heart all the same)
+   
     if (this.T.guide && !this.film) this._guide(dt); if (this.film || this.peace > 0) return; if (this.gap > 0) this.gap -= dt;
     if (this.b) { this._blowStep(dt); return; }
     if (F.hot && this.T.blow && !this.T.blow.own && (this.blowIn -= dt) <= 0) { if (this._bears()) this.blow(); else this.blowIn = 0.8; }
@@ -366,7 +367,7 @@ export class Stage {
   _after(dt) { this.ended += dt; this._shade(null); this._dim(1); this.near = Math.max(0, this.near - dt); if (this.ended > 0.2) { const falling = this.falling; this.clear(); this.last = falling; } }
 
   // the music lets go: silence for so many seconds, whatever is asked for meanwhile
-  _quiet(s) { const S = game.sound; if (!S?.bus || S.quiet) return; S.quiet = true; S.sunk = 0; S._music?.(); setTimeout(() => { S.quiet = false; S.sunk = 1; S._music?.(); }, s * 1000); }
+  _quiet(s) { const S = game.sound; if (!S?.bus || S.quiet && !this.quietT) return; clearTimeout(this.quietT); S.quiet = true; S.sunk = 0; S._music?.(); this.quietT = setTimeout(() => { this.quietT = null; S.quiet = false; S.sunk = 1; S._music?.(); }, s * 1000); }          // (a longer one takes the place of a shorter)
   // the light: sinks as something stands between him and the sky (Post.sunAt multiplies by it)
   _dim(k) { const p = game.post; if (!p) return; this.dimK = (this.dimK ?? 1) + (k - (this.dimK ?? 1)) * 0.08; if (Math.abs(this.dimK - 1) < 0.004 && k === 1) { if (this.dimmed) { p.dim = 1; this.dimmed = false; } this.dimK = 1; return; } this.dimmed = true; p.dim = this.dimK; }
   _shade(F) {
