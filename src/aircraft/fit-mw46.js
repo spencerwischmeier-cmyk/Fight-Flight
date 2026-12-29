@@ -11,7 +11,7 @@ export default {
   coat: { about: 'Deep fern, lichen below, and one bright edge all the way around.', swatch: ['#2f493d', '#a3aa9a', '#8f8c87'], base: '#2f493d', under: '#a0a797', surround: '#141a17', tone: 'deep', light: 'rgba(255,255,255,0.06)', rough: 0.85, metal: 0.5, shine: 1.08, other: [0.6, 0.12], brush: 0.5, dirt: { salt: 0.1 },
     inks: ['186,196,182', '52,64,56', 0.74], touch: false,
     layers: [{ kind: 'patches', col: '#24392f', big: 3.0, long: 2.0, cut: 0.5, soft: 0.14, seed: 61, a: 0.65 }, { kind: 'fade', col: '#5f7a66', a: 0.26, seed: 21 }, { kind: 'panels', m: 0.7, cols: ['#365245', '#294135'], n: 8, seed: 16, a: 0.6 }, { kind: 'panels', cols: ['#aab0a1', '#969d8d'], n: 7, seed: 5, a: 0.6, on: 'bottom' }] },
-  metal: [0.7, 0.2], finless: true,
+  metal: [0.25, 0.25], finless: true,
   hook: { z: 3.55, len: 1.35 }, tank: null,
   plan: { wing1: [1, 0.38, 0.45], hole: [-0.62, 1.9], panel: [0.7, 0.4], edge: ['elevonL', 0.5], wing2: [-1, 0.5, 0.4], door: [-0.4, 4.2], petal: [0, 60], tip: ['tailL', 0.8] },
   hurt: [
