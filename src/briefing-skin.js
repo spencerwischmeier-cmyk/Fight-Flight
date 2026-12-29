@@ -27,13 +27,15 @@ const HOLO = { sand: [0.66, 0.355, 0.125], rock: [0.215, 0.300, 0.335], gravel: 
 // How the snow lies: from, to (metres over the sea), how far that line swings
 export const snowOf = (area, north) => (area === 'peaks' ? [1900, 2520, 620] : north ? [-300, -200, 0] : [1e6, 2e6, 0]);
 const patch = (x, z, per) => { if (!grit) return 0.5; const G = GRIT, u = x / per * G, v = z / per * G, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, M = G - 1, q = (p, r) => grit[((r & M) * G + (p & M)) * 4 + 3]; return ((q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b) / 255; };
+// (no wood is one green: old and dark in one place, young and light in another, blue in the wet)
+function woods(x, z, h, out) { const a = smooth(0.30, 0.72, patch(x, z + 1700, 6100)), b = smooth(0.35, 0.70, patch(x + 5300, z, 2300)), k = 0.66 + 0.50 * a + 0.34 * b, w = out[3]; out[0] = out[0] * (1 - w) + w * (0.036 + 0.075 * a * b + 0.018 * b) * k; out[1] = out[1] * (1 - w) + w * (0.225 + 0.050 * a) * k; out[2] = out[2] * (1 - w) + w * (0.205 - 0.055 * a) * k; }
 const S4 = [0, 0, 0, 0], round = d => d - 65536 * Math.round(d / 65536);
 // at x, z (the world's metres), h high, `slope` metres up a metre: out[0..2] its light, out[3] how much of it is trees
 export function coverAt(lie, x, z, h, slope, out, north) {
   const A = lie?.area; out[0] = out[1] = out[2] = out[3] = 0;
-  if (A?.ground) { S4[0] = S4[1] = S4[2] = S4[3] = 0; const g = A.ground(round(x - MID), round(z - MID), h, slope, S4) ?? S4; let sum = 1e-4; for (let i = 0; i < 4; i++) { const n = A.grounds[i]?.name, c = n === 'rock' && A.id === 'desert' ? RED : HOLO[n] ?? HOLO.rock, w = g[i]; sum += w; out[0] += c[0] * w; out[1] += c[1] * w; out[2] += c[2] * w; if (n === 'forest' || n === 'firs') out[3] += w; } for (let i = 0; i < 4; i++) out[i] /= sum; return out; }
+  if (A?.ground) { S4[0] = S4[1] = S4[2] = S4[3] = 0; const g = A.ground(round(x - MID), round(z - MID), h, slope, S4) ?? S4; let sum = 1e-4; for (let i = 0; i < 4; i++) { const n = A.grounds[i]?.name, c = n === 'rock' && A.id === 'desert' ? RED : HOLO[n] ?? HOLO.rock, w = g[i]; sum += w; out[0] += c[0] * w; out[1] += c[1] * w; out[2] += c[2] * w; if (n === 'forest' || n === 'firs') out[3] += w; } for (let i = 0; i < 4; i++) out[i] /= sum; if (out[3] > 0.05) woods(x, z, h, out); return out; }
   const steep = smooth(0.42, 0.85, slope), beach = (1 - smooth(3, 9, h)) * (1 - steep), wood = north ? 0 : smooth(14, 40, h) * (1 - smooth(420, 760, h)) * (1 - smooth(0.42, 0.72, slope)) * smooth(0.42, 0.52, patch(x, z, 5200) * 0.7 + patch(x, z, 1500) * 0.3 + 0.02), grass = (1 - steep) * (1 - beach) * (1 - smooth(700, 1050, h));
-  for (let i = 0; i < 3; i++) { let c = HOLO.rock[i]; c += (HOLO.grass[i] - c) * grass; c += (HOLO.forest[i] - c) * wood; out[i] = c + (SHORE[i] - c) * beach; } out[3] = wood; return out;
+  for (let i = 0; i < 3; i++) { let c = HOLO.rock[i]; c += (HOLO.grass[i] - c) * grass; c += (HOLO.forest[i] - c) * wood; out[i] = c + (SHORE[i] - c) * beach; } out[3] = wood; if (wood > 0.05) woods(x, z, h, out); return out;
 }
 
 // ---- the sea of cloud in the valleys of the Highstair (src/areas/peaks-sky.js: `firstlight` with its one hole over the Door, `thin`, `lantern`). top: metres over the sea, a little lower than it is, so that what is spoken of
