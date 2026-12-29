@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLOW } from './briefing-ground.js';
 import { COLOUR, burstOf, fallenOf } from './briefing-marks.js';
+import { tracesOf } from './briefing-weather.js';
 const V = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), SLOW = [0.18, 0.72, 1.75], FAST = [2.1, 2.35, 2.6];
 
 // lines so many points wide; each point knows when it comes (q.x, 0 to 1 of the telling) and what it is (q.y: 0 to -1 his way, and how much of it stays when he has gone by: 0 a faint thread, -1 all of it;
@@ -46,6 +47,8 @@ export function taleOf(t, u, P, floor) {
   // the other one, in a duel: a line of his own in his colour, on the same clock
   let foe = null; if (t.foe) { const O = t.foe.way.map(q => P(q[0], q[1], q[2])), l = O.length, c = new THREE.CatmullRomCurve3(O, false, 'centripetal'), m = Math.min(600, l * 3), of_ = (i, k) => { const v = i / (m - 1) * (l - 1), a = Math.floor(v), b = Math.min(l - 1, a + 1); return t.foe.way[a][k] + (t.foe.way[b][k] - t.foe.way[a][k]) * (v - a); }, q = Array.from({ length: m }, (_, i) => c.getPoint(i / (m - 1))), W = Float32Array.from(q, (_, i) => of_(i, 3)); L.add(q, i => W[i], COLOUR.foe, i => -of_(i, 4), 1.7); foe = { way: { c: q, long: W, all: 1 }, from: W[0], to: W[m - 1], name: t.foe.name, jet: t.foe.jet }; }
   const { w, line, wall } = looks(u), way = new THREE.Mesh(L.shape(), line), curtain = new THREE.Mesh(wallOf(wp, wc, wq, wi), wall); w.uGone.value = t.seconds / 1.5; w.uMany.value = Math.max(12, Math.round(t.whole / 10)); way.renderOrder = 10; curtain.renderOrder = 6; g.add(curtain, way); const fallen = fallenOf(t.falls.flatMap((f, i) => (!f.mine && f.side === 'foe' ? [{ kind: f.kind, at: spots[i], t: f.t }] : [])), u); g.add(fallen.g);
+  // (what it left behind: smoke over what came down on land, rings on the water; briefing-weather.js)
+  const traces = tracesOf(t.falls.flatMap((f, i) => { if (f.mine === 'hit') return []; const p = spots[i], y = floor(p.x, p.z); return [{ x: p.x, y, z: p.z, t: f.t, wet: y < 1e-4, big: /^(site|escort|cargo|gunboat|barge|warship|gun|radar|fuel|heavy|sub)/.test(f.kind) }]; }), u); g.add(traces.g);
   for (const m of [way, curtain]) m.frustumCulled = false;
   const bursts = Array.from({ length: 4 }, () => { const b = burstOf(0.085, COLOUR.foe, u); b.visible = false; b.userData.age = 9; g.add(b); return b; }); let turn = 0;
   // what counts: the parts of his way that stay, and what fell (the eye keeps these in sight when all is told)
@@ -57,7 +60,7 @@ export function taleOf(t, u, P, floor) {
     // all is told: `heard(i, n)` as each of them lights up, and with n = -1 as the longest shot is drawn
     call(heard) { if (roll < 0) { roll = 0; lit = 0; w.uLit.value = 0; this.heard = heard; } },
     // k: how much of it is there (it comes, it goes out); now: how far it is told (over 1: all of it, and the last shots go out); run: where on it he is again, or -1
-    set(k, now, run, dt) { fallen.set(k, now); w.uOn.value = k; w.uNow.value = now; w.uRun.value = run; for (const b of bursts) { const a = b.userData.age += dt; b.visible = a < 1.3; b.material.uniforms.uAge.value = Math.min(1, a / 1.3); b.material.uniforms.uOn.value = a < 1.3 ? k * Math.min(1, b.scale.x) : 0; }
+    set(k, now, run, dt) { fallen.set(k, now); traces.set(k, now); w.uOn.value = k; w.uNow.value = now; w.uRun.value = run; for (const b of bursts) { const a = b.userData.age += dt; b.visible = a < 1.3; b.material.uniforms.uAge.value = Math.min(1, a / 1.3); b.material.uniforms.uOn.value = a < 1.3 ? k * Math.min(1, b.scale.x) : 0; }
       if (roll < 0) return; roll += dt; w.uRoll.value = Math.min(1, roll * 2.5); w.uFlare.value *= Math.exp(-dt * 5);
       if (lit < mine.length && roll > 0.5 + lit * each) { const i = mine[lit++]; w.uLit.value = 0.6 + i * 0.01; w.uFlare.value = 1; this.blow(spots[i], t.falls[i].side, 0.6); this.heard?.(i, lit); if (lit === mine.length) this.last = roll; }
       if (lit === mine.length && w.uLong.value < 1 && roll > (this.last ?? 0.5) + 0.7) { if (long && !w.uLong.value) this.heard?.(long.i, -1); w.uLit.value = 9; w.uLong.value = Math.min(1, w.uLong.value + dt / 0.8); } },
