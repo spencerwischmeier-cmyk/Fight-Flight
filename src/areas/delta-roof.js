@@ -80,8 +80,8 @@ export const WATER_GLSL = /* glsl */`
    
     // (shoals and bars: out from the bank as far as the river lays them down: water that grows paler, then wet mud, then sand that has dried)
     float high8 = 3.4 * (n8 - 0.55) + 0.9 * a8 + 0.8 * b8 - shoreM / 70.0 + 0.16 * (fine - 0.5), off8 = smoothstep(2.0, 4.0, vWorld.y) * smoothstep(750.0, 950.0, distance(land, vec2(2700.0, 8780.0))) * (1.0 - blackOf(land));      // (none in the town, none in the Black Water: it carries nothing)
-    alb = mix(alb, vec3(0.128, 0.104, 0.071) * (1.0 - 0.80 * night9), river * off8 * 0.55 * smoothstep(-0.70, 0.0, high8));
-    float sand8 = off8 * river * smoothstep(0.0, 0.05 + 0.01 * metres, high8); if (sand8 > 0.0) { float dry8 = smoothstep(0.06, 0.42, high8 + 0.20 * (fine - 0.5)); alb = mix(alb, mix(vec3(0.078, 0.060, 0.041), vec3(0.205, 0.172, 0.124), dry8) * ((0.70 + 0.60 * fine) * (1.0 - 0.72 * night9)), sand8);      // (by night the land is lit far more than a night lights it: sand would be snow)
+    alb = mix(alb, vec3(0.128, 0.104, 0.071) * (1.0 - 0.92 * night9), river * off8 * 0.55 * smoothstep(-0.70, 0.0, high8));
+    float sand8 = off8 * river * smoothstep(0.0, 0.13 + 0.01 * metres, high8); if (sand8 > 0.0) { float dry8 = smoothstep(0.12, 0.60, high8 + 0.30 * (fine - 0.5) + 0.2 * b8); alb = mix(alb, mix(vec3(0.078, 0.060, 0.041), vec3(0.205, 0.172, 0.124), dry8) * ((0.70 + 0.60 * fine) * (1.0 - 0.72 * night9) * (1.0 - 0.45 * uDayK.w)), sand8);      // (by night the land is lit far more than a night lights it: sand would be snow)
       river *= 1.0 - sand8; N = normalize(mix(N, vec3(0.0, 1.0, 0.0), sand8)); gloss = max(gloss, sand8 * 0.8 * (1.0 - dry8)); }
     float wind8 = smoothstep(-0.16, 0.18, 0.6 * (slow8.r - 0.5) + 0.35 * (mid - 0.5) + 0.25 * a8); rN = normalize(rN - vec3(rd.x, 0.0, rd.z) * (0.13 + 0.10 * smoothstep(0.30, 0.10, -rd.y)) * wind8); rough9 = wind8;
     // (and near by it is water and not a field of clay: the sea's own wind waves, a river's size, in two directions, running with the current)

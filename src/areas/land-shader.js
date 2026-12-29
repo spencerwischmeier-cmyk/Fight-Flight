@@ -56,21 +56,27 @@ bool banked(inout vec2 at, float cell, out float h, out float bank) {
   g /= l; float thin = 0.0; if (u > 0.0 && cell > 18.0) { float half1 = max(max(s0, shoreV(at + g * 22.0)), max(shoreV(at + g * 48.0), shoreV(at + g * 90.0))); thin = narrow(half1, cell); }
   if (textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).a > 0.01) return false;      // (a fall has its own edge)
   float foot = evenAt(at + g * (14.0 - s0)), top = evenAt(at + g * (-36.0 - s0)), wall = smoothstep(7.0, 15.0, top - foot), near = 1.0 - smoothstep(0.74, 1.0, abs(u) / reach); if (wall <= 0.0) return false;
-  float to = u < 0.0 ? -16.0 : -2.0, go = near * wall * smoothstep(9.0, 20.0, cell); if (go > 0.0) { vec2 a1 = at + g * (to - s0); a1 += g * clamp(to - shoreV(a1), -20.0, 20.0); at = mix(at, a1, go); s0 = mix(s0, to, go); }
-  h = mix(foot, top, max(smoothstep(-1.5, -16.0, s0), thin)); float k = wall * max(near, thin); bank = k; if (k < 1.0) h = mix(landAt(at), h, k); return true;
+#ifdef RELIEF
+  const vec2 EDGE = vec2(-21.0, -35.0);      // (what stands on the bank would be hidden by the square before it, for what is painted on that is what lies behind: the squares' own wall stands back)
+#else
+  const vec2 EDGE = vec2(-1.5, -16.0);
+#endif
+  float to = u < 0.0 ? EDGE.y : -2.0, go = near * wall * smoothstep(9.0, 20.0, cell); if (go > 0.0) { vec2 a1 = at + g * (to - s0); a1 += g * clamp(to - shoreV(a1), -20.0, 20.0); at = mix(at, a1, go); s0 = mix(s0, to, go); }
+  h = mix(foot, top, max(smoothstep(EDGE.x, EDGE.y, s0), thin)); float k = wall * max(near, thin); bank = k; if (k < 1.0) h = mix(landAt(at), h, k); return true;
 }
 #endif
 #ifdef RELIEF
 // ---- (AREA.glsl.relief: the banks of rivers worked out for every point of the picture, and not for every corner of a square: delta-roof.js, BANK_GLSL. A corner tells it: how high it stands over the water beside it, how high the roof of the forest does there, and
 // whether a bank is near)
 varying vec3 vRel;
-vec3 relOf(vec2 at, float cell, float h) {
+vec3 relOf(vec2 at, float cell, inout float h) {
   if (max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return vec3(40.0, 40.0, 0.0);
   vec4 o = textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0); float s = (o.g - 0.50196) * 255.0, tree = h > 250.0 ? 33.0 : mix(13.0, 40.0, smoothstep(1.5, 13.0, h)); if (o.a > 0.01) return vec3(40.0, 40.0, 0.0);
   if (s < -124.0) return vec3(40.0, 40.0, cell > 50.0 ? 0.3 : 0.0); if (s > 100.0) return vec3(0.0, tree, 1.0);
   vec2 g = vec2(shoreV(at + vec2(30.0, 0.0)) - shoreV(at - vec2(30.0, 0.0)), shoreV(at + vec2(0.0, 30.0)) - shoreV(at - vec2(0.0, 30.0))); float l = length(g), foot = evenAt(at), top = 0.0;
   if (l < 24.0) { if (s < 14.0) foot = min(min(evenAt(at + vec2(36.0, 0.0)), evenAt(at - vec2(36.0, 0.0))), min(evenAt(at + vec2(0.0, 36.0)), evenAt(at - vec2(0.0, 36.0)))); }
   else { g /= l; if (s < 14.0) foot = evenAt(at + g * (14.0 - s)); top = max(evenAt(at - g * (36.0 + s)), evenAt(at - g * (110.0 + s))) - foot; }
+  if (top > 8.0 && cell < 19.0) h = mix(h, min(h, foot + 2.0), smoothstep(-34.0, -26.0, s) * (1.0 - smoothstep(6.0, 14.0, s)));      // (and near by, where the corners are not moved)
   float up = max(h - foot, 0.0), near = 1.0 - smoothstep(90.0, 122.0, -s); top = top > 8.0 ? clamp(top, 10.0, 48.0) : foot > 250.0 ? 33.0 : mix(13.0, 40.0, smoothstep(1.5, 13.0, foot));
   return vec3(up, mix(up, top, near), max(near, cell > 50.0 ? 0.3 : 0.0));
 }
