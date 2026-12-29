@@ -48,7 +48,7 @@ export function bowOf(model) {
   const crown = new Map(), key = z => Math.round(z * 20);
   for (let i = 0; i < G.count; i++) if (Math.abs(G.getX(i)) < 0.02) crown.set(key(G.getZ(i)), Math.max(crown.get(key(G.getZ(i))) ?? -9, G.getY(i)));
   const over = [];
-  for (let i = 0; i < F.count; i++) if (Math.abs(F.getX(i)) < 0.02) over.push(F.getZ(i));
+  for (let i = 0; i < F.count; i++) if (Math.abs(F.getX(i)) < 0.04) over.push(F.getZ(i));
   over.sort((a, b) => a - b);
   // (the sill's seal line runs round the front as well: a point at the very foot of the windscreen, not a hoop)
   const front = model.parts.canopy.boundingBox ?? (model.parts.canopy.computeBoundingBox(), model.parts.canopy.boundingBox);

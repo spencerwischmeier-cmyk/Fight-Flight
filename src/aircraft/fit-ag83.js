@@ -22,4 +22,4 @@ const hurt = [
   {at: [-3.42, -0.063, 2.019], n: [-0.051, 0.999, 0.009], r: 0.56, stage: 3, kind: 'through'},
   {at: [-0.25, -0.565, 4.5], n: [-0.3, -0.952, 0.061], r: 0.46, stage: 3, kind: 'door'},
 ];
-export default { gear, cockpit, hook, coat, metal: [1, 0.35], tank: null, plan, hurt };
+export default { finless: true, gear, cockpit, hook, coat, metal: [1, 0.35], tank: null, plan, hurt };

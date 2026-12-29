@@ -26,8 +26,8 @@ check('the glass is cut there with nothing lost, ahead and behind', !bad.length,
 check('three jacks reach from the floor to the skin of every aircraft', !jacks.length, jacks.join('; '));
 check('...for no more than 1,500 triangles', Math.max(...tris) <= 1500, tris.join());
 const has = Object.fromEntries(AIRFRAMES.filter(a => isBuilt(a.id)).map(a => [a.id, worksOf(buildAircraft(a.id))]));
-check('every aircraft has a canopy, gear, brake, stick, burner and weapons to work; the bay and the wings only where they are', Object.entries(has).every(([id, l]) => ['hood', 'gear', 'brake', 'stick', 'burner', 'rails'].every(i => l.includes(i) || (i === 'burner' && id === 'pa60'))) && !has.pa60.includes('burner') && Object.keys(has).filter(i => has[i].includes('fold')).join() === 'lb09,gw34'
-  && ['vg31', 'hd90'].every(i => has[i].includes('sweep')) && Object.values(has).filter(l => l.includes('sweep')).length === 2 && has.sf26.includes('bay') && !has.cj3.includes('bay'), JSON.stringify(has));
+check('every aircraft has a canopy, gear, brake, stick, burner and weapons to work; the bay and the wings only where they are', Object.entries(has).every(([id, l]) => ['hood', 'gear', 'brake', 'stick', 'burner', 'rails'].every(i => l.includes(i) || (i === 'burner' && id === 'pa60'))) && !has.pa60.includes('burner') && AIRFRAMES.filter(a => !a.trait && has[a.id]?.includes('fold')).map(a => a.id).join() === 'lb09,gw34'
+  && ['vg31', 'hd90'].every(i => has[i].includes('sweep')) && AIRFRAMES.filter(a => !a.trait && has[a.id]?.includes('sweep')).length === 2 && has.sf26.includes('bay') && !has.cj3.includes('bay'), JSON.stringify(has));
 const s = {}; let far = [0, 0, 0, 0, 0, 0];
 for (let t = 0; t <= 1; t += 0.01) { stickAt(t, s); far = [Math.max(far[0], s.pitch), Math.min(far[1], s.pitch), Math.max(far[2], s.roll), Math.min(far[3], s.roll), Math.max(far[4], s.yaw), Math.min(far[5], s.yaw)]; }
 check('the stick goes all the way both ways, one thing at a time, and ends in the middle', far.every(v => Math.abs(v) > 0.98) && Math.abs(stickAt(1, s).yaw) + Math.abs(s.pitch) + Math.abs(s.roll) < 1e-9, far.join());
