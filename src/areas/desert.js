@@ -68,7 +68,8 @@ const WORDS = /* glsl */`
   {
     // (sand thins out over gravel: no edge anywhere, where the four grounds as they are mixed for every country would draw one round each drift)
     float lake = max(1.0 - how.r - how.g - how.b, 0.0) * inside, white = lake > 0.99 ? 1.0 : smoothstep(0.34, 0.62, lake + 0.55 * (fine - 0.5) + 0.9 * (mid - 0.5)) * smoothstep(0.01, 0.12, lake), damp = smoothstep(0.02, 0.24, lake) * smoothstep(1.0, 0.62, lake);
-    vec3 dry = vec3(0.0); float loose = w.x + w.z + w.w, dune4 = smoothstep(0.84, 0.99, how.r); if (loose > 0.02) {
+    vec3 dry = vec3(0.0); float loose = w.x + w.z + w.w, dune4 = smoothstep(0.84, 0.99, how.r) * smoothstep(40.0, 80.0, h);      // (not the beach)
+    if (loose > 0.02) {
       // the plain. What water has done to it is told by the numbers (AREA.tells: how much has gone by; the floor of a wadi; a clay pan); what it has done by the ten metres stands in a picture (uRills), laid so that its rills run the way the ground falls
       float gone4 = lies.g * inside, floor4 = smoothstep(0.445, 0.520, gone4 + 0.055 * (fine - 0.5)) * (1.0 - dune4), pan4 = smoothstep(0.30, 0.66, lies.b * inside + 0.55 * (mid - 0.5) + 0.35 * (fine - 0.5)) * step(0.02, lies.b), slow4 = vSlow.y;
       vec4 r4 = vec4(0.0); vec2 fall4 = 0.50196 - textureLod(uLean, uv, 3.0).rg; float turn4 = atan(fall4.y, fall4.x + 1e-5) * 1.2732395, k4 = floor(turn4), t4 = smoothstep(0.30, 0.70, turn4 - k4), step4 = max(1.5, metres * 1.3), shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(24.0, 60.0, metres)), lit4 = 0.0, high4 = 0.0;
@@ -96,8 +97,10 @@ const WORDS = /* glsl */`
       N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * clamp(lit4 * 5.0 / step4, -0.22, 0.22) * mix(1.0, 0.62, uDayK.w) * (1.0 - floor4) * (1.0 - pan4) * (w.x + w.z));
       if (dune4 > 0.0 && metres < 12.0) {      // the back of a dune: ripples as long as a lorry and as a man, across the wind
         const mat2 a4 = mat2(0.927, -0.375, 0.375, 0.927); float st5 = max(2.2, metres * 1.3), st6 = max(0.35, metres * 1.3), near6 = 1.0 - smoothstep(0.6, 1.5, metres); vec2 q4 = a4 * p, q5 = a4 * goX, q6 = a4 * goY, sun4 = a4 * uSunAz;
-        float l5 = (photo1(uRills, 2, q4 / 830.0, q5 / 830.0, q6 / 830.0) - photo1(uRills, 2, (q4 + sun4 * st5) / 830.0, q5 / 830.0, q6 / 830.0)) * 9.0 / st5 * (1.0 - smoothstep(6.0, 12.0, metres)); if (near6 > 0.0) l5 += (photo1(uRills, 2, q4 / 97.0, q5 / 97.0, q6 / 97.0) - photo1(uRills, 2, (q4 + sun4 * st6) / 97.0, q5 / 97.0, q6 / 97.0)) * 0.8 / st6 * near6;
-        l5 *= dune4 * w.x; N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * l5); dry *= clamp(1.0 + 0.8 * l5, 0.6, 1.4); ripple4 = l5; }
+        float l5 = (photo1(uRills, 2, q4 / 830.0, q5 / 830.0, q6 / 830.0) - photo1(uRills, 2, (q4 + sun4 * st5) / 830.0, q5 / 830.0, q6 / 830.0)) * 8.0 / st5 * (1.0 - smoothstep(6.0, 12.0, metres)); if (near6 > 0.0) l5 += (photo1(uRills, 2, q4 / 97.0, q5 / 97.0, q6 / 97.0) - photo1(uRills, 2, (q4 + sun4 * st6) / 97.0, q5 / 97.0, q6 / 97.0)) * 0.8 / st6 * near6;
+        float slip4 = smoothstep(0.035, 0.105, steep); l5 *= dune4 * w.x * (1.0 - 0.85 * slip4) * mix(0.62, 1.0, uDayK.w);      // (none on the steep front: there the sand slides, in tongues that begin under the crest)
+        if (slip4 > 0.0 && metres < 5.0) { vec2 down4 = normalize(-Ng.xz + 1e-5), down5 = vec2(-0.927, -0.375) * sign(dot(down4, vec2(-0.927, -0.375))); float t5 = textureGrad(uNoise, vec2(dot(p, vec2(-down5.y, down5.x)) / 31.0, dot(p, down5) / 290.0), vec2(metres / 31.0, 0.0), vec2(0.0, metres / 290.0)).r - 0.5; dry *= 1.0 + slip4 * dune4 * w.x * 0.55 * t5 * (1.0 - smoothstep(2.5, 5.0, metres)); }
+        N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * l5); dry *= clamp(1.0 + 0.8 * l5, 0.6, 1.4); ripple4 = l5; }
       dry = mix(dry, vec3(0.150, 0.088, 0.050) * (0.75 + 0.6 * mid), 0.72 * damp); dry = mix(dry, ${v3(SAGE)} * (0.7 + 0.7 * fine), 0.85 * max(smoothstep(-0.24, -0.36, d2.x), smoothstep(-0.22, -0.34, r4.r) * smoothstep(5.0, 2.0, metres)) * (1.0 - s1) * (1.0 - pan4));
       // stones and cracks for whoever flies low: the same picture of heights at two sizes, asked twice, a step apart toward the sun
       float low8 = (1.0 - smoothstep(0.6, 1.4, metres)) * (1.0 - white); if (low8 > 0.0 && uEase < 0.6) {
