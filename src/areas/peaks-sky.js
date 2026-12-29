@@ -71,7 +71,7 @@ export const SKY = {
     cloud: { kind: 'storm', lift: 1000, dense: 1, fill: 0.5, billow: 0.9, ragged: 0.055, clear: -0.10, whole: 0.10, cover: 1, thick: [0.10, 0.17], towers: [0.86, 0.97], tall: 0.55 } },
   // 47: a high moon behind torn cloud, big slow flakes, and below the pillar of Nine Bells the valley full to its brim with silver
   lantern: { el: 34, az: 128, E0: 1.7, mie: 0.8, ms: 1.6, dust: 0, sat: 0.9, tint: [1.05, 1.50, 2.1], sunTint: [0.82, 0.92, 1.0], disc: 14, discSize: [0.0105, 0.0125], stars: 0.55, veil: [0.42, 0.62, 0.32, 0.78], veilK: 0.62, veilTint: [0.95, 1, 1.05], air: 1.2,
-    water: [0.012, 0.022, 0.030], glint: 0.8, sea: [0.3, 0], under: [0, 0, 0], cloudSun: 1.4, cloudAmb: 1.1, landSun: 3.2, landAmb: 4.6, env: 2.4, caps: NONE, trails: 0, ice: 0.7, lamps: 1, snows: [0.55, 0, 0.05, 0.25], cloud: sea('west', { lift: 1130 - 1400 }) },
+    water: [0.012, 0.022, 0.030], glint: 0.8, sea: [0.3, 0], under: [0, 0, 0], cloudSun: 1.0, cloudAmb: 0.85, landSun: 2.1, landAmb: 2.9, env: 1.9, caps: NONE, trails: 0, ice: 0.7, lamps: 1, snows: [0.55, 0, 0.05, 0.25], cloud: sea('west', { lift: 1130 - 1400 }) },
   // 48: noon in warm haze: ridge behind ridge, each paler, the farthest no more than a guess; small clouds stand over the peaks
   haze: { el: 47, az: 196, E0: 16, mie: 3.4, ms: 1.8, dust: 0.3, dustTo: [1.06, 1.0, 0.95], sat: 0.50, tint: [1.13, 1.07, 0.96], lift: 0.9, sunTint: [1.05, 1, 0.90], air: 9, landSun: 0.85, landAmb: 0.95, env: 1.9, caps: NONE, under: [0, 0, 0],
     trails: 0.3, ice: 0.15, veil: [0.30, 0.70, 0.20, 0.74], veilK: 0.60, veilTint: [1.02, 1, 0.97], cloudSun: 0.9, cloudAmb: 0.95, lamps: 0, cloud: { kind: 'heaps', lift: 2300, dense: 0.9, fill: 0.3, billow: 1, drift: 4, thick: [0.04, 0.20], bare: 0.03 } },
