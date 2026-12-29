@@ -29,6 +29,8 @@ export const SHOTS = [
   { begin: ['the-long-veil', null] }, { until: flying }, { pilot: true }, { pass: 1 }, { pic: 'a38-1' }, { pass: 3.5 }, { pic: 'a38-2' }, { pass: 4 }, { pic: 'a38-3' }, { pilot: false },
   { begin: ['firebreak', null] }, { until: flying }, { pilot: true }, { pass: 1 }, { pic: 'a39-1' }, { pass: 3.5 }, { pic: 'a39-2' }, { pass: 4 }, { pic: 'a39-3' }, { pilot: false },
   { begin: ['the-ferryman', null] }, { until: flying }, { pilot: true }, { pass: 1 }, { pic: 'a40-1' }, { pass: 3.5 }, { pic: 'a40-2' }, { pass: 4 }, { pic: 'a40-3' }, { pilot: false },
+  // Each of them whole, from its first second to its debrief, a picture every twenty seconds
+  ...[['stiltmarket', 36], ['lantern-island', 37], ['the-long-veil', 38], ['firebreak', 39], ['the-ferryman', 40]].flatMap(([id, n]) => [{ begin: [id, null] }, { until: flying }, { pilot: true }, ...Array.from({ length: 18 }, (_, i) => [{ pass: 20 }, { pic: `w${n}-${String(i * 20 + 20).padStart(3, '0')}`, k: 6 }]).flat()]),
 ];
 export const SKIES = { stiltmarket: 'storm', 'lantern-island': 'night', 'the-long-veil': 'dawn', firebreak: 'dusk', 'the-ferryman': 'deluge' };
 export function chosen(only) { if (!only) return SHOTS; const want = only.split(','), out = []; let bit = []; const flush = () => { const last = bit.findLastIndex(x => x.pic && want.some(w => x.pic.startsWith(w))); if (last >= 0) out.push(...bit.slice(0, last + 1).filter(x => !x.pic || want.some(w => x.pic.startsWith(w))), { cam: null }, { pilot: false }); bit = []; }; for (const x of SHOTS) { if (x.begin) flush(); bit.push(x); } flush(); return out; }
