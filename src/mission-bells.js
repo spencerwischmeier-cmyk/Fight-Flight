@@ -33,7 +33,7 @@ export const BELLS = {
     next: { easy: 44, normal: 37, hard: 36 },               // seconds at most from one flight to the next (sooner when nothing is in the air)
     near: { easy: 260, normal: 210, hard: 165 }, low: { easy: 300, normal: 240, hard: 190 },          // a post is seen by them when he goes by so near and so low
     saves: { easy: 2, normal: 3, hard: 3 },                 // how many Ember Two takes at the last moment, once one has come down
-    tugs: { easy: [[2, 2], [6, 2]], normal: [[1, 3], [6, 3]], hard: [[1, 3], [6, 2]] },          // [the wind it comes from, how many it pulls]
+    tugs: { easy: [[2, 2], [6, 2]], normal: [[1, 3], [6, 3]], hard: [[1, 2], [6, 2]] },          // [the wind it comes from, how many it pulls]
   },
   phases: [
     {
