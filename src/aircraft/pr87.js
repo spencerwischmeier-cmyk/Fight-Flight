@@ -140,6 +140,7 @@ export function* steps({ far = false } = {}) {
   const belly = [-8.9, -8.4, -7.6, -6.6, -5.4, -4.2, -3.2, -2.4, -1.4, 0, 1.6, 3.4, 5.2, 6.6].map(z => [BODY.fus(z).w * 0.9, z]);
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [...[X0, 1.5, 2.5, 4.0, 5.6, TIP_X].map(x => [x, FL(x)]), ...[TIP_X, 5.6, 4.0, 2.6, 1.5, X0].map(x => [x, FT(x)])],
+    bends: [1.0, 6.8].map(x => [x, YF(x)]),          // (straight, but the rear pair hangs over it: the front one says how high it lies; for a wing man's own shade)
     stabIs: { pts: STAB, y: YR(0), rise: -0.252 }, STAB: sheet(STAB), stabHinge: sheet([[0.5, RT(0.5) - 0.7], [2.5, RT(2.5) - 0.6]]),
     TAIL: [[FIN.le0, 0], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [FIN.te0, 0]], tailFull: [[FIN.le0 - 0.3, -0.25], [FIN.le0, 0], [5.55, 1.2], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [8.2, 1.2], [FIN.te0, 0], [FIN.te0 - 0.1, -0.25]], finMark: { x: 6.55, y: 0.9, sx: 6.0, sy: 0.36, rx: 7.2, ry: 1.52 },
     soot: [[0, TAIL_Z + 0.2]], mark: { x: 3.1, z: 1.05, tx: 3.1, tz: 1.1 }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.3, 0.045, 10),
