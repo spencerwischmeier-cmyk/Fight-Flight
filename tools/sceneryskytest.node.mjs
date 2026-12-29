@@ -63,7 +63,7 @@ check(cpuNow() - t < 20, `a sky already seen comes back in ${(cpuNow() - t).toFi
   const { BACKGROUND_FRAG } = await import('../src/shaders.js');
   const fs = await import('fs');
   const worldJs = fs.readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
-  const names = [...BACKGROUND_FRAG.matchAll(/^uniform\s+\w+\s+([^;]+);/gm)].flatMap(m => m[1].split(',').map(n => n.trim()));
+  const names = [...BACKGROUND_FRAG.matchAll(/^uniform\s+\w+\s+([^;]+);/gm)].flatMap(m => m[1].split(',').map(n => n.trim().replace(/\[.*/, '')));
   const { MOMENT } = await import('../src/moment.js');      // (LIGHT's own, handed over whole: `...MOMENT`; and the sea's: `...seaUniforms()`)
   const SEA = (await import('../src/sea-light.js')).seaUniforms();
   const missing = names.filter(n => !new RegExp(`\\b${n}: \\{ value`).test(worldJs) && !(n in MOMENT && /\.\.\.this\.shared, \.\.\.MOMENT/.test(worldJs)) && !(n in SEA && /\.\.\.seaUniforms\(\)/.test(worldJs)));
