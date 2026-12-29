@@ -91,7 +91,8 @@ export class GreatLand {
       if (now[1]) yield* im('heads', now[1], A.trees[1][1], false); else { const one = yield* heads(), all = new Uint8Array(one.length * 4); for (let k = 0; k < 4; k++) all.set(one, k * one.length); yield* im('heads', all, 1024, false); late(1, 'heads', false); } now.fill(null); yield;
     }
     if (A.bed) { yield* make('way', 'way', 512); yield* send(renderer, T.way, [{ j0: 0, data: yield* bedWay(A, H.half) }]); }
-    if (A.stream) { yield* make('stream', 'four', H.n >> 1); T.stream.generateMipmaps = false; T.stream.minFilter = THREE.LinearFilter; yield* send(renderer, T.stream, [{ j0: 0, data: yield* streamWay(A, H) }]); }
+    if (A.stream) { this.where = 'worn'; if (A.shape && !A.shape.ready) { yield* takeWorn(H, document.baseURI); yield* A.shape.making(); }      // (the page itself asks for its shores: the worn land out of the same file, not worn again)
+      yield* make('stream', 'four', H.n >> 1); T.stream.generateMipmaps = false; T.stream.minFilter = THREE.LinearFilter; yield* send(renderer, T.stream, [{ j0: 0, data: yield* streamWay(A, H) }]); }
     this.where = 'shapes'; this._shapes(); yield; const proof = proved ??= this._proof(); yield* this._tall(); this.where = 'scatter'; if (A.scatter?.some(s => s.kind === 'palm')) { this.where = 'palms'; this.palms = yield* palmPicture(); } yield; this.where = 'scatter'; this.scatter = new Scatter(this); this.palms = null; lend.pictures?.want?.('Harrow'); yield 0.94;
     this.where = 'things'; if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
     this.where = 'photo'; if (A.picture) yield this._photo(A.picture);
