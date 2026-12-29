@@ -7,7 +7,7 @@ const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', hea
 try {
   const p = await b.newPage(); await p.setViewport({ width: 844, height: 390, deviceScaleFactor: +(E.DPR ?? 2), hasTouch: true, isMobile: true });
   p.on('pageerror', e => { bad++; console.log('[pageerror]', String(e.stack ?? e).slice(0, 500)); }); p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/404|Failed to load/.test(t)) { bad++; console.log('[error]', t.slice(0, 600)); } else if (m.type() === 'warn' && !/GPU stall|Mipmap|AudioContext|preload/i.test(t)) console.log('[warn]', t.slice(0, 300)); });
-  await p.goto(`http://localhost:${s.address().port}/index.html?nosw=1&rough=5&area=${E.AREA ?? 'peaks'}${E.MORE ?? ''}`, { waitUntil: 'load' }); await p.waitForFunction('window.__game?.areas?.up || window.__game?.areas?.at === "home" && window.__game?.scenery', { timeout: 90000, polling: 300 }); await wait(+(E.WARM ?? 7000)); console.log('country', await p.evaluate(() => window.__game.areas.at));
+  await p.goto(`http://localhost:${s.address().port}/index.html?nosw=1&rough=5&area=${E.AREA ?? 'peaks'}${E.MORE ?? ''}`, { waitUntil: 'load' }); await p.waitForFunction('window.__game?.areas?.up || window.__game?.areas?.at === "home" && window.__game?.scenery', { timeout: 90000, polling: 300 }); if ((E.AREA ?? "peaks") !== "home") await p.waitForFunction("window.__game.areas.up", { timeout: 60000 }); await wait(+(E.WARM ?? 3000)); console.log('country', await p.evaluate(() => window.__game.areas.at));
   await p.evaluate(() => { const G = window.__game; G.begin({ mode: 'free' }); G.film?.skip?.(); G.combat.enabled = false; }); await wait(2500);
   for (const j of JSON.parse(list)) {
     await p.evaluate(async j => {
