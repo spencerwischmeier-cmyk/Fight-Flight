@@ -22,7 +22,8 @@ const LINES = {
   p: line(path([[0, 0.5], [5, 0.55], [9, 0.72], [13, 0.8], [15.1, 0.7]]), 0.6), r: line(path([[8, 0.2], [11, 0.42], [13.4, 0.52], [15.1, 0.515]]), 0.5),
 };
 const fus = q => ({ w: LINES.w(q), yc: LINES.yc(q) });
-const half = (q, x, up) => { const c = LINES.yc(q), u = Math.min(1, Math.abs(x) / LINES.w(q)), y = c + ((up > 0 ? LINES.yt(q) : LINES.yb(q)) - c) * Math.max(0, 1 - u * u) ** LINES.p(q), r = LINES.r(q), v = Math.abs(Math.abs(x) - ENGINE.x) / r, b = ENGINE.y + up * (v < 1 ? r * Math.sqrt(1 - v * v) : -4 * r * (v - 1)); return q < z(8.5) ? y : up * smax(up * y, up * b, 0.26 * ramp(z(8.5), z(12), q) + 0.01); };
+// (at the edge itself the barrels have no say: or the upper and the lower sheet would not meet there)
+const half = (q, x, up) => { const c = LINES.yc(q), u = Math.min(1, Math.abs(x) / LINES.w(q)), y = c + ((up > 0 ? LINES.yt(q) : LINES.yb(q)) - c) * Math.max(0, 1 - u * u) ** LINES.p(q), r = LINES.r(q), v = Math.abs(Math.abs(x) - ENGINE.x) / r, b = ENGINE.y + up * (v < 1 ? r * Math.sqrt(1 - v * v) : -4 * r * (v - 1)); return q < z(8.5) ? y : y + (up * smax(up * y, up * b, 0.26 * ramp(z(8.5), z(12), q) + 0.01) - y) * (1 - ramp(0.9, 1, u)); };
 const BODY = { fus, sec: fus, topY: (q, x) => half(q, x, 1), bottomY: (q, x) => half(q, x, -1), noseZ: NOSE_Z, tailZ: TAIL_Z };
 const CAN = K.hood({ topY: BODY.topY, z0: z(2.35), z1: z(9.6), crown: [z(4.95), 1.0], wide: [z(4.75), 0.47], end: [z(6.8), 0.82, 0.29], lean: 31, bend: 0.85, blunt: 0.62, tail: 0.25 });
 const BOW_Z = z(3.8), EYE_Z = z(4.2), HEAD = [0, 0.745, z(4.55)];
@@ -129,7 +130,7 @@ export function* steps({ far = false } = {}) {
     soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z]), mark: { x: 4.45, z: z(8.6), tx: 4.45, tz: z(8.7) }, well: CAN.well(EYE_Z - 0.8, EYE_Z + 1.25, 0.045, 10), finish: 'smooth', radome: z(1.25), strokes: band,
     zones: [
       { kind: 'steel', on: 'both', mirror: false, pts: [[-0.4, z(1.28)], [0.4, z(1.28)], [0.4, z(1.37)], [-0.4, z(1.37)]] }, { kind: 'steel', on: 'both', pts: [[KNEE - 0.34, z(4.66)], [KNEE + 0.34, z(4.66)], [KNEE + 0.34, z(4.72)], [KNEE - 0.34, z(4.72)]] }, { kind: 'steel', on: 'top', mirror: false, pts: [[5.2, z(0.9)], [6, z(0.9)], [6, z(2.5)], [5.2, z(2.5)]] },
-      { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.15, z(14.78)], [-0.8, z(14.55)], [-0.4, z(14.78)], [0, z(14.55)], [0.4, z(14.78)], [0.8, z(14.55)], [1.15, z(14.78)], [1.15, z(15.6)], [-1.15, z(15.6)]], from: [0, z(15.6)] },
+      { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.15, z(14.98)], [-0.8, z(14.82)], [-0.4, z(14.98)], [0, z(14.82)], [0.4, z(14.98)], [0.8, z(14.82)], [1.15, z(14.98)], [1.15, z(15.6)], [-1.15, z(15.6)]], from: [0, z(15.6)] },
       { kind: 'fill', on: 'both', pts: [...ws.slice(1).map(x => [x, LE(x) - 0.06]), ...ws.slice(1).reverse().map(x => [x, LE(x) + 0.17])] },
     ],
     vents: [[0.53, z(14.0), 'top', 0.26], [-0.53, z(14.0), 'top', 0.26], [0.5, z(14.6), 'bottom', 0.2], [-0.5, z(14.6), 'bottom', 0.2]],
@@ -144,6 +145,7 @@ export function* steps({ far = false } = {}) {
 // rings of gold film, thin and worn: one round the nose, one round each pod behind its eye; and, beside the nose where the sheet is empty, a piece of the same for the eyes themselves (`gold`)
 function band(g, isTop, R) {
   const ring = (x, w, q, d) => { const gr = g.createLinearGradient(0, z(q), 0, z(q + d)); gr.addColorStop(0, 'rgba(84,62,34,0.9)'); gr.addColorStop(0.45, 'rgba(116,88,48,0.9)'); gr.addColorStop(1, 'rgba(70,51,28,0.9)'); g.fillStyle = gr; g.fillRect(x - w, z(q), 2 * w, d); for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(50,54,48,0.5)'; g.fillRect(x - w + 2 * w * R(), z(q) + d * R(), 0.02 + 0.05 * R(), 0.012); } };
+  g.fillStyle = 'rgba(28,30,26,0.42)'; g.fillRect(-1.3, z(14.75), 2.6, 1.2);          // (sooty titanium round the pipes)
   ring(0, 0.4, 1.28, 0.09); for (const s of [1, -1]) ring(s * KNEE, 0.34, 4.66, 0.06);
   if (isTop) { g.fillStyle = 'rgba(98,71,38,0.9)'; g.fillRect(5.2, z(0.9), 0.8, 0.6); const gr = g.createRadialGradient(5.6, z(2.1), 0, 5.6, z(2.1), 0.24); for (const [t, c] of [[0, '10,9,13'], [0.3, '22,17,26'], [0.62, '44,31,40'], [0.88, '70,49,34'], [1, '46,35,24']]) gr.addColorStop(t, `rgba(${c},0.96)`); g.fillStyle = gr; g.fillRect(5.2, z(1.7), 0.8, 0.8); }          // (the glass: a coated lens, violet in the middle, bronze at its rim)
 }
