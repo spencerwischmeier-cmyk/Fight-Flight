@@ -48,6 +48,7 @@ export function* steps({ far = false } = {}) {
       F.mover(out, 'blade' + side, mid, a, across, ride); F.mover(out, 'tip' + side, end, [b[0] - a[0], b[1] - a[1], b[2] - a[2]], across, { ...ride, parent: 'blade' + side }); yield;
       lights.push(F.bodyStrip(BODY, s, -5.75, -4.95, 0.76, 0.835));
       { const st = x => { const q = at(x); return [0.3, 0.42].map(c => { const p = K.mix3(q.le, q.te, c); return [p[0], p[1] + K.halfThick(q, c), p[2]]; }); }; lights.push(K.strip(st(4.75), st(5.3), [0, 1, 0])); }
+      { const n = bladeNormal(s), st = q => { const b = bladeAt(s)(q); return [0.4, 0.62].map(c => { const p = K.mix3(b.le, b.te, c), h = K.halfThick(b, c) + 0.004; return [p[0] + n[0] * h, p[1] + n[1] * h, p[2]]; }); }; lights.push(K.strip(st(4.35), st(5.3), n)); }      // (a glowing strip on each blade: they are what one knows it by from behind)
       if (!plain) {
         for (const [x, h] of [[2.2, FLAP], [4.2, AILERON]]) skin.push(...K.tracks({ sign: s, at, xs: [x], hinge: h.frac, long: 0.62, rx: 0.03, ry: 0.045, uv: F.uvBottom }));
         const sc = scoop({ x: s * 0.36, z: -0.85, long: 0.6, wide: 0.08, high: 0.065, skinY: topY, uv: F.uvTop }); skin.push(...sc.skin); dark.push(...sc.dark);
@@ -99,7 +100,11 @@ export function* steps({ far = false } = {}) {
     ],
     // its throat: baked ceramic the colour of rust round the window, no wider than three fingers, dying away behind it
     strokes: (g, isTop, R) => {
-      if (isTop) return; const { z, w, l } = EYE_UNDER, line = k => { g.beginPath(); for (let i = 0; i <= 36; i++) { const a = 2 * Math.PI * i / 36, x = Math.sin(a) * (w + k), y = z - Math.cos(a) * (l + k * (Math.cos(a) > 0 ? 1.6 : 4)) * (1 + 0.25 * Math.cos(a)); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); };
+      if (isTop) {      // (the ends of the tail blades fade to chalk, as a swallow's have their white: dark on a dark sea nobody saw them)
+        for (const m of [1, -1]) { const G = g.createLinearGradient(0, blades[2].le[2] + 0.6, 0, blades[4].le[2]); G.addColorStop(0, 'rgba(196,195,186,0)'); G.addColorStop(1, 'rgba(196,195,186,0.92)'); g.fillStyle = G; g.beginPath(); [...blades.map(q => [q.le[0] + 0.03, q.le[2]]), ...blades.slice().reverse().map(q => [q.te[0] - 0.03, q.te[2] + 0.02])].forEach((q, i) => (i ? g.lineTo(m * q[0], q[1]) : g.moveTo(m * q[0], q[1]))); g.closePath(); g.fill(); }
+        return;
+      }
+      const { z, w, l } = EYE_UNDER, line = k => { g.beginPath(); for (let i = 0; i <= 36; i++) { const a = 2 * Math.PI * i / 36, x = Math.sin(a) * (w + k), y = z - Math.cos(a) * (l + k * (Math.cos(a) > 0 ? 1.6 : 4)) * (1 + 0.25 * Math.cos(a)); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); };
       g.save(); for (const [k, c] of [[0.07, 'rgba(116,60,40,0.35)'], [0.055, 'rgba(116,60,40,0.55)'], [0.04, 'rgba(122,64,42,0.85)']]) { line(k); g.fillStyle = c; g.fill(); } g.restore();
       for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(96,56,42,0.10)'; g.fillRect((R() - 0.5) * 0.24, z + l * 0.7 + R() * 0.2, 0.012 + R() * 0.025, 0.2 + R() * 0.5); }
     },

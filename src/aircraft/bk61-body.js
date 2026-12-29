@@ -33,9 +33,9 @@ export function* shell({ far = false, plain = false, uvTop, uvBottom, pipes }) {
   skin.push(...endWall({ body: AFT, pipes }));
   return { skin, dark };
 }
-// ---- the four wings: two pairs, long, narrow, widest two thirds of the way out as a dragonfly's are, the front pair low and leaning a little forward, the hind pair high and leaning back
-export const FRONT = { tip: 5.4, le: over([[0.35, -2.62], [1.2, -2.76], [2.6, -3.04], [4.0, -3.38], [4.85, -3.54], [5.25, -3.5], [5.4, -3.36]]), te: over([[0.35, -1.2], [1.2, -1.5], [2.6, -1.8], [4.0, -2.16], [4.85, -2.56], [5.25, -2.94], [5.4, -3.18]]), rise: x => -0.16 - 0.025 * x },
-  HIND = { tip: 6.0, le: over([[0.35, 0.42], [1.2, 0.66], [2.6, 1.18], [4.2, 1.88], [5.2, 2.36], [5.75, 2.72], [6.0, 3.0]]), te: over([[0.35, 2.3], [1.2, 2.34], [2.6, 2.74], [4.2, 3.24], [5.2, 3.46], [5.75, 3.42], [6.0, 3.2]]), rise: x => 0.27 + 0.05 * x };
+// ---- the four wings: two pairs, long, narrow, widest two thirds of the way out as a dragonfly's are, the front pair leaning a little forward and lifted, the hind pair leaning back and lowered, so that from behind they are two and not one
+export const FRONT = { tip: 5.4, le: over([[0.35, -2.62], [1.2, -2.76], [2.6, -3.04], [4.0, -3.38], [4.85, -3.54], [5.25, -3.5], [5.4, -3.36]]), te: over([[0.35, -1.2], [1.2, -1.5], [2.6, -1.8], [4.0, -2.16], [4.85, -2.56], [5.25, -2.94], [5.4, -3.18]]), rise: x => -0.16 + 0.2 * x - 0.005 * x * x },
+  HIND = { tip: 6.0, le: over([[0.35, 0.42], [1.2, 0.66], [2.6, 1.18], [4.2, 1.88], [5.2, 2.36], [5.75, 2.72], [6.0, 3.0]]), te: over([[0.35, 2.3], [1.2, 2.34], [2.6, 2.74], [4.2, 3.24], [5.2, 3.46], [5.75, 3.42], [6.0, 3.2]]), rise: x => 0.27 - 0.13 * x + 0.003 * x * x };
 export const wingAt = (sign, W) => x => { const st = { le: [sign * x, W.rise(x), W.le(x)], te: [sign * x, W.rise(x), Math.max(W.le(x) + 0.08, W.te(x))], s: x }; st.t = Math.max(0.028, K.chordOf(st) * lerp(0.085, 0.06, clamp(x / 5, 0, 1))); return st; };
 // ---- the tail behind the body: [z, half its width, half its height], its middle at boomY
 export const boomY = z => BOOM.y + 0.1 * ramp(3, 9.5, z), LENGTHS = [[1.6, 0.25, 0.25], [2.9, 0.25, 0.25], [3.6, 0.235, 0.24], [4.8, 0.2, 0.215], [6.2, 0.165, 0.185], [7.6, 0.145, 0.165], [8.4, 0.15, 0.165], [9.0, 0.12, 0.13], [9.4, 0.06, 0.065], [BOOM.end, 0.012, 0.012]];
