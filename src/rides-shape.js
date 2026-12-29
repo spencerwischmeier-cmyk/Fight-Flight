@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { SandBuild } from './sand-build.js';
 import { bigAt } from './moment.js';
+import { game } from './game.js';
 
 const STEEL = [0.2, 0.2, 0.19], OLIVE = [0.2, 0.2, 0.125], CANVAS = [0.33, 0.29, 0.2], TYRE = [0.03, 0.03, 0.03], GLASS = [0.03, 0.045, 0.055], WHITE = [0.5, 0.48, 0.43], LAMP = [0.9, 0.82, 0.6], RUST = [0.2, 0.11, 0.07], WOOD = [0.24, 0.17, 0.1];
 export function buildRide(kind) {
@@ -48,6 +49,7 @@ function shade(m, i, sun, x, y, z, nx, ny, nz, wide, high, most, eye, tone) {
   const flat = Math.hypot(sun.x, sun.z) || 1, long = Math.min(most, high * flat / Math.max(sun.y, 0.04)); _n.set(nx, ny, nz); _d.set(-sun.x / flat, 0, -sun.z / flat); _d.addScaledVector(_n, -_d.dot(_n)).normalize(); _x.crossVectors(_n, _d); const up = 0.16 + Math.hypot(x - eye.x, y - eye.y, z - eye.z) * 0.0007;
   _w.makeBasis(_x, _n, _d).scale(_k.set(wide, 1, long)).setPosition(x + nx * up, y + ny * up, z + nz * up); m.setMatrixAt(i, _w); const a = m.instanceColor.array; a[i * 3] = tone[0]; a[i * 3 + 1] = tone[1]; a[i * 3 + 2] = tone[2];
 }
+const DULL = /overcast|cloudburst|storm|rain|mist|snow|white/;
 const SALT = /salt|patience|quartermaster/, WHITE1 = [1, 1, 1], RED1 = [0.56, 0.36, 0.26], toneOf = J => (J._tone ??= SALT.test(J.m?.id ?? '') ? WHITE1 : RED1);
 const sunOf = C => C.jet.atmo?.sunDir ?? C.world?.atmo?.sunDir, done = m => { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } };
 // does the sun get to a place, or does a dune or a hill stand before it? Asked of the ground a dozen steps toward the sun, twice a second for each lorry: what drives in the shade of a dune throws none of its own
@@ -56,7 +58,8 @@ function sunlit(C, r, sun) {
   for (let d = 30; d < 2600 && free; d *= 1.5) if (C.ground(e.pos.x + x * d, e.pos.z + z * d) > e.base + 2 + d * up) free = false; return r._sun = free;
 }
 // (the lorries' shadows are laid first, from 0 on; the men's and the sheds' after them)
-function shadeRides(R) { const C = R.C, M = C.lifeMesh, sun = sunOf(C); if (!M || !sun) return; let n = 0; const P = C.player.pos; if (sun.y > 0.02) for (const r of R.list) { const e = r.e; if (n >= 44 || r.out || !r.ours && !r.seen && !r.dead) continue; if (e.pos.distanceToSquared(P) > 3.6e7 || !sunlit(C, r, sun)) continue; const a = Math.abs(Math.sin(Math.atan2(-sun.x, -sun.z) - r.h)), w = (2.4 + 6.2 * a) * BIG * (R.big ?? 1); shade(M.shade, n++, sun, e.pos.x, e.base, e.pos.z, e.tiltX, Math.sqrt(Math.max(0.05, 1 - e.tiltX ** 2 - e.tiltZ ** 2)), e.tiltZ, w, (r.dead ? 2 : 3.3) * BIG * (R.big ?? 1), 34, P, toneOf(R.J)); } M.rides = n; M.shade.count = n; done(M.shade); }
+function shadeRides(R) { const C = R.C, M = C.lifeMesh, sun = sunOf(C); if (!M || !sun) return; let n = 0; const P = C.player.pos; M.shade.material.opacity = DULL.test(game.scenery?.sky ?? '') ? 0.16 : 0.62;      // (under a closed sky there is hardly a shadow)
+  if (sun.y > 0.02) for (const r of R.list) { const e = r.e; if (n >= 44 || r.out || !r.ours && !r.seen && !r.dead) continue; if (e.pos.distanceToSquared(P) > 3.6e7 || !sunlit(C, r, sun)) continue; const a = Math.abs(Math.sin(Math.atan2(-sun.x, -sun.z) - r.h)), w = (2.4 + 6.2 * a) * BIG * (R.big ?? 1); shade(M.shade, n++, sun, e.pos.x, e.base, e.pos.z, e.tiltX, Math.sqrt(Math.max(0.05, 1 - e.tiltX ** 2 - e.tiltZ ** 2)), e.tiltZ, w, (r.dead ? 2 : 3.3) * BIG * (R.big ?? 1), 34, P, toneOf(R.J)); } M.rides = n; M.shade.count = n; done(M.shade); }
 export function layLife(L) {
   const C = L.C; _s.set(BIG, BIG, BIG); readyLife(C); const M = C.lifeMesh; if (!M) return; const sun = sunOf(C), P = C.player.pos, day = sun && sun.y > 0.02; let n = M.rides ?? 0; M.man.count = M.shed.count = 0;
   if (L.live) for (const m of L.men) {
