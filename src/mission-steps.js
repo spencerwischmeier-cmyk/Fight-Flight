@@ -16,7 +16,7 @@ export const STEPS = {
   brief: ['a55Brief1', 'v55Brief2', 'a55Brief3'],
   expect: 'The gun alone. Come in low over the lake, level with the top of the wall, and shoot the box called Next: what misses flies on over the valley. Never aim down at a wall. The numbers count down to the next charge.',
   suits: { by: 'gun', text: 'One with a good gun, and steady when it is slow.' },
-  lives: 4, leaks: 6, par: 330, ranks: { S: 12600, A: 10400, B: 7600, easy: { S: 9800, A: 8200, B: 6000 }, hard: { S: 15200, A: 12400, B: 9000 } },
+  lives: 4, leaks: 6, par: 330, ranks: { S: 11600, A: 9600, B: 6800, easy: { S: 9200, A: 7600, B: 5400 }, hard: { S: 15000, A: 12200, B: 8800 } },
   through: { one: 'A charge', many: 'charges', row: 'Blows to the walls', why: 'A wall gave way' },
   hints: { leak: 'Fly in from the lake side, not from the valley, and level with the crest. One box in each run is enough. At the Second Step look for the lamp on the lake: without him nothing goes off any more.', down: 'Climb out over the valley after each run, and turn above the walls.' },
   goal: { island: 'Third Step', reach: 900 },
@@ -26,12 +26,12 @@ export const STEPS = {
     {
       goal: 'First Step: the charges', plan: 'Shoot the charges off the First Step, with the gun', mood: 'low',
       objective: { type: 'job' },
-      start: { toast: 'Over the wall, and back over the lake', say: 'a55Go' },
+      start: { toast: 'Over the wall, back over the lake', say: 'a55Go' },
       tips: [{ at: 14, toast: 'Gun only. Level with the crest' }],
       done: { toast: 'The First Step stands', say: 'a55One' }, rest: 0,
     },
     {
-      goal: 'Second Step: who fires them', plan: 'Find who fires them on the second lake', mood: 'low',
+      goal: 'Second Step: the launch', plan: 'Find who fires them on the second lake', mood: 'low',
       objective: { type: 'job' }, at: { ...T(9730, 7000), y: 1420, toward: T(9610, 5000) },
       groups: [{ n: 2, at: 46, kind: 'fighter', bearing: 20, distance: 6500, height: 500, hold: 8, toast: 'Two fighters, over the ridge' }],
       start: { toast: 'He is on the lake: look for a lamp', say: 'v55Boat' },

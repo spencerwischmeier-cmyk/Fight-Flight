@@ -22,7 +22,7 @@ export const FLOOD = {
   brief: ['a56Brief1', 'v56Brief2', 'a56Brief3'],
   expect: 'Low over the roofs of Overwater with the burner lit, until they wake. Then it breaks, and you fly. At each of the lower dams shoot down the three red counterweights: open gates make the wave smaller. In the gorge clear the barriers for the lorries.',
   suits: { by: 'speed', text: 'One that is fast, and carries many missiles.' },
-  lives: 4, leaks: 3, par: 330, ranks: { S: 12000, A: 9800, B: 7200, easy: { S: 9400, A: 7800, B: 5700 }, hard: { S: 14600, A: 12000, B: 8800 } },
+  lives: 4, leaks: 3, par: 320, ranks: { S: 9900, A: 8900, B: 6500, easy: { S: 7900, A: 7000, B: 5000 }, hard: { S: 12400, A: 11000, B: 8000 } },
   through: { one: 'A lorry', many: 'lorries', row: 'Lorries lost', why: 'The water took the lorries' },
   hints: { leak: 'The lorries stop at every barrier. Go ahead of them and have the next one open before they come to it.', down: 'The water is as high as a church tower and throws its spray higher. Keep a kilometre before it, or stay above it.' },
   goal: { island: 'Second Step', reach: 3000 },
@@ -84,7 +84,7 @@ export class Flood46 extends High {
   _run(dt, n) {
     const F = this.water, P = this.C.player, L = F.L; if (!F.on) return; const m = this.map(P.pos), q = F.near(m.x, m.z, this._q ??= {}); this.lead = q.s - F.s; this._behind(P);
     if (n === 1 || n === 2) { const done = this.weights.every(r => r.dead), to = n === 1 ? L.dam[2] : L.dam[1]; F.want = this._pace(n); if (done) F.want = Math.max(F.want, 150); if (F.s > to - 900) F.want = Math.max(F.want, 95); F.to = n === 1 ? 86 - 24 * clamp(F.s / 6000, 0, 1) : 64 - 4 * this._open(0); }
-    if (n === 3) { const last = this._last(), far = last == null ? 2500 : last - F.s, v = this.pick({ easy: 52, normal: 60, hard: 68 }) - 1.6 * this._open(3); F.want = far > 2400 ? v * 1.8 : far > 1100 ? v * 1.25 : far < 420 && this.lorries.some(r => !r.dead && !r.safe && r.now > 28) ? 33 : v; if (this.out) F.want = 120; F.to = 60 - 4 * this._open(3) - 2 * this._open(0) - 26 * clamp((F.s - 19300) / 2600, 0, 1); }
+    if (n === 3) { const last = this._last(), far = last == null ? 2500 : last - F.s, v = this.pick({ easy: 50, normal: 58, hard: 68 }) - 1.6 * this._open(3); F.want = far > 2400 ? v * 1.8 : far > 1100 ? v * 1.25 : far < 420 && this.lorries.some(r => !r.dead && !r.safe && r.now > 28) ? 33 : far < 800 ? v * this.pick({ easy: 0.45, normal: 0.55, hard: 0.8 }) : v; if (this.out) F.want = 120; F.to = 60 - 4 * this._open(3) - 2 * this._open(0) - 26 * clamp((F.s - 19300) / 2600, 0, 1); }
     if (P.dead) F.want *= 0.35; if (game.boss?.film) F.want = Math.min(F.want, 78); F.update(dt); if (this.dams) { this.dams.flooded = F.s > L.dam[2] + 700 ? 3 : F.s > 3300 ? 2 : 1; this.dams.flood?.show(F); this.dams.wetTo?.(F); } this._feel(dt, m, q);
   }
   // how far it is behind him, in seconds as it runs, all the time beside a bar that fills as it comes: `sure`, `word`
@@ -104,12 +104,12 @@ export class Flood46 extends High {
   _wake(dt) {
     const f = this.facts, P = this.C.player, D = this.dams, t = this.pt, T0 = this.pick(BREAK), k = clamp(t / T0, 0, 1); D?.crack?.(0.15 + 0.85 * k); f.total = 3; let n = 0;
     HOMES.forEach(([x, z], i) => {
-      if (this.awake[i]) { n++; return; } const p = this.world(x, z, 0, _v), up = P.pos.y - this.land(p.x, p.z), d = this.far(p); if (P.dead || d > 170 || up > 210) return; const loud = (this.tell.boost?.() ?? 0) > 0.25 || up < 85; if (!loud) { if ((this.loudT ?? -9) < this.t - 6) { this.loudT = this.t; this.tell.toast('Louder: light the burner', 'bad'); } return; }
+      if (this.awake[i]) { n++; return; } const p = this.world(x, z, 0, _v), up = P.pos.y - this.land(p.x, p.z), d = this.far(p); if (P.dead || d > 250 || up > 240) return; const loud = (this.tell.boost?.() ?? 0) > 0.25 || up < 85; if (!loud) { if ((this.loudT ?? -9) < this.t - 6) { this.loudT = this.t; this.tell.toast('Louder: light the burner', 'bad'); } return; }
       this.awake[i] = 1; n++; this.tell.beep?.(880, 0.08, 0.08); this.tell.toast(n < 3 ? 'Lights go on down there' : 'Overwater is awake', 'good'); this.thing('overwater')?.lamps?.(0.4 + 0.6 * n / 3); if (n === 1) this.once('d56First', 5, 0.3, 7); if (n === 3) this.once('d56Awake', 6, 0.2, 7);
     }); f.done = n; f.left = Math.max(0, T0 - t);
     if ((this.groan -= dt) <= 0) { this.groan = 7 - 4 * k; const p = this.world(9200, -1800, 1440, _w); if (SFX.damGroan) this.tell.boom?.(p, 0.5 + 0.5 * k, 'damGroan'); if (this.far(p) < 3000) game.rig?.hit?.(0.02 + 0.03 * k); }
     if (t > 11) this.once('w56Weep', 5, 0, 8); if (t > T0 - 9) this.once('v56Stop', 7, 0, 5); if (n < 2 && t > T0 * 0.5) this.once('a56Lower', 5, 0, 6);
-    if (!this.gone && (t >= T0 || n === 3 && t > (this.allT ??= t) + 6)) { this.gone = true; D?.breach?.(); const p = this.world(9200, -1800, 1420, _w); this.tell.boom?.(p, 1, SFX.damBreak ? 'damBreak' : 'bigBoom'); game.rig?.hit?.(0.11); this.water.start(40, 84); this.water.want = this.water.v = 60; this.goneT = t; const H9 = 1290; this.film9 = game.boss?.glimpse?.({ s: 5.8, eye: this.world(8905, -430, H9 + 96, new THREE.Vector3()), at: this.world(9150, -1800, H9 + 128, new THREE.Vector3()), fov: 46 }) ?? false; }
+    if (!this.gone && (t >= T0 || n === 3 && t > (this.allT ??= t) + 7)) { this.gone = true; D?.breach?.(); const p = this.world(9200, -1800, 1420, _w); this.tell.boom?.(p, 1, SFX.damBreak ? 'damBreak' : 'bigBoom'); game.rig?.hit?.(0.11); this.water.start(40, 84); this.water.want = this.water.v = 60; this.goneT = t; const H9 = 1290; this.film9 = game.boss?.glimpse?.({ s: 5.8, eye: this.world(8905, -430, H9 + 96, new THREE.Vector3()), at: this.world(9150, -1800, H9 + 128, new THREE.Vector3()), fov: 46 }) ?? false; }
     if (this.gone) { this.water.want = 70; f.complete = this.film9 ? !game.boss?.film || t > this.goneT + 8 : t > this.goneT + 3.6; f.left = undefined; }
   }
   // (low over the houses with the burner lit he has a wall of 220 metres before him, seven seconds on: whoever still flies at it is lifted over its crest, gently)
@@ -146,7 +146,7 @@ export class Flood46 extends High {
   _gorge() {
     this.lorries = this.rides.ours(Array.from({ length: 5 }, (_, i) => ({ kind: 'lorry', road: this.road, s: FROM - i * 42 + 260, speed: this.pick({ easy: 34, normal: 36, hard: 38 }), side: 0, name: 'Lorry', steady: true, paint: 1 })), 400); for (const r of this.lorries) { r.dust = 0; r.drive = (q, dt) => { q.s += q.now * dt; }; }
     // a barrier: a gun lorry across the road, and a pole beside it. What it is held by is the lorry
-    const n = this.pick({ easy: [1, 1, 1, 1], normal: [1, 1, 1, 2], hard: [1, 2, 1, 2] }); this.bars = BARS.map((s, i) => ({ s, i, open: false, cars: this.rides.theirs(Array.from({ length: n[i] }, (_, j) => ({ kind: 'guncar', road: this.road, s: s + 14 + j * 16, side: j ? 9 : 0, speed: 0, steady: true })), { guncar: { name: 'Barrier', tag: 'BARRIER', armour: this.pick({ easy: 50, normal: 62, hard: 80 }), gunRange: 1300, gunHit: 1.6, flakRange: 0, size: 1.1 } }) })); for (const b of this.bars) for (const c of b.cars) { c.dust = 0; c.h0 = 1.25; }
+    const n = this.pick({ easy: [1, 1, 1, 1], normal: [1, 1, 1, 2], hard: [1, 2, 1, 2] }); this.bars = BARS.map((s, i) => ({ s, i, open: false, cars: this.rides.theirs(Array.from({ length: n[i] }, (_, j) => ({ kind: 'guncar', road: this.road, s: s + 14 + j * 16, side: j ? 9 : 0, speed: 0, steady: true })), { guncar: { name: 'Barrier', tag: 'BARRIER', armour: this.pick({ easy: 34, normal: 46, hard: 70 }), gunRange: 1300, gunHit: 1.6, flakRange: 0, size: 1.1 } }) })); for (const b of this.bars) for (const c of b.cars) { c.dust = 0; c.h0 = 1.25; }
   }
   // metres along the water's line of the last lorry on the road (null: none is left there)
   _last() { let s = null; for (const r of this.lorries) if (!r.dead && !r.safe) { const m = this.map(r.e.pos), q = this.water.near(m.x, m.z, this._l ??= {}); s = s == null ? q.s : Math.min(s, q.s); } return s; }
