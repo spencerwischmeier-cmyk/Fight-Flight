@@ -6,7 +6,6 @@ import standIn from './airframe-gw34.js';
 export default {
   id: 'sk62', name: 'SK-62 Spindrift', short: 'Spindrift', kind: 'Sea skimmer', price: Infinity, prize: 'clear-lantern-island', serial: 'SK 62-031',
   act: 4, place: 'second',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Fly down to the water, and touch it.',
   won: 'The Spindrift\'s yours. You can get it wet, Ember One. That\'s the idea.',
   trait: { word: 'SKI', how: 'self', say: 'Low over water it rides on the sea, and nothing can lock on to it' },

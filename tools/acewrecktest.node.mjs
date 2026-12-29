@@ -1,6 +1,7 @@
 // The wrecks of friends and named aces (src/ends.js, cutCraft), in plain Node: every one of the player's aircraft cut, far off and close: a fin and an engine of its own, nothing lost,
 // nothing dear; and in the fight the close one takes the place of the far-off one, in the coat of whoever flew it.     node tools/acewrecktest.node.mjs [show]
 import { IDS } from './ids.mjs';
+import { FITS } from '../src/aircraft/fits.js';
 import * as THREE from 'three';
 import { buildAircraft } from '../src/aircraft/index.js';
 import { middle } from '../src/friend-shape.js';
@@ -9,7 +10,7 @@ import { Combat } from '../src/combat.js';
 import { Flight } from '../src/flight.js';
 let fails = 0, passed = 0; const show = process.argv[2];
 const check = (name, ok, extra = '') => { if (ok) passed++; else fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
-const run = g => { let r; do r = g.next(); while (!r.done); return r.value; }, FINLESS = ['bw52', 'vt70', 'dl9', 'hd90', 'tb12', 'cd33', 'lb09', 'pa60'];          // (flying wings, winglets, fins that stand on the wing and go with it, ring tails)
+const run = g => { let r; do r = g.next(); while (!r.done); return r.value; }, FINLESS = ['bw52', 'vt70', 'dl9', 'hd90', 'tb12', 'cd33', 'lb09', 'pa60', 'hl12'];          // (flying wings, winglets, fins that stand on the wing and go with it, ring tails; the third lot say `finless: true` in fit-<id>.js)
 const bad = [], rows = []; let slow = 0;
 for (const id of IDS) {
   const model = buildAircraft(id, { plain: true }), g = run(middle(model)), whole = g.attributes.position.count / 3, A = model.anchors, t0 = performance.now(), S = cutCraft(g, A.flames?.length ? A.flames : [new THREE.Vector3(0, 0, 8)], 0.33), ms = performance.now() - t0; slow = Math.max(slow, ms);
@@ -18,7 +19,7 @@ for (const id of IDS) {
   for (let i = 0; i < I.count; i += 3) { const [x, y, z] = [I.getX(i), I.getX(i + 1), I.getX(i + 2)], p = Q.getX(x); if (Q.getX(y) !== p || Q.getX(z) !== p) mixed++; if (K.getX(x) < 0 && K.getX(x) !== -0) continue; a.fromBufferAttribute(P, x); b.fromBufferAttribute(P, y).sub(a); c.fromBufferAttribute(P, z).sub(a); area[p] += b.cross(c).length() / 2; if (p === FIN) for (const v of [x, y, z]) finTall = [Math.min(finTall[0], P.getY(v)), Math.max(finTall[1], P.getY(v))]; }
   const kept = (area[NOSE] + area[RIGHT] + area[LEFT] + area[TAIL] + area[FIN]) / was, fine = Object.values(S.geometry.attributes).every(v => v.array.every(Number.isFinite));
   rows.push(`${id}: ${whole} to ${S.tris} triangles, ${ms.toFixed(0)} ms, skin kept ${kept.toFixed(3)}, fin ${S.has[FIN] ? `${(finTall[1] - finTall[0]).toFixed(1)} m tall from ${finTall[0].toFixed(2)}, ${area[FIN].toFixed(1)} m2` : 'none'}, wings ${area[RIGHT].toFixed(0)} and ${area[LEFT].toFixed(0)}`);
-  if (!fine || mixed || kept < 0.985 || kept > 1.03 || S.tris > 5000 || !S.has[ENGINE] || !S.has[RIGHT] || !S.has[LEFT] || !S.has[FIN] && !FINLESS.includes(id)) bad.push(rows.at(-1));
+  if (!fine || mixed || kept < 0.985 || kept > 1.03 || S.tris > 5000 || !S.has[ENGINE] || !S.has[RIGHT] || !S.has[LEFT] || !S.has[FIN] && !(FINLESS.includes(id) || FITS[id]?.finless)) bad.push(rows.at(-1));
 }
 if (show) console.log(rows.join('\n'));
 check(`all ${IDS.length} aircraft: five parts and an engine, all of the skin on one or another, at most 5,000 triangles`, !bad.length, bad.join('\n'));

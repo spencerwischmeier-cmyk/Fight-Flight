@@ -6,10 +6,10 @@ const soft = c => new Proxy({ canvas: c }, { get(t, k) { if (k in t) return t[k]
   return (...a) => { if (a.some(v => typeof v === 'number' && !Number.isFinite(v))) throw Error(String(k) + ' with no number'); }; }, set(t, k, v) { t[k] = v; if (/Style$/.test(String(k)) && typeof v === 'string' && !ok(v)) bad.add(v); return true; } });
 globalThis.document = { createElement: () => { const c = { width: 0, height: 0, style: {} }, g = soft(c); c.getContext = () => g; return c; } };
 console.warn = (...a) => warned.push(a.join(' '));
-const { COATS, coatFor, coatLayers, friendCoat, cloudAt } = await import('../src/paint-coats.js'), { PAINTS } = await import('../src/paint.js'), { paintFor } = await import('../src/paint-own.js'), { luma } = await import('../src/paint-patterns.js');
+const { COATS: TABLE, coatFor, coatLayers, friendCoat, cloudAt } = await import('../src/paint-coats.js'), { PAINTS } = await import('../src/paint.js'), { paintFor } = await import('../src/paint-own.js'), { luma } = await import('../src/paint-patterns.js');
 const { AIRFRAMES } = await import('../src/airframes.js'), { buildAircraft } = await import('../src/aircraft/index.js'), { paintJet } = await import('../src/jet-paint.js'), { glassPlan } = await import('../src/jet-mount.js');
 let pass = 0, fail = 0; const check = (n, good, x = '') => { if (good) pass++; else { fail++; console.log('FAIL', n, x); } }, rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), apart = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
-const ids = AIRFRAMES.map(a => a.id), first = ids[0];
+const ids = AIRFRAMES.map(a => a.id), first = ids[0], { FITS } = await import('../src/aircraft/fits.js'), COATS = { ...TABLE, ...Object.fromEntries(ids.filter(id => FITS[id]?.coat).map(id => [id, coatFor(id, PAINTS.find(p => p.id === 'grey') ?? {})])) };          // (the third lot's stand in their own files)
 check('every aircraft but the first has a coat, and no coat is without an aircraft', ids.every(id => id === first || COATS[id]) && Object.keys(COATS).every(id => ids.includes(id) && id !== first), ids.filter(id => id !== first && !COATS[id]).join());
 check('the first jet keeps the old grey', paintFor('grey', first).plain === true && !paintFor('grey', first).layers && !paintFor('grey', first).base);
 check('plain grey is the old grey on any of them', ids.every(id => paintFor('plain', id).plain && !paintFor('plain', id).layers));

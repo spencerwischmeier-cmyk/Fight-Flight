@@ -19,7 +19,7 @@ import { makeShop } from './paint-shop.js';
 import { medalById } from './medals.js';
 import { UPGRADES, MAX_LEVEL, upgradeById, upgradePrice, effect, weaponPrice } from './upgrades.js';
 import { ENGINE, AGILITY, BOOST } from './flight.js';
-import { AIRFRAMES, SHOP, airframeById, bars, handling, carries, trade, rounds, power, gifts, forSale, prizeOf, ERAS, eraOf } from './airframes.js';
+import { AIRFRAMES, SHOP, airframeById, bars, handling, carries, trade, rounds, power, gifts, forSale, prizesOf, ERAS, eraOf } from './airframes.js';
 import { OUTLINES } from './hangar-outlines.js';
 import { jetPic } from './jet-pics.js';
 import { DARK, wonHow, howFar } from './hangar-prizes.js';
@@ -132,7 +132,7 @@ export function install() {
     if (!game.started && game.menus?.honours && (!hangarUp() || game.menus.honours.up)) { earned.length = 0; return; }      // (after a flight the debrief names them, and they have a page of their own on the way back: src/menu-honours.js)
     const m = earned.shift();
     if (!m) return;
-    const text = m.text ?? `Medal earned: ${m.name}${m.jet ? `. The ${m.jet} is yours` : ''}` + (m.pay ? ` · +${num(m.pay)} credits` : '');
+    const text = m.text ?? `Medal earned: ${m.name}${m.jet ? `. The ${m.jet} ${/ and the /.test(m.jet) ? 'are' : 'is'} yours` : ''}` + (m.pay ? ` · +${num(m.pay)} credits` : '');
     tell(text, 'good');
     if (!m.again) {                            // the chime, and now and then a word from Sundial
       game.sound?.play?.('medal');
@@ -146,7 +146,7 @@ export function install() {
     }, 800);
     if (earned.length) noticeTimer = setTimeout(notice, 2100);
   };
-  on('medal', m => { earned.push({ name: m.name, pay: m.pay ?? 0, jet: prizeOf(m.id)?.short ?? '', again: false }); if (!noticeTimer) noticeTimer = setTimeout(notice, 1900); });
+  on('medal', m => { earned.push({ name: m.name, pay: m.pay ?? 0, jet: prizesOf(m.id).map(a => a.short).join(' and the '), again: false }); if (!noticeTimer) noticeTimer = setTimeout(notice, 1900); });
 
   // ---- the jet and its paint: the chosen airframe and scheme go on at start-up
   openBook(game.store);                        // (the designs made in the paint shop)
@@ -265,7 +265,7 @@ export function install() {
     if (card.jet) {
       // (and a first flight in an aircraft says what it paid)
       const first = s.first ? `First flight in the ${airframeById(s.jet)?.short ?? 'aircraft'}: +${num(PAY.firstFlight)}. ` : '';
-      if (a) say(card.jet, first + (a.prize ? `${a.name}. ${wonHow(a)} and it's yours.` : progress.credits >= a.price ? `${a.name}: yours for ${num(a.price)} credits, in the hangar.` : `${a.name}: ${num(a.price - progress.credits)} credits more and it's yours.`));
+      if (a) say(card.jet, first + (a.prize ? `${a.name}. ${wonHow(a)}${/^Won in/.test(wonHow(a)) ? '' : ' and it\'s yours'}.` : progress.credits >= a.price ? `${a.name}: yours for ${num(a.price)} credits, in the hangar.` : `${a.name}: ${num(a.price - progress.credits)} credits more and it's yours.`));
       else if (first) say(card.jet, first.trim());
       card.jet.hidden = !a && !first;
     }
@@ -688,7 +688,7 @@ export function install() {
         const a = airframeById(b.dataset.jet), have = progress.owns('jet', a.id), won = a.prize && !have, far = won ? howFar(a, progress.record, now) : null;
         mark(b, 'data-state', a.id === flown ? 'on' : have ? 'owned' : won ? 'prize' : 'locked');
         mark(b, 'aria-pressed', String(a.id === lookJet));
-        mark(b, 'aria-label', `${a.name}, ${a.kind}, ${ERAS[eraOf(a)].toLowerCase()}: ${a.id === flown ? 'the one you fly' : have ? 'owned' : won ? `${wonHow(a)} to win it. ${far.words}` : num(a.price) + ' credits'}`);
+        mark(b, 'aria-label', `${a.name}, ${a.kind}, ${ERAS[eraOf(a)].toLowerCase()}: ${a.id === flown ? 'the one you fly' : have ? 'owned' : won ? `${wonHow(a)}${/^Won in/.test(wonHow(a)) ? '' : ' to win it'}. ${far.words}` : num(a.price) + ' credits'}`);
         say(b.lastChild, a.id === flown ? 'Flying' : have ? 'Owned' : won ? far.short : num(a.price));
         b.style?.setProperty?.('--v', `${won ? Math.round(far.part * 100) : 0}%`);      // (how far he has come toward it: a line along the foot of its picture)
         const fresh = progress.fresh.includes(a.id);
@@ -716,7 +716,7 @@ export function install() {
       tradeShown();
       if (ui.jetFlown) say(ui.jetFlown, flownWords(a));
       say(ui.jetHandling, handling(a).join(', ')); say(ui.jetCarries, carries(a).join(', '));
-      const gift = gifts(a);
+      const gift = [a.trait ? `${a.trait.word[0]}${a.trait.word.slice(1).toLowerCase()}: ${a.trait.say}` : '', gifts(a)].filter(Boolean).join('. ');          // (the one thing it alone can do first: src/traits.js)
       if (ui.jetGift) { say(ui.jetGift, gift); if (ui.jetGift.hidden !== !gift) ui.jetGift.hidden = !gift; }
       // (one still to be won: how, how far he has come, and a way straight to it where the price would be)
       const won = !!a.prize && !have, far = won ? howFar(a, progress.record, now) : null;

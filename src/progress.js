@@ -117,7 +117,7 @@ export function read(text) {
   const carried = plainObject(d.selected) ? d.selected.weapon : null;
   if (r.owned.weapons.includes(carried)) r.selected.weapon = carried;
   // (and a save from before there were more jets owns and flies the first one)
-  const jets = plainObject(d.owned) && Array.isArray(d.owned.jets) ? d.owned.jets.slice(0, 24) : [];
+  const jets = plainObject(d.owned) && Array.isArray(d.owned.jets) ? d.owned.jets.slice(0, 120) : [];          // (24 until round 42, when there came to be more aircraft than that: the last ones won were forgotten)
   for (const id of jets) if (typeof id === 'string' && airframeById(id) && !r.owned.jets.includes(id)) r.owned.jets.push(id);
   const flown = plainObject(d.selected) ? d.selected.jet : null;
   if (r.owned.jets.includes(flown)) r.selected.jet = flown;

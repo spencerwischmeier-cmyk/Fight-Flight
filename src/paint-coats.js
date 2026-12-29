@@ -254,7 +254,7 @@ const lin = (c, k) => [1, 3, 5].map(i => (parseInt(c.slice(i, i + 2), 16) / 255)
 // enemy ace's own colour (src/duels.js, laid over the friendly paint) comes out as it did. Null: the first jet's grey, as the shapes have it.
 export function friendCoat(jet) {
   if (friends.has(jet)) return friends.get(jet);
-  const c = COATS[jet]; let out = null;
+  const c = COATS[jet] ?? fitted(jet); let out = null;
   if (c) {
     const k = c.metal > 1.3 ? 0.56 : 0.86, main = c.layers.find(l => l.kind === 'patches' && !(l.a < 0.8)) ?? c.layers.find(l => l.kind === 'pattern'), back = c.layers.find(l => l.kind === 'back'), sun = c.layers.find(l => l.kind === 'fade');
     const top = lin(sun ? mix(c.base, sun.col, sun.a * 0.55) : c.base, k), low = lin(c.under ?? c.base, k), two = lin(main ? main.col ?? main.b : back ? back.col : c.base, k), q = main?.seed ?? 1, mean = top.map((v, i) => v * (main ? 0.6 : 1) + two[i] * (main ? 0.4 : 0));

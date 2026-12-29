@@ -5,6 +5,8 @@
 // wingman: on.attack ("Attack my target": the B key), on.cover ("Cover me": the N key) and on.order (the next of
 // the two: the controller's touchpad click or its Create button, and the one small button the arsenal puts on a
 // touch screen).
+// And one from the aircraft itself: on.trait(true) as its button goes down, on.trait(false) as it is let go, while `trait`
+// is set (src/traits.js: the right stick's click, X, the round button over Flare).
 // (Until round 7 the left stick's click was "Attack my target". A hard push on the stick clicks it, so the order
 // went out unasked in a hard turn: it is off the sticks for good. Every other button was taken, so Create, which
 // a thumb must leave the stick to reach, gives the order the touch button would: attack, then cover. Round 8: on
@@ -15,6 +17,7 @@
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const STICK_RADIUS = 66;          // how far the thumb travels for full stick, in CSS pixels
 const HOLD = 0.3;                 // seconds: a shorter press of the target control picks the next one, a longer one looks at the target
+const R3_WAIT = 0.05;             // seconds a click of the right stick waits for the left one's (both together drop flares)
 const ORDER_WAIT = 0.6;           // seconds after an order from the controller in which another press gives none
 
 // A stick's dead zone and response curve, worked on how far it is pushed rather than on each axis: it answers
@@ -55,7 +58,7 @@ export class Controls {
   constructor({ surface, stick, knob, boost, brake, missile, flare, target, on = {} }) {
     this.state = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, missileHold: 0, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
     this.on = on;
-    this.pad = false;
+    this.pad = false; this.trait = false;
     this.padName = '';
     this._t = { stickId: null, ox: 0, oy: 0, x: 0, y: 0, lookId: null, lx: 0, ly: 0, dx: 0, dy: 0 };
     this._way = way0(); this._padWay = way0();      // (ahead)
@@ -159,7 +162,8 @@ export class Controls {
       if (e.code === 'KeyP' || e.code === 'Escape') this.on.pause?.();
       if (e.code === 'Enter') this.on.start?.();
       if (e.code === 'KeyF') this.on.missile?.();
-      if (e.code === 'KeyX') this.on.flare?.();
+      if (e.code === 'KeyJ' || (e.code === 'KeyX' && !this.trait)) this.on.flare?.();          // (X is the trait's, in an aircraft whose trait has a button: src/traits.js)
+      if (e.code === 'KeyX' && this.trait) this.on.trait?.(true);
       if (e.code === 'KeyT' || e.code === 'Tab') this.on.target?.();
       if (e.code === 'KeyR') this.on.weapon?.();
       if (e.code === 'KeyZ') this.on.swap?.();
@@ -168,12 +172,25 @@ export class Controls {
       if (/^Digit[1-9]$/.test(e.code)) this.on.pick?.(+e.code.slice(5) - 1);
       if (/^Arrow|Space|Tab/.test(e.code)) e.preventDefault();
     });
-    addEventListener('keyup', e => this._keys.delete(e.code));
-    addEventListener('blur', () => { this._keys.clear(); this._btn.boost = this._btn.brake = 0; this._look = -1; this._fireDown = false; });
+    addEventListener('keyup', e => { this._keys.delete(e.code); if (e.code === 'KeyX' && this.trait) this.on.trait?.(false); });
+    addEventListener('blur', () => { this._keys.clear(); if (this.trait) this.on.trait?.(false); this._btn.boost = this._btn.brake = 0; this._look = -1; this._fireDown = false; });
   }
 
   // Make an on-screen button fire one of the on.<name> actions when it is pressed, the way Missile and Flare do.
   bind(el, name) { this._press(el, () => this.on[name]?.()); }
+
+  // The same for one that also wants to know when it is let go (a trait: src/traits.js): on[name](true), and on[name](false).
+  held(el, name) {
+    if (!el) return;
+    let id = null;
+    el.addEventListener('pointerdown', e => {
+      this._setPad(false); if (id !== null) return; id = e.pointerId; el.classList.add('on'); this.on[name]?.(true);
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+      e.preventDefault();
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, e => { if (id === null || e.pointerId !== id) return; id = null; el.classList.remove('on'); this.on[name]?.(false); });
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
 
   _setPad(v) {
     if (this.pad === v) return;
@@ -250,9 +267,16 @@ export class Controls {
       const both = down(10) && down(11);
       if (both && !this._flareBoth) this.on.flare?.();
       this._flareBoth = both;
-      // the right stick clicked by itself changes the view (on letting go, so a two-stick press is not mistaken for it)
-      if (down(11)) { this._r3 = this._r3 === 'both' || down(10) ? 'both' : 'alone'; }
-      else { if (this._r3 === 'alone') this.on.camera?.(); this._r3 = null; }
+      // the right stick clicked by itself is the aircraft's trait, where it has one with a button (src/traits.js): a twentieth of a second after the click, so that the click of both sticks is not
+      // mistaken for it, and until it is let go. In any other aircraft it changes the view, as the D-pad does (on letting go)
+      const r3 = down(11), l3 = down(10);
+      if (this.trait || this._r3On) {
+        if (r3 && l3 && !this._r3On) this._r3 = 'both';
+        else if (r3 && this._r3 !== 'both' && !this._r3On) { this._r3 = 'alone'; this._r3T = (this._r3T ?? 0) + dt; if (this._r3T >= R3_WAIT) { this._r3On = true; this.on.trait?.(true); } }
+        if (!r3) { if (this._r3 === 'alone' && !this._r3On) { this.on.trait?.(true); this._r3On = true; } if (this._r3On) this.on.trait?.(false); this._r3 = null; this._r3On = false; this._r3T = 0; }
+      }
+      else if (r3) { this._r3 = this._r3 === 'both' || l3 ? 'both' : 'alone'; }
+      else { if (this._r3 === 'alone') this.on.camera?.(); this._r3 = null; this._r3T = 0; }
       // triangle: a quick press picks the next target, holding it turns the camera to look at the target
       if (down(3)) { this._hold += dt; hold = this._hold > HOLD; }
       else { if (this._hold > 0 && this._hold <= HOLD) this.on.target?.(); this._hold = 0; }

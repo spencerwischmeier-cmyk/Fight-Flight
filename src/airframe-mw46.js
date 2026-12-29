@@ -6,7 +6,6 @@ import standIn from './airframe-cd33.js';
 export default {
   id: 'mw46', name: 'MW-46 Moonwort', short: 'Moonwort', kind: 'Dive fighter', price: Infinity, prize: 'clear-thin-air', serial: 'MW 46-015',
   act: 5, place: 'first',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Fold the wings, and fall on them.',
   won: 'The Moonwort\'s yours. Go up first, Ember One. The rest is falling.',
   trait: { word: 'STOOP', how: 'press', say: 'Fold the wings, and it falls on them like a falcon' },

@@ -274,10 +274,10 @@ function rig(saved = null) {
   // (round 6: everything that is paid once in a pilot's life is taken off: the first win of each mission, the first
   // sortie in each aircraft, the campaign's medal)
   // (the acts after the first are left out here: what they pay comes on top, for whoever has them)
-  const stars = MEDALS.filter(m => /^act-/.test(m.id)).reduce((n, m) => n + m.pay, 0), once = oncePay(MISSIONS.length) - stars;
+  const stars = MEDALS.filter(m => /^act-/.test(m.id)).reduce((n, m) => n + m.pay, 0), third = AIRFRAMES.filter(a => a.trait).length, once = oncePay(MISSIONS.length) - stars - third * PAY.firstFlight;          // (nor what flying the third lot for the first time pays: they come with the acts: round 42)
   const campaignPay = MEDALS.find(m => m.id === 'campaign').pay;
-  check('what is paid once is counted whole: first wins, first flights, the campaign star and the grades', once === GRADE_PAY + MISSIONS.length * PAY.firstWin + AIRFRAMES.length * PAY.firstFlight + campaignPay && once >= hour * 0.5 && once <= hour * 2.2,
-    `${once} credits: ${MISSIONS.length * PAY.firstWin} of first wins, ${AIRFRAMES.length * PAY.firstFlight} of first flights, ${campaignPay} for the campaign, ${GRADE_PAY} for the grades; ${(once / hour * 60).toFixed(0)} minutes of flying`);
+  check('what is paid once is counted whole: first wins, first flights, the campaign star and the grades', once === GRADE_PAY + MISSIONS.length * PAY.firstWin + (AIRFRAMES.length - third) * PAY.firstFlight + campaignPay && once >= hour * 0.5 && once <= hour * 2.2,
+    `${once} credits: ${MISSIONS.length * PAY.firstWin} of first wins, ${(AIRFRAMES.length - third) * PAY.firstFlight} of first flights, ${campaignPay} for the campaign, ${GRADE_PAY} for the grades; ${(once / hour * 60).toFixed(0)} minutes of flying`);
   check('flying is taken to pay about 12,000 credits an hour', hour === 12000);
   check('the cheapest aircraft comes inside twenty minutes, even at three quarters of that pay', minutesFor(toBuy[0].price) / 0.75 <= 20, `${toBuy[0].name}: ${toBuy[0].price} credits, ${minutesFor(toBuy[0].price).toFixed(1)} minutes`);
   // (the first mission sends two drones, six fighters and an ace; a wave in free flight is four fighters)

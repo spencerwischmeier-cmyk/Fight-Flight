@@ -88,6 +88,9 @@ export const JET_IDS = AIRFRAMES.map(a => a.id);
 // that medal gives, or null.
 export const forSale = a => !!a && !a.prize && Number.isFinite(a.price);
 export const prizeOf = medal => AIRFRAMES.find(a => a.prize && a.prize === medal) ?? null;
+export const prizesOf = medal => AIRFRAMES.filter(a => a.prize && a.prize === medal);          // (round 42: the Nightwharf gives two)
+// The aircraft still to be won in an act: the first of its missions, in their order, that brings one he has not got: { a, mission } or null. missions: the act's; owns(id): has he it?
+export function nextWon(missions, owns = () => false) { for (const m of missions ?? []) for (const a of prizesOf(`clear-${m.id}`)) if (!owns(a.id)) return { a, mission: m }; return null; }
 // the order the hangar lists them in: the one every pilot has, then cheapest first, then the prizes
 export const SHOP = [...AIRFRAMES].sort((a, b) => (a.price === b.price ? 0 : a.price - b.price));
 

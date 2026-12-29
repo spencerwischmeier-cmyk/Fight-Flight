@@ -6,7 +6,6 @@ import standIn from './airframe-sv21.js';
 export default {
   id: 'hl12', name: 'HL-12 Hemlock', short: 'Hemlock', kind: 'Night hunter', price: Infinity, prize: 'clear-white-silence', serial: 'HL 12-042',
   act: 2, place: 'first',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Quiet and patient. The first shot is the one that counts.',
   won: 'The Hemlock\'s yours. They won\'t see it. I didn\'t either, and I was told where to look.',
   trait: { word: 'UNSEEN', how: 'self', say: 'Whoever has not seen you takes your first shot three times as hard' },

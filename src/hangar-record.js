@@ -3,7 +3,7 @@
 // record (progress.js) and the medals (medals.js). The two functions at the top have no page in them.
 import { game } from './game.js';
 import { MEDALS, GROUPS, nearTo, inOrder, nearest, newest } from './medals.js';
-import { airframeById, prizeOf } from './airframes.js';
+import { airframeById, prizesOf } from './airframes.js';
 import { KINDS, SHIPS, SITES, SPECIALS } from './weapon-data.js';
 
 const $ = id => document.getElementById(id);
@@ -57,7 +57,7 @@ export function facts(progress) {
 }
 
 // (a medal that brings an aircraft says which: round 15)
-const brings = m => { const a = prizeOf(m.id); return a ? ` It brings the ${a.short}.` : ''; };
+const brings = m => { const a = prizesOf(m.id); return a.length ? ` It brings the ${a.map(x => x.short).join(' and the ')}.` : ''; };
 // One flight as a line: { day, what, jet, kills, time, how, good }. nameOf(id) names a mission.
 export function flightLine(f, nameOf = () => null, now) {
   const what = f.mode === 'proving' ? 'Proving flight' : f.mode === 'school' ? 'Flight school' : f.id === 'daily' ? 'Daily sortie' : f.mode === 'free' ? 'Free flight' : (f.id && nameOf(f.id)) || 'Mission';

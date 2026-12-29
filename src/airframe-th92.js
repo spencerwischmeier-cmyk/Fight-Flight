@@ -6,7 +6,6 @@ import standIn from './airframe-bw52.js';
 export default {
   id: 'th92', name: 'TH-92 Thornback', short: 'Thornback', kind: 'Escort', price: Infinity, prize: 'clear-the-ferryman', serial: 'TH 92-068',
   act: 4, place: 'third',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'It stays where the fight is thickest.',
   won: 'The Thornback\'s yours. Stick close to whoever needs it.',
   trait: { word: 'THORNS', how: 'self', say: 'Its thorns fly out and strike the missiles that come' },

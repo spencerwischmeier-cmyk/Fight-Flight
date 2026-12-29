@@ -41,7 +41,8 @@ export const PART_NAMES = ['skin', 'dark', 'canopy', 'frame', 'pilot', 'seat', '
 // press, dip: how far the main legs and the nose leg have given, in metres; spin, spinN: how far their wheels have turned;
 // turn: how far round a pusher's rings of blades have gone, in radians: 1 one way, -1 the other;
 // fold: 1 the outer wings folded up, for a parked aircraft made for a deck or a carrier: never in flight).
-export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust', 'gear', 'bay', 'hook', 'squat', 'bar', 'press', 'dip', 'spin', 'spinN', 'turn', 'fold'];
+// trait: 0 to 1, how far the one thing this aircraft can do is at work (src/traits.js); a drive with `gone: true` is a piece that is away, not drawn, while that is over a half
+export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust', 'gear', 'bay', 'hook', 'squat', 'bar', 'press', 'dip', 'spin', 'spinN', 'turn', 'fold', 'trait'];
 // What an aircraft that is no swing-wing measures its `sweep` by, metres a second: [still 0, fully 1]. A shape may say so itself (`sweepAt` beside `anchors`).
 const SWEEP_AT = { hd90: [350, 600] };
 
@@ -131,7 +132,7 @@ function tidy(id, raw, entry, source) {
       const origin = v3(h.origin), axis = v3(h.axis).normalize();
       // `parent` mounts this mover ON another one (a flap on a swinging wing): its origin is then measured from the
       // parent's hinge. `rest` is where its hinge is in the aircraft's own coordinates with nothing turned.
-      movers.push({ name, geo: g, material: d.material ?? materials[name] ?? 'skin', origin, axis, by, max: by.turn ? Infinity : d.max ?? 0.6, down: d.down ?? null, parent: d.parent ?? null, rest: origin.clone(), stays: !!d.stays });
+      movers.push({ name, geo: g, material: d.material ?? materials[name] ?? 'skin', origin, axis, by, max: by.turn ? Infinity : d.max ?? 0.6, down: d.down ?? null, parent: d.parent ?? null, rest: origin.clone(), stays: !!d.stays, gone: !!d.gone });
     } else { parts[name] = g; box.union(b); }
   }
   const byName = Object.fromEntries(movers.map(m => [m.name, m]));
