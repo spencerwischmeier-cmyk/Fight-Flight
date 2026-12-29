@@ -33,7 +33,8 @@ export function arch({ far = false, reach = 2.1 } = {}) {
   for (const f of [1, -1]) skin.push(lit(K.surface(cs.map(c => xs.map(x => skinAt(x, c, f))), f > 0 ? up : down, [0, f, 0]), f));
   skin.push(K.surface([1, -1].map(f => xs.map(x => skinAt(x, 1, f))), up, [0, 0, 1]));
   // the closed parts of the front: the middle under the glass, and a strut beside each hull
-  const strip = (list, n) => { for (const f of [1, -1]) skin.push(K.surface(Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI / 2 * i / n; return list.map(x => [x, midY(x) + f * A.G * Math.cos(a), front(x) - nose(x) * Math.sin(a)]); }), f > 0 ? up : down, null, [0, 0.3, 0])); };
+  // (its first row lies a finger's width in under the sheet beside it: edge to edge, sky came through in specks)
+  const strip = (list, n) => { for (const f of [1, -1]) skin.push(K.surface([list.map(x => [x, midY(x) + f * (half(0.012) - 0.004), front(x) + 0.012 * A.chord]), ...Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI / 2 * i / n; return list.map(x => [x, midY(x) + f * A.G * Math.cos(a), front(x) - nose(x) * Math.sin(a)]); })], f > 0 ? up : down, null, [0, 0.3, 0])); };
   const mid = far ? [0, A.SA] : [0, 0.25, 0.46, 0.62, 0.74, 0.81, A.SA];
   strip([...mid.slice(1).reverse().map(x => -x), ...mid], far ? 2 : 6);
   for (const s of [1, -1]) {

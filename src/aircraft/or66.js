@@ -8,7 +8,6 @@ import * as F from './foes-kit.js';
 import * as W from './or66-arch.js';
 import * as PIPES from './pipes.js';
 import { tipped, tipSpans } from './tips.js';
-import { diamond } from './sv21-parts.js';
 import { aerial, scoop, vents } from './vents.js';
 import { boss, bullet } from './trim.js';
 
@@ -50,13 +49,19 @@ const finAt = s => { const at = F.finSections(s, [FIN.x, FIN.y], CANT, FINS); re
 
 // ---- the glass: one wide low hood set into the arch
 const CAN = K.hood({ topY: W.topY, z0: -3.98, z1: 1.1, crown: [-2.05, 1.225], wide: [-2.5, 0.80], end: [-0.85, 1.045, 0.56], lean: 36, bend: 0.72, blunt: 1, tail: 0.34 });
-const BOW_Z = -3.0, HEAD_Z = -2.12, HEAD = [0, 0.99, HEAD_Z], EYE = [0, 0.985, HEAD_Z - 0.33];
+const BOW_Z = -2.8, HEAD_Z = -2.12, HEAD = [0, 0.99, HEAD_Z], EYE = [0, 0.985, HEAD_Z - 0.33];
 
 // ---- the bomb: seven and a half metres long. Its paint lies where the sheet is empty, between the two prows (BZ)
 const BOMB = { y: -0.53, r: 0.47, z0: -4.55, z1: 2.95 }, BZ = z => -10.35 + (z - BOMB.z0) * 0.78, bombUp = (x, y, z) => uvTop(x, BZ(z)), bombDown = (x, y, z) => uvBottom(x, BZ(z));
 function bomb(far) {
   const st = [[BOMB.z0, 0.04], [-4.47, 0.24], [-4.2, 0.5], [-3.65, 0.8], [-2.95, 0.96], [-2.2, 1], [0.7, 1], [1.6, 0.9], [2.4, 0.7], [2.85, 0.57], [BOMB.z1, 0.53]], r1 = BOMB.r * 0.53;
-  const g = [K.pod({ x: 0, y: BOMB.y, rx: BOMB.r, ry: BOMB.r, n: far ? 6 : 12, stations: st, uvTop: (x, z) => bombUp(x, 0, z), uvBottom: (x, z) => bombDown(x, 0, z) })];
+  // (an upper and a lower half, each with its own paint to the very seam; the light from the curve itself)
+  const P = K.podBody({ x: 0, y: BOMB.y, rx: BOMB.r, ry: BOMB.r, stations: st }), zs = far ? [st[0][0], -3.65, -2.2, 0.7, BOMB.z1] : st.slice(0, -1).flatMap(([z], i) => (i < 5 || i > 5 ? [z, (z + st[i + 1][0]) / 2] : [z])).concat(BOMB.z1), n = far ? 4 : 11, g = [];
+  for (const f of [1, -1]) {
+    const half = K.surface(zs.map(z => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * i / n, r = P.fus(z).w; return [-Math.cos(a) * r, BOMB.y + f * Math.sin(a) * r, z]; })), f > 0 ? bombUp : bombDown, [0, f, 0]), N = half.attributes.normal;
+    zs.forEach((z, r) => { const k = (P.fus(Math.min(BOMB.z1, z + 0.02)).w - P.fus(Math.max(BOMB.z0, z - 0.02)).w) / 0.04, l = Math.hypot(1, k); for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; N.setXYZ(r * (n + 1) + i, -Math.cos(a) / l, f * Math.sin(a) / l, -k / l); } });
+    g.push(half);
+  }
   // its blunt end: a ring, and the dark of the well its little engine sits in
   const ring = (r, z, n = far ? 6 : 20) => Array.from({ length: n + 1 }, (_, i) => [Math.cos(2 * Math.PI * i / n) * r, BOMB.y + Math.sin(2 * Math.PI * i / n) * r, z]);
   g.push(K.surface([ring(r1, BOMB.z1), ring(r1 * 0.74, BOMB.z1 + 0.012)], STEEL, [0, 0, 1]), K.surface([ring(r1 * 0.74, BOMB.z1 + 0.012), ring(r1 * 0.62, BOMB.z1 - 0.18), ring(0.01, BOMB.z1 - 0.2)], DARK_UV, [0, 0, 1]));
@@ -74,9 +79,9 @@ function cradle() {
 // ---- the small things
 const BRAKE = { w: 0.27, z0: 2.75, z1: 3.95 }, RAILS = [[4.2, 0.25, 2.3], [5.6, 1.35, 3.2]];
 // a pane or a strip on the arch's closed front: from x0 to x1, from the turn a0 to a1 (90 degrees the brow, -90 the chin), a hair proud
-const onNose = (x0, x1, a0, a1, lift, uv, n = 4) => K.surface(Array.from({ length: n + 1 }, (_, i) => { const a = lerp(a0, a1, i / n) * DEG; return [0, 0.5, 1].map(k => { const x = lerp(x0, x1, k); return [x, W.midY(x) + (W.ARCH.G + lift) * Math.sin(a), W.front(x) - (W.nose(x) + lift) * Math.cos(a)]; }); }), uv, [0, 0, -1]);
+const onNose = (x0, x1, a0, a1, lift, uv, n = 4) => K.surface(Array.from({ length: n + 1 }, (_, i) => { const a = lerp(a0, a1, i / n) * DEG; return (Math.abs(x1 - x0) > 1 ? [x0, -0.46, -0.25, 0, 0.25, 0.46, x1] : [x0, (x0 + x1) / 2, x1]).map(x => { return [x, W.midY(x) + (W.ARCH.G + lift) * Math.sin(a), W.front(x) - (W.nose(x) + lift) * Math.cos(a)]; }); }), uv, [0, 0, -1]);
 // the lamp's glass in a wingtip's front edge
-const tipLamp = s => { const at = wingAt(s), wrap = [[-1, 1], [-1, 0.4], [-1, 0.1], [1, 0], [1, 0.1], [1, 0.4], [1, 1]].map(([f, k]) => [6.42, 6.6, 6.78].map(x => { const st = at(x), c = 0.13 * k / K.chordOf(st), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + f * (K.halfThick(st, c) + 0.005), p[2] - 0.005 * (1 - k)]; })); return K.surface(wrap, () => (s < 0 ? [0.735, 0.975] : [0.605, 0.975]), null, [s * 6.6, wingY(6.6), LE(6.6) + 0.3]); };
+const tipLamp = s => { const at = wingAt(s), wrap = [[-1, 1], [-1, 0.4], [-1, 0.1], [1, 0], [1, 0.1], [1, 0.4], [1, 1]].map(([f, k]) => [6.62, 6.7, 6.78].map(x => { const st = at(x), c = 0.085 * k / K.chordOf(st), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + f * (K.halfThick(st, c) + 0.005), p[2] - 0.005 * (1 - k)]; })); return K.surface(wrap, () => (s < 0 ? [0.735, 0.975] : [0.605, 0.975]), null, [s * 6.7, wingY(6.7), LE(6.7) + 0.3]); };
 
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, skin = [], dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
@@ -107,16 +112,15 @@ export function* steps({ far = false } = {}) {
       const b = K.airbrake({ x0: cx - BRAKE.w, x1: cx + BRAKE.w, z0: BRAKE.z0, z1: BRAKE.z1, skinY: body.topY, uv: uvTop, nx: 4, nz: 4 });
       F.mover(out, 'brake' + side, b.moving, b.hinge.origin, b.hinge.axis, { brake: 50 * DEG, max: 53 * DEG }); if (!plain) dark.push(b.well);
       for (const [x, z0, z1] of RAILS) skin.push(...F.rail(s * x, wingY(x) - 0.06, z0, z1, 0.25));
-      // the prow: a strip of light along its edge, and a pane under its tip
-      lights.push(K.bodyStrip(k => [-7.7, -7.45, -7.2, -6.95].map(z => { const x = cx + s * HULL.fus(z).w * k; return [x, body.topY(z, x), z]; }), 0.85, 0.94));
-      dark.push(diamond({ x: cx, z: -8.15, half: 0.15, sweep: 2.1, y: body.bottomY, up: -1, lift: 0.004, uv: DARK_UV })); skin.push(diamond({ x: cx, z: -8.15, half: 0.122, sweep: 2.1, y: body.bottomY, up: -1, lift: 0.009, uv: GLASS }));
+      // the prow: a strip of light along its edge
+      lights.push(K.bodyStrip(k => [-7.75, -7.6, -7.45, -7.3].map(z => { const x = cx + s * HULL.fus(z).w * k; return [x, body.topY(z, x), z]; }), 0.9, 0.93));
       // louvres over the engine, a scoop for the generator ahead of the fin, a jack's blister on it, and what listens at its top
       dark.push(...vents({ x0: cx - 0.2, x1: cx + 0.2, z: 5.75, n: 5, gap: 0.11, deep: 0.042, rake: 0.08, skinY: body.topY }));
       { const q = scoop({ x: cx - s * 0.3, z: 4.55, long: 0.55, wide: 0.08, high: 0.09, skinY: body.topY, uv: uvTop }); skin.push(...q.skin); dark.push(...q.dark); }
       if (!plain) {
         skin.push(boss({ at: fa, s: 0.95, c0: 0.5, c1: 0.8, normal: fa.normal, side: 1, uv: (x, y, z) => F.uvTail(z, fa.up(x, y), s > 0, false), n: 5, rows: 6 }));
         const t = fa(FIN.h - 0.42), g = bullet({ x: t.te[0], y: t.te[1], z0: t.te[2] - 0.55, z1: t.te[2] + 0.16, r: 0.05 }); skin.push(...(Array.isArray(g) ? g : g.skin ? [...[].concat(g.skin)] : [g])); if (g.dark) dark.push(...[].concat(g.dark));
-        skin.push(tipLamp(s)); lights.push(F.finStrip(fa, 1.15, 1.9, 1));
+        skin.push(tipLamp(s)); { const n = fa.normal, row = q => [0.3, 0.335].map(c => { const st = fa(q), p = K.mix3(st.le, st.te, c), h = K.halfThick(st, c); return [p[0] + n[0] * h, p[1] + n[1] * h, p[2]]; }); lights.push(K.strip(row(1.35), row(1.95), n)); }
         { const row = x => [0.22, 0.25].map(c => { const st = at(x), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick(st, c), p[2]]; }); lights.push(K.strip(row(5.3), row(6.0), [0, 1, 0])); }
       }
       dark.push(K.blade(cx, HULL.bottomY(-6.7, 0), -6.7, -1), ...K.probes(HULL, s > 0 ? [-8.55] : [-8.4]).map(g => g.translate(cx, 0, 0)));
@@ -136,9 +140,9 @@ export function* steps({ far = false } = {}) {
   F.mover(out, 'bomb', bomb(far), [0, BOMB.y, 0], [1, 0, 0], { brake: 1e-5, trait: 1e-5, max: 1e-4, gone: true });          // (let go, it is not drawn until the next one is slung)
   if (!far) {
     skin.push(...cradle());
-    // under the glass, between the two mouths: four panes of dark gold glass in one dark strip, the eyes that see through weather
-    dark.push(onNose(-0.735, 0.735, 34, -30, 0.004, DARK_UV, 5));
-    if (!plain) for (const [a, b] of [[-0.69, -0.385], [-0.355, -0.02], [0.02, 0.355], [0.385, 0.69]]) skin.push(onNose(a, b, 27, -23, 0.009, GLASS));
+    // under the glass, between the two mouths: one long dark pane, the eyes that see through weather, with a small gold one let into either end
+    dark.push(onNose(-0.62, 0.62, 30, -30, 0.012, DARK_UV, 4));
+    if (!plain) for (const s of [1, -1]) skin.push(onNose(s * 0.47, s * 0.57, 14, -14, 0.017, GLASS, 2));
     // on the arch behind the glass: a low aerial, and warm air out through two grilles
     dark.push(aerial('puck', 0.15, W.topY, 0.62));
     for (const s of [1, -1]) dark.push(...vents({ x0: s * 0.95, x1: s * 1.3, z: -0.55, n: 5, gap: 0.1, deep: 0.04, rake: 0.1, skinY: W.topY }));
@@ -169,6 +173,9 @@ export function* steps({ far = false } = {}) {
     zones: [
       { kind: 'radome', on: 'both', pts: [[HULL_X - 0.6, NOSE_Z - 0.1], [HULL_X + 0.6, NOSE_Z - 0.1], [HULL_X + 0.6, -7.98], [HULL_X, -7.88], [HULL_X - 0.6, -7.98]] },
       { kind: 'titanium', on: 'both', from: [HULL_X, TAIL_Z + 0.2], pts: [[HULL_X - 0.75, 6.95], [HULL_X, 6.75], [HULL_X + 0.75, 6.95], [HULL_X + 0.75, TAIL_Z + 0.1], [HULL_X - 0.75, TAIL_Z + 0.1]] },
+      // the arch is left bare: plates of brushed alloy from hull to hull, over and under
+      { kind: 'steel', on: 'top', from: [0, 34], pts: [[0.92, -3.95], [1.9, -3.2], [1.9, 2.75], [1.2, 2.0], [0, 1.45], [0, 0.95], [0.5, 0.6], [0.92, -0.9]] },
+      { kind: 'steel', on: 'bottom', from: [0, 34], pts: [[0, -4.35], [1.0, -4.0], [1.9, -3.2], [1.9, 2.75], [1.2, 2.0], [0, 1.45]] },
       { kind: 'walk', on: 'top', pts: [[0.95, -2.4], [1.45, -2.2], [1.45, 1.2], [0.95, 0.9]] },
       { kind: 'radome', on: 'fin', pts: [[7.18, FIN.h - 0.34], [7.55, FIN.h], [8.95, FIN.h], [8.83, FIN.h - 0.34]] },
       { kind: 'steel', on: 'top', mirror: false, pts: [[-HULL_X + 0.04, -7.1], [-HULL_X + 0.36, -7.1], [-HULL_X + 0.36, -6.4], [-HULL_X + 0.04, -6.4]] },
