@@ -140,7 +140,7 @@ function makeBerg(x, z, size, tall, kind, seed) {
     else if (kind === 1) { const s = 0.16 + 0.60 * slope * slope + 0.12 * rnd(); top.push(tall * s); mid.push(tall * (0.45 + 0.75 * slope * slope)); }  // a wedge, one peak
     else { const s = Math.abs(Math.cos(a - lean)); top.push(tall * (0.12 + 0.62 * s + 0.16 * rnd())); mid.push(tall * (0.20 + 0.85 * s * s)); }          // two horns with a low saddle between
   }
-  return { x, z, r, top, mid, peak: tall * (kind === 0 ? 0.94 : kind === 1 ? 0.8 : 0.3), reach: Math.max(...r) };
+  return { x, z, r, top, mid, peak: tall * (kind === 0 ? 0.94 : kind === 1 ? 0.8 : 0.3), reach: Math.max(...r), kind };
 }
 // (the big ones stand in a field outside the mouth with 260 m and more of water between any two: room for a wing and a turn; small ones in the Sound)
 export const BERGS = [
@@ -196,7 +196,7 @@ export function bergMesh() {
     for (let k = 0; k < K; k++) {
       const q = k + 1, c0 = corner[k], c1 = corner[q % K], m0 = b.mid[k], m1 = b.mid[q % K], t0 = b.top[k], t1 = b.top[q % K];
       const c = [b.x, b.peak, b.z], i0 = on(k, INNER, m0), i1 = on(q, INNER, m1), s0 = on(k, SHOULDER, t0), s1 = on(q, SHOULDER, t1), w0 = on(k, 1, 0), w1 = on(q, 1, 0), d0 = on(k, 1.22, -9), d1 = on(q, 1.22, -9);
-      tri(c, i1, i0, 255); tri(i0, i1, s0, 245); tri(i1, s1, s0, 245); tri(s0, s1, w0, 215, [c0, c1, c0]); tri(s1, w1, w0, 215, [c1, c1, c0]); if (!b.front || Math.cos((k + 0.5) / K * 6.2832 - b.front) < 0.35) { tri(w0, w1, d0, 190); tri(w1, d1, d0, 190); }      // (the foot of a tower of the glacier stands in its ice, but for the side to the water)
+      const up = b.kind ? [[0, 1, 0], [0, 1, 0], [0, 1, 0]] : undefined; tri(c, i1, i0, 255, up && [[0, 0.5, 0], c1, c0].map((v, i) => i ? [0.35 * v[0], 0.6, 0.35 * v[2]] : v)); tri(i0, i1, s0, 245, up); tri(i1, s1, s0, 245, up); tri(s0, s1, w0, 215, [c0, c1, c0]); tri(s1, w1, w0, 215, [c1, c1, c0]); if (!b.front || Math.cos((k + 0.5) / K * 6.2832 - b.front) < 0.35) { tri(w0, w1, d0, 190); tri(w1, d1, d0, 190); }      // (the foot of a tower of the glacier stands in its ice, but for the side to the water)
     }
   }
   const idx = new Uint16Array(pos.length / 3); for (let i = 0; i < idx.length; i++) idx[i] = i;

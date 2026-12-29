@@ -162,6 +162,10 @@ export const NORTH_GROUND = /* glsl */`
       vec3 blue = mix(vec3(0.270, 0.430, 0.530), vec3(0.560, 0.655, 0.725), clamp(0.38 + 1.7 * (flute - 0.38) + 1.4 * face + 0.7 * (strata - 0.5) + 0.35 * sin(vWorld.y * 0.55 + 5.0 * mid + 0.8 * fine) * (1.0 - smoothstep(0.8, 3.0, metres)) * 0.4 + 0.008 * h, 0.0, 1.0));
       blue = mix(blue, vec3(0.060, 0.215, 0.330), 0.72 * split);
       vec3 ice = mix(white * mix(vec3(0.95, 1.0, 1.0), vec3(0.62, 0.81, 0.90), smoothstep(0.40, 0.62, mid + 0.5 * (big - 0.5)) * smoothstep(620.0, 200.0, h) * smoothstep(30.0, 90.0, h)), blue, sheer);      // (bare ice where the wind has swept it)
+      if (uWornK == 0.0 && sheer < 0.99) {      // (the back of a berg: hollows that melting has made, and old winters come out in it as slanting blue bands)
+        float old9 = sin(0.21 * vWorld.y + dot(p, vec2(0.052, 0.031)) + 7.0 * mid + 1.6 * fine), band9 = smoothstep(0.80, 0.96, old9) * smoothstep(0.42, 0.56, mid + 0.3 * (fine - 0.5)) * smoothstep(3.0, 1.2, metres);
+        ice *= mix(vec3(1.0), vec3(0.76, 0.89, 0.98), smoothstep(0.52, 0.34, 0.6 * mid + 0.4 * fine)); ice = mix(ice, vec3(0.200, 0.380, 0.480), 0.62 * band9); Ng = normalize(Ng + vec3(1.1 * (mid - 0.5) + 0.35 * (fine - 0.5), 0.0, 0.9 * (big - 0.5) + 0.7 * (fine - 0.5)) * (1.0 - sheer));
+      }
       ice = mix(ice, vec3(0.055, 0.180, 0.265), 0.88 * crack * (1.0 - sheer)); ice = mix(mix(vec3(0.120, 0.300, 0.340), vec3(0.330, 0.520, 0.560), smoothstep(0.4, 2.0, h)), ice, smoothstep(1.2, 4.6, h + 1.4 * (fine - 0.5)));
       ice = mix(ice, stone * 1.5, 0.75 * smoothstep(0.35, 0.9, 4.0 * vIce * (1.0 - vIce)) * smoothstep(0.36, 0.60, mid + 0.4 * (fine - 0.5)));      // (rubble it carries along its edges)
       alb = mix(alb, ice, vIce); rocky = mix(rocky, 0.6 * sheer, vIce);
