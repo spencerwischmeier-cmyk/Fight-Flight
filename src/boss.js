@@ -208,7 +208,7 @@ export class Stage {
   _over0() { return this.F.water ?? 0; }
   blow(o = {}) {
     if (!this.on) return false; const F = this.F, B = { ...this.T.blow, ...(this.T.blow?.by ? this._next() : null), ...o }; if (this.b || !F?.up || this.film) return false;
-    const s = play('bossCharge', F.pos, 1, 9000, { lag: 0, vary: 0 }), len = s?.src?.buffer?.duration; this.b = { B, t: 0, wait: o.wait ?? clamp(len > 1 ? len : 4.6, 3.4, 5.6), stage: 'gather', dir: new THREE.Vector3(), from: new THREE.Vector3(), hit: false, side: 1, u: -1 };
+    const s = play('bossCharge', F.pos, 1, 9000, { lag: 0, vary: 0 }), len = s?.src?.buffer?.duration; this.b = { B, t: 0, wait: o.wait ?? B.wait ?? clamp(len > 1 ? len : 4.6, 3.4, 5.6), stage: 'gather', dir: new THREE.Vector3(), from: new THREE.Vector3(), hit: false, side: 1, u: -1 };
     F.hush = 99; if (B.kind === 'side') { F.lampsOut = true; if (B.bell !== false) play('bossHorn', F.pos, 0.8, 7000, { lag: 0 }); }
     game.combat.toast(B.toast, 'bad'); if (B.say) word(...B.say); this._aimBlow(0); emit('boss', 'blow', this); return true;
   }

@@ -3,7 +3,7 @@
 //
 //   asleep      an island in the river, trees on it, no mark, no name (`send({ x, z, heading, asleep: true })`): whoever flies over it sees a forest that is a little too even
 //   it gets up  `show(true)`: the birds go, the trees slide off, the river falls out of it, its fires come up from bow to stern; fifteen seconds
-//   1  the guns, which come out as their trees go, two launchers, and four cranes like an insect's legs that pole it down the river: seven of the twelve
+//   1  the guns, which come out as their trees go, two launchers, and four cranes like an insect's legs that pole it down the river: six of the twelve
 //   2  four paddle houses behind doors as high as a cathedral's: open only while it breathes, after its great blow (or when it has waited too long for one)
 //   3  its deck parts, and the thing it was built round stands up out of it: the old stone ferryman, 290 m high, the Charter's lamp in his hand. The lamp is its heart
 //   the end     the lamp bursts, the works go from bow to stern and sink across the river; the stone man is left standing in it
@@ -17,13 +17,13 @@ import { FerrymanMeshes } from './ferryman-look.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k, ease = t => t * t * (3 - 2 * t), wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a)), smooth = (a, b, x) => ease(clamp((x - a) / (b - a)));
 const hear = (name, pos, gain = 1, ref = 4000, more) => { try { return game.sound?.play?.(name, { pos, gain, ref, ...more }) ?? null; } catch (e) { return null; } };
-export const RISES = 15, FALLS = 17, GAP = 14, FLOOD = { speed: 330, high: 150, reach: 3000, arc: 1.1, safe: 200 }, SKY = { low: 240, high: 1150, reach: 3200 };          // seconds; metres over the water
+export const RISES = 15, FALLS = 17, GAP = 14, FLOOD = { speed: 330, high: 150, reach: 3000, arc: 1.1, safe: 200 }, SKY = { low: 290, high: 1150, reach: 3200 };          // seconds; metres over the water
 const part = (k, id, o) => ({ ...BIG[k], id: 'ferryman-' + id, worth: 0, ...o });
 export const KINDS = {
-  turret: part('turret', 'turret', { name: 'Gun', many: 'guns', armour: 150, radius: 24, blast: 2.6, gunHit: 3 }), launcher: part('launcher', 'launcher', { armour: 160, radius: 24 }),
-  radar: part('radar', 'crane', { name: 'Crane', many: 'cranes', tag: 'CRANE', armour: 150, score: 300, radius: 27, blast: 2.4 }),
-  engine: part('engine', 'house', { name: 'Paddle house', many: 'paddle houses', tag: 'PADDLE HOUSE', armour: 270, score: 600, radius: 40, blast: 4.4 }),
-  core: part('core', 'lamp', { name: 'Lamp', many: 'lamps', tag: 'LAMP', armour: 900, score: 2500, radius: 34, blast: 6 }),
+  turret: part('turret', 'turret', { name: 'Gun', many: 'guns', armour: 125, radius: 24, blast: 2.6, gunHit: 2.4, flakHit: 6 }), launcher: part('launcher', 'launcher', { armour: 135, radius: 24 }),
+  radar: part('radar', 'crane', { name: 'Crane', many: 'cranes', tag: 'CRANE', armour: 120, score: 300, radius: 27, blast: 2.4 }),
+  engine: part('engine', 'house', { name: 'Paddle house', many: 'paddle houses', tag: 'PADDLE HOUSE', armour: 230, score: 600, radius: 40, blast: 4.4 }),
+  core: part('core', 'lamp', { name: 'Lamp', many: 'lamps', tag: 'LAMP', armour: 820, score: 2500, radius: 34, blast: 6 }),
 };
 export const FERRYMAN_LINES = {
   fwArrive: ['awacs', 'Ember One, that island is moving. That is not an island.'], fwHow: ['awacs', 'Guns under the trees, and four cranes that push it along. Start with those.'], fwUnder: ['awacs', 'Its guns cannot look down its own sides. Stay low along the river.'],
@@ -36,18 +36,18 @@ const GUNS = ['turret', 'launcher', 'radar'], KM = 1 / SCALE;
 const STAGE = {
   name: NAME, line: 'An island that was on no map', music: 'boss', half: [165, 118, HALF * SCALE], mid: 58, tint: [1.5, 1.42, 1.25], shape: 'box', loop: 'tracksLoop', hatch: [0, 66, 60], leash: 2700,
   tips: [[0, 62, -206], [0, 50, 202], [65, 70, -97], [-65, 70, -97], [65, 70, 79], [-65, 70, 79], [0, 92, 0], [56, 0, 0], [-56, 0, 0]],
-  steps: [{ kinds: GUNS, need: 7 }, { kinds: ['engine'], need: 4 }, { heart: true }], says: [['fySteps1', 'harbourmaster', 'Shut the doors. Shut all of them, and keep her moving.']],
-  film: [{ s: 3.7, still: true, from: [-0.62, 0.215, -1.34], look: [0.02, 0.25, 0], fov: 56 }, { s: 3.9, still: true, from: [0.60, 0.02, -0.66], look: [0.13, 0.15, 0.02], fov: 66 }, { s: 3.7, his: true, back: 260, fill: 1.0 }], short: [{ s: 3.4, his: true, back: 260, fill: 1.0 }], station: { bow: 50, up: 190, fills: 0.57 },
+  steps: [{ kinds: GUNS, need: 6 }, { kinds: ['engine'], need: 4 }, { heart: true }], says: [['fySteps1', 'harbourmaster', 'Shut the doors. Shut all of them, and keep her moving.']],
+  film: [{ s: 3.9, still: true, from: [-0.46, 0.212, -1.18], look: [0.0, 0.27, -0.1], fov: 60 }, { s: 3.9, still: true, from: [0.60, 0.02, -0.66], look: [0.13, 0.15, 0.02], fov: 66 }, { s: 3.7, his: true, back: 260, fill: 1.0 }], short: [{ s: 3.4, his: true, back: 260, fill: 1.0 }], station: { bow: 50, up: 190, fills: 0.57 },
   end: [{ s: 7.6, still: true, from: [-1.2, 0.26, -1.15], look: [0, 0.16, 0.12], fov: 54 }],
-  blow: { every: 34, first: 20, gap: 9,
+  blow: { every: 27, first: 20, gap: 9,
     by: {
-      flood: { kind: 'flood', ...FLOOD, from: [0, 0, -300], word: 'CLIMB: A WALL OF WATER', clear: 'YOU ARE ABOVE IT', toast: 'Its bow is lifting out of the river', say: ['fyFlood', 'awacs', 'It is lifting its bow. It is going to throw the river at you. Climb!'], hits: ['fyHit1', 'harbourmaster', 'The river takes what is low. I did warn them.'], misses: ['fyMiss1', 'harbourmaster', 'Over it. Well flown. I mean that.'], after: 'Its doors are open: go in now' },
-      sky: { kind: 'sky', ...SKY, from: [0, 100, 0], word: 'DIVE: GET DOWN TO THE TREES', clear: 'YOU ARE UNDER IT: STAY LOW', toast: 'Mortars all along its back', say: ['fySky', 'awacs', 'Mortars, straight up! The sky is going to burn. Get down to the trees!'], hits: ['fyHit2', 'harbourmaster', 'You should have stayed with the trees.'], misses: ['fyMiss2', 'harbourmaster', 'Under it. You learn this country quickly.'], after: 'Its doors are open: go in now' },
+      flood: { kind: 'flood', wait: 5.2, ...FLOOD, from: [0, 0, -300], word: 'CLIMB: A WALL OF WATER', clear: 'YOU ARE ABOVE IT', toast: 'Its bow is lifting out of the river', say: ['fyFlood', 'awacs', 'It is lifting its bow. It is going to throw the river at you. Climb!'], hits: ['fyHit1', 'harbourmaster', 'The river takes what is low. I did warn them.'], misses: ['fyMiss1', 'harbourmaster', 'Over it. Well flown. I mean that.'], after: 'Its doors are open: go in now' },
+      sky: { kind: 'sky', wait: 5.4, ...SKY, from: [0, 100, 0], word: 'DIVE: GET DOWN TO THE TREES', clear: 'YOU ARE UNDER IT: STAY LOW', toast: 'Mortars all along its back', say: ['fySky', 'awacs', 'Mortars, straight up! The sky is going to burn. Get down to the trees!'], hits: ['fyHit2', 'harbourmaster', 'You should have stayed with the trees.'], misses: ['fyMiss2', 'harbourmaster', 'Under it. You learn this country quickly.'], after: 'Its doors are open: go in now' },
       lamp: { kind: 'line', from: LAMP.map(v => v * SCALE), fix: 1.25, wide: 80, cone: 128, reach: 6000, colour: [1.0, 0.74, 0.34], word: 'GET OUT OF THE LIGHT', toast: 'The lamp is looking for you', say: ['fyLamp', 'awacs', 'That lamp is turning to you. Get out of its light!'], hits: ['fyHit3', 'harbourmaster', 'They told me it was only a lamp.'], misses: ['fyMiss3', 'harbourmaster', 'Again. Turn it on him again.'], after: 'It has burnt low: hit the lamp' },
     } },
 };
 export const FERRYMAN = {
-  name: NAME, news: 'ferryman', stage: null, scale: SCALE, parts: PARTS, core: CORE, kinds: KINDS, lines: FERRYMAN_LINES, solid, opens: 1e9, guns: { easy: 2, normal: 3, hard: 4 }, pay: 1500, reach: 230 * SCALE, muzzle: [34 * SCALE * 0.9, 3.4 * SCALE], falls: FALLS,
+  name: NAME, news: 'ferryman', stage: null, scale: SCALE, parts: PARTS, core: CORE, kinds: KINDS, lines: FERRYMAN_LINES, solid, opens: 1e9, guns: { easy: 1, normal: 2, hard: 3 }, pay: 1500, reach: 230 * SCALE, muzzle: [34 * SCALE * 0.9, 3.4 * SCALE], falls: FALLS,
   say: { found: `${NAME}: take it apart`, open: 'The lamp is its heart: put it out', falls: 'It is breaking up', down: `${NAME} is stopped`, bare: 'PUT OUT THE LAMP' }, make: (far, many) => new FerrymanMeshes(far, many),
   slabs: [0.05, 0.052, 0.055], slab: (i, n) => { const s = i % 2 ? 1 : -1, z = n === 1 ? -170 + i * 25 : 60 + i * 9; return [s * (wideAt(z) + 2), n === 1 ? 20 + rnd(8) : DECK + 4, z]; },
   rows: [1, -1].flatMap((s, k) => [[[s * 45, 43, -142], [s * 54, 40, -102], 5, [7, 4.2, 1.6]], [[s * 57, 39, -44], [s * 57, 39, 26], 7, [7, 4.2, 1.6]], [[s * 56, 39, 84], [s * 44, 43, 178], 8, [7, 4.2, 1.6]]]).concat([[[0, 60, -205], [0, 60, -205], 1, [9, 6, 2.4]]]),
@@ -144,12 +144,12 @@ export class Ferryman extends Fortress {
     if (this.phase === 'open') { this.standT += dt; this.lids = clamp(this.standT / 3.2); this.up2 = clamp((this.standT - 1.6) / 8.5); const s = this.swing, v = this.swingV ??= [0, 0]; const push = this.up2 > 0 && this.up2 < 1 ? 1 : 0.25; v[0] += (-s[0] * 1.7 - v[0] * 0.25 + push * 0.22 * Math.sin(t * 1.1)) * dt; v[1] += (-s[1] * 1.7 - v[1] * 0.25 + push * 0.16 * Math.sin(t * 0.83 + 1)) * dt; s[0] += v[0] * dt; s[1] += v[1] * dt; }
     // the forest, the birds and the water
     const f = L.forest, go = f.go.value; f.u.value.set(t % 1000, 1, (this.water - this.pos.y) * KM, this.bank); let some = false; for (let i = 0; i < 8; i++) if (go[i] < 34) some = true; S.leafy = some; if (L.birds.u.value.x >= 0) L.birds.u.value.x += dt; if (go[0] > 34 && this.wokenT >= 99) for (let i = 0; i < 8; i++) if (go[i] >= 0) go[i] += dt;
-    const pour = this.asleep ? 0 : r < 1 ? smooth(0.02, 0.16, r) : this.poured; if (r >= 1 && !this.asleep) this.poured = Math.max(0.12, (this.poured ?? 1) - dt / 60); else if (!this.asleep) this.poured = 1; L.waters.u.value.set(t % 600, up || this.phase === 'falling' ? pour : 0.05, 0, clamp(this.speed / 6)); L.waters.v.value.set(this.wide, st.y, this.asleep ? 0 : r < 1 ? 1 : 0.55 + 0.25 * clamp(this.speed / 6) + 0.3 * this.slam, L.lights.value); L.waters.u.value.z = 0;
+    const pour = this.asleep ? 0 : r < 1 ? smooth(0.02, 0.16, r) : this.poured; if (r >= 1 && !this.asleep) this.poured = Math.max(0.12, (this.poured ?? 1) - dt / 60); else if (!this.asleep) this.poured = 1; L.waters.u.value.set(t % 600, up || this.phase === 'falling' ? pour : 0.05, 0, clamp(this.speed / 6)); L.waters.w.value = this.asleep ? 0 : smooth(0.02, 0.12, r) * smooth(0.55, 0.2, r); L.waters.v.value.set(this.wide, st.y, this.asleep ? 0 : r < 1 ? 1 : 0.55 + 0.25 * clamp(this.speed / 6) + 0.3 * this.slam, L.lights.value); L.waters.u.value.z = (this.pos.y - this.water) * KM;
   }
   // after its great blow (and when it has waited too long): the doors of the paddle houses open and the heat comes out
   _breathe(s = GAP) { if (this.phase !== 'armoured') { this.gap = s; return; } this.gap = s; this.ventT = 0; hear('hullGroan', this.pos, 0.8, 4000); this.C.emit('ferryman:doors', { open: true }); }
   // ---- what the stage asks: which blow now; that it has been fired; that it is over
-  nextBlow() { const P = this.C.player; return this.phase === 'open' ? 'lamp' : P.pos.y - this.water < 290 ? 'flood' : 'sky'; }
+  nextBlow() { const P = this.C.player; return this.phase === 'open' ? 'lamp' : P.pos.y - this.water < 340 ? 'flood' : 'sky'; }
   canBlow() { return this.risen && !(this.gap > 0) && (this.phase === 'armoured' || this.up2 >= 1); }
   fired(kind, way) {
     const C = this.C; if (kind === 'flood') { this.slam = 1; this.gather = 0; const w = this.wall = this._wall; w.t = 0; w.way = way; w.x = this.pos.x; w.z = this.pos.z; w.y = this.water; for (let i = 0; i < 26; i++) { const s = rnd(); this.world([s * 60, 0, -150 - 50 * Math.random()], _c); _c.y = this.water + 4; C._spawn('puff', _c, -Math.sin(way) * 40 + rnd(30), 46 + Math.random() * 50, -Math.cos(way) * 40 + rnd(30), 3.2 + Math.random(), 40, 150); } }
@@ -209,7 +209,7 @@ export class Ferryman extends Fortress {
     this.look.lampOn.value = 0;
     // the lamp: by the time he stands it is the brightest thing in the country
     if (this.up2 > 0.35 && up) { const e = this.slots[CORE], b = game.boss?.b, q = b?.B.kind === 'line' ? clamp(b.t / b.wait) : 0, low = this.gap > 0 ? 0.55 : 1, k = (0.86 + 0.14 * Math.sin(now * 3.1)) * smooth(0.35, 1, this.up2) * low * (1 + 1.6 * q); this._lampAt(_a); S.add(_a, Math.max(44 * k, d * 0.0075), 7 * k, 4.4 * k, 1.7 * k, 0, 0, 0); if (d > 500) S.add(_a, Math.max(120 * k, d * 0.02), 1.0 * k, 0.55 * k, 0.18 * k, 0, 0, 0); this.look.lampOn.value = 1.15 * k; if (e.alive) e.pos.copy(_a); }
-    if (up && this.lit > 0.3) { this._rows(S, cam, now, d); this._wanted(S, cam, now, d); if ((now * 0.6) % 1 < 0.14) for (const [z, s] of HOUSES) for (const q of [-1, 1]) { this.world([s * 63.4, 71, z + q * 24.4], _a); S.add(_a, Math.max(4, d * 0.0018), 13, 2.0, 1.2, 0, 0, 0); } this.world(LAMPS.top, _a); S.add(_a, Math.max(7, d * 0.0022), 7, 4.8, 2, 0, 0, 0); }
+    if (up && this.lit > 0.3 && this.rise > 0.5) { this._rows(S, cam, now, d); this._wanted(S, cam, now, d); if ((now * 0.6) % 1 < 0.14) for (const [z, s] of HOUSES) for (const q of [-1, 1]) { this.world([s * 63.4, 71, z + q * 24.4], _a); S.add(_a, Math.max(4, d * 0.0018), 13, 2.0, 1.2, 0, 0, 0); } if (this.rise > 0.5) { this.world(LAMPS.top, _a); S.add(_a, Math.max(7, d * 0.0022), 7, 4.8, 2, 0, 0, 0); } }
   }
   _lampAt(out) { out.setFromMatrixPosition(this.look.lampAt); _d.set(0, -20 * 1.22 * SCALE, 0).applyQuaternion(_q.setFromRotationMatrix(_m.extractRotation(this.look.lampAt))); return out.add(_d); }
 }
