@@ -24,7 +24,8 @@ export class WarmBits {
   // One frame's share. true while there is more to come.
   step(scene = this.scene()) {
     if (!this.list) { this.list = []; this.i = 0; scene.traverse(o => { if (!this.done.has(o)) { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material) { if (!shapeless(o)) this.list.push(o); } else this.done.add(o); } }); }
-    if (this.i >= this.list.length) { this.list = null; this.small?.dispose(); this.small = null; return false; }
+    if (this.i >= this.list.length) { this.list = null; if (this.kinds.size > 400) this.kinds.clear();      // (told by the materials' numbers, and a country that is made again has new ones: some seventy more each time)
+      this.small?.dispose(); this.small = null; return false; }
     const batch = []; let fresh = 0, casts = false;
     while (this.i < this.list.length && (batch.length < THINGS || this.most > 100)) {
       const o = this.list[this.i], k = this.kind(o), isNew = !this.kinds.has(k); if (isNew && ++fresh > this.most) break;
