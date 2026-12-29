@@ -46,7 +46,7 @@ export const THINAIR = {
       tips: [{ at: 14, say: 'v53Hang' }],
     },
   ],
-  plan: () => ({ centre: [4500, 1500], span: 14000, aims: ['1.0', '1.1', '1.2'], lines: [
+  plan: () => ({ centre: [5200, 2800], span: 17000, aims: ['1.0', '1.1', '1.2'], lines: [
     [{ t: 0, side: 'goal', ring: { at: p2(D(3000, -12200)), r: 1500, name: 'High Halt' }, look: { at: p2(D(3000, -12200)), d: 1.5, yaw: -30, pitch: 30 } }],
     [{ t: 0.05, ...foe('ace', 2, 'Rime', p2(D(2600, -11600)), p2(D(4300, -10000)), 4300), look: { at: p2(D(3500, -11200)), d: 1.0, yaw: 20, pitch: 16 } }, { t: 0.45, ...foe('ace', 2, 'Rime', p2(D(900, -13000)), p2(D(2600, -12000)), 4300) }, { t: 0.7, ...foe('ace', 1, 'Rime Lead', p2(D(1600, -14800)), p2(D(2600, -13200)), 4500) }],
     [{ t: 0.1, ...me([p2(D(8600, -6200)), p2(D(6000, -9600)), p2(D(6300, -12050)), p2(D(3200, -12600))], 3500), look: { at: p2(D(6300, -12050)), d: 1.1, yaw: 60, pitch: 20 } }, { t: 0.35, side: 'goal', ring: { at: p2(D(6300, -12050)), r: 560, name: 'Rising wind' } }],
@@ -123,7 +123,7 @@ export class ThinAir extends High {
     for (const m of C.missiles) { if (!m.alive || !m.mine) continue; const r = this.rime.find(x => x.e === m.target); if (!r || r.state === 'hang' || r.state === 'spent') continue; if (m.up == null || m.age < 0.1) m.up = r.e.pos.y - P.pos.y; if (m.up > 380 && m.age > 1.7 && m.life > 0.4) { m.life = 0.35; if ((this.told7 ?? -99) < this.t - 14) { this.told7 = this.t; this.tell.toast('Uphill it runs out of breath', 'info'); this.once('a53Uphill', 6, 0.2, 7); } } }
     // who falls next: from high enough, one at a time, or two
     const gate = n === 1 ? 2 : 1; if (!P.dead) this.wait -= dt; if (this.wait <= 0 && busy === 0) { const L = this.rime.filter(r => r.on && !r.dead && r.state === 'high' && r.e.pos.y > P.pos.y + 260 && r.e.dist < 5200).slice(0, gate); if (L.length) { L.forEach((r, i) => (i ? this.after3(1.3, () => { if (r.state === 'high') this._to(r, 'fall'); }) : this._to(r, 'fall'))); this.wait = this.pick(this.R.every); if ((this.told8 = (this.told8 ?? 0) + 1) < 5) this.tell.toast(L.length > 1 ? 'Two are falling' : 'One is falling: turn in under him', 'bad'); this.once('a53Fall', 7, 0, 5); } }
-    const mine = P.pos.y - high; this.sure = high > -1e8 && !this.over ? clamp(0.5 + mine / 1500, 0.02, 1) : null; this.good = true; this.word = mine > 60 ? 'Above them' : 'Below them'; if (mine > 60 && !P.dead) this.above += dt; if (this.pt > 16) this.once('w53Wind', 5, 0, 8);
+    const mine = P.pos.y - high; this.sure = high > -1e8 && !this.over ? clamp(0.5 + mine / 1500, 0.02, 1) : null; this.good = true; this.word = mine > 60 ? 'Above them' : 'Below them'; if (mine > 60 && !P.dead) this.above += dt; if (this.pt > 26 && this.word === 'Below them') this.once('w53Wind', 5, 0, 8);
     const want = n < 2 ? 2 : 1; f.total = n < 2 ? 2 : 0; f.done = n < 2 ? want - left : 0; f.complete = n < 2 ? left === 0 && this.pt > 1 : !!this.over || (this.rime.every(r => r.dead) && this.pt > 1);
   }
   points(put, n) { const P = this.C.player.pos, m = this.map(P); if (n < 0) return; const L = LADDERS.map(l => [Math.hypot(l[0] - m.x, l[1] - m.z), l]).sort((a, b) => a[0] - b[0])[0]; if (this.word === 'Above them' || P.y > 4600 || L[0] < 380) return; const q = this.world(L[1][0], L[1][1]); put(q.x, clamp(P.y + 150, L[1][3] + 200, 4500), q.z, L[1][5]); }
