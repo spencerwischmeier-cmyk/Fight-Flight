@@ -8,7 +8,7 @@ import { HighAir, WAY } from '../high-air.js';
 import { game, on } from '../game.js';
 
 // (how thick it stands on the lakes)
-const ON_LAKES = { firstlight: 0.7, clear: 0, thin: 0, sleet: 0.35, lakemist: 1, cloudburst: 0, lantern: 0.6, haze: 0, blizzard: 0, greymorning: 0.6, redsnow: 0.45 };
+const ON_LAKES = { firstlight: 0.7, clear: 0, thin: 0, sleet: 0.35, lakemist: 1.8, cloudburst: 0, lantern: 0.6, haze: 0, blizzard: 0, greymorning: 0.6, redsnow: 0.5 };
 export const BLOWS = { firstlight: 0.7, clear: 0.9, thin: 1, sleet: 0.5, lakemist: 0.25, cloudburst: 0.8, lantern: 0.3, haze: 0.6, blizzard: 1, greymorning: 0.9, redsnow: 0.8 };
 // (how many of the strips there are, and how white the plumes stand)
 const STRIPS = { firstlight: 0.7, clear: 0.08, thin: 0, sleet: 0.85, lakemist: 1, cloudburst: 0.8, lantern: 0.45, haze: 0.12, blizzard: 0.35, greymorning: 0.7, redsnow: 0.35 };
@@ -41,7 +41,7 @@ void main() {
   gl_Position = vec4(0.0, 0.0, 2.0, 1.0); int n = ${SIDE}, fixed1 = ${LAID.length}; vec2 at; vec3 a, b; float here, wide, high, over, brown = 0.0, reach = ${f1(CELL * (SIDE / 2 - 0.6))}, k = 0.5;
   if (gl_InstanceID < fixed1) {      // (one that always lies there)
     vec4 L = uLaid[gl_InstanceID]; a = rolled(ivec2(gl_InstanceID, 7), 5u); b = rolled(ivec2(gl_InstanceID, 9), 6u); at = L.xy; over = L.z; wide = L.w; brown = gl_InstanceID < ${SMOKE.length} ? 1.0 : 0.0; high = brown > 0.5 ? 46.0 : 170.0; here = brown > 0.5 ? 0.8 : min(uMany * 1.3, 1.0); reach = 11000.0;
-    bool lake = gl_InstanceID >= ${SMOKE.length + BREATH.length}; if (lake) { k = 0.5 + 0.5 * sin(uTime * 0.021 + a.x * 40.0); at += ${wind} * 60.0 * sin(uTime * 0.013 + a.y * 30.0); over = L.z - landAt(at); high = 26.0 + 20.0 * b.x; wide = L.w * 1.5; here = uLakes * (0.65 + 0.35 * k); }
+    bool lake = gl_InstanceID >= ${SMOKE.length + BREATH.length}; if (lake) { k = 0.5 + 0.5 * sin(uTime * 0.021 + a.x * 40.0); at += ${wind} * 60.0 * sin(uTime * 0.013 + a.y * 30.0); over = L.z - landAt(at); high = 34.0 + 26.0 * b.x; wide = L.w * 1.4; here = uLakes * (0.65 + 0.35 * k); }
     else if (brown < 0.5) { k = fract(uTime / 90.0 + a.x); at += ${wind} * (k - 0.5) * 1500.0; here *= smoothstep(0.0, 0.2, k) * smoothstep(1.0, 0.7, k); } else at += ${wind} * 0.36 * wide;
   } else {
     int i = gl_InstanceID - fixed1; ivec2 c = ivec2(floor(uEye.xz / ${CELL}.0)) + ivec2(i % n, i / n) - n / 2; a = rolled(c, 71u); b = rolled(c, 72u);
@@ -55,7 +55,8 @@ void main() {
   vec3 from = vec3(at.x - uEye.x, y0 - cameraPosition.y, at.y - uEye.z); float dist = length(from); if (dist > reach) return;
   // (it lies: a long card, level, across the way to the eye; for whoever looks down on it it leans back until it lies on its back)
   vec3 in1 = normalize(vec3(from.x, 0.0, from.z) + 1e-4), right = vec3(-in1.z, 0.0, in1.x); float down = clamp(-from.y / dist, 0.0, 1.0); vec3 up = normalize(vec3(0.0, 1.0, 0.0) * (1.0 - 0.8 * down) - in1 * (-1.0) * down * 0.9), p = from + right * position.x * wide * 0.5 + up * position.y * high * (1.0 + 1.6 * down);
-  float foot = landAt(at + right.xz * position.x * wide * 0.5); if (gl_InstanceID < fixed1 && gl_InstanceID >= ${SMOKE.length + BREATH.length}) foot = max(foot, uLaid[gl_InstanceID].z - 13.0 - 21.0 * float((gl_InstanceID - ${SMOKE.length + BREATH.length}) & 1)); vUv = position.xy; vHow = vec4(b.xz, a.x, (p.y + cameraPosition.y - foot) / 22.0);
+  float foot = mix(ground, min(landAt(at + right.xz * position.x * wide * 0.5), y0), 0.6); if (gl_InstanceID < fixed1 && gl_InstanceID >= ${SMOKE.length + BREATH.length}) foot = uLaid[gl_InstanceID].z - 13.0 - 21.0 * float((gl_InstanceID - ${SMOKE.length + BREATH.length}) & 1);      // (over a lake: the water. Its ends lie on the banks, and asked of those it was gone)
+  vUv = position.xy; vHow = vec4(b.xz, a.x, (p.y + cameraPosition.y - foot) / 22.0);
   float under = uCloudSea.w > 0.5 ? 1.0 - uCloudSea.z * step(y0, uCloudSea.x) : 1.0; vec3 air = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y) * under, left = airLeft(uHazeB * dist * airShare(cameraPosition.y, y0), thinAir(dist, cameraPosition.y));
   vec3 lit = lightAt(from, y0, step(0.99, under), at) * under * mix(vec3(0.70, 0.735, 0.77), vec3(0.46, 0.45, 0.45), brown);
   vCol = vec4(mix(air, mix(lit, air, 0.30), left), here * smoothstep(180.0, 620.0, dist) * smoothstep(reach, reach * 0.7, dist) * mix(1.0, 0.75, brown));
