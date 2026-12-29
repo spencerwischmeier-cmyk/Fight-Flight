@@ -707,7 +707,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // (round 38: a breeze has no waves a quarter of a mile long, but the biggest square has, and from 700 m up they were what one saw: crumpled cloth, and no telling how high one was. Up there what is longer than fifty metres is taken out of it, and what is left stands the steeper)
   vec2 broad = vec2(0.0);      // (what is taken out is still there for the sun's road: it is what breaks it)
   float fine2 = min(clamp(1.2 * lod.z - 0.4, 0.0, 1.0), max(3.7 - lod.z, 0.0)) * 0.95 * (1.0 - 0.8 * g * clamp(2.2 - lod.z, 0.0, 1.0));      // (and in a gale from two thousand metres on: it was hammered leather. There its foam lies in streaks down the wind: mean, below)
-  if (lod.z < 6.4) { wc = waves(W + push * INV_SEA, KC, 0.017, laid(look, KC, sides)); if (fine2 > 0.0) { vec2 qf = W + push * INV_SEA; vec4 wide1 = textureLod(uWave, vec2(dot(qf, KC) - 0.017 * uTime, dot(qf, vec2(-KC.y, KC.x))), 3.2); vec2 gone1 = (wide1.xy - 0.5) * fine2; wc.xy -= gone1; broad += 2.0 * steep.z * slopeAlong(gone1, DC); } }
+  if (lod.z < 6.4) { wc = waves(W + push * INV_SEA, KC, 0.017, laid(look, KC, sides)); if (fine2 > 0.2) { vec2 qf = W + push * INV_SEA; vec4 wide1 = textureLod(uWave, vec2(dot(qf, KC) - 0.017 * uTime, dot(qf, vec2(-KC.y, KC.x))), 3.2); vec2 gone1 = (wide1.xy - 0.5) * fine2; wc.xy -= gone1; broad += 2.0 * steep.z * slopeAlong(gone1, DC); } }
   if (lod.z > 2.5 && lod.z < 6.4) {                            // (from high up two of them cross, or one would see the squares)
     vec4 w2 = waves(W - push.yx * INV_SEA, K2, 0.019, laid(look, K2, sides));
     float two = min(0.6 * lod.z - 1.5, 0.5), whole = 1.0 + two * (1.2 - 0.74 * two);      // (as rough together as one alone)
@@ -768,7 +768,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     foam = mix(foam, mean + (specks - 0.4 * mean) * clamp(2.5 - 0.5 * lod.z, 0.0, 1.0), min(0.5 * lod.y - 1.4, 1.0));
   }
   // (whitecaps of a breeze, more where a gust lies: a gale has its own)
-  float much = 0.36 * wind + 0.45 * uSea - 0.46 - g;
+  float much = 0.42 * wind + 0.45 * uSea - 0.51 - g;
   if (much > 0.0 && calm < 0.5 && lng < 20.0) {
     much = min(much, 0.5) * clamp(2.4 * wd.z + 1.2 * lane.g - 1.1, 0.0, 1.0);
     if (much > 0.004) foam = max(foam, min(1.3 * breakers(P, look, vec2(sht, lng), much, 40.0, (wb.xy - 0.5) * 0.30 + (wf.xy - 0.5) * 0.10) * (1.0 - smoothstep(10.0, 20.0, lng)), 1.0));
