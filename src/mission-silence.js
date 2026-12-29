@@ -9,7 +9,7 @@ import { sendAt } from './mission-hunters.js';
 export const SILENCE = {
   id: 'white-silence', name: 'White Silence', place: 'The glacier', area: 'north', sky: 'overcast', kind: 'hunt', act: 2,
   // its own hour (src/scenery.js, `light`): falling snow with the day behind it, white above and white below
-  light: { overcast: { tint: [0.90, 0.93, 0.98], lift: 2.3, sunTint: [0.12, 0.12, 0.125], veilTint: [0.94, 0.96, 1.0], landAmb: 1.25, air: 1.25 } }, hour: 'Falling snow',
+  light: { overcast: { snows: 1, tint: [0.90, 0.93, 0.98], lift: 2.3, sunTint: [0.12, 0.12, 0.125], veilTint: [0.94, 0.96, 1.0], landAmb: 1.25, air: 1.25 } }, hour: 'Falling snow',
   medal: { id: 'clear-white-silence', name: 'White Silence', text: 'Find and destroy the three listening posts under the snow.' },
   blurb: 'Three listening posts are hidden under the snow. Find them by their smoke.',
   checkpoints: true,

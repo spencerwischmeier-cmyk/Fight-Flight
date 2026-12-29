@@ -93,7 +93,9 @@ export const WORN_LEAN = /* glsl */`
   float spur = (worn.b - 0.50196) * 2.0;     // -1 where water runs, 1 on the back of a ridge
   // (under 0.2 b is no lie of the land but the 40 m to either side of a burn's line. Taken for a hollow it was a band 80 m wide, straight, dark and green across the fields:
   // wet along the water, and away from it in tongues and patches as far as the ground lets it creep)
+#ifndef NORTH
   if (worn.b < 0.215 && uWornK > 0.0) spur = -0.62 + (0.62 - 0.45 * smoothstep(0.015, 0.09, 1.0 - Ng.y)) * smoothstep(0.05, 0.62, 10.0 * abs(worn.b - 0.1) + 1.5 * (mid - 0.5) + 1.1 * (fine - 0.5));      // (on a hill a burn runs in a gully, and its 40 m are as deep a hollow as what lies beside them: taken for level ground they were a pale band with a ruled edge down every gully, round 25. trees.js has the same)
+#endif
 `;
 // One light for the land, its trees and all that stands on it (LAND_VERT, LAND_FRAG in scenery.js, trees.js, around.js; round 17).
 // How much of the sun comes past the clouds at a place in the world: the sea's own sum (ocean() in shaders.js, `uShade` in sea-light.js), so a cloud's
@@ -152,9 +154,11 @@ export const ROCK = /* glsl */`
       else { float gx = dot(goX3.xz, run), gy = dot(goY3.xz, run), dx1 = dot(goX3.xz, fallsTo), dy1 = dot(goY3.xz, fallsTo); t = rockAt(vec2(x1, up), seam ? oneX : vec2(gx, goX3.y + dip * gx - dx1), seam ? oneY : vec2(gy, goY3.y + dip * gy - dy1), far, side); cut = vec3(run.x * t.x, t.y, run.y * t.x) * 5.0; }
       ledge = max(t.a + 0.42, 0.0); { float whole = 0.40 + 1.05 * smoothstep(0.32, 0.70, mid + 0.30 * (big - 0.5) + 0.10 * (fine - 0.5)); t *= whole; cut *= whole * (1.0 - 0.26 * smoothstep(0.20, 0.60, uSunDir.y)); }          // (smooth slabs here, shattered there: broken alike all over, a cliff by day was black and white crumbs from top to bottom and had no size, round 25. By a high sun the facets lean less, or half of them are black)
       face = t.b;
+#ifndef NORTH
       rock = mix(vec3(0.112, 0.104, 0.094), vec3(0.218, 0.202, 0.178), clamp(0.5 + 1.5 * (mid - 0.5) + 1.1 * (big - 0.5), 0.0, 1.0));
       rock = mix(rock, vec3(0.205, 0.158, 0.108), 0.45 * smoothstep(0.54, 0.66, fine * 0.5 + mid * 0.5));      // (iron in it, here and there)
       rock *= clamp(1.0 + 1.65 * t.b, 0.30, 1.8);
+#endif
       crag = 1.3 * t.b;
 #if !defined(GORGE) && !defined(NORTH)
       // Benches (round 23): the hills are laid down in beds of 20 to 50 metres, and where a softer one has worn back there is a shelf: grass and bushes on it, a pale worn lip, the dark under

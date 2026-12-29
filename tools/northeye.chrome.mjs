@@ -1,0 +1,60 @@
+// The north (act 2) as he sees it out of his aircraft, in the ten hours of its missions: real page, the player's camera, no display, 844 x 390 at two points each (NORTH, round 37; the survey's way of looking).
+//   node tools/northeye.chrome.mjs <out folder> [names, a part of a name is enough: wall,bay]      then a sheet: <out>/sheet.jpg
+// A look: what it looks at (metres from the middle of Hoarfell), from which side (degrees: 0 from the north), how far off, how high (over the ground there; `sea`: over the water), how far down he looks, and in whose light: a mission's id, or a sky's name.
+import puppeteer from 'puppeteer-core'; import http from 'http'; import fs from 'fs'; import path from 'path'; import { spawnSync } from 'child_process';
+export const LOOKS = [
+  { name: '01-wall-noon', at: [-2700, -1900], from: 268, off: 2100, y: 420, down: 1, in: 'the-cornice' },
+  { name: '02-wall-near', at: [-2700, -1900], from: 285, off: 900, y: 460, down: 3, in: 'the-cornice' },
+  { name: '03-snow-near', at: [-3215, -1300], from: 240, off: 420, over: 55, down: 9, in: 'the-cornice' },
+  { name: '04-thole', at: [-3215, -1740], from: 215, off: 420, over: 70, down: 11, in: 'the-cornice' },
+  { name: '05-swell-dawn', at: [-1500, 200], from: 235, off: 6500, y: 260, down: 1, in: 'long-swell' },
+  { name: '06-tower-dawn', at: [0, 0], from: 160, off: 5200, over: 700, down: 9, in: 'dawn' },
+  { name: '07-sound-blue', at: [450, 100], from: 226, off: 2300, y: 190, down: 2, in: 'under-the-ice' },
+  { name: '08-front-blue', at: [2300, -1250], from: 214, off: 1150, y: 95, down: 2, in: 'under-the-ice' },
+  { name: '09-bay-night', at: [-2190, 2890], from: 330, off: 760, y: 130, down: 7, in: 'candle-bay' },
+  { name: '10-bay-dawn', at: [-2190, 2890], from: 300, off: 640, y: 170, down: 12, in: 'dawn' },
+  { name: '11-bay-noon', at: [-2190, 2890], from: 345, off: 380, y: 90, down: 11, in: 'the-cornice' },
+  { name: '11b-sound-noon', at: [-1700, 2300], from: 225, off: 1400, y: 140, down: 4, in: 'the-cornice' },
+  { name: '12-floes-dusk', at: [-3900, 3300], from: 250, off: 2100, y: 210, down: 6, in: 'icebreaker' },
+  { name: '13-night-high', at: [-500, 500], from: 215, off: 5200, y: 900, down: 8, in: 'evensong' },
+  { name: '14-harbour', at: [4500, 700], from: 80, off: 2600, y: 220, down: 1, in: 'lights-out' },
+  { name: '15-silence', at: [1500, -2400], from: 150, off: 1900, over: 330, down: 7, in: 'white-silence' },
+  { name: '16-overcast', at: [-1000, 1500], from: 225, off: 3200, y: 260, down: 2, in: 'overcast' },
+  { name: '17-high-noon', at: [0, 0], from: 215, off: 7000, y: 2300, down: 16, in: 'the-cornice' },
+  { name: '19-berg-noon', at: [-4500, 2150], from: 215, off: 560, y: 75, down: 5, in: 'the-cornice' },
+  { name: '20-berg-swell', at: [-3180, 4350], from: 250, off: 620, y: 60, down: 3, in: 'long-swell' },
+  { name: '21-front-noon', at: [2300, -1250], from: 214, off: 760, y: 80, down: 2, in: 'the-cornice' },
+  { name: '22-bay-low', at: [-2150, 2960], from: 335, off: 330, y: 62, down: 12, in: 'the-cornice' },
+  { name: '23-tamed-light', at: [0, 0], from: 250, off: 3400, over: 120, down: 4, in: 'dawn' },
+  { name: '27-watch-noon', at: [960, 480], from: 250, off: 420, y: 150, down: 9, in: 'the-cornice' },
+  { name: '28-watch-night', at: [960, 480], from: 230, off: 620, y: 170, down: 6, in: 'candle-bay' },
+  { name: '29-coast-dawn', at: [-3300, 900], from: 240, off: 1300, y: 160, down: 5, in: 'long-swell' },
+  { name: '30-mist', at: [-3180, 4350], from: 200, off: 2300, y: 330, down: 3, in: 'small-light' },
+  { name: '31-storm', at: [-1000, 1500], from: 225, off: 3200, y: 260, down: 2, in: 'storm' },
+  { name: '32-dusk', at: [-500, 500], from: 250, off: 4300, y: 620, down: 6, in: 'dusk' },
+  { name: '33-low-noon', at: [-2600, -800], from: 200, off: 700, over: 32, down: 4, in: 'noon' },
+  { name: '34-low-rock', at: [-1092, -1680], from: 255, off: 800, y: 700, down: 5, in: 'dawn' },
+  { name: '24-ridge-dusk', at: [-756, -1932], from: 330, off: 1500, y: 1380, down: 3, in: 'icebreaker' },
+  { name: '25-ridge-noon', at: [-588, -504], from: 150, off: 1700, y: 1250, down: 2, in: 'the-cornice' },
+  { name: '26-bay-dusk', at: [-2190, 2890], from: 320, off: 420, y: 80, down: 9, in: 'icebreaker' },
+  { name: '18-glacier', at: [1400, -2600], from: 120, off: 1500, over: 160, down: 7, in: 'dawn' },
+];
+if (process.argv[1]?.endsWith('northeye.chrome.mjs')) {
+  const [out, pick] = process.argv.slice(2), root = path.resolve(import.meta.dirname, '..'), jobs = LOOKS.filter(j => !pick || pick.split(',').some(n => j.name.includes(n))), mime = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.mp3': 'audio/mpeg' }; fs.mkdirSync(out, { recursive: true });
+  const s = http.createServer((q, r) => fs.readFile(path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)), (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(new URL(q.url, 'http://x').pathname)] ?? 'application/octet-stream' }); r.end(d); })); await new Promise(r => s.listen(0, r));
+  const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, protocolTimeout: 120000, args: ['--no-sandbox', '--mute-audio', '--disable-dev-shm-usage'] }), files = [];
+  try {
+    const p = await b.newPage(); await p.setViewport({ width: 844, height: 390, deviceScaleFactor: 2 }); p.on('pageerror', e => console.log('ERROR', String(e).slice(0, 300))); p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/404|GPU stall/.test(t)) console.log('SAID', t.slice(0, 900)); });
+    await p.goto(`http://localhost:${s.address().port}/index.html?nosw=1&still=1&gov=0&q=${process.env.Q ?? 'best'}&rough=5`, { waitUntil: 'load' }); await p.waitForFunction('window.__ready === true', { timeout: 90000, polling: 300 });
+    for (const j of jobs) {
+      const said = await p.evaluate(async j => {
+        const F = window.__flight, G = F.game, S = G.scenery, { ACT_TWO } = await import('./src/mission-act2.js'), m = ACT_TWO.find(m => m.id === j.in), rest = ms => new Promise(r => setTimeout(r, ms));
+        S.light(m ?? null); S.setSky(m?.sky ?? j.in, true, true); await rest(300);
+        const X0 = 60480 + j.at[0], Z0 = 9980 + j.at[1], a = j.from * Math.PI / 180, X = X0 + Math.sin(a) * j.off, Z = Z0 - Math.cos(a) * j.off, g = Math.max(0, S.heightAt(X, Z)), y = j.y ?? g + j.over, to = Math.atan2(-(X0 - X), -(Z0 - Z)) * 180 / Math.PI, o = { w: 844, h: 390, pos: [X, Math.max(y, g + 25), Z], hdg: to, pitch: -j.down, cam: 'chase', frames: 10, t: 20 };
+        F.still({ ...o, frames: 3 }); await rest(1000); for (let k = 0; k < 4; k++) { F.still(o); await rest(200); } const I = (G.renderer ?? window.__game?.renderer)?.info; let c = '', n = ''; if (I) { I.autoReset = false; I.reset(); F.still({ ...o, frames: 1 }); c = I.render.calls + ' draws'; n = I.render.triangles + ' triangles'; I.autoReset = true; } return [S.sky, Math.round(g), Math.round(y), c, n];
+      }, j);
+      const f = `${out}/${j.name}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 92 }); files.push(f); console.log(j.name, said.join(' '));
+    }
+  } catch (e) { console.log('FAILED', String(e).slice(0, 400)); } await b.close(); s.close();
+  if (files.length) spawnSync('montage', ['-label', '%t', ...files, '-tile', `${Math.min(files.length, 3)}x`, '-geometry', '844x390+2+2', '-quality', '88', `${out}/sheet.jpg`]);
+}

@@ -64,6 +64,8 @@ function crests(x, z, s, noise, octaves) {
 const shoreOf = (k, side, back) => { const p = SOUND[k], [nx, nz] = across(SOUND, k); return { x: p[0] + nx * side * (p[2] + back), z: p[1] + nz * side * (p[2] + back), inland: Math.atan2(nz * side, nx * side) }; };
 const nearest = (x, z) => { let b = 0, m = 1e9; SOUND.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < m) { m = d; b = i; } }); return b; };
 export const TOWN = { name: 'Candle Bay', ...shoreOf(nearest(-2300, 2500), 1, 24), height: 6, along: 230, across: 95, mid: 95, skirt: 190 };
+// (its streets are not straight: they follow the shore, by so many metres inland at u along it: north-built.js, and the trodden snow in north-ground.js)
+export const townBend = u => 9 * Math.sin(u / 57 + 0.8) + 4 * Math.sin(u / 23);
 export const STATION = { name: 'Farwatch', ...shoreOf(nearest(560, 20), 1, 130), height: 64, along: 150, across: 85, mid: 85, skirt: 170 };
 // Thole, a few houses and a church on the shelf under the west wall, and the one road there is: from the cove in the north past the village and down to the plain (what missions drive along it: mission-cornice.js)
 export const THOLE = { name: 'Thole', x: -3215, z: -1740, inland: 0 };
@@ -260,11 +262,11 @@ uniform vec2 uShut;
 #endif
 ${AIR_GLSL}varying vec3 vWorld;
 varying float vCover;
-// one size of plate: how much of the pixel it covers (x) and how near its edge (y)
-vec2 plates(vec2 uv, float want, float metres, float tile) {
+// one size of plate: how much of the pixel it covers (x), how near its edge (y), the foot of ice under the water round it (z), and which plate it is (w). rag: its edge, gnawed by the water
+vec4 plates(vec2 uv, float want, float metres, float tile, float rag) {
   vec4 t = texture2D(uFloes, uv);
-  float soft = clamp(metres * 13.0 / tile * 1.4, 0.03, 0.6), on = 1.0 - smoothstep(want - soft * 0.5, want + soft * 0.5, t.g);
-  return vec2(on * smoothstep(0.10 - soft * 0.5, 0.10 + soft * 0.5, t.r), smoothstep(0.10, 0.24 + soft, t.r));
+  float px = metres * 13.0 / tile, soft = clamp(px * 1.4, 0.012, 0.6), on = 1.0 - smoothstep(want - 0.02 - soft * 0.5, want + 0.02 + soft * 0.5, t.g), r = t.r + rag;
+  return vec4(on * smoothstep(0.10 - soft * 0.5, 0.10 + soft * 0.5, r), smoothstep(0.10, 0.10 + 6.0 / tile + soft, r), on * smoothstep(0.005, 0.09, r), fract(t.g * 37.3));
 }
 void main() {
   vec3 to = vWorld - cameraPosition;
@@ -277,11 +279,24 @@ void main() {
     float lane = (1.0 - smoothstep(40.0, 58.0, side)) * (1.0 - smoothstep(20.0, 70.0, along)) * smoothstep(-uShut.x - 160.0, -uShut.x + 60.0, along); want *= 1.0 - 0.97 * lane; }
 #endif
   // (the plates' edges run together from afar: only how much of the water they cover is left)
-  vec2 big = plates(p / 520.0, want, metres, 520.0), small = plates(vec2(p.y, -p.x) / 118.0 + 0.3, want * 0.85, metres, 118.0);
-  float far = smoothstep(9.0, 42.0, metres), a = mix(max(big.x, small.x * 0.9), want * 0.72, far), rim = mix(max(big.y * big.x, small.y * small.x), 0.7, far);
-  vec3 alb = mix(vec3(0.26, 0.42, 0.47), vec3(0.53, 0.58, 0.64) * (0.86 + 0.28 * patches), rim);
+  float near = 1.0 - smoothstep(0.6, 1.4, metres); vec4 n1 = texture2D(uNoise, p / 47.0); float rag = 0.20 * (n1.r - 0.5);
+  vec4 big = plates(p / 520.0, want, metres, 520.0, 0.5 * rag), small = plates(vec2(p.y, -p.x) / 118.0 + 0.3, want * 0.85, metres, 118.0, rag), bits = near > 0.0 ? plates(p / 27.0 + 0.7, want * 0.80 * smoothstep(0.34, 0.60, n1.b), metres, 27.0, 0.0) * vec4(near, 1.0, near, 1.0) : vec4(0.0);
+  float far = smoothstep(9.0, 42.0, metres), most = big.x > 0.5 ? 0.0 : small.x > 0.5 ? 1.0 : 2.0, own = most < 0.5 ? big.w : most < 1.5 ? small.w : bits.w, lie = most < 0.5 ? big.y : most < 1.5 ? small.y : 0.55 * bits.y;
+  float solid = max(big.x, max(small.x * 0.94, bits.x * 0.80)), foot = max(big.z, max(small.z, bits.z)) * (1.0 - far), a = mix(solid, want * 0.72, far);
+  // old thick ice under snow, young ice grey and wet; the wind has driven the snow on it into low ridges, and it is worn to blue along its rim
+  float age = smoothstep(0.10, 0.50, own + 0.25 * step(most, 0.5)), drift = 0.62 * n1.g + 0.38 * n1.a;
+  vec3 snow = mix(vec3(0.255, 0.335, 0.385), vec3(0.520, 0.560, 0.612), age * smoothstep(0.24, 0.52, drift + 0.16 * age)) * (0.80 + 0.40 * drift) * (0.86 + 0.28 * patches);
+  vec3 alb = mix(mix(vec3(0.200, 0.335, 0.390), snow, 0.25 + 0.75 * lie), snow * 0.93, far);
+  // (leads: where the pack has torn from end to end and frozen over again, a dark grey band that winds for miles; and what was pushed up beside it)
+  float lead = abs(patches - 0.465 + 0.010 * (n1.r - 0.5)), torn = smoothstep(0.42, 0.62, want) * (1.0 - 0.8 * far); alb = mix(alb, vec3(0.100, 0.145, 0.175) * (0.75 + 0.5 * n1.g), 0.88 * torn * (1.0 - smoothstep(0.0055, 0.0085 + 0.0008 * metres, lead))); alb *= 1.0 + 0.16 * torn * smoothstep(0.0085, 0.0100, lead) * (1.0 - smoothstep(0.0110, 0.0190, lead)) * smoothstep(0.42, 0.60, n1.r);
+  // between them the water is thick with what they have rubbed off each other: a grey skin of it lies in the lee, and each has a green foot that shines up through the water
+  float slush = 0.52 * smoothstep(0.38, 0.62, 0.55 * n1.b + 0.45 * patches + 0.30 * (want - 0.4)) * smoothstep(0.05, 0.40, want) * (1.0 - far), under = max(0.62 * foot, max(slush, (0.24 + 0.20 * n1.g) * smoothstep(0.03, 0.22, vCover) * (1.0 - far)));      // (and everywhere in the shelter of the ice a film of needles as thin as breath: it dulls the water, which was black as a hole)
+
+  vec3 wet = mix(vec3(0.066, 0.102, 0.120) * (0.7 + 0.6 * n1.g), vec3(0.060, 0.190, 0.205), smoothstep(0.1, 0.8, foot));
+  alb = mix(wet, alb, a / max(a + (1.0 - a) * under, 1e-3)); a = a + (1.0 - a) * under;
+  float tip = 0.0; if (metres < 1.2) tip = (1.0 - smoothstep(0.5, 1.2, metres)) * (n1.g - texture2D(uNoise, (p + uSunAz * 1.2) / 47.0).g) * 2.6;      // (its ridges, lit from one side)
   vec3 amb = (uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK;
-  vec3 col = alb * (uSunLow * uSunK * max(uSunDir.y, 0.03) * 0.3183 + amb);
+  vec3 col = alb * (uSunLow * uSunK * max(uSunDir.y, 0.03) * 0.3183 * clamp(1.0 + tip, 0.3, 1.8) + amb);
   vec2 az = normalize(to.xz + 1e-4);
   float u = acos(clamp(dot(az, uSunAz), -1.0, 1.0)) * 0.31830989;
   col = mix(airColor(texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, 0.045)).rgb, uAmbSky, dist, uSunDir.y), col, airLeft(uHazeB * dist * airShare(cameraPosition.y, 0.0), dist));
