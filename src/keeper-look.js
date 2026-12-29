@@ -2,7 +2,7 @@
 // triangles: walls with windows and rooms behind them, clocks that show the right time, glass over a lit hall, and snow that lies on every roof. What turns, opens or comes off are pieces: near by eleven draws and 45,000 triangles, far off three and 9,000.
 import * as THREE from 'three';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
-import { SCALE, CARS, PARTS, ENGINES, GUN, WORKS, LIFT, WALL, CLOCK, GLASS, ROOF, keeperSteps, buildKeeper, buildKeeperPiece } from './keeper-shape.js';
+import { SCALE, CARS, PARTS, ENGINES, GUN, WORKS, LIFT, WALL, CLOCK, GLASS, ROOF, TURNED, keeperSteps, buildKeeper, buildKeeperPiece } from './keeper-shape.js';
 
 const TURRETS = PARTS.filter(p => p.kind === 'turret'), TOWERS = PARTS.filter(p => p.kind === 'radar'), FIRES = PARTS.filter(p => p.kind === 'engine'), PIECES = { jaw: 2, gear: 6, wing: 8, drive: 24, rod: 8, house: TURRETS.length, barrels: TURRETS.length, arm: 2 };
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _left = new THREE.Vector3(-1, 1, 1), _flat = new THREE.Vector3(1.05, 0.5, 1.05), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = t => t * t * (3 - 2 * t);
@@ -27,7 +27,7 @@ function paint(far, life, lights, cars, keep) {
               // (a wall of a house: one field of it is some 4.6 m wide and a floor high. Iron plates between flat pillars, a tall window with a round head, its frame, snow on the sill; and behind the glass somebody has a lamp)
               vec2 w9 = vColor.rg * 25.5, c9 = floor(w9), q9 = (fract(w9) - 0.5) * vec2(4.6, 6.6); float id9 = floor(vColor.b * 255.0 + 0.5), px9 = max(pm9, 0.02), pick = hash9(id9 * 1.37), room = hash9(c9.x * 7.13 + c9.y * 31.7 + id9 * 3.1), far9 = smoothstep(1.7, 4.2, pm9);
               vec3 iron = pick < 0.42 ? vec3(0.019, 0.021, 0.025) : pick < 0.64 ? vec3(0.034, 0.033, 0.033) : pick < 0.84 ? vec3(0.016, 0.027, 0.025) : vec3(0.056, 0.016, 0.012);
-              iron *= (0.62 + 0.75 * g9.r) * (0.8 + 0.4 * k9.g); iron = mix(iron, vec3(0.070, 0.030, 0.015), smoothstep(0.54, 0.74, r9.g * 0.6 + k9.r * 0.4) * 0.4); iron *= 1.0 - 0.35 * smoothstep(0.45, 0.7, r9.r);
+              iron *= (0.62 + 0.75 * g9.r) * (0.8 + 0.4 * k9.g); iron = mix(iron, vec3(0.070, 0.030, 0.015), smoothstep(0.60, 0.80, r9.g * 0.6 + k9.r * 0.4) * 0.22); iron *= 1.0 - 0.35 * smoothstep(0.45, 0.7, r9.r);
               float pillar = clamp(0.5 - (2.3 - abs(q9.x) - 0.42) / px9, 0.0, 1.0), band9 = clamp(0.5 - (3.3 - abs(q9.y) - 0.26) / px9, 0.0, 1.0); iron *= 1.0 + (0.55 * pillar + 0.7 * band9) * (1.0 - far9);
               float d9 = max(abs(q9.x) - 1.12, max(-1.75 - q9.y, q9.y > 0.75 ? length(vec2(q9.x, q9.y - 0.75)) - 1.12 : -9.0)), pane = clamp(0.5 - d9 / px9, 0.0, 1.0), rim9 = clamp(0.5 - (d9 - 0.30) / px9, 0.0, 1.0) - pane, bars = max(clamp(0.5 - (abs(q9.x) - 0.07) / px9, 0.0, 1.0), clamp(0.5 - (abs(q9.y - 0.35) - 0.07) / px9, 0.0, 1.0)) * (1.0 - smoothstep(0.25, 0.7, pm9));
               iron = mix(iron, iron * 2.1 + 0.012, rim9 * (1.0 - far9)); float sill = step(abs(q9.x), 1.5) * clamp(0.5 - (abs(q9.y + 2.02) - 0.2) / px9, 0.0, 1.0) * step(0.25, hash9(room * 91.0)); iron = mix(iron, vec3(0.62, 0.66, 0.72), sill * (1.0 - far9));
@@ -42,7 +42,11 @@ function paint(far, life, lights, cars, keep) {
               vec2 w9 = vec2(vColor.r * 25.5, vColor.g * 14.0) * vec2(1.0, 2.0), e9 = min(fract(w9), 1.0 - fract(w9)); float px9 = max(fwidth(w9.x), fwidth(w9.y)) + 0.01, lead = clamp(0.5 - (min(e9.x, e9.y * 0.8) - 0.055) / px9, 0.0, 1.0), one = hash9(floor(w9.x) * 3.7 + floor(w9.y) * 17.3);
               diffuseColor.rgb = mix(vec3(0.05, 0.052, 0.05), vec3(0.03), lead); deckGlow += vec3(1.0, 0.63, 0.29) * (1.0 - lead) * (0.40 + 0.75 * one * one) * (0.65 + 0.35 * sin(vColor.g * 3.1416)) * uLights * 1.25; weather = -0.3; swells = 0.0;
               float lies = smoothstep(0.62, 0.70, g9.g * 0.55 + k9.r * 0.45) * smoothstep(0.55, 0.9, vUp); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.66, 0.72), lies); deckGlow *= 1.0 - 0.8 * lies;
+            } else if (abs(vTag.y - ${f1(TURNED)}) < 0.0006) {
+              // (black steel off a lathe: rings, a bloom of heat along it, oil run down its flanks, a little snow on its back)
+              float ring9 = texture2D(uGrit, vec2(vShip.z * 0.61, 0.3)).r, lies = smoothstep(0.55, 0.92, vUp) * smoothstep(0.50, 0.62, g9.g * 0.6 + k9.r * 0.4) * 0.75; diffuseColor.rgb = vColor.rgb * vec3(0.44, 0.50, 0.60) * (0.62 + 0.8 * ring9 * (1.0 - smoothstep(0.6, 1.6, pm9)) + 0.4 * smoothstep(0.6, 1.6, pm9)) * (0.8 + 0.4 * g9.r); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.66, 0.73), lies); weather = mix(-0.12, 0.3, lies); swells = 0.0;
             } else if (vTag.y < 0.05) {
+              diffuseColor.rgb *= vec3(0.46, 0.53, 0.64);          // (soot and wet iron: a low red sun makes gingerbread of anything lighter)
               // (snow: thick on what is a roof, blown thin on whatever else looks up; soot has fallen on it)
               float roof9 = step(abs(vTag.y - ${f1(ROOF)}), 0.0006), up9 = smoothstep(0.30, 0.62, vUp), n9 = g9.g * 0.5 + k9.r * 0.35 + g9.r * 0.15, lies = up9 * mix(smoothstep(0.56, 0.66, n9) * 0.55, smoothstep(0.34, 0.44, n9), roof9) * (1.0 - 0.7 * smoothstep(0.02, 0.05, vTag.y));
               if (roof9 > 0.5) { float slate = fract(vShip.y * 1.9 + 0.5 * step(0.5, fract((vShip.x + vShip.z) * 0.8))); diffuseColor.rgb = vec3(0.045, 0.049, 0.057) * (0.7 + 0.6 * k9.g) * (1.0 - 0.35 * smoothstep(0.8, 1.0, slate) * (1.0 - smoothstep(0.3, 1.0, pm9))); }
