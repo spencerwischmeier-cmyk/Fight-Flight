@@ -8,7 +8,7 @@ import { CLOUD_SUN, DAY_SHADE } from '../land-worn.js';
 import { SEA_SUN, SEA_VEILS } from './cloud-sea.js';
 import { BIG_PARS } from '../moment.js';
 import { HEIGHTS_GLSL } from './heights.js';
-import { LEAF_GLSL } from './delta-roof.js';
+import { LEAF_GLSL } from './leaves.js';
 
 // a kind: its form (a stone; a card with one of the islands' pictures of trees; a palm: palmPicture, below), how high it is for its width, its colour (linear), how far off it is still laid
 export const SHAPES = {
@@ -30,7 +30,7 @@ export const SHAPES = {
   birch: { form: 'pic', pics: [4], high: 1.65, colour: [0.050, 0.052, 0.018], reach: 1500 }, wood: { form: 'pic', pics: [8.5, 11.5, 10.5], high: 0.55, colour: [0.030, 0.036, 0.013], reach: 3000 }, firwood: { form: 'pic', pics: [8, 11, 10], high: 0.55, colour: [0.021, 0.030, 0.013], reach: 3000 },
 };
 
-// What makes a closed forest is made of (tools/bakejungle.py draws them in this order): how wide the small and the great ones of it are, what tones its leaves have (leafOf in delta-roof.js), and how many in a hundred it is of the wood at large
+// What makes a closed forest is made of (tools/bakejungle.py draws them in this order): how wide the small and the great ones of it are, what tones its leaves have (leafOf in leaves.js), and how many in a hundred it is of the wood at large
 //          a broad one, a small dense one, feathery plates, great leaves on open boughs, one grown over with creepers, palms, a half bare one, bamboo
 export const MAKES = [[16, 28, 0.10, 0.80, 28], [9.5, 15, 0.02, 0.30, 20], [13, 23, 0.62, 0.86, 11], [12, 17, 0.55, 0.90, 9], [12, 20, 0.25, 0.70, 15], [12, 17, 0.30, 0.52, 6], [12, 19, 0.91, 0.97, 2], [12, 18, 0.66, 0.84, 9]];
 const GREAT = [[0.20, 0.78], [0.40, 0.84], [0.62, 0.93], [0.05, 0.45]], sum = MAKES.reduce((a, m) => a + m[4], 0), upTo = MAKES.map((m, k) => MAKES.slice(0, k + 1).reduce((a, q) => a + q[4], 0) / sum), gl = v => Number(v).toFixed(4);
