@@ -50,7 +50,7 @@ export function openBook(s) {
   try { d = JSON.parse(s?.get?.('paintshop', '') || 'null'); } catch (e) { d = null; }
   const list = l => Array.from({ length: SLOTS }, (_, i) => (typeof l?.[i] === 'string' ? encode(decode(l[i], i)) : null));
   book.last = list(Array.isArray(d?.last) ? d.last : null);
-  if (d?.jets && typeof d.jets === 'object') for (const id of Object.keys(d.jets).slice(0, 40)) if (isId(id) && Array.isArray(d.jets[id])) book.jets[id] = list(d.jets[id]);
+  if (d?.jets && typeof d.jets === 'object') for (const id of Object.keys(d.jets).slice(0, 80)) if (isId(id) && Array.isArray(d.jets[id])) book.jets[id] = list(d.jets[id]);
 }
 export const design = (slot, jet) => decode(book.jets[jet]?.[slot] ?? book.last[slot], slot);
 export function keep(slot, jet, d) {
