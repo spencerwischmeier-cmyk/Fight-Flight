@@ -16,6 +16,7 @@
 //   begin()            a flight begins, or begins again          end()   it is over: leave nothing behind
 //   press()            false: there was nothing for it to do, and nothing is spent (say why with T.said)          release()   the button was let go
 //   tick(dt, on)       every step of the fight, on: is it at work          stop(why)   its time is up ('time'), T.finish() was called ('done'), it was let go ('let go'), or it had to ('down', 'landing', 'end')
+//   kill(e, how, far)  he has brought one down          struck(damage)   he was hit          launched(m)   somebody let a missile go
 //   shift(v)           the world came round: move whatever places are kept          glow(S, cam, now)   lights and smoke, into the fight's own sprites (no draw of its own)          hud(hud, camera)   marks on the display
 //   slow               (a getter) how fast time goes, 1 as ever          fill   (a getter, for 'self') 0 to 1, the bar in the readouts
 // T, which it is given, is this frame: T.game T.C (the fight) T.f (the flight) T.P (the player) T.num T.play T.said T.finish() T.gain(k) (some of the way back at once) T.on T.level T.emit
@@ -24,9 +25,14 @@
 // there are no ticks there, and `end` has cleaned up. News: 'trait' (id, 'on' | 'off' | 'ready' | 'none', why).
 import { airframeById } from './airframes.js';
 import { again } from './again.js';
+import { SFX } from './sounds.js';
 
 // (each written out: whatever packs the game into a few files has to see them)
 const FROM = {
+  focus: () => import('./traits/focus.js'),          // the world goes slow
+  parry: () => import('./traits/parry.js'),          // a missile is sent home
+  keel: () => import('./traits/keel.js'),            // one great bomb
+  seeds: () => import('./traits/seeds.js'),          // the wingtips fly off and fight
 };
 export const TRAIT_IDS = Object.keys(FROM);
 const got = new Map(), asked = new Map(), later = ms => new Promise(r => setTimeout(r, ms));
@@ -60,6 +66,15 @@ export class Traits {
   get store() { return Math.max(1, Math.round(this.num('store', 1))); }
   play(name, opts) { return this.game.sound?.play?.(name, opts) ?? null; }
   said(text, kind = 'info') { this.C?.toast?.(text, kind); }
+  warm(...names) { const A = this.game.sound; for (const n of names) { const f = SFX[n]?.files?.[0]; if (f) A?.clips?.warm?.('sfx', f); } }          // (sounds that must be there the moment they are wanted)
+  // how far the aircraft's own moving parts for it are out (0 to 1: a drive on `trait`, docs/AIRCRAFT.md), and what it lends to the flying (Flight.lend)
+  pose(k) { if (this.f) this.f.trait = k; }
+  lend(m) { this.f?.lend?.(m); }
+  // a place on the aircraft (metres, nose along -z) in the world, and the places its shape names for the trait (anchors.trait), or `or`
+  at(p, out) { const a = p.isVector3 ? out.copy(p) : out.set(p[0], p[1], p[2]); return a.applyQuaternion(this.f.quat).add(this.f.pos); }
+  places(or) { const l = this.game.jet?.model?.anchors?.trait; return l?.length ? l : or; }
+  get size() { return this.game.jet?.model?.size ?? { span: 12, length: 17 }; }
+  jolt(k, ms = 120) { this.game.haptics?.pulse?.(k, k, ms); this.game.rig?.knock?.(0.02 * k); }
 
   // ---- which aircraft it is. row: its `trait`, or null
   async wear(row) {
@@ -70,14 +85,15 @@ export class Traits {
     if (!this.kit) { this.kit = make(this); try { this.kit.build?.(); } catch (e) { console.error('The trait', row.id, e); this.kit = null; return null; } if (this.flying) this._start(); }          // (it came late: the flight has begun)
     return this.kit;
   }
-  _take() { if (!this.kit) { this.row = null; return; } this._over('end'); this._call('end'); this._call('gone'); this.kit = null; this.row = null; }
+  _take() { if (!this.kit) { this.row = null; return; } this._over('end'); this._call('end'); this._call('gone'); this._tidy(); this.kit = null; this.row = null; }
   // (what a trait gets wrong is its own: the flight goes on)
   _call(what, a, b, c) { const k = this.kit; if (typeof k?.[what] !== 'function') return undefined; try { return k[what](a, b, c); } catch (e) { if ((this.wrong = (this.wrong ?? 0) + 1) < 4) console.error(`The trait ${this.row?.id}, ${what}:`, e); return undefined; } }
 
   // ---- a flight
   begin(mode = 'free') { if (this.flying) this.end(); this.flying = true; this.barred = NOT_IN.has(mode); this.used = 0; this.wrong = 0; if (this.kit) this._start(); }
   _start() { this.on = this.down = this.dry = false; this.left = 0; this.full = 1; this.wait = 0; this.wordsT = 0; if (!this.barred) { this._call('begin'); this.emit('trait', this.row.id, 'ready'); } }
-  end() { if (!this.flying) return; this._over('end'); if (!this.barred) this._call('end'); this.flying = false; this.down = false; }
+  end() { if (!this.flying) return; this._over('end'); if (!this.barred) this._call('end'); this._tidy(); this.flying = false; this.down = false; }
+  _tidy() { this.pose(0); if (this.f?.lent) this.lend(null); }          // (whatever a trait forgot)
   // is there one here to be used at all, and may it be used now?
   get here() { return !!this.kit && this.flying && !this.barred; }
   get able() { const G = this.game; return this.here && !this.P.dead && !G.takeoff?.on && !G.landing?.on && !G.boss?.filming; }
@@ -167,6 +183,9 @@ export function installTraits(game, on, emit) {
     if (hint >= 10) { if (T.button) game.toast?.(`${T.row.word}: ${how()}`, 'info'); told += id; store?.set?.('trait-told', told); hint = -1; }
   });
   on('trait', (id, what, why) => { if (what === 'ready' && T.used > 0) T.play('switch', { gain: 0.5, rate: 1.25 }); });
+  on('kill', (left, how, e) => { if (T.here && how !== 'friend') T._call('kill', e, how); });
+  on('hit', damage => { if (T.here) T._call('struck', damage); });
+  on('launch', m => { if (T.here) T._call('launched', m); });
   on('end', () => { T.end(); refresh(); });
   on('down', () => { T.halt('down'); refresh(); });
   on('landing:begin', () => { T.halt('landing'); refresh(); });
