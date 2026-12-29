@@ -377,7 +377,7 @@ ${rivers && L ? `  // (and wet leaves shine toward it)
   if (roof > 0.02 && vVeil.x > 0.0) { float low9 = 1.0 - max(-rd.y, 0.0); col += (roof * vVeil.x * 0.22 * toward9 * low9 * low9 * low9 * reach5 * max(0.5 + 2.4 * dot(N.xz, uSunAz), 0.0)) * max(vSkyA + vSkyB, 0.0) * vVeil.y; }
 ` : ''}${rivers ? RIVER_LIGHT(A, L) : ''}  if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vWorld, N) * 0.3183;
 ${L ? `  // (into the sun a forest is dark, with light coming through the leaves at the rim of every crown; with the sun behind him it is all lit sides)
-  if (roof > 0.02) { float into5 = dot(rd, uSunDir), rim5 = max(into5, 0.0); col = mix(col, col * (1.0 - 0.30 * into5) + alb * vec3(1.55, 1.30, 0.42) * sunE * sun * (0.16 * rim5 * rim5 * smoothstep(0.35, 0.8, length(lean5) + 0.35)), roof); }
+  if (roof > 0.02) { float into5 = dot(rd, uSunDir), rim5 = max(into5, 0.0); col = mix(col, col * (1.0 - 0.30 * into5) + alb * vec3(1.55, 1.30, 0.42) * sunE * sun * (0.16 * (1.0 - 0.72 * uDayK.w) * rim5 * rim5 * smoothstep(0.35, 0.8, length(lean5) + 0.35)), roof); }
 ` : ''}${mist ? MIST_GLSL(A) : ''}${A.glsl?.light ?? ''}
 #ifdef SHORE
   if (depth > 0.0) col *= exp(-depth * ${A.silt ? 'vec3(0.02, 0.05, 0.10)' : 'vec3(0.42, 0.075, 0.11)'});
