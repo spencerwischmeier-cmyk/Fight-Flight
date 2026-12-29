@@ -137,6 +137,6 @@ export function* steps({ far = false } = {}) {
 }
 // its cloth: a twill laid crosswise under a clear warm white, seen from close by and gone from afar
 function weave(g) {
-  g.lineWidth = 0.02; for (const [way, col] of [[1, 'rgba(70,58,40,0.10)'], [-1, 'rgba(255,252,240,0.13)']]) { g.strokeStyle = col; g.beginPath(); for (let c = -20; c < 20; c += 0.062) { g.moveTo(-5.6, c * 1.0 - 5.6 * way); g.lineTo(5.6, c * 1.0 + 5.6 * way); } g.stroke(); }
+  g.lineWidth = 0.02; for (const [way, col] of [[1, 'rgba(70,58,40,0.045)'], [-1, 'rgba(255,252,240,0.06)']]) { g.strokeStyle = col; g.beginPath(); for (let c = -20; c < 20; c += 0.062) { g.moveTo(-5.6, c * 1.0 - 5.6 * way); g.lineTo(5.6, c * 1.0 + 5.6 * way); } g.stroke(); }
 }
 export const build = K.whole(steps);
