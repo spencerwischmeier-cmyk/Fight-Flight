@@ -180,7 +180,7 @@ void main() {
 #ifdef CROWN
   vAmb *= mix(vec3(1.0), vec3(0.80, 0.97, 1.24), smoothstep(6.5, 10.0, uAmbK));      // (leaves by night, and under a closed sky, as the land has them: land-shader.js)
   { vec3 grey = vec3(0.30, 0.60, 0.10); vCov = smoothstep(1.1, 0.35, dot(uSunHigh, grey) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, grey) * uAmbK * 3.0, 1e-5));
-    float thin9 = 0.6 * textureLod(uNoise, w.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, w.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; thin9 = 1.45 * smoothstep(0.46, 0.64, thin9) - 0.24; float tw9 = max(dot(from.xz / max(length(from.xz), 1e-3), uSunAz), 0.0); tw9 *= tw9; vAmb *= (1.0 + vCov * (thin9 + 1.15 * tw9 * tw9 * smoothstep(300.0, 3500.0, dist))) * mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vCov * clamp(thin9 + 0.24, 0.0, 1.0)); }
+    float thin9 = 0.6 * textureLod(uNoise, w.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, w.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; thin9 = 1.02 * smoothstep(0.46, 0.64, thin9) - 0.24; float tw9 = max(dot(from.xz / max(length(from.xz), 1e-3), uSunAz), 0.0); tw9 *= tw9; vAmb *= (1.0 + vCov * (thin9 + 1.15 * tw9 * tw9 * smoothstep(300.0, 3500.0, dist))) * mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vCov * clamp(thin9 + 0.24, 0.0, 1.0)); }
 #endif
   vAmb += uBounce * sunE * (max(uSunDir.y, 0.0) * sun * 0.22); vTone = 0.72 + 0.56 * own.z;
 #if defined(CROWN) && CROWN != 4
@@ -243,7 +243,7 @@ void main() {
 #endif
 #if CROWN != 4
   // (from near by one point of the picture covers several of ours: there every clump of leaves is a small tree of the country's own picture of the forest, with its light side and the dark between them, and no edge is cut out with scissors)
-  float near8 = smoothstep(2.0, 0.7, vTone); if (near8 > 0.0 && t.a > 0.08) { vec4 m8 = textureLod(uCrowns, vUv * vec2(0.42, 0.50) + vOwn.xy * 7.0, max(vTone, 0.0)) - vec4(0.498, 0.498, 0.46, 0.5); t.b += near8 * 0.62 * m8.b; t.rg += near8 * 0.72 * m8.rg * vec2(vPic.w, 1.0); t.a += near8 * 0.55 * m8.b * smoothstep(0.98, 0.50, t.a); }
+  float near8 = smoothstep(2.0, 0.7, vTone); if (near8 > 0.0 && t.a > 0.08) { vec4 m8 = textureLod(uCrowns, vUv * vec2(0.42, 0.50) + vOwn.xy * 7.0, max(vTone, 0.0)) - vec4(0.498, 0.498, 0.46, 0.5); t.b += near8 * 0.62 * m8.b; t.rg += near8 * 0.72 * m8.rg * vec2(vPic.w, 1.0); t.a += near8 * 0.36 * m8.b * smoothstep(0.98, 0.50, t.a); }
 #endif
   if (t.a < 0.36) discard;
   vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.05))) + vTop * 0.30); float tone = vOwn.z, up1 = dot(n, vTop), sky1 = t.b, tall1 = vUv.y * vTop.y + 0.7 * vTop.z;

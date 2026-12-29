@@ -139,7 +139,7 @@ void main() {
   vSunE = mix(uSunLow, uSunHigh, clamp(h / 1400.0, 0.0, 1.0)) * uSunK;
 #ifdef RIVERS
   { vec3 grey = vec3(0.30, 0.60, 0.10); vVeil.x = smoothstep(1.1, 0.35, dot(uSunHigh, grey) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, grey) * uAmbK * 3.0, 1e-5));
-    float thin9 = 0.6 * textureLod(uNoise, vWorld.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, vWorld.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; vVeil.y = 1.0 + vVeil.x * (1.45 * smoothstep(0.46, 0.64, thin9) - 0.24); vVeil.z = textureLod(uNoise, vWorld.xz / 790.0 + 0.37, 0.0).g; }
+    float thin9 = 0.6 * textureLod(uNoise, vWorld.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, vWorld.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; vVeil.y = 1.0 + vVeil.x * (1.02 * smoothstep(0.46, 0.64, thin9) - 0.24); vVeil.z = textureLod(uNoise, vWorld.xz / 790.0 + 0.37, 0.0).g; }
 #endif
 }`;
 
