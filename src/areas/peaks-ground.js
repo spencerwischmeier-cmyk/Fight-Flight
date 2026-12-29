@@ -33,14 +33,14 @@ const WOODS = /* glsl */`
       float stand5 = textureLod(uNoise, q5 / 610.0 + 0.23, 0.0).g, one5 = textureLod(uNoise, q5 / 37.0, lodAt(37.0)).b, gold5 = smoothstep(0.50, 0.64, stand5 + 0.10 * (big - 0.5)) * smoothstep(1050.0, 1500.0, h) * smoothstep(0.50 - 0.22 * far5, 0.56 + 0.20 * far5, one5);
       leafy = mix(${v3(FIR)} * mix(vec3(0.78, 0.92, 1.06), vec3(1.22, 1.10, 0.84), smoothstep(0.32, 0.68, 0.6 * one5 + 0.4 * mid)), ${v3(LARCH)}, 0.85 * gold5);
       // (the ground under them: needles, moss, ferns, a root)
-      vec3 floor1 = vec3(0.7 + 0.6 * fine); if (metres < 2.0 && roof < 0.99) { vec2 f5 = photo(uSoil, 0, 11.0); float moss5 = smoothstep(0.42, 0.62, 0.5 * mid + 0.5 * textureLod(uNoise, p / 19.0, lodAt(19.0)).r); floor1 *= clamp(1.0 + 1.9 * (f5.x + f5.y), 0.35, 1.9) * mix(vec3(1.0), vec3(0.72, 1.22, 0.70), moss5); }
+      vec3 floor1 = vec3(0.7 + 0.6 * fine); if (metres < 2.0 && roof < 0.99) { vec2 f5 = photo(uSoil, 0, 11.0); float moss5 = smoothstep(0.42, 0.62, 0.5 * mid + 0.5 * textureLod(uNoise, p / 19.0, lodAt(19.0)).r); floor1 *= clamp(1.0 + 1.9 * (f5.x + f5.y), 0.35, 1.9) * mix(vec3(1.0), vec3(0.62, 0.92, 0.66), moss5); }
       // (from far off no single gap is seen, but the wood is as dark as they make it, and rough at every size)
       float r5a = textureLod(uNoise, p / 67.0, lodAt(67.0)).r - 0.5, r5b = textureLod(uNoise, p / 67.0 + uSunAz * 0.07, lodAt(67.0)).r - 0.5;
       leafy *= mix((0.16 + 1.25 * c5.b) * (0.35 + 0.65 * smoothstep(0.0, 15.0, high5)), max(0.62 + 1.5 * r5a + 2.4 * (r5a - r5b), 0.18), far5) * (0.80 + 0.40 * mid);
       leafy = mix(${v3(FLOOR)} * floor1, leafy, roof); reach5 = mix(1.0, mix(lit5, 0.62, far5), roof);
       lean5 = (vec3(n5.x * 1.35, 0.85, n5.y * 1.35) - Ng * (1.0 - 0.55 * far5)) * roof;
       // where woods grow it is trees or the ground between them, and never half of each
-      float rest5 = max(w.y + w.z + w.w, 1e-3), floor5 = (1.0 - roof) * smoothstep(0.35, 0.75, grow5); vec3 other5 = w.yzw / rest5 * (1.0 - roof - floor5); w = vec4(roof + floor5, w.y + w.z + w.w > 0.02 ? other5 : vec3(0.0, 1.0 - roof - floor5, 0.0));
+      float rest5 = max(w.y + w.z + w.w, 1e-3), floor5 = (1.0 - roof) * smoothstep(0.35, 0.75, grow5); vec3 other5 = w.yzw / rest5 * (1.0 - roof - floor5); w = w.y + w.z + w.w > 0.02 ? vec4(roof + floor5, other5) : vec4(1.0, 0.0, 0.0, 0.0);
     } else { w.x = 0.0; w /= max(dot(w, vec4(1.0)), 1e-3); }
   }
 `;
@@ -124,12 +124,12 @@ const GROUND_WORDS = /* glsl */`
     if (snow > 0.004 || (w.z > 0.05 && h > 1950.0)) {
       // (what the wind has cut into it: long low ridges, one way on all the mountains; a drift is lit from one side)
       vec2 v8 = vec2(dot(p, vec2(0.80, 0.60)) / 210.0, dot(p, vec2(-0.60, 0.80)) / 38.0); float lw8 = lodAt(38.0), ridge8 = textureLod(uNoise, v8, lw8).g, ridge9 = textureLod(uNoise, v8 + vec2(0.0, 0.035), lw8).g, wave8 = textureLod(uNoise, p / 510.0, lodAt(510.0)).r, wave9 = textureLod(uNoise, p / 510.0 + uSunAz * 0.016, lodAt(510.0)).r;
-      float comb8 = 1.0 - 0.75 * smoothstep(0.06, 0.24, steep); vec3 white8 = vec3(0.585, 0.612, 0.650) * (0.88 + 0.12 * (1.0 - comb8) + 0.24 * comb8 * ridge8 + 0.12 * (big - 0.5)); hush = 1.9 * comb8 * (ridge8 - ridge9) * (1.0 - smoothstep(3.0, 9.0, metres)) + 3.2 * (wave8 - wave9);
+      float comb8 = 1.0 - 0.75 * smoothstep(0.06, 0.24, steep); vec3 white8 = vec3(0.515, 0.540, 0.575) * (0.88 + 0.12 * (1.0 - comb8) + 0.24 * comb8 * ridge8 + 0.12 * (big - 0.5)); hush = 1.9 * comb8 * (ridge8 - ridge9) * (1.0 - smoothstep(3.0, 9.0, metres)) + 3.2 * (wave8 - wave9);
       // glacier ice: old snow on it, cut across by cracks where it steepens, grey with rubble along its edges and at its end
       ice = smoothstep(0.10, 0.45, w.z) * smoothstep(1940.0, 1990.0, h);
       if (ice > 0.0) {
-        float bend8 = vWorld.y / 7.5 + 2.4 * mid + 0.35 * fine + 3.0 * big, line8 = abs(fract(bend8) - 0.5) * 2.0, wide8 = 0.04 + 0.26 * smoothstep(0.015, 0.10, steep) * smoothstep(0.35, 0.65, textureLod(uNoise, p / 83.0 + 0.2, lodAt(83.0)).r), px8 = max(fwidth(vWorld.y), metres * sqrt(max(1.0 - Ng.y * Ng.y, 0.0))) / 7.5;
-        float crack8 = (1.0 - smoothstep(wide8, wide8 + 0.12 + 1.5 * px8, line8)) * (1.0 - smoothstep(0.35, 1.0, px8)) * smoothstep(0.014, 0.045, steep) * smoothstep(0.40, 0.50, textureLod(uNoise, p / 620.0 + 0.4, lodAt(620.0)).b + 0.08 * (fine - 0.5));
+        float bend8 = vWorld.y / 7.5 + 2.4 * mid + 0.35 * fine + 3.0 * big, line8 = abs(fract(bend8) - 0.5) * 2.0, wide8 = 0.05 + 0.36 * smoothstep(0.015, 0.10, steep) * smoothstep(0.35, 0.65, textureLod(uNoise, p / 83.0 + 0.2, lodAt(83.0)).r), px8 = max(fwidth(vWorld.y), metres * sqrt(max(1.0 - Ng.y * Ng.y, 0.0))) / 7.5;
+        float crack8 = (1.0 - smoothstep(wide8, wide8 + 0.12 + 1.5 * px8, line8)) * (1.0 - smoothstep(0.35, 1.0, px8)) * smoothstep(0.014, 0.045, steep) * smoothstep(0.37, 0.48, textureLod(uNoise, p / 620.0 + 0.4, lodAt(620.0)).b + 0.08 * (fine - 0.5));
         float old8 = smoothstep(2750.0, 2150.0, h + 350.0 * (mid - 0.5)), dirt8 = smoothstep(0.70, 0.35, w.z) * smoothstep(0.46, 0.60, 0.6 * mid + 0.4 * fine) * smoothstep(2950.0, 2500.0, h) + old8 * smoothstep(0.52, 0.66, drawn(side8, vec2(wave1, 0.7), 120.0, 900.0, y8, 0, 0.0));
         vec3 ice8 = mix(white8, mix(vec3(0.36, 0.52, 0.60), vec3(0.52, 0.63, 0.68), ridge8), 0.80 * old8); ice8 *= 1.0 - 0.13 * smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(vWorld.y / 5.0 + 5.0 * mid + 9.0 * big)) * smoothstep(2900.0, 2500.0, h); ice8 = mix(ice8, vec3(0.055, 0.19, 0.28), 0.9 * crack8); ice8 = mix(ice8, vec3(0.13, 0.13, 0.13) * (0.7 + 0.6 * fine), 0.8 * clamp(dirt8, 0.0, 1.0) * (1.0 - crack8));
         alb = mix(alb, ice8, ice); gloss = max(gloss, 0.25 * ice * old8); snow = mix(snow, 0.75 * (1.0 - clamp(dirt8, 0.0, 1.0)) * (1.0 - 0.8 * crack8), ice); white8 = mix(white8, ice8, ice); }
