@@ -88,12 +88,6 @@ const GROUND_WORDS = /* glsl */`
     alb = mix(alb, vec3(0.262, 0.250, 0.226) * (0.70 + 0.6 * t8), 0.55 * wall8 * smoothstep(0.60, 0.72, u8 + 0.16 * (fine - 0.5)));
     alb *= 1.0 + 0.95 * wall8 * (textureLod(uNoise, vec2(p.x + p.y, y8 * 1.3) / 1100.0 + 0.7, lodAt(1100.0)).r - 0.5);
   }
-  // ---- in a few of the chimneys a brook comes down from the snow: a white thread that sways, and tears into veils as it falls
-  float brook8 = 0.0; if (rocky > 0.3 && steep > 0.2 && h < 2050.0) {
-    float c8 = drawn(side8, vec2(1.5 * wet1, 0.45), 640.0, 7000.0, y8, 1, 1.0), some8 = smoothstep(0.585, 0.60, textureLod(uNoise, p / 5300.0 + 0.27, 0.0).r); if (some8 > 0.0 && abs(c8 - 0.5) < 0.06) {
-      float c9 = drawn(side8, vec2(1.5 * wet1 + 8.0, 0.45), 640.0, 7000.0, y8, 1, 1.0), off8 = abs(c8 - 0.5) / max(abs(c9 - c8) * 0.125, 2.5e-4), torn9 = drawn(side8, vec2(0.0, 0.0), 13.0, 90.0, y8 + 26.0 * uTime, 0, 0.0), wide9 = 1.6 + 3.0 * torn9;
-      brook8 = (1.0 - smoothstep(wide9, wide9 + 1.4 + 0.7 * metres, off8)) * min(1.0, 5.0 / (2.5 + metres)) * some8 * smoothstep(0.20, 0.34, steep) * smoothstep(2050.0, 1930.0, h + 160.0 * (big - 0.5)) * (0.55 + 0.75 * torn9); alb = mix(alb, vec3(0.60, 0.63, 0.66), clamp(brook8, 0.0, 1.0)); rocky *= 1.0 - brook8; }
-  }
   // ---- scree: tongues of it down the hill, coarse and dark, fine and pale; and turf that holds on between them below the snow
   if (w.w > 0.02) {
     float t9 = drawn(side8, vec2(wave1, 0.0), 83.0, 460.0, y8, 1, 0.0), turf9 = smoothstep(0.50, 0.62, 0.5 * mid + 0.3 * fine + 0.2 * t9 + 0.10 * back) * smoothstep(2250.0, 1950.0, h) * smoothstep(0.34, 0.14, steep) * inside * smoothstep(-90.0, -140.0, SHORE_M);
