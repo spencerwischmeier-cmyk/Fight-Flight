@@ -23,8 +23,8 @@ const part = (k, id, o) => ({ ...BIG[k], id: 'ferryman-' + id, worth: 0, ...o })
 export const KINDS = {
   turret: part('turret', 'turret', { name: 'Gun', many: 'guns', armour: 125, radius: 24, blast: 2.6, gunHit: 2.4, flakHit: 6, gunSpread: 0.045 }), launcher: part('launcher', 'launcher', { armour: 135, radius: 24 }),
   radar: part('radar', 'crane', { name: 'Crane', many: 'cranes', tag: 'CRANE', armour: 120, score: 300, radius: 27, blast: 2.4 }),
-  engine: part('engine', 'house', { name: 'Paddle house', many: 'paddle houses', tag: 'PADDLE HOUSE', armour: 175, score: 600, radius: 40, blast: 4.4 }),
-  core: part('core', 'lamp', { name: 'Lamp', many: 'lamps', tag: 'LAMP', armour: 820, score: 2500, radius: 34, blast: 0.45 }),
+  engine: part('engine', 'house', { name: 'Paddle house', many: 'paddle houses', tag: 'PADDLE HOUSE', armour: 195, score: 600, radius: 40, blast: 4.4 }),
+  core: part('core', 'lamp', { name: 'Lamp', many: 'lamps', tag: 'LAMP', armour: 960, score: 2500, radius: 34, blast: 0.45 }),
 };
 export const FERRYMAN_LINES = {
   fwArrive: ['awacs', 'Ember One, that island is moving. That is not an island.'], fwHow: ['awacs', 'Guns under the trees, and four cranes that push it along. Start with those.'], fwUnder: ['awacs', 'Its guns cannot look down its own sides. Stay low along the river.'],
@@ -42,7 +42,7 @@ const STAGE = {
   film: [{ s: 3.9, still: true, from: [-0.46, 0.212, -1.18], look: [0.0, 0.27, -0.1], fov: 60 }, { s: 3.9, still: true, from: [0.60, 0.02, -0.66], look: [0.13, 0.15, 0.02], fov: 66 }, { s: 3.7, his: true, back: 260, fill: 1.0 }], short: [{ s: 3.4, his: true, back: 260, fill: 1.0 }], station: { bow: 50, up: 190, fills: 0.62 },
   // its end, twelve seconds: the lamp goes white in his hand and bursts; the works from end to end, seen from the water; and he, who stands as they go down round him. Then he has him before him
   end: [{ s: 2.9, man: true, from: [-0.30, 0.42, -0.62], to: [-0.27, 0.45, -0.56], look: [0, 0.40, 0], fov: 50 }, { s: 4.7, still: true, from: [-1.12, 0.13, -1.12], look: [0, 0.15, 0.06], fov: 56, clear: 36 }, { s: 4.6, man: true, from: [-0.40, 0.34, -0.56], to: [-0.94, 0.24, -0.16], look: [0, 0.33, 0], fov: 56 }],
-  after: { bow: 84, up: 210, fills: 0.5 },
+  after: { bow: 84, up: 210, fills: 0.5, aim: 130 },
   blow: { every: 27, first: 20, gap: 9,
     by: {
       flood: { kind: 'flood', awe: true, share: 62, wait: 5.6, ...FLOOD, from: [0, 0, -300], word: 'CLIMB: A WALL OF WATER', clear: 'YOU ARE ABOVE IT', toast: 'Its bow is lifting out of the river', say: ['fyFlood', 'awacs', 'It is lifting its bow. It is going to throw the river at you. Climb!'], hits: ['fyHit1', 'harbourmaster', 'The river takes what is low. I did warn them.'], misses: ['fyMiss1', 'harbourmaster', 'Over it. Well flown. I mean that.'], after: 'Its doors are open: go in now' },
@@ -226,7 +226,7 @@ export class Ferryman extends Fortress {
     if (this.phase !== 'armoured') return; this.gap = 0; super.unfold(); const core = this.slots[CORE]; core.alive = false; if (this.C.target === core) { this.C.target = null; this.C.lock = 0; this.C.locked = false; } this.standT = quick ? 20 : 0; this.lids = this.up2 = quick ? 1 : 0; this.swingV = [0, 0]; this.C.emit('ferryman:stands', this); if (quick) return;
     hear('bossTear', this.pos, 1, 8000, { lag: 0 }); hear('bossHorn', this.pos, 0.9, 8000);
     // (seen from low before him, whoever he is after meanwhile: the eye goes up with him)
-    const G = game.boss; if (G?.F === this && G.glimpse && !G.film) { for (let i = this.burning.length - 1; i >= 0; i--) if (this.burning[i].at[2] > 10) this.burning.splice(i, 1); const eye = this.world(SEEN[0], new THREE.Vector3()); const at = this.seen ??= new THREE.Vector3(); this.world([0, DECK + 8, STAND[2]], at); if (G.glimpse({ s: 9.8, eye, at, fov: 62, hold: { bow: 34, up: 330, fills: 0.5 } })) this.watch = at; }
+    const G = game.boss; if (G?.F === this && G.glimpse && !G.film) { for (let i = this.burning.length - 1; i >= 0; i--) if (this.burning[i].at[2] > 10) this.burning.splice(i, 1); const eye = this.world(SEEN[0], new THREE.Vector3()); const at = this.seen ??= new THREE.Vector3(); this.world([0, DECK + 8, STAND[2]], at); if (G.glimpse({ s: 9.8, eye, at, fov: 62, hold: { bow: 34, up: 300, fills: 0.5, aim: 235 } })) this.watch = at; }
   }
   torn(n) { super.torn(n); if (n === 2) for (let i = 0; i < 10; i++) this.pops.push({ t: 0.2 + i * 0.16, at: [(i % 2 ? 1 : -1) * 30, DECK + 4, 74 + i * 11], half: 0, k: 2.2 }); }
   _break(how, by) { super._break(how, by); this.nextBoom = 1.2; this.boomAt = 1.6; this.at0 = this.pos.clone(); this.pose.man = null; this.gap = 0; this.wall = null; this.look.flood.mesh.visible = false; for (let i = this.burning.length - 1; i >= 0; i--) if (this.burning[i].at[2] > 10) this.burning.splice(i, 1); }          // (no smoke between the eye and the one who is left standing)
