@@ -281,6 +281,8 @@ const _b = {}, NINE = LINE.kinds.find(k => k.id === 'nine'), HARP = LINE.kinds.f
 const steeper = e => (e > 34 ? (e - 34) * (e - 34) * 0.11 : 0);      // (no cutting runs up a mountain for ever)
 function onLine(x, z, h) {
   const b = LINE.beside(x, z, 0, _b); if (!b) return h; const s = b.s, side = b.side, y = b.y, n = noise(x / 74, z / 74 + 11), d = Math.abs(side); if (d > 560) return h; const k = LINE.kind(s), bed = y - 1.6; let flat = k.kind === 'station' ? (k.id === 'halt' ? 100 : 160) : k.kind === 'shed' ? 60 : 42;
+  // (the lower mouth of the great Bore stands in an open wall: on the valley's side of the line, before it, the spur is gone, so that somebody can fly at it out of the valley, and see what comes out of it: BORE)
+  if (side > 0 && s > 31640 && s < 33000) { const k = clamp((s - 31640) / 160, 0, 1), up = Math.max(0, s - 32640), open = bed - Math.max(0, side - 62) * (0.42 + 0.16 * n) + up * 2.6 + (up > 0 ? Math.max(0, 190 - side) * 9 : 0) + (1 - k) * 700 + Math.max(0, side - 440) * 5; if (open < h) h = open; if (up === 0 && side > 62 && k === 1) return h; }
   // (before a mouth as wide as the tunnel, for him who flies in; the rock begins 26 m inside it, behind the portal's face: RAIL)
   for (let i = 0; i < TUNNELS.length; i++) { const t = TUNNELS[i], e = Math.max(t.from + 26 - s, s - t.to + 26); if (e > 0 && e < 330) flat = Math.max(flat, 42 + (t.w / 2 - 32) * clamp((330 - e) / 130, 0, 1)); }
   if (k.kind === 'tunnel') {
@@ -289,7 +291,8 @@ function onLine(x, z, h) {
   }
   if (k === NINE) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(112, 6 + Math.max(0, e - 8) * 1.5); return Math.min(h, low + Math.max(0, side - 54 + 14 * n) * (1.15 + 0.4 * noise(x / 160, z / 160)) + steeper(side - 170)); }
   if (k === HARP) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(60, 6 + Math.max(0, e - 8) * 2.5); return Math.min(h, low + Math.max(0, d - 86 + 16 * n) * 2.4 + steeper(d - 86)); }
-  const e = Math.max(0, d - flat); return clamp(h, bed - e * 2.3, bed + Math.max(0, e + Math.min(e, 14) * n) * (3.1 + n) + steeper(e));
+  const e = Math.max(0, d - flat); if (side < 0 && s > 1700 && s < 20300) return clamp(h, bed - e * 2.3, bed - Math.min(e, 220) * (0.26 + 0.10 * n) + Math.max(0, e - 260) * 3);          // (up the east wall it is a shelf, open to the valley: one sees the trains from there. CLIMB)
+  return clamp(h, bed - e * 2.3, bed + Math.max(0, e + Math.min(e, 14) * n) * (3.1 + n) + steeper(e));
 }
 const last = new Float64Array(4).fill(NaN);
 export const before = (x, z) => { height(x, z); return last[3]; };          // (the land without the line, for the tests)
