@@ -37,7 +37,7 @@ export default T => {
       const g = hud.g; let n = 0; g.save(); g.lineWidth = 1.5; g.lineCap = 'round';
       for (const e of T.C.enemies) {
         if (!e.alive || !e.on || e.dist > 7000 || (e.kind === 'drone' && e !== T.C.target)) continue; const x = eyes.get(e); if (!x) continue; if (hud.faint?.(e.sx, e.sy - 24, 9, 6)) continue; if (++n > 10) break;
-        const px = e.sx, py = e.sy - (e === T.C.target ? 27 : 21), w = 7.5, h = 4.6 * x.k; g.strokeStyle = g.fillStyle = x.open ? '#ff8a5c' : x.k > 0.08 ? '#ffd27a' : '#8ce2be';
+        const px = e.sx, py = e.sy - (e === T.C.target ? 42 : 21), w = 7.5, h = 4.6 * x.k; g.strokeStyle = g.fillStyle = x.open ? '#ff8a5c' : x.k > 0.08 ? '#ffd27a' : '#8ce2be';
         g.beginPath(); g.moveTo(px - w, py); if (x.k < 0.08) { g.quadraticCurveTo(px, py + 5, px + w, py); for (const q of [-4.5, 0, 4.5]) { g.moveTo(px + q, py + 2.4 - Math.abs(q) * 0.2); g.lineTo(px + q * 1.25, py + 5.4 - Math.abs(q) * 0.25); } g.stroke(); }          // (shut, with its lashes)
         else { g.quadraticCurveTo(px, py - h * 2, px + w, py); g.quadraticCurveTo(px, py + h * 2, px - w, py); g.stroke(); g.beginPath(); g.arc(px, py, Math.min(2, h * 0.7), 0, 7); g.fill(); }
       }

@@ -742,7 +742,7 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 #trait::before{content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none;background:conic-gradient(#8ce2be calc(var(--f)*360deg),rgba(140,226,190,.14) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}
 #trait[data-state="back"],#trait[data-state="off"]{color:var(--ink-dim);border-color:var(--line)}
 #trait[data-state="on"],.pads #trait.on{background:rgba(140,226,190,.3);border-color:#8ce2be;color:var(--ink)}
-#s-tr{grid-column:1/-1}#s-tr[data-state="on"],#s-tr[data-state="on"] b{color:#8ce2be}#s-tr .rail::after{background:#8ce2be}
+#s-tr{grid-column:1/-1}#s-tr[data-state="on"]{color:#8ce2be}#s-tr .rail::after{background:#8ce2be}
 @media (max-width:520px){#trait{width:48px;height:48px}}
 /* the player's jet badly hurt (src/hurt-show.js): the flat display and the readouts stutter, and the damage figure stands out */
 .cut-out #hudc{opacity:.22}

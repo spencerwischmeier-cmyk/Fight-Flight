@@ -21,6 +21,7 @@
 //   kill(e, how, far)  he has brought one down          struck(damage)   he was hit          launched(m)   somebody let a missile go
 //   worth(e, how)      how many times as hard his hit on that one is, 1 as ever (how: 'gun', 'missile', ...)
 //   shift(v)           the world came round: move whatever places are kept          glow(S, cam, now)   lights and smoke, into the fight's own sprites (no draw of its own)          hud(hud, camera)   marks on the display
+//   drain              (a getter) 0 to 1: the colour goes out of the picture
 //   slow               (a getter) how fast time goes, 1 as ever          fill   (a getter, for 'self') 0 to 1, the bar in the readouts
 // T, which it is given, is this frame: T.game T.C (the fight) T.f (the flight) T.P (the player) T.num T.play T.said T.finish() T.gain(k) (some of the way back at once) T.on T.level T.emit
 //
@@ -112,6 +113,9 @@ export class Traits {
   // 'none' 'off' (not now) 'on' 'ready' 'back' (coming back), for the button and the readouts
   get state() { return !this.here ? 'none' : this.on ? 'on' : !this.able ? 'off' : this.row.how === 'self' ? this.kit.state ?? 'ready' : this.row.how === 'hold' ? (this.full >= this.least ? 'ready' : 'back') : this.full >= 1 ? 'ready' : 'back'; }
   get slow() { const s = this.on || this.kit?.slowing ? this.kit?.slow : 1; return s > 0 ? s : 1; }
+
+  // how far the colour goes out of the picture and its edges darken (0 to 1: the last pass's own `uStrain`), for a trait that says so with a getter `drain`
+  get drain() { return this.kit && this.flying ? this.kit.drain ?? 0 : 0; }
 
   press() {
     if (!this.button || this.down) return false;

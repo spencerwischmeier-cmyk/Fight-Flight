@@ -3,16 +3,15 @@ import { smooth } from './kit.js';
 // (pace: how fast the world goes; more: s that each one brought down gives back)
 export const numbers = { lasts: 3, back: 18, pace: 0.35, more: 0.5, easy: { back: 14, lasts: 3.5 }, hard: { back: 24 } };
 export default T => {
-  let k = 0, veil = null, beat = 0, lock = 0, tired = 0;          // k: 0 as ever, 1 all the way in
+  let k = 0, beat = 0, lock = 0, tired = 0;          // k: 0 as ever, 1 all the way in
   const pace = () => T.num('pace', 0.35);
   return {
     get slow() { return 1 - (1 - pace()) * k; }, get slowing() { return k > 0; },
-    build() { const d = globalThis.document; if (typeof d?.createElement !== 'function' || !d.body?.append) return; veil = d.createElement('div'); veil.className = 'trait-veil'; veil.dataset && (veil.dataset.kind = 'focus'); d.body.append(veil); },
-    gone() { veil?.remove?.(); veil = null; },
+    get drain() { return 0.5 * k; },
     begin() { k = 0; beat = 0; T.warm('breath', 'breathCalm', 'cloudIn'); },
-    end() { k = 0; veil?.classList?.remove('show'); },
-    press() { beat = 0; tired = T.f.strain ?? 0; veil?.classList?.add('show'); T.play('cloudIn', { gain: 0.9, rate: 0.7, dry: true }); T.play('breath', { gain: 1.1, dry: true }); if (T.game.sound?.ctx) T.game.sound._fade?.('cockpit', 0.25); T.jolt(0.3, 90); },
-    stop() { veil?.classList?.remove('show'); T.play('breathCalm', { gain: 1.2, dry: true }); T.lend(null); },
+    end() { k = 0; },
+    press() { beat = 0; tired = T.f.strain ?? 0; T.play('cloudIn', { gain: 0.9, rate: 0.7, dry: true }); T.play('breath', { gain: 1.1, dry: true }); if (T.game.sound?.ctx) T.game.sound._fade?.('cockpit', 0.25); T.jolt(0.3, 90); },
+    stop() { T.play('breathCalm', { gain: 1.2, dry: true }); T.lend(null); },
     kill() { if (T.on) { T.left = Math.min(T.lasts, T.left + T.num('more', 0.5)); T.play('killTick', { gain: 0.6, dry: true, rate: 0.8 }); } },
     tick(dt, on) {
       const real = dt / this.slow, to = on ? 1 : 0; k += Math.sign(to - k) * Math.min(Math.abs(to - k), real / (on ? 0.16 : 0.4));

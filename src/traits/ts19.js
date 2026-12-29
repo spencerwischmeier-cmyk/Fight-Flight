@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PLAYER_TARGET, MSL } from '../combat.js';
 import { clamp, ray } from './kit.js';
-const NEAR = 95, _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const NEAR = 95, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 // (lasts: how long the window stands open; damage: what one does to whoever gets it back; kept: how much of the way back is given for one that was caught)
 export const numbers = { lasts: 0.75, back: 9, damage: 150, kept: 0.6, easy: { lasts: 1.15, back: 7 }, hard: { lasts: 0.55, back: 11 } };
 export default T => {
@@ -37,7 +37,7 @@ export default T => {
       if (on) for (const m of T.C.missiles) if (m.alive && !m.mine && m.target === PLAYER_TARGET && m.pos.distanceToSquared(T.P.pos) < NEAR * NEAR) home(m);
     },
     glow(S, cam, now) {
-      if (shine > 0) { const k = shine * (0.75 + 0.25 * Math.sin(now * 70)); for (const p of edge()) S.add(T.at(p, _a), 0.55, 5 * k, 11 * k, 16 * k, 0, 0, 0); S.add(_a.copy(T.f.pos), 9, 0.25 * k, 0.7 * k, 1.1 * k, 0, 0, 0); }
+      if (shine > 0) { const k = shine * (0.75 + 0.25 * Math.sin(now * 70)); const L = edge(); for (let i = 0, n = L.length; i < n; i++) { const q = L[(i + 1) % n], p = L[i]; if (Math.hypot(q[0] - p[0], q[2] - p[2]) > 7) continue; ray(S, T.at(p, _c), T.at(q, _d), 0.07, 1.5 * k, 4.2 * k, 6.4 * k, 2); } S.add(_a.copy(T.f.pos), 8, 0.05 * k, 0.16 * k, 0.26 * k, 0, 0, 0); }          // (a thread of light along the edge, no string of lamps)
       if (flash > 0) { const t = 1 - flash / 0.3; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + 0.4; _b.copy(T.f.right).multiplyScalar(Math.cos(a)).addScaledVector(T.f.up, Math.sin(a)); ray(S, _a.copy(spot).addScaledVector(_b, 3 + 26 * t), _b.multiplyScalar(6 + 44 * t).add(spot), 0.16, 9 * (1 - t), 14 * (1 - t), 18 * (1 - t), 1); } }
     },
     hud(hud) { if (!T.on) return; const g = hud.g, r = 30 + 60 * clamp(T.left / Math.max(T.lasts, 0.05), 0, 1); g.save(); g.lineWidth = 2.5; g.strokeStyle = 'rgba(190,236,255,.9)'; g.beginPath(); g.arc(hud.w / 2, hud.h / 2, r, 0, 7); g.stroke(); g.restore(); },
