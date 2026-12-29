@@ -8,7 +8,7 @@ import { LIT, lightFor } from '../delta-air.js';
 import { MID, wrap } from './heights.js';
 import { stays } from '../spent.js';
 import { game } from '../game.js';
-import { IN, caveAt, alongCave, wayIn, halfAt, floorAt, highAt, cave, LONG, NAVE, WATER } from './delta-cave.js';
+import { IN, OUT, caveAt, alongCave, wayIn, halfAt, floorAt, highAt, cave, LONG, NAVE, WATER } from './delta-cave.js';
 
 const VERT = /* glsl */`
 precision highp float;
@@ -20,12 +20,15 @@ const LAMPS = /* glsl */`
 uniform float uOut, uFrom, uRed, uBeat; uniform vec3 uDayIn;
 vec3 lampsAt(vec3 lit, float s) { float on1 = (1.0 - smoothstep(uOut - 60.0, uOut + 60.0, s)) * smoothstep(uFrom - 90.0, uFrom + 30.0, s); vec3 c = lit * 4.0; return mix(c, dot(c, vec3(0.45)) * vec3(0.86, 0.175, 0.066) * uBeat, uRed) * on1; }
 vec3 murk(vec3 col, vec3 lit, float day, float dist) { return mix(lit * 0.075 + uDayIn * day * 0.12 + vec3(0.0030, 0.0026, 0.0022), col, exp(-dist / 640.0)); }      // (wet air that the lamps shine into: what is far in is told by its lamps)`;
+// (where the day comes in: the way out, and the water)
+const at9 = s => { const p = caveAt(s, 0, {}); return `vec3(${(p.x + MID).toFixed(1)}, ${(p.floor + 75).toFixed(1)}, ${(p.z + MID).toFixed(1)})`; }, ENDS = `const vec3 OUT_AT = ${at9(OUT)}, IN_AT = ${at9(-160)};
+`;
 const FRAG = /* glsl */`
 precision highp float;
 uniform sampler2D uNoise, uCliff; uniform float uEase, uPlain, uGoes;
 varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit;
 const float uBare = 0.0;
-${LAMPS}${MOMENT_PARS}${ROCK_PARS}
+${ENDS}${LAMPS}${MOMENT_PARS}${ROCK_PARS}
 void main() {
   vec3 to = vWorld - cameraPosition, goX = dFdx(vWorld), goY = dFdy(vWorld); float dist = length(to), metres = max(length(fwidth(vWorld)) * 0.7, 0.02); vec3 rd = to / dist, Ng = normalize(vNormal1); vec2 p = vWorld.xz;
   vec3 lit = lampsAt(vLit.rgb, vWay.x), col; float day = vLit.a;
@@ -57,7 +60,9 @@ void main() {
     // (they hang low, and smoke has blackened the vault for thirty years: the light dies away up there, and in the hollows)
     vec3 lamp9 = lit / (1.0 + 0.55 * dot(lit, vec3(0.3, 0.6, 0.1))) * mix(1.0, 0.48, smoothstep(26.0, 105.0, up1)) * (0.52 + 0.95 * smoothstep(0.24, 0.62, hollow)); stone *= 1.0 - 0.34 * smoothstep(60.0, 130.0, up1);
     float sheen = wet * pow(1.0 - abs(dot(rd, N)), 3.0);
-    col = stone * (lamp9 * lean + uDayIn * day * (0.75 + 0.5 * N.y * 0.4)) + (lamp9 * 0.24 + uDayIn * day * 0.30) * sheen; lit = lamp9;
+    // (the day comes in at the two ends and goes along the walls: it finds every edge that stands out to it. Laid on evenly it made them pink felt)
+    lamp9 *= 1.0 + 0.9 * smoothstep(930.0, 1300.0, s); vec3 out9 = normalize((s > 1700.0 ? OUT_AT : IN_AT) - vWorld), day9 = mix(uDayIn, vec3(dot(uDayIn, vec3(0.3, 0.5, 0.2))), 0.35) * (day * (0.26 + 2.3 * max(dot(N, out9), 0.0)));
+    col = stone * (lamp9 * lean + day9) + (lamp9 * 0.24 + uDayIn * day * 0.30) * sheen; lit = lamp9;
     if (uMoAc.x + uMoBc.x > 0.0) col += stone * momentLand(vWorld, N) * 0.3183;
   }
   // (and round the great furnace where the nave ends the air itself is alight: that is what he flies at)
@@ -142,7 +147,7 @@ export function* buildCave(kit) {
   for (let i = 0; i < S.length; i++) {
     const s0 = S[i], h = halfAt(s0), H = highAt(s0), first = s0 < 60, last = s0 > LONG - 60;
     for (let k = 0; k < N; k++) {
-      const wall = k < VAULT; let side, up; if (wall) { const t = k / (VAULT - 1), a = t < 0.2 ? 0 : t > 0.8 ? 1 : (t - 0.2) / 0.6, c = Math.cos(Math.PI * a); side = -c * h; up = t < 0.2 ? H * 0.52 * t / 0.2 : t > 0.8 ? H * 0.52 * (1 - t) / 0.2 : H * (0.52 + 0.48 * Math.sin(Math.PI * a)); } else { side = h * (1 - 2 * (k - VAULT) / (FLOOR - 1)); up = 0; }
+      const wall = k < VAULT; let side, up; if (wall) { const t = k / (VAULT - 1), a = t < 0.2 ? 0 : t > 0.8 ? 1 : (t - 0.2) / 0.6, c = Math.cos(Math.PI * a); side = -c * h; up = t < 0.2 ? H * 0.52 * t / 0.2 : t > 0.8 ? H * 0.52 * (1 - t) / 0.2 : H * (0.52 + 0.48 * Math.sin(Math.PI * a)); } else { side = (h + 24) * (1 - 2 * (k - VAULT) / (FLOOR - 1)); up = 0; }      // (it goes on under the walls, for they stand back here and there by twenty metres: along their foot daylight showed through)
       // (at both ends the skin is cut off along the slope of the cliff, just behind its face)
       const lean = first ? Math.max(s0, -30 + 0.40 * up + 6) : last ? Math.min(s0, LONG + 92 - 0.44 * up) : s0, u = way.length / 3 * 0.618;
       let out1 = wall ? 13 * noise(lean / 64 + 3, side / 52 + up / 38) + 6 * noise(lean / 27, side / 21 + up / 17) : 0; if (first && s0 < 20 || last && s0 > LONG) out1 *= 0.4; const nx = wall ? side / h : 0, ny = wall && up > H * 0.5 ? 0.8 : 0; void u;
