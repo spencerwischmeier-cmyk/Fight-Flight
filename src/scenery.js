@@ -431,8 +431,8 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
   // (sand is blown further in than boulders are thrown: behind those it is grass at once, or a level point was a grey desert 300 m wide)
   float low = 0.0; if (byWater) low = (1.0 - smoothstep(mix(1.2, 3.0, beach), mix(3.8, 6.5, beach), h + (big - 0.5) * 3.0 + 3.0 * tuft + 2.5 * (fine - 0.5))) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - min(1.2 * uBare, 1.0));
   float sandy = low * beach;
-  float damp = smoothstep(0.05, -0.65, spur);
 #endif
+  float damp = smoothstep(0.05, -0.65, spur);
   // beds, facets and ledges of rock, along whichever way the face runs, and up it (only where there is rock)
   vec3 rock = vec3(0.17, 0.158, 0.14), cut = vec3(0.0);
   float shelf9 = 0.0, bed9 = 0.0, face = 0.0, strata = 0.5, crag = 0.0, ledge = 0.08, far = log2(max(metres, 0.6 * fwidth(vWorld.y)));
@@ -862,6 +862,7 @@ ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), ind
   amb = dayShade(amb, sunE, up, open, vShade.z);
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
 #ifdef NORTH
+  { float veil9 = uDayK.z * (1.0 - smoothstep(1.5, 4.0, sunE.g)); amb *= 1.0 + veil9 * (0.42 * dot(N.xz, uSunAz) - 0.30 * rocky + 0.6 * lift); }      // (under a grey sky too there is a side the light comes from, and stone is dark against snow)
   col = snowLight(alb, 1.0 - rocky, dot(N, uSunDir), sunE, sun, amb, vShade.y, smoothstep(450.0, 1050.0, vWorld.y));      // (LIGHT: src/moment.js)
 #endif
 #if !defined(STRUCT) && !defined(NORTH)
@@ -1755,7 +1756,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
       for (const q of [n, k]) { atmo.kept.delete(q); asked.delete(q); }
       if (n === sky) { if (game.started) oldSky = true; else { oldSky = !!game.hid; skyDue = !game.hid; } }
     }
-    storm.nightSnow = want?.night?.snows ?? 0;          // (snow by night: how far it closes the air in)
+    storm.nightSnow = want?.night?.snows ?? 0; storm.greySnow = want?.overcast?.snows ?? 0.30;          // (snow by night: how far it closes the air in)
     if (world.aurora) { const q = want?.night; world.aurora.strong = q?.lights ?? 1; world.aurora.red = q?.red ?? 0; }
     if (m?.sky) prepareSky(m.sky); else prepareSky(sky);
   };
