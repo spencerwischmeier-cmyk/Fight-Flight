@@ -1262,7 +1262,7 @@ export function install() {
       const from = cam.position.distanceTo(at) || 1, S = game.jet.model.size;
       if (picking) {      // (choosing: tip to tip as it is seen from here, or fin to belly if that is more; never among its own nose)
         const c = Math.abs(Math.cos(rig.orbit)), s = Math.abs(Math.sin(rig.orbit)), tall = (S.box ? S.box.max.y - S.box.min.y : 5) * 0.5 + S.length * 0.09, t = th / LENS;
-        near = 1 - Math.min(27, Math.max(Math.max(S.span * 0.5 * c, S.length * 0.5 * s) / (view.fill * t * cam.aspect), tall / (0.72 * t), S.length * 0.5 + 5)) / from;
+        near = 1 - Math.min(27, (view.back ?? 1) * Math.max(Math.max(S.span * 0.5 * c, S.length * 0.5 * s) / (view.fill * t * cam.aspect), tall / (0.72 * t), S.length * 0.5 + 5)) / from;
       } else {      // (the hangar's own page, LOOK, round 22: as large as its free room allows from this side, each end by its own distance, for what is nearer looks bigger. It took up a third of that room)
         const c = Math.cos(rig.orbit), s = Math.sin(rig.orbit), wide = view.fill * th / LENS * cam.aspect; let far = S.length * 0.5 + 8.5;
         for (let i = 0; i < 6; i++) { const x = i < 2 ? 0 : (i & 1 ? 1 : -1) * S.span * (i < 4 ? 0.5 : 0.28), z = S.length * (i === 0 ? -0.5 : i === 1 || i > 3 ? 0.5 : 0.17); far = Math.max(far, x * s + z * c + Math.abs(x * c - z * s) / wide); }

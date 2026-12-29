@@ -33,15 +33,15 @@ try {
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=best&nowarm=1`, { waitUntil: 'load' }); await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 150000 });
   await page.evaluate(async () => { await window.__game.hangar.works.fetchHall(); }); console.log('the hall', secs());
   for (const id of todo) {
-    await page.evaluate(async (id, orbit, tilt, fill) => {
-      window.__fill = fill;
+    await page.evaluate(async (id, orbit, tilt, back) => {
+      window.__back = back;
       const G = window.__game, H = G.hangar, P = G.progress; if (!document.getElementById('bare')) { const q = document.createElement('style'); q.id = 'bare'; q.textContent = '#pick,#hangar,#toast,#title,#hud{visibility:hidden!important}#pick *,#hangar *{visibility:hidden!important}'; document.head.append(q); }
       if (!P.record.owned.jets.includes(id)) P.record.owned.jets.push(id); P.select?.('jet', id);
       if (!H.isOpen) G.menus.pick({ name: 'x', say: 'x', launch: 'x', go() {}, back() {} });
       H.showJet(id); for (let n = 0; n < 900 && (H.waiting || G.jet.airframe !== id); n++) { G.ahead.step(); await new Promise(r => setTimeout(r, 4)); } G.jet.paintNow?.();
-      if (!window.__held) { window.__held = 1; const f = () => { G.rig.orbit = orbit; Object.assign(H.view, { cx: 0.49, cy: 0.385, fill: window.__fill, tilt }); requestAnimationFrame(f); }; f(); }
+      if (!window.__held) { window.__held = 1; const f = () => { G.rig.orbit = orbit; Object.assign(H.view, { cx: 0.49, cy: 0.385, fill: 0.86, back: window.__back, tilt }); requestAnimationFrame(f); }; f(); }
       await new Promise(r => { let k = 0; const f = () => (++k > 9 ? r() : requestAnimationFrame(f)); f(); });
-    }, id, +(process.env.ORBIT ?? 2.5), +(process.env.TILT ?? 0.1), +(process.env.FILL ?? (THIRD.includes(id) ? 0.66 : 0.86)));          // (the third lot are long and wide: from a little farther off)
+    }, id, +(process.env.ORBIT ?? 2.5), +(process.env.TILT ?? 0.1), +(process.env.BACK ?? (THIRD.includes(id) ? 1.24 : 1.08)));          // (the third lot are long and wide: from a little farther off)
     await page.screenshot({ path: `${dir}/${id}.png` }); console.log(id, secs());
   }
 } catch (e) { console.log('FAIL', String(e).slice(0, 300)); }
