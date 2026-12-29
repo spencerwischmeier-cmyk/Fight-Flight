@@ -33,9 +33,8 @@ high = even(h - soft(h, 14), 6); high = high / high.std() + 0.16 * stones + 0.10
 # the dune's back: crests across the wind (bottom to top), one length, that fork and die; their fronts are steeper than their backs
 u = rng.standard_normal((N, N)); k0 = 17.0; ang = np.arctan2(FY, FX); band = np.exp(-((R - k0) / 4.5) ** 2) * np.exp(-(np.minimum(np.abs(ang), np.pi - np.abs(ang)) / 0.55) ** 2)
 for i in range(18): u = np.real(np.fft.ifft2(np.fft.fft2(np.tanh(1.5 * u)) * band)); u /= u.std()
-u = bend(u, 5.0 * np.tanh(u) + 5.0 * cloud(1.4, 2, 12), 0 * u); small = rng.standard_normal((N, N)); band2 = np.exp(-((R - 62) / 14.0) ** 2) * np.exp(-(np.minimum(np.abs(ang), np.pi - np.abs(ang)) / 0.45) ** 2)
-for i in range(10): small = np.real(np.fft.ifft2(np.fft.fft2(np.tanh(1.5 * small)) * band2)); small /= small.std()
-amp = 0.62 + 0.38 * np.tanh(1.4 * cloud(1.6, 1, 8)); dune = out(even(u * amp + 0.20 * small * (1.2 - amp) + 0.45 * cloud(1.8, 2, 14), 3), 0.15)
+u = bend(u, 5.0 * np.tanh(u) + 5.0 * cloud(1.4, 2, 12), 0 * u)
+amp = 0.62 + 0.38 * np.tanh(1.4 * cloud(1.6, 1, 8)); dune = out(even(u * amp + 0.45 * cloud(1.8, 2, 14), 3), 0.15)
 
 # the floor of a wadi: long threads round long bars, all going one way
 bed = np.zeros((N, N))
