@@ -40,7 +40,7 @@ export const line = {
   signal(s, how = null) { let b = SIGNALS[0]; for (const q of SIGNALS) if (Math.abs(q.s - s) < Math.abs(b.s - s)) b = q; if (how === null) this.shown.delete(b.no); else this.shown.set(b.no, how); this.changed++; return b; },
   colour(q) { if (this.all) return this.all; const own = this.shown.get(q.no); if (own) return own; for (const T of this.trains) if (!T.gone && T.speed > 0.5 && (q.s - T.s) * T.dir < 0 && (q.s - T.s) * T.dir > -2600) return 'red'; return 'green'; },
   // rock before a tunnel's mouth: k 0 (free) to 1; end 'up' (its upper mouth, where a train that comes down goes in) or 'down'
-  shut(id, k = 1, end = 'up') { if (typeof k === 'string') { end = k; k = 1; } this.mouths[`${id}:${end}`] = heaps[`${id}:${end}`] = clamp(+k, 0, 1); this.changed++; },
+  shut(id, k = 1, end = 'up') { if (typeof k === 'string') { end = k; k = 1; } this.mouths[`${id}:${end}`] = heaps[`${id}:${end}`] = clamp(+k, 0, 1); this.changed++; this.told?.('shut', `${id}:${end}`); },
   shutAt(id, end = 'up') { return this.mouths[`${id}:${end}`] ?? 0; },
   // something that lies on a track and stops whoever comes: { s, track (0, 1, or both if none is said), long }; take it away with unblock(b)
   block(s, track = null, long = 20) { const b = { s, track, long }; this.blocks.push(b); return b; },
