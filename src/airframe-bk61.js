@@ -6,7 +6,6 @@ import standIn from './airframe-tb12.js';
 export default {
   id: 'bk61', name: 'BK-61 Bodkin', short: 'Bodkin', kind: 'Dodger', price: Infinity, prize: 'act-7-first', serial: 'BK 61-057',
   act: 7, place: 'first',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'It jumps aside, and the missile goes past.',
   won: 'The Bodkin is yours. Small streets, Ember One. It fits.',
   trait: { word: 'SIDESTEP', how: 'press', say: 'It jumps aside, and the missile goes right past' },
