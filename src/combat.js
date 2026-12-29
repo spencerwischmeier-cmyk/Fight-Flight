@@ -1134,7 +1134,7 @@ export class Combat {
     } else {
       // who it is after: the player, or a friend that is plainly nearer or is shooting at it (looked at again every few seconds)
       // (with no friends in the sky none of this runs, and the fight is what it always was)
-      if (this.friendsUp > 0 && !e.ace) {          // (a named ace has come for the player and nobody else)
+      if ((this.friendsUp > 0 || e.prey) && !e.ace) {          // (a named ace has come for the player and nobody else)
         if (((e.preyT = (e.preyT ?? 0) - dt)) <= 0) { e.preyT = 3 + Math.random() * 2; e.prey = this._prey(e, dist); }
         if (e.prey && e.prey.alive && !e.prey.home) { Q = T = e.prey; toP.subVectors(Q.pos, e.pos); dist = toP.length(); } else e.prey = null;
       }
@@ -1758,7 +1758,7 @@ export class Combat {
           const r = e.site ? e.k.radius : GUN.radius * clamp(e.size, 1, 2), by = _c.distanceToSquared(e.pos);          // a big jet is a big target (a small one is not made any harder)
           if (by > r * r) { if (!t.by && !e.site && u > 0 && u < 1 && by < NEAR_MISS * NEAR_MISS) this._rattled(e); continue; }
         }
-        t.alive = false; e.hp -= (t.by ? FRIEND_ROUND : t.dmg || GUN.damage * (this.up.gun ?? 1)) * this._side(e, t.vel, t.by); e.hitT = this.now + 0.1;
+        t.alive = false; e.hp -= (t.by ? FRIEND_ROUND : t.dmg || GUN.damage * (this.up.gun ?? 1)) * this._side(e, t.vel, t.by) * (t.by || !this.trait ? 1 : this.trait.worth(e, 'gun')); e.hitT = this.now + 0.1;
         if (e.ship) steelRound(this, _c, t.fat || 1); else this._strike(_c, t.fat || 1, e.vel, e);
         if (!t.by) { this.emit('gunhit', _c, e); if (!e.ship) this._rattled(e); }
         if (e.hp <= 0) { this.ends.struck.copy(_c); this.ends.struckAt = this.now; this._kill(e, 'gun', t.by); }
@@ -2038,6 +2038,7 @@ export class Combat {
   // (by: the friend whose round it was, if it was not the player's)
   _hitEnemy(e, damage, how = 'missile', by = null) {
     if (!e.alive || (e.shut && (e.kind === 'dock' || e.kind === 'dome'))) return;          // foes: (a ship behind shut gates) end foes
+    if (!by && this.trait) damage *= this.trait.worth(e, how);          // (what the aircraft's trait makes of his hits: src/traits.js)
     if (e.ace) damage = aceHit(e, damage);          // (no part of a duel is skipped)
     if (e.fort && e.own?.takes) damage = e.own.takes(e, damage);          // (a part behind iron: src/keeper.js)
     e.hp -= damage; e.hitT = this.now + 0.14;

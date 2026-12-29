@@ -6,6 +6,7 @@
 //   say    one line that a boy understands: the hangar's, and the hint of the first flight
 //   how    'press' (a press sets it going; it runs its time), 'hold' (as long as it is held and there is some left) or 'self' (it works by itself: no button)
 //   lasts  s it works (0: it is done in the moment of the press)          back   s until it is ready again, from when it stopped (for 'hold': from empty to full)
+//   whole  1 (in the numbers, for 'hold'): it can be begun only when it is full, holding it costs nothing, and what comes of it comes as it is let go: the file's stop() sees to that, and calls T.spend()
 //   store  how many presses it can keep (left out, 1: each comes back in `back`)          easy, normal, hard   any of the numbers, for that level (left out: `back` a fifth shorter on Easy, a quarter longer on Hard)
 // and whatever numbers the trait's own file asks for with T.num(name, fallback).
 //
@@ -18,6 +19,7 @@
 //   press()            false: there was nothing for it to do, and nothing is spent (say why with T.said)          release()   the button was let go
 //   tick(dt, on)       every step of the fight, on: is it at work          stop(why)   its time is up ('time'), T.finish() was called ('done'), it was let go ('let go'), or it had to ('down', 'landing', 'end')
 //   kill(e, how, far)  he has brought one down          struck(damage)   he was hit          launched(m)   somebody let a missile go
+//   worth(e, how)      how many times as hard his hit on that one is, 1 as ever (how: 'gun', 'missile', ...)
 //   shift(v)           the world came round: move whatever places are kept          glow(S, cam, now)   lights and smoke, into the fight's own sprites (no draw of its own)          hud(hud, camera)   marks on the display
 //   slow               (a getter) how fast time goes, 1 as ever          fill   (a getter, for 'self') 0 to 1, the bar in the readouts
 // T, which it is given, is this frame: T.game T.C (the fight) T.f (the flight) T.P (the player) T.num T.play T.said T.finish() T.gain(k) (some of the way back at once) T.on T.level T.emit
@@ -30,7 +32,9 @@ import { SFX } from './sounds.js';
 
 // (each written out: whatever packs the game into a few files has to see them)
 const FROM = {
-  ts19: () => import('./traits/ts19.js'), cl29: () => import('./traits/cl29.js'),
+  ts19: () => import('./traits/ts19.js'), cl29: () => import('./traits/cl29.js'), td28: () => import('./traits/td28.js'),
+  hl12: () => import('./traits/hl12.js'), or66: () => import('./traits/or66.js'), lv94: () => import('./traits/lv94.js'),
+  wr35: () => import('./traits/wr35.js'), ft83: () => import('./traits/ft83.js'), br83: () => import('./traits/br83.js'),
 };
 export const TRAIT_IDS = Object.keys(FROM);
 const got = new Map(), asked = new Map(), later = ms => new Promise(r => setTimeout(r, ms));
@@ -106,7 +110,7 @@ export class Traits {
     return this.on ? clamp(this.left / Math.max(this.lasts, 0.01), 0, 1) : this.store > 1 && this.full >= 1 ? (this.full + 1e-6) / this.store : clamp(this.full, 0, 1);
   }
   // 'none' 'off' (not now) 'on' 'ready' 'back' (coming back), for the button and the readouts
-  get state() { return !this.here ? 'none' : this.on ? 'on' : !this.able ? 'off' : this.row.how === 'self' ? this.kit.state ?? 'ready' : this.row.how === 'hold' ? (this.full > (this.dry ? AGAIN : 0.04) ? 'ready' : 'back') : this.full >= 1 ? 'ready' : 'back'; }
+  get state() { return !this.here ? 'none' : this.on ? 'on' : !this.able ? 'off' : this.row.how === 'self' ? this.kit.state ?? 'ready' : this.row.how === 'hold' ? (this.full >= this.least ? 'ready' : 'back') : this.full >= 1 ? 'ready' : 'back'; }
   get slow() { const s = this.on || this.kit?.slowing ? this.kit?.slow : 1; return s > 0 ? s : 1; }
 
   press() {
@@ -118,15 +122,18 @@ export class Traits {
     if (this._call('press') === false) return false;
     this.used++; this.dry = false;
     if (this.row.how === 'press') { this.full = Math.max(0, this.full - 1); if (this.lasts <= 0) { this.emit('trait', this.row.id, 'on'); this.emit('trait', this.row.id, 'off', 'done'); return true; } this.left = this.lasts; }
+    else this.left = 0;
     this.on = true; this.emit('trait', this.row.id, 'on');
     return true;
   }
   release() { if (!this.down) return; this.down = false; this._call('release'); if (this.on && this.row?.how === 'hold') this._over('let go'); }
+  get least() { return this.row?.whole ? 1 : this.dry ? AGAIN : 0.04; }
+  spend(k = 1) { this.full = Math.max(0, this.full - k); }
   // seconds until it is ready
-  get secs() { const h = this.row?.how === 'hold', want = h ? AGAIN : 1; return Math.max(0, (want - this.full) * this.back); }
+  get secs() { const want = this.row?.how === 'hold' ? this.least : 1; return Math.max(0, (want - this.full) * this.back); }
   finish() { this._over('done'); }
   gain(k) { this.full = Math.min(this.row?.how === 'press' ? this.store : 1, this.full + k); }
-  _over(why) { if (!this.on) return; this.on = false; this.left = 0; this._call('stop', why); this.emit('trait', this.row?.id, 'off', why); }
+  _over(why) { if (!this.on) return; this.on = false; this._call('stop', why); this.left = 0; this.emit('trait', this.row?.id, 'off', why); }
   // something that ends it whatever it was doing: he is down, he lands, a film
   halt(why) { this.down = false; this._over(why); }
 
@@ -137,6 +144,7 @@ export class Traits {
     if (this.on && !this.able) this._over(this.P.dead ? 'down' : 'film');
     const h = this.row.how, real = dt / this.slow;          // (his own time: a trait that slows the world is not longer for it)
     if (this.on && h === 'press') { this.left -= real; if (this.left <= 0) this._over('time'); }
+    else if (this.on && h === 'hold' && this.row.whole) { this.left += real; if (this.left >= this.lasts) this._over('time'); }
     else if (this.on && h === 'hold') { this.full = Math.max(0, this.full - real / Math.max(this.lasts, 0.05)); if (this.full <= 0) { this.dry = true; this._over('time'); } }
     else if (h !== 'self') { const most = h === 'press' ? this.store : 1, n = Math.floor(this.full + 1e-9); if (this.full < most) this.full = Math.min(most, this.full + dt / Math.max(this.back, 0.1)); if (h === 'press' && Math.floor(this.full + 1e-9) > n) this.emit('trait', this.row.id, 'ready'); }
     this._call('tick', dt, this.on);
@@ -149,7 +157,7 @@ export function installTraits(game, on, emit) {
   const T = game.traits = new Traits(game, emit), { controls, store } = game, doc = globalThis.document, $ = id => doc?.getElementById?.(id) ?? null;
   const plane = () => { const p = game.progress; return p?.flying ?? airframeById(p?.record?.selected?.jet); };
   const fit = () => { const a = plane(); T.wear(a?.id, a?.trait).catch(e => console.error('No trait:', e)); };
-  if (game.combat) game.combat.trait = { glow: (S, cam, now) => { if (T.here) T._call('glow', S, cam, now); } };
+  if (game.combat) game.combat.trait = { glow: (S, cam, now) => { if (T.here) T._call('glow', S, cam, now); }, worth: (e, how) => (T.here && T.kit.worth ? T._call('worth', e, how) ?? 1 : 1) };
   // the round button over Flare, and the line in the readouts
   const flare = $('flare'), real = typeof doc?.createElement === 'function' && typeof flare?.after === 'function', btn = real ? doc.createElement('button') : null, line = real && $('s-sp')?.after ? doc.createElement('span') : null;
   if (btn) {

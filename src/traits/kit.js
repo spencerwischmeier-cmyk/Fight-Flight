@@ -37,3 +37,28 @@ export function nearest(C, p, reach, all = false) {
   for (let i = 0, E = C.enemies; i < E.length; i++) { const e = E[i]; if (!e.alive || e.truce || (e.ship && !all)) continue; const d = e.pos.distanceToSquared(p); if (d < least) { least = d; best = e; } }
   return best;
 }
+// The small ones thrown about: for `secs` seconds one tumbles, and neither aims nor fires. (T.tumbling: who does; kept by `Tumble`, which a trait makes one of.)
+export class Tumble {
+  constructor(C) { this.C = C; this.list = []; this.q = new THREE.Quaternion(); this.z = new THREE.Vector3(0.3, 0.1, 1).normalize(); }
+  clear() { this.list.length = 0; }
+  add(e, secs) { if (!e.alive || e.ship || e.fort || e.ace || (e.size || 1) > 1.6) return false; const t = this.list.find(x => x.e === e); if (t) t.t = Math.max(t.t, secs); else this.list.push({ e, t: secs, a: 0, s: Math.random() < 0.5 ? -1 : 1 }); this.C.overshot?.(e); e.force = ''; e.cooldown = Math.max(e.cooldown, secs + 2); return true; }
+  tick(dt) { for (let i = this.list.length - 1; i >= 0; i--) { const x = this.list[i]; x.t -= dt; x.a += dt * 9 * x.s * clamp(x.t, 0.15, 1); if (x.t <= 0 || !x.e.alive) { this.list.splice(i, 1); continue; } x.e.quat.multiply(this.q.setFromAxisAngle(this.z, x.a)); x.e.pos.y -= 26 * dt; } }
+}
+// A small thing made of flat plates, in its own colours: tri(a, b, c, colour) and quad(...), then geometry(). For what flies beside or falls from an aircraft (the fight's own material for enemy aircraft: C._many).
+export class Plates {
+  constructor() { this.p = []; this.n = []; this.c = []; }
+  tri(a, b, c, col) { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1; for (const q of [a, b, c]) { this.p.push(...q); this.n.push(n[0] / l, n[1] / l, n[2] / l); this.c.push(...col); } return this; }
+  quad(a, b, c, d, col) { return this.tri(a, b, c, col).tri(a, c, d, col); }
+  both(a, b, c, d, col) { return this.quad(a, b, c, d, col).quad(d, c, b, a, col); }
+  // a round body along z: rows of [z, radius, colour], `n` sides, smooth
+  body(rows, n = 8, ky = 1, y0 = 0) {
+    for (let i = 0; i + 1 < rows.length; i++) for (let k = 0; k < n; k++) {
+      const [z0, r0, c0] = rows[i], [z1, r1, c1] = rows[i + 1], P = (z, r, j) => { const a = j / n * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r * ky + y0, z]; }, N = j => { const a = j / n * Math.PI * 2, s = (r0 - r1) / Math.max(1e-3, z1 - z0), l = Math.hypot(1, s); return [Math.cos(a) / l, Math.sin(a) / l, s / l]; };
+      for (const [z, r, j, c] of [[z0, r0, k, c0], [z1, r1, k + 1, c0], [z1, r1, k, c0], [z0, r0, k, c0], [z0, r0, k + 1, c0], [z1, r1, k + 1, c0]]) { this.p.push(...P(z, r, j)); this.n.push(...N(j)); this.c.push(...(c ?? c1)); }
+    }
+    return this;
+  }
+  geometry() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); return g; }
+}
+// One instanced mesh of it in the fight's own material (one draw, and only while something of it is in the sky), hidden, in the scene
+export function flock(T, geo, n) { const m = T.C._many(geo, n); m.userData.trait = true; m.castShadow = false; m.name = 'trait'; T.scene?.add(m); return m; }
