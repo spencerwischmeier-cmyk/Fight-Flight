@@ -45,7 +45,7 @@ export const STILTMARKET = {
     {
       goal: 'No more rain', plan: 'Stop the last of them, when there is no rain to help', mood: 'boss', turn: ['rainbow', 22],
       objective: { type: 'job' }, at: { ...S(2100, 6800), y: 620, toward: S(3200, 5200) },
-      groups: [{ n: 3, at: 5, job: true, kind: 'lifter', from: 'north' }, { n: 2, at: 8, job: true, kind: 'heli', from: 'north' }, { n: 1, at: 24, kind: 'ace', bearing: 60, distance: 7500, height: 1500, hold: 8, toast: 'An ace, over the clouds' }],
+      groups: [{ n: 3, at: 5, job: true, kind: 'lifter', from: 'north' }, { n: 2, at: 8, job: true, kind: 'heli', from: 'north' }, { n: 1, at: 24, kind: 'ace', bearing: 60, distance: 7000, height: 750, hold: 8, toast: 'An ace, out of the last of the rain' }],
       start: { toast: 'The rain stops. Now it will burn', say: 'v46Rain' },
       done: { toast: 'The market stands' },
     },

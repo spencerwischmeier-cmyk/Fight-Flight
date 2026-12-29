@@ -54,8 +54,8 @@ export const LANTERN = {
     },
     {
       goal: 'Home, with Whistler', plan: 'Take them home, with one more on your wing', mood: 'boss', turn: ['dawn', 45],
-      objective: { type: 'destroyAll' }, at: { ...c(-600, -1500), y: 900, toward: c(-3000, 3000) },
-      groups: [{ n: 2, at: 2, kind: 'fighter', bearing: 30, distance: 6500, height: 1500, hold: 8 }, { n: 1, at: 11, kind: 'ace', bearing: -45, distance: 7500, height: 1900, hold: 8, toast: 'An ace, late and angry' }],
+      objective: { type: 'destroyAll' }, at: { ...c(-600, -1500), y: 620, toward: c(-3000, 3000) },
+      groups: [{ n: 2, at: 2, kind: 'fighter', bearing: 30, distance: 6000, height: 650, hold: 8 }, { n: 1, at: 11, kind: 'ace', bearing: -45, distance: 7000, height: 800, hold: 8, toast: 'An ace, late and angry' }],
       start: { toast: 'Their relief comes too late', say: 'v47Relief' },
       done: { toast: 'The sky is clear' },
     },
