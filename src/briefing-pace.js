@@ -37,7 +37,10 @@ export class TablePace {
   frame(ms, work = 0) {
     if (this.still || !(ms > 0) || ms > 400) return false; if (work > BUSY && ms < work + 24 && this.told++ < 180) return false; this.told = 0;
     const g = this.gov, late = ms > g.pace * 1.4; this.run = late ? this.run + ms : Math.max(0, this.run - ms * 0.5); if (late && this.run > STUMBLE) this.sure = true; else if (this.run === 0) this.sure = false;
-    if (late && !this.sure && !(g.trial > 0)) return false; return g.frame(ms, false, false);
+    if (late && !this.sure && !(g.trial > 0)) return false;
+    // (far too long: at once to the step that the time asks for, not one after another. A frame lasts whole beats, so it is a third less than it seems)
+    const was = g.step, up = g.trial > 0, now = g.frame(ms, false, false); if (now && !up && g.step > was && g.pace < 20 && g.mean > 0) { const most = STEPS[was].cost * g.pace / g.mean * 1.3; let k = STEPS.findIndex(s => s.cost <= most); if (k < 0) k = STEPS.length - 1; if (k > g.step) g.step = Math.min(g.range.low, k); }
+    return now;
   }
   pause(frames = 12) { this.run = 0; this.gov.pause(frames); }          // (others' work is on the chip just now)
   get step() { return this.still ? 0 : this.gov.step; }

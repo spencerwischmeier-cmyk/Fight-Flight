@@ -503,7 +503,7 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
   }
   // took: ms since the last frame began; work: of those, ms of the page's own script
   function draw(dt, took = dt * 1000, work = 0) {
-    if (ground.ready && !shut && !fall) pace_.frame(took, work);
+    if (!shut && !fall) pace_.frame(took, work);      // (from the bare glass on)
     owed += dt; const rests = over && !shut && !pick && !play.on && hand.still > 25 && (!tour || tour.stops.length < 2 || tour.t > 4.5) ? (hand.still > 180 ? 4 : 2) : 1; if (++turns % rests) return; dt = owed; owed = 0;
     keepUp(dt); measure(); step(dt); if (!plan) return; ground.bakes(renderer); aim(); label(dt);
     const was = renderer.autoClear; renderer.autoClear = true; renderer.setRenderTarget(world.hdr); renderer.render(scene, cam); renderer.autoClear = false; world.finish?.(); renderer.setRenderTarget(null); renderer.autoClear = was;
