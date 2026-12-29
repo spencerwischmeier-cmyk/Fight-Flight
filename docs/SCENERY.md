@@ -70,6 +70,21 @@ Known limits: the moon is a plain disc; the jets' reflections of the sea use `sr
 dawn's sheets are faint from below; the overcast deck sits on Harrow's summit (1,380 m); nothing has been
 measured on a phone.
 
+## The sea from high up, the front's wall, inside a cloud (round 38)
+
+- **Waves of their own size** (`fine2`, `broad` in `ocean()`): from 700 m up one saw the biggest square's longest waves, a quarter of a mile from crest to crest, which a breeze does not have: crumpled cloth, and no telling how high one was. What is longer than some fifty metres is taken out of the square there (a look at its own small copy, taken away) and the rest stands steeper; for the sun's road it is still counted (`miss`), it is what breaks it. Gone again from about four thousand metres, where nothing of it is seen.
+- **A breeze's whitecaps one by one** (`breakers()`): one place in every 40 m square, by the dice, for some seconds, broad across the wind with a thin tail; never drawn narrower than a point of the picture and so much the fainter. They tell the eye the height. How many: `much`, by the gusts and by `uSea`. A gale has its own; from high up its foam lies in streaks down the wind (`mean`).
+- **Lanes of wind** are darker, slicks a little paler (`gusts`, `shine1`): less from close by, where slicks were lines, and less from miles up, where the lanes were rays.
+- **The front's wall** (`uWall`, set in `World._walled`: 1 on its clear side): "below the deck" is not asked there, so it has real light toward the sun and broad lit and shaded sides (`slant`). It pays for itself beyond 4,000 m (`far4`: longer strides, an answer kept for three, two looks). From near by it was scraps of paper, from far off a quilt.
+- **Inside a cloud**: the star of threads round the aircraft was two things: a tunnel in `CLOUDS_FRAG` and round 1's mist in the last pass (`FINAL_FRAG`). Both are gone; now lumps that stand in the air (`lump1`), lighter above than below. The burner lights sixty metres and no longer the whole picture (`momentCloud`). Bursting out at speed there was a sieve of dark squares for a moment: points with no old picture are taken from the wide patch (`1.0 - ok` in `CLOUD_ACCUM_FRAG`).
+- **Away from a low sun** (`belt` in sky.js, atmosphere.js): a blue-grey band on the horizon and rose over it, in the sky's own table, so sea, haze and land have it too and no frame pays.
+- **Small heaps** are ragged and modelled (`solid()`: 4.2 for the bite's swing, `eaten` 1.22). `skycloudtest` wants at least a fifth of a column full: noon stands at 21 of a hundred, do not go on.
+- **Caps** (`capPlaces`): a low flat island has four to eight and not 28: it wore a white pancake.
+- **Night**: without a moon the sea gets nearly twice the lift of other nights (`more` in sea-light.js); in the north the land's mirror image is snow (`snow`), not woods.
+- **A gale at a cliff** (`wild` in shore.js): white water climbs the foot by up to nine metres and falls back.
+- **Tried and taken back**: ragged feet for a deck (dark specks, no gain), the wall's broad shading for all other skies (hardly to be seen), a soft end for the land's mirror image (the hard one was seen only from inside a mountain: ask the ground before you put a camera down).
+- **To try a shader quickly**: `tools/shadertry.chrome.mjs` puts other words into the open page's shaders and takes the same places with each, half a minute for a dozen pictures.
+
 ## Clouds on whole noise (round 37)
 
 The big noise had lost its numbers' upper half on chips that keep whole numbers of a fragment in 16 bits (`precision highp int;` in `NOISE3D_FRAG`, textures.js): every cell was the same cell. With it whole, all skies were looked at again (`tools/cloudportrait.chrome.mjs`: the greatest clouds of every sky, lit, from the side, against the light).
