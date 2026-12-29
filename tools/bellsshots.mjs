@@ -14,7 +14,7 @@ export const SHOTS = [
   { begin: ['the-stairkeeper', 3, { where: 'harp', gone: [0, 1, 2, 3, 6, 8, 10, 11, 12, 13] }] }, { until: flying }, { pilot: true }, { pass: 6 }, { pic: '50-harp', k: 4 }, { until: ['J?.K?.phase === "falling"', 240, 'it falls'] }, { pass: 1.2 }, { pic: '50-end1', k: 3 }, { pass: 5 }, { pic: '50-end2', k: 3 }, { pass: 5 }, { pic: '50-end3', k: 3 }, { until: ['G.missions.run?.phase === 4 && J.looked', 60, 'morning'] }, { pass: 1 }, { pic: '50-morning', k: 20 }, { pass: 4 }, { pic: '50-morning2', k: 10 }, { until: ['!G.boss.film', 20, 'his again'] }, { pass: 1 }, { pic: '50-his', k: 8 }, { pilot: false },
   // each whole, as he sees it, a picture every fifteen seconds
   { begin: ['nine-bells', null] }, { until: flying }, { pilot: true }, ...Array.from({ length: 26 }, (_, i) => [{ pass: i ? 14 : 3 }, { pic: `w47-${String(i + 1).padStart(2, '0')}`, k: 6 }]).flat(), { pilot: false },
-  { begin: ['the-stairkeeper', null] }, { until: flying }, { pilot: true }, ...Array.from({ length: 30 }, (_, i) => [{ pass: i ? 13 : 3 }, { pic: `w50-${String(i + 1).padStart(2, '0')}`, k: 6 }]).flat(), { pilot: false },
+  { begin: ['the-stairkeeper', null] }, { until: flying }, { pilot: true }, ...Array.from({ length: 40 }, (_, i) => [{ pass: i ? 13 : 3 }, { pic: `w50-${String(i + 1).padStart(2, '0')}`, k: 6 }]).flat(), { pilot: false },
 ];
 export const SKIES = { 'nine-bells': 'lantern', 'the-stairkeeper': 'redsnow', 'above-the-weather': 'firstlight', 'the-timetable': 'clear', 'thin-air': 'thin', 'the-bore': 'sleet', 'three-steps': 'lakemist', 'the-flood': 'cloudburst', 'the-ropeway': 'haze', 'last-train-down': 'blizzard' };
 // by what the names of their pictures begin with: ONLY=47 (its seven moments), w47 (whole)
