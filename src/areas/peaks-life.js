@@ -12,6 +12,8 @@ import { Lanterns } from '../peaks-lanterns.js';
 import { CarriedLights } from '../peaks-lights.js';
 import { SHADERS as PEOPLE, people } from '../delta-people.js';
 import { shore } from './peaks-shape.js';
+import { game } from '../game.js';
+const LAMPS = [1, 0.60, 0.27], FIRE = [1, 0.40, 0.13];
 import { MID, wrap, clamp01, smooth } from '../delta-air.js';
 import { game } from '../game.js';
 export const HEARD = { ridge: 0, alp: 0, yard: 0, step: 0, ropeway: 0, blizzard: 0, halt: 0, quarry: 0, walk: 0 };
@@ -33,6 +35,8 @@ function* roads(kit) {
   const set = l => { const back = l.v < 0; wayAt(l.way, l.s, l, back ? -l.side : l.side); if (back) l.h += Math.PI; const g = h(l.x, l.z), f = 4, y1 = h(l.x - Math.sin(l.h) * f, l.z - Math.cos(l.h) * f), y0 = h(l.x + Math.sin(l.h) * f, l.z + Math.cos(l.h) * f); l.y = Math.max(g, (y0 + y1) / 2) + 0.25; l.tip = Math.atan2(y1 - y0, 2 * f); };
   const own = []; for (let k = 0; k < OWN; k++) { const way = k < 6 ? 'stair' : k < 8 ? 'ladder' : 'step', L = longOf(way).at(-1); own.push(list[k] = { way, i: k, s: L * ((k * 0.618 + 0.1) % 1), v: (k & 1 ? -1 : 1) * (way === 'step' ? 7 : 12 + k % 3), side: 2.4, on: true, ours: true, x: 0, y: 0, z: 0, h: 0, now: 12 }); }
   kit.gleam?.moving(put => { for (const l of list) if (l?.on) for (const e of [-0.8, 0.8]) { const c = Math.cos(l.h), s = Math.sin(l.h); put(l.x - s * 4.6 + c * e, l.y + 1.2, l.z - c * 4.6 - s * e, [1, 0.86, 0.62], 0.55, 1, null); } });
+  // (the Stairkeeper drives past with a thousand windows and four fires: the shelf under it, the mist and the rock behind it are lit by them. Round 39)
+  kit.gleam?.moving(() => { const F = game.combat?.keeper, L = kit.gleam; if (!F?.up || F.hidden) return; for (let i = 0; i < F.mids.length; i++) { const m = F.mids[i], x = m.x - MID, z = m.z - MID, hot = i % 3 === 1 ? 1 : 0; if (L.see(x, m.y, z, 130, 9000) < 0) continue; L._put(x, m.y + 16, z, hot ? FIRE : LAMPS, 92, L.dark * (hot ? 0.20 : 0.15), 62, 3); if (i & 1) L._put(x, m.y + 1.2, z, LAMPS, 74, L.dark * 0.20, 0, 2); } });
   kit.each((camera, time, dt) => { if (M.q) { const cx = wrap(camera.position.x - MID), cz = wrap(camera.position.z - MID); let near = 1e12; for (const l of list) if (l?.on) near = Math.min(near, (l.x - cx) ** 2 + (l.z - cz) ** 2); M.q.see = near < 6.2e6 ? 4200 : -1e6; }
     for (const l of list) { if (!l) continue; if (!l.on) { M.hide(l.i); continue; } const L = longOf(l.way).at(-1), want = l.stop ? 0 : l.v; l.now += Math.max(-4 * dt, Math.min(4 * dt, want - l.now)); if (l.ours && l.now !== want && Math.abs(want - l.now) < 0.1) l.now = want; l.s += l.now * dt; if (l.ours) { if (l.s > L) { l.s = L; l.v = -Math.abs(l.v); l.now = 0; } if (l.s < 0) { l.s = 0; l.v = Math.abs(l.v); l.now = 0; } } set(l); M.put(l.i, l.x, l.y, l.z, Math.atan2(-Math.cos(l.h), -Math.sin(l.h)), l.tip, 0, l.load === 'empty'); } });
 }
