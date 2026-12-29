@@ -1827,7 +1827,7 @@ export class Jet {
   // How much of the sun a hill hides from p, 0 to 1 (its edge is as soft as the sun is wide). Two dozen looks at the ground at most,
   // further apart the further off; nothing stands over 1,400 m.
   _hill(p, sun) {
-    const ground = game.scenery?.heightAt; if (!ground || p.y > 1400) return 0;
+    const ground = game.scenery?.heightAt; if (!ground || p.y > 4200) return 0;
     let open = 1;
     for (let t = 70; t < 9000 && open > 0; t *= 1.22) {
       const y = p.y + sun.y * t; if (y > 1400) break;

@@ -3,21 +3,23 @@ import { shapes as plain, dice, RUST, STEEL, DARK, CONCRETE, STEELY, PLAIN, PANE
 export { dice, RUST, STEEL, DARK, CONCRETE, STEELY, PLAIN, PANEL };
 export const TAU = 6.283185, WARM = [1, 0.60, 0.26], COLD = [0.80, 0.90, 1], BLOOD = [1, 0.10, 0.05];
 export const SNOW = [0.80, 0.84, 0.90], SLATE = [0.105, 0.112, 0.124], STONE = [0.33, 0.325, 0.31], PALE = [0.60, 0.585, 0.54], LARCH = [0.15, 0.092, 0.052], GREY_WOOD = [0.23, 0.205, 0.175], COPPER = [0.13, 0.27, 0.225], IRON = [0.115, 0.108, 0.105], COAL = [0.018, 0.018, 0.020];
-const WALLS = [[0.60, 0.585, 0.54], [0.52, 0.49, 0.43], [0.36, 0.345, 0.32], [0.62, 0.55, 0.42], [0.44, 0.40, 0.345], [0.50, 0.40, 0.30]], SLATES = [SLATE, [0.13, 0.135, 0.14], [0.085, 0.095, 0.11], [0.15, 0.135, 0.125]];
+const WALLS = [[0.52, 0.505, 0.46], [0.43, 0.40, 0.345], [0.30, 0.285, 0.26], [0.50, 0.42, 0.28], [0.37, 0.33, 0.28], [0.44, 0.32, 0.225], [0.46, 0.35, 0.31], [0.36, 0.385, 0.345]], SLATES = [SLATE, [0.115, 0.12, 0.125], [0.075, 0.085, 0.10], [0.135, 0.12, 0.11], [0.165, 0.092, 0.066]];
 const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 export function shapes(kit) {
   const T = plain(kit), h = kit.heightAt;
   // the shadow of something so wide, so deep, so high, that stands at (x, z)
   T.cast = (x, z, a, w, d, high) => { T.put(x, z, a); return T.shadow(x, z, a, w, d, high); };
   // one house: walls of stone or render, the upper floor of boards in every other one, a steep roof that stands out over them, a chimney, a balcony toward the valley.  snow 0..1: how much of its roof is white (over a half: all of it)
-  T.home = (x, z, a, { w = 9, d = 8, high = 5.6, pitch = 0.95, seed = 0.5, snow = 0, y = h(x, z), wood = seed > 0.45, gable = false, stone = seed * 7 % 1 < 0.4, lit = 0, wall = WALLS[Math.floor(seed * 97) % 6], low = -3, balcony = seed * 13 % 1 < 0.4, shade = true, tone } = {}) => {
-    const D = gable ? w : d, rise = D / 2 * pitch, white = snow > 0.5, roof = white ? 4 : 0, col = tone ?? (white ? SNOW : SLATES[Math.floor(seed * 41) % 4]), over = 0.85, k = 0.85 + 0.3 * (seed * 5 % 1), base = wood ? Math.min(3, high * 0.5) : 0;
+  T.home = (x, z, a, { w = 9, d = 8, high = 5.6, pitch = 0.95, seed = 0.5, snow = 0, y = h(x, z), wood = seed > 0.45, gable = false, stone = seed * 7 % 1 < 0.4, lit = 0, wall = WALLS[Math.floor(seed * 97) % 8], low = -3, balcony = seed * 13 % 1 < 0.4, shade = true, tone, chimney = true } = {}) => {
+    const D = gable ? w : d, rise = D / 2 * pitch, white = snow > 0.5, roof = white ? 4 : 0, col = tone ?? (white ? SNOW : SLATES[Math.floor(seed * 41) % 5]), over = 0.85, k = 0.85 + 0.3 * (seed * 5 % 1), base = wood ? Math.min(3, high * 0.5) : 0;
     T.put(x, z, a, 0, y); if (wood) T.box(0, 0, low, base, w, d, mul(stone ? STONE : wall, k), 2 + seed * 0.98, Math.round((gable ? d : w) * 10) + 1000 * 27, null);
     T.put(x, z, a, base, y).hall({ w: w + (wood ? 0.5 : 0), d: d + (wood ? 0.5 : 0), eaves: high - base, rise, wall: wood ? mul(LARCH, 0.8 + 0.9 * (seed * 3 % 1)) : mul(wall, k), kind: wood ? 3 : (stone ? 1 : 0) + (lit ? 5 : 0), roof, tone: col, seed: 0.02 + seed * 0.95, gable, windows: 2, ends: 2, front: wood ? 0 : 20, over, verge: 0.7, low: wood ? 0 : low });
-    { const s = seed * 11 % 1 > 0.5 ? 1 : -1, u = gable ? 0 : s * w * 0.28, v = gable ? s * d * 0.28 : 0.4, t = high + rise - base; T.box(u, v, t - 1.2, t + 1.0, 0.8, 0.8, mul(STONE, 0.8), 12.3, 1, white ? SNOW : [0.03, 0.03, 0.03], 1); }
+    if (chimney) { const s = seed * 11 % 1 > 0.5 ? 1 : -1, u = gable ? 0 : s * w * 0.28, v = gable ? s * d * 0.28 : 0.4, t = high + rise - base; T.box(u, v, t - 1.2, t + 1.0, 0.8, 0.8, mul(STONE, 0.8), 12.3, 1, white ? SNOW : [0.03, 0.03, 0.03], 1); }
     if (balcony && high > 5) { const v = -d / 2 - 0.75, y0 = wood ? 0.1 : 2.9; T.box(0, v, y0 - 0.15, y0, w * 0.86, 1.3, LARCH, 9.4).solid(0, 1, 0).face([[-w * 0.43, y0, v - 0.6], [w * 0.43, y0, v - 0.6], [w * 0.43, y0 + 0.95, v - 0.6], [-w * 0.43, y0 + 0.95, v - 0.6]], mul(LARCH, 1.25), 0, [[0, 0], [w, 0], [w, 1], [0, 1]], 0, 9.7); }
     if (shade) T.cast(x, z, a, w, d, high + rise * 0.6); return T;
   };
+  // a drift of snow: a low smooth back, l long, w wide, high
+  T.drift = (x, z, a, l, w, high, y = h(x, z)) => T.put(x, z, a, 0, y).blob(0, -0.25 * high, 0, l / 2, high * 1.25, w / 2, [0.80, 0.84, 0.90], 1, (x * 0.37 + z * 0.61) % 1 + 1);
   // a wall of cut stone from [x, z] to [x, z]: its top at `top` metres over the sea (or `up` over the ground at each end), `thick` metres; its foot goes down into the ground
   T.wall = (p, q, { top, up = 2, thick = 1.2, down = 3, col = STONE, cap = null } = {}) => {
     const dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz), a = Math.atan2(dz, dx), g0 = h(...p), g1 = h(...q), y0 = top ?? g0 + up, y1 = top ?? g1 + up, k = thick / 2; T.at((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0, Math.cos(a), Math.sin(a)).solid(0, (g0 + g1) / 2, 0);
@@ -54,3 +56,10 @@ export function shapes(kit) {
   return T;
 }
 export { mul };
+// the towns' look for a mesh that can be taken down as a whole (a village under water, a rope that falls): `down.value` metres
+export function sinking(kit) {
+  const down = { value: 0 }, look = kit.lend.builtLook(), was = '  vTint = aTint;'; if (!look.vertexShader.includes(was)) console.warn('It cannot sink: the land\'s shader has changed.');
+  look.vertexShader = look.vertexShader.replace(was, '  wp.y -= uDown;\n' + was).replace('void main() {', 'uniform float uDown;\nvoid main() {'); const mat = kit.use(new kit.THREE.ShaderMaterial(look)); mat.uniforms.uDown = down; return { mat, down };
+}
+// the frame of a place along the line: T.put at s0 + u metres along it, v metres to the right hand going up
+export const alongLine = (line, s0) => (u, v, out = {}) => { line.at(s0 + u, out); const c = Math.cos(out.heading), s = Math.sin(out.heading); out.a = Math.atan2(-c, -s); out.x += c * v; out.z -= s * v; return out; };

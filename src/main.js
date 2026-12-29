@@ -609,7 +609,7 @@ let wasGoing = 0, wasAt = 0;                      // which way the jet was going
 // Is the ground most of the picture? (for the governor: land near below, asked for four times a second)
 let lowIs = false, lowIn = 0;
 function lowDown() {
-  if (--lowIn <= 0) { lowIn = 15; const p = flight.pos, g = p.y < 1500 ? game.scenery?.heightAt?.(p.x, p.z) ?? 0 : 0; lowIs = g > 1 && p.y - g < 450; }
+  if (--lowIn <= 0) { lowIn = 15; const p = flight.pos, g = p.y < 4200 ? game.scenery?.heightAt?.(p.x, p.z) ?? 0 : 0; lowIs = g > 1 && p.y - g < 450; }
   return lowIs;
 }
 function lowOverLand() {

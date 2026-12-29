@@ -1,0 +1,131 @@
+// The radio of the fifth act, over the Highstair: key, who says it, the exact words, and how. Packs 51 to 60, one a mission, in their order (mission 41 is pack 51, mission 50 is pack 60: the number in the key is the pack its
+// recordings are fetched in). The letter in front says who speaks:
+//   a Sundial; v Evensong, who reads the Charter's radio for us; w Ember Two; x Ember Three; d Drover; i Whistler, free now, cheerful and out of practice; e one of theirs;
+//   b Box Nine, the signalman at High Halt, 71, slow, exact, eleven winters alone up there, loves the timetable; t the Stationmaster, the Charter's head of the line, sixty, brisk, proud, announces everything as if it were a
+//   departure; r Rime's leader, seldom, quietly, like somebody who does not want to start an avalanche.
+// src/mission-act5.js puts them among the game's other lines. Write a line as it should be spoken: 4 to 18 words, short, dry, nothing but the words. Everybody writes in his own block below, and nowhere else.
+const a = (text, how = 'calm, dry') => ({ who: 'awacs', text, how }), v = (text, how = 'tired, kind, dry') => ({ who: 'evensong', text, how }), w = (text, how = 'easy, a little breathless') => ({ who: 'wing', text, how }), x = (text, how = 'serious, careful') => ({ who: 'wing3', text, how }),
+  d = (text, how = 'broad, unhurried, kind') => ({ who: 'drover', text, how }), i = (text, how = 'hoarse, wry, cheerful') => ({ who: 'whistler', text, how }), e = (text, how = 'a railwayman, frightened') => ({ who: 'enemy', text, how }),
+  b = (text, how = 'old, slow, exact') => ({ who: 'boxnine', text, how }), t = (text, how = 'brisk, proud, announcing') => ({ who: 'stationmaster', text, how }), r = (text, how = 'very quiet, few words') => ({ who: 'rime', text, how });
+export const LINES_FIVE = {};
+
+// ======================================================================== 51: Above the Weather (CLIMB)
+Object.assign(LINES_FIVE, {
+  a51Brief1: a('This is the Highstair, Ember One. What you see is the top of it. The rest is under the cloud.'),
+  v51Brief2: v('Their interceptors wait in the cloud, and come up when somebody goes by. They call it fishing.'),
+  a51Brief3: a('There is one hole in it, over a place called the Door. Down there, and along the railway to Stairfoot.'),
+  a51Go: a('Good morning, Ember One. Take a moment. We do not often send you anywhere like this.', 'quiet, almost gentle'),
+  w51View: w('And people live here. On purpose.', 'awed, quiet'),
+  w51Jump: w('Straight out of the white! And there he goes, back in.', 'startled, delighted'),
+  v51Fish: v('Look at the cloud, not at the sky. Where it swells, somebody is coming up.'),
+  v51Three: v('They come up together now. Alone it was not a success.'),
+  a51Under: a('Not into the cloud, Ember One. It has mountains in it.', 'quick, dry'),
+  a51Hole: a('That was all of them. Now the hole, Ember One. Straight down, and pull out early.'),
+  v51Two: v('Two more, on their way up through the hole. You will meet them in the middle.'),
+  w51Down: w('It is still night down here. They have the lamps lit.', 'hushed'),
+  a51Valley: a('That is the Stair. Follow the railway south, and stay low. Their guns are looking up.'),
+  e51Where: e('He was to come from above! They said from above!', 'a gunner, shouting, frightened'),
+  v51See: v('They have seen you. All of them, and all at once.'),
+  a51Train: a('The long train in the yard is ammunition. You need only hit it once.'),
+  w51Chain: w('One. Two. Three. I think that was a train.', 'counting, impressed'),
+  v51Phone: v('A telephone is ringing down there, and nobody is left to pick it up. Let me.', 'curious, soft'),
+  a51Win: a('That was the bottom step, Ember One. There are a good many more.'),
+});
+
+// ======================================================================== 52: The Timetable (CLIMB)
+Object.assign(LINES_FIVE, {
+  a52Brief1: a('Three trains of ammunition come down the line today.'),
+  a52Brief2: a('Somebody has telephoned us the timetable.'),
+});
+
+// ======================================================================== 53: Thin Air (CLIMB)
+Object.assign(LINES_FIVE, {
+  a53Brief1: a('Over the pass we are at three and a half thousand metres. The air is thin, and every turn is wide.'),
+  v53Brief2: v('Rime. Five of them, in white. They wait with the sun behind them, and then they fall.'),
+  a53Brief3: a('Whoever is lower has lost. But the wind goes up along the ridges, Ember One. So can you.'),
+  a53Go: a('Look for their trails. Up here nobody can hide one.'),
+  r53Below: r('There is somebody below. Quietly, now. One after the other.'),
+  a53Fall: a('One of them is falling. Turn in under him!', 'quick, sharp'),
+  v53Low: v('Now he is below you, and slow. That is the moment. It is always the same moment.', 'quiet, quick'),
+  w53Wind: w('See the snow going straight up over that ridge? That is wind. Use it like a stair.', 'easy, helpful'),
+  a53Uphill: a('A missile does not climb well in this air. Shoot downhill.'),
+  r53One: r('One of us is gone. Nobody shouts, please.'),
+  v53Pair: v('They will come two at a time now. One out of the sun, and one from the other side.'),
+  r53Lead: r('Stay where you are, all of you. I will go down myself.'),
+  v53Hang: v('He goes straight up again, and at the top he hangs. Only for a breath. Then.', 'quiet, exact'),
+  r53Enough: r('Enough. It was quiet up here before we came. Let us leave it quiet.', 'very quiet, tired, no anger'),
+  a53Win: a('He is going home. Let him. The pass is ours, Ember One, and it is a long way down.'),
+});
+
+// ======================================================================== 54: The Bore (BORE)
+Object.assign(LINES_FIVE, {
+  a54Brief1: a('There is a works inside that mountain.'),
+  a54Brief2: a('The only way in is the railway.'),
+});
+
+// ======================================================================== 55: Three Steps (STEPS)
+Object.assign(LINES_FIVE, {
+  a55Brief1: a('Three dams, and four villages below them. The Charter would sooner blow them up than lose them.'),
+  v55Brief2: v('There are charges along the crests. They go off one after another. Somebody has a clock beside his telephone.'),
+  a55Brief3: a('The gun, and only the gun. In over the water, level with the crest. Nothing may hit the walls.'),
+  a55Go: a('First Step, Ember One. Over the wall, turn above the lake, and come back level.', 'quiet, exact'),
+  v55Clock: v('Do you hear it? That is an alarm clock. A cheap one. He has it beside the telephone.', 'very quiet'),
+  a55First: a('One. The lake can have it.', 'quiet, satisfied'),
+  w55Neat: w('I would clap, but I am holding my breath.', 'whispering, cheerful'),
+  w55Blast: w('That was a charge. The wall is still there. Tell me the wall is still there.', 'shaken'),
+  a55Wall: a('Not at the wall, Ember One. There are people under it.', 'quick, quiet'),
+  a55Last: a('That wall will not stand another one.', 'very serious'),
+  a55One: a('The First Step stands. The next is five kilometres up the valley.'),
+  v55Boat: v('This one is not on land. I hear water, and a small engine. He sits on the lake, in the mist.', 'listening'),
+  v55Lamp: v('He shows a lamp before each one, to warn his own people. Look for it on the water.', 'soft'),
+  e55Boat: e('He is over the lake! He has seen the lamp! Fire them, fire the next one!', 'a man in a boat, panicking'),
+  a55Boat: a('Nobody is left at the telephone. The rest of them are only boxes now.', 'relieved, dry'),
+  w55Jets: w('Fighters. Of course. Just when somebody has to hold still.', 'annoyed'),
+  a55Two: a('The Second Step stands. One more, the highest, with Overwater right at its foot.'),
+  v55Wasp: v('The last one hangs before the wall like a wasp before a window. Whoever misses him hits the window.'),
+  a55Along: a('Along the wall, Ember One. Never at it.', 'exact'),
+  e55Heli: e('Stay close to the wall! Closer! He will not dare!', 'a man in a helicopter, frightened'),
+  w55Bee: w('No more wasp. And not a crack in the window.', 'relieved, laughing'),
+  a55Three: a('All three stand. You may breathe again, Ember One.'),
+  a55Free: a('Now they send bombers for it, over the glacier. Missiles are free again.', 'brisk'),
+  v55Bombers: v('They were told that nobody lives below the wall. I am telling them now. They do not answer.', 'sad, quiet'),
+  a55Win: a('Four villages are having breakfast, and do not know why the windows shook.', 'warm, dry'),
+});
+
+// ======================================================================== 56: The Flood (STEPS)
+Object.assign(LINES_FIVE, {
+  a56Brief1: a('There was one more charge, Ember One. Deep in the Third Step, where nobody could see it.'),
+  a56Brief2: a('Two dams stand below it, and both their lakes are full.'),
+});
+
+// ======================================================================== 57: Nine Bells (BELLS)
+Object.assign(LINES_FIVE, {
+  a57Brief1: a('Four hundred people walk over Lantern Saddle tonight.'),
+  a57Brief2: a('What comes for them makes no sound.'),
+});
+
+// ======================================================================== 58: The Ropeway (BORE)
+Object.assign(LINES_FIVE, {
+  a58Brief1: a('They send the shells over the mountain in buckets.'),
+  a58Brief2: a('What hangs up there comes down when the rope is cut.'),
+});
+
+// ======================================================================== 59: The Last Train Down (BORE)
+Object.assign(LINES_FIVE, {
+  a59Brief1: a('One locomotive, six hundred people, and a storm on the pass.'),
+  a59Brief2: a('Clear the line in front of it.'),
+});
+
+// ======================================================================== 60: The Stairkeeper (BELLS)
+Object.assign(LINES_FIVE, {
+  a60Brief1: a('Something is coming down the line on all four rails.'),
+  a60Brief2: a('Stop it before the towns.'),
+});
+
+// The last page of the act, and the words over the debrief of its last mission (BELLS' to better)
+Object.assign(LINES_FIVE, {
+  a60End1: a('The Highstair is open, and the trains have people in them.'),
+  a60End2: a('Get some rest, Ember One. The next road goes over water, and it smokes.'),
+});
+export const CLOSING_FIVE = ['a60End1', 'a60End2'];
+void v; void w; void x; void d; void i; void e; void b; void t; void r;
