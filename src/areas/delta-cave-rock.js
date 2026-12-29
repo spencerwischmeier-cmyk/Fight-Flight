@@ -13,15 +13,15 @@ import { IN, OUT, caveAt, alongCave, wayIn, halfAt, floorAt, highAt, cave, LONG,
 const VERT = /* glsl */`
 precision highp float;
 attribute vec4 aLit; attribute vec3 aWay;      // aLit: what the lamps give (rgb, times four) and the day (a); aWay: metres past the water, metres to the right, 1 where it is the floor
-varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit; varying vec2 vSlow; uniform sampler2D uNoise;      // vSlow: what changes only over a hundred metres and more is asked at the corners: how the beds rise and sink, where the rock is hollow
-void main() { vec2 c = position.xz + 32768.0; float up1 = position.y - ${WATER.toFixed(1)}; vSlow = vec2(textureLod(uNoise, vec2(aWay.x / 900.0, up1 / 700.0) + 0.3, 2.5).r, textureLod(uNoise, vec2(aWay.x / 470.0 + 0.1, up1 / 260.0 + 0.2 * aWay.y / 150.0), 3.0).b); c += floor((cameraPosition.xz - c) / 65536.0 + 0.5) * 65536.0; vWorld = vec3(c.x, position.y, c.y); vNormal1 = normal; vLit = aLit; vWay = aWay; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (vWorld - cameraPosition), 1.0); }`;
+varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit; varying vec3 vSlow; uniform sampler2D uNoise;      // vSlow: what changes only over a hundred metres and more is asked at the corners: how the beds rise and sink, where the rock is hollow
+void main() { vec2 c = position.xz + 32768.0; float up1 = position.y - ${WATER.toFixed(1)}; vSlow = vec3(textureLod(uNoise, vec2(aWay.x / 900.0, up1 / 700.0) + 0.3, 2.5).r, textureLod(uNoise, vec2(aWay.x / 470.0 + 0.1, up1 / 260.0 + 0.2 * aWay.y / 150.0), 3.0).b, textureLod(uNoise, (c + position.y * vec2(0.3, 0.2)) / 230.0, 2.5).r); c += floor((cameraPosition.xz - c) / 65536.0 + 0.5) * 65536.0; vWorld = vec3(c.x, position.y, c.y); vNormal1 = normal; vLit = aLit; vWay = aWay; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (vWorld - cameraPosition), 1.0); }`;
 // which lamps burn: they go out from the far end (uOut: metres past the water from which on it is dark), and what is left is red and unsteady (uRed)
 const LAMPS = /* glsl */`
 uniform float uOut, uFrom, uRed, uBeat; uniform vec3 uDayIn;
 vec3 lampsAt(vec3 lit, float s) { float on1 = (1.0 - smoothstep(uOut - 60.0, uOut + 60.0, s)) * smoothstep(uFrom - 90.0, uFrom + 30.0, s); vec3 c = lit * 4.0; return mix(c, dot(c, vec3(0.45)) * vec3(0.86, 0.175, 0.066) * uBeat, uRed) * on1; }
 vec3 murk(vec3 col, vec3 lit, float day, float dist) { return mix(lit * 0.075 + uDayIn * day * 0.12 + vec3(0.0030, 0.0026, 0.0022), col, exp(-dist / 640.0)); }      // (wet air that the lamps shine into: what is far in is told by its lamps)`;
 // (where the day comes in: the way out, and the water)
-const at9 = s => { const p = caveAt(s, 0, {}); return `vec3(${(p.x + MID).toFixed(1)}, ${(p.floor + 75).toFixed(1)}, ${(p.z + MID).toFixed(1)})`; }, ENDS = `varying vec2 vSlow; const vec3 OUT_AT = ${at9(OUT)}, IN_AT = ${at9(-160)};
+const at9 = s => { const p = caveAt(s, 0, {}); return `vec3(${(p.x + MID).toFixed(1)}, ${(p.floor + 75).toFixed(1)}, ${(p.z + MID).toFixed(1)})`; }, ENDS = `varying vec3 vSlow; const vec3 OUT_AT = ${at9(OUT)}, IN_AT = ${at9(-160)};
 `;
 const FRAG = /* glsl */`
 precision highp float;
@@ -44,7 +44,7 @@ void main() {
     float up2 = cameraPosition.y - vWorld.y, wisp2 = dot(textureLod(uNoise, p / 330.0 + uGoes * vec2(0.002, 0.006), 0.0).rg, vec2(0.66, 0.34)), much2 = 1.0 - exp(-dist * min(1.0, 13.0 / max(up2, 1.0)) * 0.0085 * (0.25 + 0.95 * smoothstep(0.34, 0.72, wisp2)));
     col = mix(col, lit * vec3(0.17, 0.16, 0.15) + vec3(1.0, 0.44, 0.14) * lampsAt(vec3(0.030), 930.0) * exp(-abs(s - 930.0) / 260.0) + uDayIn * day * 0.34 + vec3(0.0030, 0.0032, 0.0034), 0.88 * much2);
   } else {
-    float mid = texture2D(uNoise, (p + vWorld.y * vec2(0.3, 0.2)) / 230.0).r, fine = textureLod(uNoise, (p + vWorld.y) / 31.0, max(log2(metres) + 2.8, 0.0)).g;
+    float mid = vSlow.z, fine = textureLod(uNoise, (p + vWorld.y) / 31.0, max(log2(metres) + 2.8, 0.0)).g;
     float turn1 = floor(atan(Ng.z, Ng.x) * 1.2732395 + 0.5 + 0.4 * (mid - 0.5)); vec2 run = vec2(-sin(turn1 * 0.7853982), cos(turn1 * 0.7853982)); bool level = abs(Ng.y) > 0.74, seam = fwidth(turn1 + (level ? 31.0 : 0.0)) > 0.0; vec4 t; vec3 cut; float far = log2(metres);
     if (level) { t = rockAt(p, seam ? vec2(metres, 0.0) : goX.xz, seam ? vec2(0.0, metres) : goY.xz, far, 0.0); cut = vec3(t.x, 0.0, t.y); }
     else { t = rockAt(vec2(dot(p, run), vWorld.y), seam ? vec2(metres, 0.0) : vec2(dot(goX.xz, run), goX.y), seam ? vec2(0.0, metres) : vec2(dot(goY.xz, run), goY.y), far, turn1 * 0.13); cut = vec3(run.x * t.x, t.y, run.y * t.x); }
