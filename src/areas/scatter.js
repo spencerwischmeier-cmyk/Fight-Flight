@@ -165,9 +165,11 @@ export const BODY_FRAG = /* glsl */`
 #define FINER -0.9
 #define SHARP 1.25
 #define LEAST 0.22
+#define THROUGH vec3(1.55, 1.30, 0.42)
 #else
 #define FINER -0.6
 #define SHARP 0.95
+#define THROUGH vec3(1.18, 1.06, 0.44)
 #define LEAST 0.50      // (a crown is one thing with a little dark in it, no heap of lit balls)
 #endif
 #ifdef PALM
@@ -214,7 +216,7 @@ void main() {
 #endif
   // (the sun gets to what sees the sky; through thin leaves it shines on, yellow, toward whoever looks into it)
   { float reach1 = smoothstep(0.10, 0.62, sky1), hang = smoothstep(-1.0, 0.0, tall1 + 0.35 * sky1), d1 = dot(n, vSun), into = max(-vSun.z, 0.0);
-    sky1 = clamp(0.5 + (sky1 - 0.5) * SHARP, 0.0, 1.1); col = alb * (LEAST + (1.34 - LEAST) * sky1) * (vLit * (max(d1 * 0.86 + 0.14, 0.0) * 1.25 * reach1 * hang) + vAmb * ((0.62 + 0.42 * up1) * max(1.0 + vCov * 0.75 * d1, 0.3)) * (0.34 + 1.10 * sky1) * (0.62 + 0.50 * hang)) + alb * vec3(1.55, 1.30, 0.42) * vLit * (thin * (0.10 + 0.95 * into * into) * smoothstep(0.30, 0.85, sky1) * hang * 0.55); }
+    sky1 = clamp(0.5 + (sky1 - 0.5) * SHARP, 0.0, 1.1); col = alb * (LEAST + (1.34 - LEAST) * sky1) * (vLit * (max(d1 * 0.86 + 0.14, 0.0) * 1.25 * reach1 * hang) + vAmb * ((0.62 + 0.42 * up1) * max(1.0 + vCov * 0.75 * d1, 0.3)) * (0.34 + 1.10 * sky1) * (0.62 + 0.50 * hang)) + alb * THROUGH * vLit * (thin * (0.10 + 0.95 * into * into) * smoothstep(0.30, 0.85, sky1) * hang * 0.55); }
 #else
   float l; vec3 c = vec3(1.0);
   vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.485 * vPic.w) / ACROSS, vUv.y * vPic.y + vPic.z); vec4 t = texture2D(uPics, at1); if (t.a < 0.36) discard;
