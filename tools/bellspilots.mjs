@@ -13,7 +13,7 @@ export function pilots(T) {
       if ((s1.away = (s1.away ?? 0) - 1 / 60) > 0) { go({ x: P.x + f.forward.x * 3000, z: P.z + f.forward.z * 3000 }, G(P.x, P.z) + 300); inp.boost = 0; hills(90); return; } toward({ x: p.x, y: Math.max(p.y + 95, G(P.x, P.z) + 80), z: p.z }); inp.brake = d < 1200 ? 1 : 0; hills(60); return; } }
     const L = J._L ? J.on(J.L.s - 700) : null; if (L) { const t = J.t * 0.11; go({ x: L.x + Math.cos(t) * 900, z: L.z + Math.sin(t) * 900 }, G(L.x, L.z) + 520); inp.boost = 0; inp.brake = 0; } hills(140);
   };
-  // The Stairkeeper: whatever can be hit now, in and away over it; out of its great blows as he is told (the slower he is the later); 'proud': he stays. (After the pilot of tools/keepertest.node.mjs)
+  // The Stairkeeper: whatever can be hit now, in and away over it; out of its great blows as he is told (the slower he is the later); 'proud': he stays; 'close': he turns back to it sooner. (After the pilot of tools/keepertest.node.mjs)
   by['the-stairkeeper'] = how => {
     const J = M().job, n = M().run.phase, F = J?.K, B = T.game.boss, b = B?.b, G1 = Math.max(...[0, 0.5, 1.5, 3].map(q => G(P.x + f.forward.x * f.speed * q, P.z + f.forward.z * f.speed * q)));
     if (!F || n <= 0) { const k = M().marks[0]; if (k) go(k, k.y + 420); inp.boost = 0; hills(160); return; } if (n >= 4 || F.phase === 'falling' || !F.busy) { const a = J.t * 0.1, q = J.world(-900, -3000, 0); go({ x: q.x + Math.cos(a) * 2100, z: q.z + Math.sin(a) * 2100 }, 2300); inp.boost = 0; hills(); return; }
@@ -21,7 +21,7 @@ export function pilots(T) {
     const id = b?.B.id ?? b?.B.kind, late = 0.6 + (1 - skill().stick) * 3.4; if (P.y + f.forward.y * f.speed * 1.5 < G1 + 90) { toward({ x: P.x + f.forward.x * 500, y: P.y + 500, z: P.z + f.forward.z * 500 }); if (P.y < G1 + 40) inp.boost = 1; return; }
     if (b && how !== 'proud' && b.t > late) { const on = (y, q = 700) => toward({ x: P.x + f.forward.x * q, y, z: P.z + f.forward.z * q }); if (id === 'mountain') { inp.boost = 1; if (b.slide?.over(P.x + f.forward.x * 500, P.z + f.forward.z * 500) || b.slide?.over(P.x, P.z)) { on(P.y + 420, 600); return; } } if (id === 'side') { on(P.y + (P.y < F.pos.y ? -300 : 420)); return; } if (id === 'plough') { inp.x = 1; return; } if (id === 'sky') { on(Math.max(G1 + 120, F.water + 100), 900); return; } }
     if (!e) { if (jet) { dog(jet); hills(); return; } const q = F.leadAt ?? F.pos; const a = J.t * 0.12; go({ x: q.x + Math.sin(a) * 1300, z: q.z + Math.cos(a) * 1300 }, q.y + 420); inp.boost = 0; hills(); return; }
-    pick(e); const d = e.pos.distanceTo(P), s = skill().stick; if (d < 650 / s) { if (!s1.away) s1.side = Math.random() < 0.5 ? -1 : 1; s1.away = true; } else if (d > 1900) s1.away = false;
+    pick(e); const d = e.pos.distanceTo(P), s = skill().stick; if (d < 650 / s) { if (!s1.away) s1.side = Math.random() < 0.5 ? -1 : 1; s1.away = true; } else if (d > (how === 'close' ? 1250 : 1900)) s1.away = false;          // ('close': one who turns back to it at once and keeps it before him)
     if (s1.away) { const dx = P.x - F.pos.x, dz = P.z - F.pos.z, l = Math.hypot(dx, dz) || 1, h = F.heading ?? 0; toward({ x: P.x + dx / l * 900 + Math.cos(h) * s1.side * 400, y: Math.max(F.water + 420, G1 + 150), z: P.z + dz / l * 900 - Math.sin(h) * s1.side * 400 }); return; }
     const a = toward(e.pos); inp.brake = d < 1500 && f.speed > 235 ? 1 : 0; inp.gun = d < 1050 && Math.hypot(a.ex, a.ey) < 0.05; if (c.locked) fire();
   };
