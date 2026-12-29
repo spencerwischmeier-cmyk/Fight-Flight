@@ -36,8 +36,8 @@ const TOP = [
 ];
 const rows = under => TOP.map(([z, w, yt, yc, a, b], i) => [z, w, yt, under[i][0], yc, a, b, under[i][1], under[i][2]]);
 const KEEL = [[-0.205, 2, 0.8], [-0.285, 2, 0.8], [-0.41, 2, 0.8], [-0.53, 2.1, 0.95], [-0.61, 2, 1.3], [-0.65, 1.7, 3.4], [-0.67, 1.55, 4.2], [-0.66, 1.6, 4.2], [-0.6, 2, 2], [-0.5, 2, 2], [-0.4, 2, 2], [-0.3, 2, 2]];
-const TRUNKS = [[-0.205, 2, 0.8], [-0.285, 2, 0.8], [-0.41, 2, 0.8], [-0.53, 2.1, 0.95], [-0.61, 3, 0.9], [-0.65, 3.6, 0.75], [-0.67, 4, 0.7], [-0.68, 4.2, 0.7], [-0.64, 4, 0.75], [-0.48, 3, 0.9], [-0.3, 2.6, 1.0], [-0.16, 2.6, 1.0]];
-const SPINE = [[-6.4, 0.3, 0.02], [-4.6, 0.4, 0.26], [-3.2, 0.42, 0.34], [-1.0, 0.4, 0.27], [2.0, 0.34, 0.12], [4.6, 0.3, 0.02], [TAIL_Z, 0.3, 0.0]];
+const TRUNKS = [[-0.205, 2, 0.8], [-0.285, 2, 0.8], [-0.41, 2, 0.8], [-0.53, 2.1, 0.95], [-0.61, 3, 0.9], [-0.65, 3.6, 0.75], [-0.67, 4, 0.7], [-0.68, 4.2, 0.7], [-0.665, 4, 0.72], [-0.57, 3.4, 0.8], [-0.35, 2.6, 1.0], [-0.16, 2.6, 1.0]];
+const SPINE = [[-6.4, 0.3, 0.02], [-4.6, 0.4, 0.22], [-3.2, 0.42, 0.27], [-1.0, 0.4, 0.22], [2.0, 0.34, 0.1], [4.6, 0.3, 0.02], [TAIL_Z, 0.3, 0.0]];
 // (the engines' barrels: round under the wing's root, drawn out behind to a lozenge)
 const barrels = under => ({ k: 0.42, kDown: under ? 0.3 : 0.02, rows: [[-5.2, 0.44, -0.4, 0.3, 0.1, 0.05, 2, 2.4], [-3.4, 0.5, -0.1, 0.4, 0.27, 0.3, 2, 2.4], [-1.4, 0.6, -0.04, 0.54, 0.46, 0.5, 2, 2.4], [1.4, 0.66, 0.0, 0.6, 0.56, 0.56, 2, 2.2], [3.8, 0.67, 0.0, 0.62, 0.55, 0.54, 1.85, 1.9], [5.6, 0.67, 0.0, 0.64, 0.5, 0.48, 1.5, 1.5], [TAIL_Z, 0.67, 0.0, 0.635, 0.47, 0.45, 1.3, 1.3]] });
 const FORE = B.blended({ base: rows(KEEL), spine: SPINE, tubes: [barrels(false)].map(t => ({ ...t, rows: t.rows.map(r => [r[0], r[1], r[2], r[3], r[4], 0.05, r[6], r[7]]) })) });
@@ -52,7 +52,7 @@ const ROOT_X = 1.1, SEAM = S.SEAM, WY = S.WY;
 const LE = B.line1([[ROOT_X, -2.9], [1.42, -2.1], [1.55, -1.72], [1.7, -1.3], [1.95, -0.78], [2.4, -0.1], [3.0, 0.6], [3.6, 1.24], [4.2, 1.86], [SEAM, 2.04]]), THICK = B.line1([[ROOT_X, 0.022], [1.55, 0.026], [2.2, 0.043], [3.0, 0.057], [4.2, 0.074], [SEAM, 0.074]]);
 const TE = B.line1([[ROOT_X, 6.1], [1.6, 5.78], [2.2, 5.3], [3.0, 4.86], [4.2, 4.62], [SEAM, 4.6]]);
 const wingAt = sign => x => { const st = { le: [sign * x, WY, LE(x)], te: [sign * x, WY, TE(x)], s: x }; st.t = K.chordOf(st) * THICK(clamp(x, ROOT_X, SEAM)); return st; };
-const under = K.under(wingAt(1)), ELEVON = { a: 2.15, b: 4.02, chord: x => lerp(0.98, 0.74, (x - 2.15) / 1.87) };
+const ELEVON = { a: 2.15, b: 4.02, chord: x => lerp(0.98, 0.74, (x - 2.15) / 1.87) };
 const SPANS = [ROOT_X, 1.42, 1.55, 1.68, 1.85, 2.15, 2.45, 2.8, 3.2, 3.6, 4.02, 4.2, SEAM];
 
 // ---- the pipes: a round pipe's pieces made a lozenge
@@ -61,10 +61,13 @@ const PIPE = { start: 6.45, exit: 7.78, r0: 0.5, r1: 0.385, petals: 12 }, WIDE =
 const skinFor = (x, y) => { const edge = K.edgeOf(BODY, TAIL_Z, x, y); return a => { const c = Math.cos(a), s = Math.sin(a), k = 1 / (Math.abs(c) ** SHARP + Math.abs(s) ** SHARP) ** (1 / SHARP), u = c * WIDE, v = s * FLAT, l = Math.hypot(u, v), mid = x * u < 0 ? (Math.abs(x) - 0.2) * l / Math.abs(u) : 9; return Math.min(edge(Math.atan2(v, u)), mid) / (k * l); }; };          // (and never past the middle line)
 
 // ---- the seat
-const CAN = K.hood({ topY, z0: -7.0, z1: -1.9, crown: [-4.72, 0.985], wide: [-5.0, 0.455], end: [-3.45, 0.87, 0.35], lean: 26, bend: 0.92, blunt: 0.66, tail: 0.32 });
-const BOW_Z = -5.72, HEAD = [0, 0.7, -5.02], EYE_Z = -5.37;
+const CAN = K.hood({ topY, z0: -7.35, z1: -0.9, crown: [-4.75, 0.905], wide: [-5.0, 0.455], end: [-2.75, 0.70, 0.33], lean: 28, bend: 0.95, blunt: 0.6, tail: 0.32 });
+const BOW_Z = -5.75, HEAD = [0, 0.62, -5.0], EYE_Z = -5.35;
 
-const RIB = 4.09, BAY = { x0: -0.56, x1: 0.56, z0: -1.3, z1: 3.4, deep: 0.72, every: 0.7, pipes: 3 }, RAIL = { x: 3.0, z0: 1.55, z1: 4.2, drop: 0.2 }, BRAKE = { x: 0.4, z0: 0.9, z1: 2.5 }, GUN = { x: -0.98, z: -3.75 };
+// (all of it is carried inside, in two bays one behind the other in the flat belly between the trunks: the short pair ahead, the long pair behind. Nothing hangs under the wing: that is where the seeds are)
+const BAYS = [{ x0: -0.55, x1: 0.55, z0: -2.25, z1: 0.75, deep: 0.62, every: 0.8, pipes: 3, nz: 6 }, { x0: -0.55, x1: 0.55, z0: 0.87, z1: 5.17, deep: 0.76, every: 0.8, pipes: 3, nz: 6 }];
+const inBay = ([x, y, z]) => [1, -1].map(s => ({ at: [s * x, y, z], bay: true, leave: [s * x, -1.5, z - 0.4] }));
+const RIB = 4.09, BRAKE = { x: 0.4, z0: 0.9, z1: 2.5 }, GUN = { x: -0.98, z: -3.75 };
 
 // the gun fires through a slit in the shoulder, flush with it: pointed ahead, square behind
 const gunport = () => K.surface([[-0.46, 0.002], [-0.3, 0.011], [-0.05, 0.016], [0.14, 0.016]].map(([dz, w]) => [-w, 0, w].map(d => [GUN.x + d, topY(GUN.z + dz, GUN.x + d) + 0.007, GUN.z + dz])), K.DARK_UV, [0, 1, 0]);
@@ -112,9 +115,8 @@ export function* steps({ far = false } = {}) {
     const b = K.airbrake({ x0: -BRAKE.x, x1: BRAKE.x, z0: BRAKE.z0, z1: BRAKE.z1, skinY: topY, uv: uvTop, nx: 6 });
     F.mover(out, 'brake', b.moving, b.hinge.origin, b.hinge.axis, { brake: 50 * DEG, max: 55 * DEG });
     if (!plain) dark.push(b.well);
-    dark.push(...K.probes(BODY, [-8.3]), aerial('shark', 3.55, topY), K.blade(0, bottomY(4.4, 0), 4.4, -1), gunport());
+    dark.push(...K.probes(BODY, [-8.3]), aerial('shark', 3.55, topY), K.blade(0, bottomY(-3.9, 0), -3.9, -1), gunport());
     for (const s of [1, -1]) {
-      skin.push(...F.rail(s * RAIL.x, under(2.9, RAIL.x), RAIL.z0, RAIL.z1, RAIL.drop));
       lights.push(F.bodyStrip(BODY, s, -7.0, -6.3, 0.83, 0.92));
       if (plain) continue;
       // jacks of the elevon, the engines' doors, a flush scoop on each shoulder for the generators
@@ -132,7 +134,7 @@ export function* steps({ far = false } = {}) {
   if (can.fairing) skin.push(can.fairing);
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(noz), bores: K.merge(bores), discs });
   if (!far) Object.assign(out, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: K.merge(lights) });
-  if (!far && !plain) out.bays = [BAY];
+  if (!far && !plain) out.bays = BAYS;
 
   const E = S.EDGE, tip = [S.TIP_X, E.wingY(S.TIP_X), E.STE(S.TIP_X) - 0.05], lamp = [4.08, WY, LE(4.08) + 0.05];
   out.anchors = {
@@ -143,7 +145,7 @@ export function* steps({ far = false } = {}) {
     mist: [{ wing: [[1.5, LE(1.5)], [2.4, LE(2.4)], [SEAM, LE(SEAM)], [SEAM, TE(SEAM)], [1.5, TE(1.6)]], y: WY, rise: 0 }],
     gun: [GUN.x, topY(GUN.z, GUN.x) + 0.01, GUN.z - 0.15],
     trait: [1, -1].map(s => [s * S.SX, WY, S.MID]),          // the middle of each seed as it sits on the wing, right and left: what S.flying() is built round
-    rails: [...[1, -1].map(s => [s * RAIL.x, under(2.9, RAIL.x) - RAIL.drop - 0.066, 2.75]), ...[1, -1].map(s => ({ at: [s * 0.27, -0.085, 1.05], bay: true, leave: [s * 0.27, -1.5, 0.7] }))],
+    rails: [...inBay([0.32, -0.15, -0.75]), ...inBay([0.27, 0.0, 2.95])],
   };
   const wing = [[1.6, LE(1.6)], [S.TIP_X, E.SLE(S.TIP_X)], [S.TIP_X, E.STE(S.TIP_X)], [SEAM, TE(SEAM)], [1.6, TE(1.6)]];
   out.paint = {

@@ -185,6 +185,7 @@ if (!only) {
   crown('price', SHOP.find(a => a.price > 0).id); crown('having no weak point', 'sf26'); crown('the smallest circle', best('circle', -1));
   crown('being hard to see', bestOf(a => a.quiet ?? 1)); crown('seeing far', bestOf(a => a.eyes ?? 1)); crown('turning and rolling together', bestOf(both)); crown('keeping its speed in a turn', bestOf(a => a.fly.grip ?? 1));
   crown('armour with a load', bestOf(laden)); crown('being fast and slow', bestOf(wide)); crown('flying slowly', bestOf(a => a.fly.stall ?? 1, -1)); crown('giving the least away', bestOf(a => (a.id === 'sf26' ? 0 : even(a))));
+  for (const a of AIRFRAMES) if (a.trait) crown(`the one thing only it can do (${a.trait.word})`, a.id);          // (round 42)
   check('each is the best at something', ids.every(id => tops[id]?.length), ids.map(id => `${id}: ${tops[id]?.join(' and ') ?? 'NOTHING'}`).join('; '));
   // spread: the nine are far enough apart to feel different
   const spread = key => Math.max(...ids.map(id => flown[id][key])) / Math.min(...ids.map(id => flown[id][key]));
