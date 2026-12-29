@@ -80,7 +80,8 @@ The big noise had lost its numbers' upper half on chips that keep whole numbers 
 - **Dusk**: the sun on its clouds is gold and no longer brick red (`low` in `World.applyAtmosphere`), redder below than above (`low3`), and half as strong again (`DUSK_SUN` in sky.js, which world.js begins with).
 - `solid()`, `eaten` and `aslant` are said a second time in `World.cloudAt`: `tools/skycloudtest.node.mjs` holds the two together.
 - **The burner in a cloud** (`cloud-wake.js`) was drawn a hundred times over: every ribbon and shred not yet used took itself for the glow, a white disc that hid him. One glow now, as bright as the hour allows; the light it lends the cloud itself (`uMoK.x`, moment.js) is a fifth. Four tenths of his own aircraft always come through the mist (VEIL_MAIN in jet.js).
-- **Tried and taken back**: broader shoulders for the far towers of dusk, night and rainbow (`settle` in sky-clouds.js): they stayed tents. It is the cover that narrows upward, not the map's height. And thinner air at dusk and dawn: hardly to be seen.
+- **Heads, waists and shoulders**: far towers were tents and slabs with a sloping roof. A great cloud draws in on the way up, here less and there more, by the noise's own great lumps (`side` in `solid()`), and in `settle` (sky-clouds.js) its map is a dome with heads a mile apart and no longer a cone.
+- **Tried and taken back**: thinner air at dusk and dawn: hardly to be seen.
 
 ## What a cloud is made of (round 15)
 

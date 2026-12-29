@@ -110,7 +110,8 @@ vec2 solid(vec4 n, vec4 w, float h, float hr, float lod) {
   // (near its rim a heap's foot is bitten as deep as its top: the outline of the map alone was a smooth line, and from below a cloud was cut out of paper)
   float bite = mix(0.76 + 0.44 * saturate(1.455 - 1.82 * w.r), 1.0, smoothstep(0.02, 0.55, hb)) * (1.0 - 1.5 * fill); if (LOOK.w > 0.0) bite += 2.0 * LOOK.w * (1.0 - smoothstep(0.0, 0.2, hb));
   // (its base lies level, but not like a table: hollows and udders a hundred metres deep, or from below it was one flat grey)
-  float side = 1.0 - min(w.r * mix(1.5, 1.12, big), 1.0), roof = smoothstep(1.0 - min(0.75, 0.155 / max(w.g, 0.04)), 1.0, hr);
+  // (round 37: and a great one draws in on the way up, here less and there more, by the noise's own great lumps: heads, waists and shoulders. As broad above as below, its map drawn straight up, it was a slab with a sloping roof)
+  float side = 1.0 - min(max(w.r - big * hr * (0.86 - 0.80 * n.g), 0.0) * mix(1.5, 1.12, big), 1.0), roof = smoothstep(1.0 - min(0.75, 0.155 / max(w.g, 0.04)), 1.0, hr);
   float heap = max(1.0 - sqrt(side * side + roof * roof), 0.0) * smoothstep(0.0, 0.03 + 0.45 * saturate(0.74 - n.b), hb) * (0.6 + 0.4 * thin) * 1.28 - 0.19 * roof - bite * (1.0 - bump);
   return vec2(mix(x, heap, uDrift.z), mix(covH, mix(1.05, 0.48, big), uDrift.z));
 }
