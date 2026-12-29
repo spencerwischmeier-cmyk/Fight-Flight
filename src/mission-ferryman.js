@@ -19,7 +19,7 @@ export const FERRYMAN = {
   lives: 5, par: 420, ranks: { S: 14200, A: 12000, B: 9400, easy: { S: 11600, A: 10300, B: 8000 }, hard: { S: 17200, A: 14000, B: 10500 } }, whys: { town: 'The Ferryman reached the Stiltmarket' },
   hints: { town: 'The cranes push it along: every crane and every paddle house gone makes it slower.', down: 'Watch for the words across the picture: climb for the water, dive for the fire in the sky.' },
   goal: { island: 'The Sleeping Pool', reach: 2600 },
-  start: { at: { x: UP[1][0], z: UP[1][1], y: 104, toward: { x: UP[4][0], z: UP[4][1] } } },          // (low over the water, between the trees: down there one hears the frogs, and hears it when they stop)
+  start: { at: { x: UP[6][0], z: UP[6][1], y: 104, toward: { x: UP[9][0], z: UP[9][1] } } },          // (low over the water, between the trees: down there one hears the frogs, and hears it when they stop)
   words: { 'The Sleeping Pool': 'ISLAND', 'The island': 'ISLAND' },
   calls: { win: 'a50Win' },
   phases: [

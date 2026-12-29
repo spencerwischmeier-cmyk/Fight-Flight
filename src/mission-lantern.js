@@ -72,7 +72,8 @@ const HUTS = CAMP.huts.map(h => ({ u: h.u, v: h.v }));
 export class Lantern extends Veil {
   static UP = UP;
   constructor(...a) {
-    super(...a); const w = this.was; this.eyes = new Unseen(this, { eyes: CAMP.towers.filter((_, i) => i % 2 === 0).map(t => ({ ...L(t.x, t.z), h: 18, name: 'A tower', reach: 2700, low: 700 })) }); this.eyes.rest = 4; this.unseen = w?.unseen ?? true; if (w) this.eyes.off = true;
+    super(...a); const w = this.was; this.eyes = new Unseen(this, { eyes: CAMP.towers.filter((_, i) => i % 2 === 0).map(t => ({ ...L(t.x, t.z), h: 18, name: 'A tower', reach: 2700, low: 700 })), words: ['Unseen', 'In sight'] });          // (short: the notices stand beside them)
+    this.eyes.rest = 4; this.unseen = w?.unseen ?? true; if (w) this.eyes.off = true;
     this.pits = []; this.towers = []; this.pitsLeft = w?.pits ?? [0, 1, 2, 3]; this.towersLeft = w?.towers ?? [0, 1, 2, 3, 4, 5]; this.marksHut = new Map(); this.huts = w?.huts ?? 0; this.drove = null; this.fleet = new Boats(this); this.helis = []; this.whistler = null; this.wT = -1; this.aboard = w?.aboard ?? false; this.shots = w?.shots ?? 0; this.boatsDown = w?.boats ?? 0;
     this.lampAt = CAMP.towers.map(() => new THREE.Vector3()); this.lamps = CAMP.towers.map(() => ({ h: 0, v: 0.1, out: false, on: false })); this.beams = null; this.lit = 0; this.camp0 = false;
   }
