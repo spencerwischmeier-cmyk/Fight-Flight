@@ -38,5 +38,7 @@ export function pilots(T) {
     }
     const b = J.bars.find(b => !b.open); if (b) { const c = b.cars.find(c => !c.dead && c.e.alive); if (c) { T.strafe(c.e, { close: 300, back: 1700 }); return; } } const l = J.lorries.find(r => !r.dead && !r.safe) ?? J.lorries[0]; if (l) toward({ x: l.e.pos.x, y: l.e.pos.y + 500, z: l.e.pos.z }); hills(200);
   };
+  // a thumb on glass: a third of a second late, never quite steady, and it lets go of the trigger late as well
+  for (const id of ['three-steps', 'the-flood']) { const fly = by[id]; by[id] = how => { fly(how === 'thumb' ? null : how); if (how !== 'thumb') return; const h = s1.hand ??= { x: 0, y: 0, q: [], t: 0, wx: 0, wy: 0 }; h.t++; if (h.t % 24 === 0) { h.wx = (Math.random() - 0.5) * 0.34; h.wy = (Math.random() - 0.5) * 0.26; } h.q.push([inp.x + h.wx, inp.y + h.wy, inp.gun]); const [x, y, g] = h.q.length > 18 ? h.q.shift() : h.q[0]; h.x += (x - h.x) * 0.2; h.y += (y - h.y) * 0.2; inp.x = Math.max(-1, Math.min(1, h.x)); inp.y = Math.max(-1, Math.min(1, h.y)); inp.gun = g; }; }
   return by;
 }
