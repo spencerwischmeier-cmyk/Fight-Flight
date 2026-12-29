@@ -6,6 +6,7 @@
 //   w (vec4, how much of each of the four grounds), back (-1 in a hollow, 1 on the back of a ridge), open (0 to 1, how much sky it sees), mid, big, fine (noise 330 m, 2,900 m and 41 m across, about 0.5), dist, rd (metres from the eye, the way there)
 // `AREA.glsl.beds`: metres to be added to the height as the beds of the rock read it (land, vWorld, big, mid, fine are there): where they swell, thin out or bend.
 //   and to change: alb (its colour), N (the way it faces, with its small relief), gloss (0 to 1: how much it shines), rocky, open
+// `AREA.glsl.relief`: see delta-roof.js, BANK_GLSL. `AREA.glsl.mirror`: what a river mirrors (far9: the sky's light, r9: the way there, f9: how much of a mirror it is), before the trees of the bank are laid over it; `AREA.glsl.road`: the sun's road on it, road9.
 // `AREA.glsl.light` comes after the light is laid on and before the haze: there is col as well (the finished colour) and uLamps (how brightly lamps show under this sky).
 import { AIR_GLSL } from '../air.js';
 import { CLOUD_SUN, DAY_SHADE, ROCK_PARS } from '../land-worn.js';
@@ -174,11 +175,11 @@ const RIVER_LIGHT = (A, L) => /* glsl */`
   if (river > 0.0 && fallK < 0.9) {
     float block9 = 0.0; vec3 r9 = reflect(rd, normalize(mix(rN, vec3(0.0, 1.0, 0.0), 0.5 * night9))); r9.y = abs(r9.y) + 0.002; r9 = normalize(r9); float g9 = 1.0 - clamp(dot(-rd, rN), 0.0, 1.0), f9 = 0.02 + 0.90 * g9 * g9 * g9 * g9 * g9, flat9 = max(length(r9.xz), 1e-3);
     float shine9 = 0.06 + f9; f9 = mix(f9, 0.34 + 0.62 * g9 * g9, night9); vec3 far9 = skyAt(r9) * (0.75 + 0.25 * vCloud) * mix(1.0, clamp(uAmbK / 8.0, 1.0, 3.2), night9);      // (and by night more of the mirror, or whoever looks down on it sees a black hole)
-   
-    // the trees on the bank the glance is thrown to (none over a bar of sand, nor where they stand back from a beach): how far that is, asked of the picture of shores forty metres on
+
+${A.glsl?.mirror ?? ''}    // the trees on the bank the glance is thrown to (none over a bar of sand, nor where they stand back from a beach): how far that is, asked of the picture of shores forty metres on
     { float on9 = (texture2D(uOpen, uv2 + r9.xz / flat9 * 40.0 / (2.0 * uHalf)).g - 0.50196) * 255.0, near9 = clamp((shoreM - on9) / 40.0, 0.0, 1.0), way9b = shoreM / max(near9, 0.05), wall9 = ${A.river?.coast ? `mix(${Number(A.river.coast).toFixed(1)}, ${Number(A.river?.trees ?? 26).toFixed(1)}, smoothstep(2.0, 16.0, vWorld.y))` : Number(A.river?.trees ?? 26).toFixed(1)} / max(way9b, 2.0);
       float in9 = smoothstep(1.45, 0.60, r9.y / flat9 / wall9) * step(shoreM, 120.0) * smoothstep(0.05, 0.3, near9);${L ? ` if (in9 > 0.0) in9 *= smoothstep(0.08, 0.55, textureLod(uGround, uv + r9.xz / flat9 * (way9b + 55.0) / (2.0 * uHalf), 2.0)[${A.grounds.indexOf(L)}]);` : ''} block9 = in9; far9 = mix(far9, ${L ? `vec3(${L.colour.map(x => Number(x * 0.55).toFixed(4)).join(', ')})` : 'alb * 0.5'} * (amb * 1.4 + sunE * 0.10 * sun), in9); }
-    float spark9 = pow(max(dot(r9, uSunDir), 0.0), 220.0) * 9.0 + pow(max(dot(r9, uSunDir), 0.0), 24.0) * 0.16; vec3 road9 = sunE * sun * spark9 * shine9;
+    float spark9 = pow(max(dot(r9, uSunDir), 0.0), 220.0) * 9.0 + pow(max(dot(r9, uSunDir), 0.0), 24.0) * 0.16; vec3 road9 = sunE * sun * spark9 * shine9;${A.glsl?.road ?? ''}
     // (the moon's road by night: narrow, long, broken by the ripples into dashes that lie across it, gone where trees stand before the moon, and never whiter than nine times the sky it lies in, far under the moon itself: as the sun's glitter is made it was a burnt white blot)
     if (night9 > 0.0) { float up9 = max(-rd.y, 1e-3), len9 = max(length(rd.xz), 1e-3); vec2 on9 = rd.xz / len9, side9 = vec2(-on9.y, on9.x); float az9 = dot(uSunAz, side9), el9 = up9 / len9 - uSunDir.y / max(length(uSunDir.xz), 0.05), road1 = 0.0;
       if (dot(on9, uSunAz) > 0.0 && abs(az9) < 0.30) { vec2 q9 = vec2(dot(p, vec2(-uSunAz.y, uSunAz.x)) / 61.0, dot(p, uSunAz) / 13.0) + vec2(0.9, 1.7) * (mid - 0.5) + vec2(0.5, 0.8) * (fine - 0.5); float m9 = max(0.0, log2(metres * 128.0 / 26.0)), d9 = 0.62 * textureLod(uNoise, q9 + vec2(0.02, -0.11) * uTime, m9).r + 0.38 * textureLod(uNoise, q9 * 2.3 + vec2(-0.03, 0.17) * uTime, m9 + 1.0).g, wide1 = 0.035 + 0.075 * d9 + 0.05 * smoothstep(0.0, 0.5, up9 / len9);

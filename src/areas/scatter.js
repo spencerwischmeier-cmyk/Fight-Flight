@@ -123,7 +123,7 @@ void main() {
   vec2 at9 = cameraPosition.xz + foot.xz; float gold1 = smoothstep(0.50, 0.64, textureLod(uNoise, at9 / 610.0 + 0.23, 0.0).g) * smoothstep(1050.0, 1500.0, ground) > 0.35 + 0.65 * own.z ? 1.0 : 0.0; if (gold1 > 0.5) col1 = 3.0; else if (seen1 < 26.0 && fract(own.x * 5.3 + own.z * 9.1) < 0.05 + 0.55 * smoothstep(1600.0, 1880.0, ground)) { row1 = 3.0; down1 = 0.0; col1 = floor(own.z * 3.999); if (col1 == 1.0 && own.y > 0.3) col1 = 3.0; }
 #else
   // (what stands in the water at a bank: a card on its foot)
-  up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.55 * smoothstep(0.15, 0.70, -in1.y))); from = foot + up * (position.y * 0.5 + 0.485) * wide - in1 * wide * 0.16 + right * position.x * wide * 0.5; float col1 = ground < 4.5 ? (pick1 < 0.80 ? 0.0 : 3.0) : 1.0 + floor(min(pick1 * 2.25, 1.0 + 0.6 * pick1 + 0.5)); if (hung > -1e3) { row1 = pick1 < 0.45 ? 3.0 : 0.0; col1 = pick1 < 0.45 ? 1.0 : floor(own.y * 3.999); }
+  up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.55 * smoothstep(0.15, 0.70, -in1.y))); from = foot + up * (position.y * 0.5 + 0.485) * wide - in1 * wide * 0.16 + right * position.x * wide * 0.5; float col1 = ground < 4.5 ? (pick1 < 0.80 ? 0.0 : 3.0) : pick1 < 0.10 ? 2.0 : 0.0; if (hung > -1e3 || (ground >= 4.5 && pick1 >= 0.10)) { row1 = 0.0; col1 = floor(own.y * 3.999); }      // (heads that lean out. The curtain of lianas is a square, and dark: along a river it was a row of black boxes)
 #endif
   vUv = position.xy; vPic = vec4(col1, down1, row1, own.y < 0.5 ? 1.0 : -1.0); vSun = vec3(dot(uSunDir, right), dot(uSunDir, up), dot(uSunDir, cross(right, up))); vTop = vec3(0.0, up.y, cross(right, up).y);
 #else
@@ -202,7 +202,10 @@ void main() {
   if (vPic.y > 0.0) t = mix(t, texture2D(uPics, at1 + vec2(0.0, 0.5), FINER), vPic.y);
 #elif CROWN == 4
   if (vPic.y > 0.0) t = mix(t, texture2D(uPics, at1 + vec2(0.0, 0.25), -0.9), vPic.y);
-#elif CROWN != 3
+#else
+#if CROWN == 3
+  if (vPic.z < 0.5)
+#endif
   if (vPic.y > 0.0) t = mix(t, texture2D(uPics, vec2(at1.x, (vUv.y * 0.494 + 1.5) / 4.0), FINER), vPic.y);
 #endif
   if (t.a < 0.36) discard;

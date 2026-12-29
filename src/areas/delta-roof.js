@@ -8,7 +8,7 @@ export const roofWords = (leaf, colour, scale) => /* glsl */`
   vec3 leafy = vec3(0.0), lean5 = vec3(0.0); float roof = w[${leaf}], reach5 = 1.0;
   if (roof > 0.02) {
     // (from above; a wall of trees from its side, or the picture would run down it in streaks)
-    vec2 p5 = p, x5 = goX, y5 = goY; if (flat1.y < 0.84) { bool east5 = abs(flat1.x) > abs(flat1.z); float d5 = 0.35, h5 = 1.1; p5 = east5 ? vec2(p.y, vWorld.y * h5 + p.x * d5) : vec2(p.x, vWorld.y * h5 + p.y * d5); x5 = east5 ? vec2(goX.y, goX3.y * h5 + goX.x * d5) : vec2(goX.x, goX3.y * h5 + goX.y * d5); y5 = east5 ? vec2(goY.y, goY3.y * h5 + goY.x * d5) : vec2(goY.x, goY3.y * h5 + goY.y * d5); }
+    vec2 p5 = p, x5 = goX, y5 = goY; if (wall9 > 0.5) { p5 = vec2(dot(p, normalize(vec2(-flat1.z, flat1.x))), side9 * 1.15 + 0.3 * p.x); } else if (flat1.y < 0.84) { bool east5 = abs(flat1.x) > abs(flat1.z); float d5 = 0.35, h5 = 1.1; p5 = east5 ? vec2(p.y, vWorld.y * h5 + p.x * d5) : vec2(p.x, vWorld.y * h5 + p.y * d5); x5 = east5 ? vec2(goX.y, goX3.y * h5 + goX.x * d5) : vec2(goX.x, goX3.y * h5 + goX.y * d5); y5 = east5 ? vec2(goY.y, goY3.y * h5 + goY.x * d5) : vec2(goY.x, goY3.y * h5 + goY.y * d5); }
     // (once at its own size and once larger and turned, taking turns by the hectare, so that no piece of it is seen to come again)
     const float s5 = ${f(scale)}; const mat2 t5 = mat2(0.81, 0.586, -0.586, 0.81) / 1.37;
     float n2 = vVeil.z, pick5 = smoothstep(0.46, 0.54, vSlow.y + 0.35 * (mid - 0.5)); vec4 c5 = vec4(0.0);
@@ -23,7 +23,8 @@ export const roofWords = (leaf, colour, scale) => /* glsl */`
     if (far5 > 0.0) { const mat2 e5 = mat2(0.39, 0.92, -0.92, 0.39) / 73.0; float l5b = max(0.0, log2(across5 * 128.0 / 73.0)); n5b = textureLod(uNoise, e5 * p + 0.3, l5b).g - 0.5; emb5 = n5b + 0.5 - textureLod(uNoise, e5 * (p + uSunAz * 7.0) + 0.3, l5b).g; }      // (a crown is a hump of this noise: lighter toward the light than behind)
     leafy *= mix(0.10 + 1.22 * deep5, 0.60 + 0.9 * (deep5 - 0.45), far5 * 0.6) * max(1.0 + 0.30 * (fine - 0.5) + n5a * (0.30 + 1.1 * far5) + n5b * 1.0 * far5 + emb5 * (1.2 + 2.4 * vVeil.x) * far5, 0.22);
     leafy *= mix(0.55, 1.0, smoothstep(300.0, 760.0, dist));      // (near by, and as far as a phone that has to save still lays them, the trees of scatter.js stand on it, and what is seen of it is what lies between them)
-    { float side5 = smoothstep(0.08, 0.28, 1.0 - flat1.y); if (side5 > 0.0) { float a5 = shoreM > -40.0 && bank0 > 0.01 ? textureLod(uNoise, p / 83.0 + 0.3, max(0.0, log2(metres * 128.0 / 83.0))).r - 0.5 : 0.0; leafy *= 1.0 - (0.34 - 0.24 * bank0) * side5; leafy *= mix(1.0, (0.55 + 0.95 * smoothstep(-4.0, -15.0, shoreM + 14.0 * a5)) * (1.0 + 2.6 * a5), side5 * bank0); } }      // (the side of a wall of trees: what is behind the leaves of those in front; along a river it is no slab: heads that lean out over the water with the light on them, and dark between and under them)
+    if (wall9 > 0.5) { vec2 n6 = textureLod(uNoise, p5 / 47.0 + 0.3, max(0.0, log2(metres * 128.0 / 47.0))).rg - 0.5; leafy *= (0.26 + 0.86 * smoothstep(0.02, 0.92, high9 + 0.55 * n6.x)) * (1.0 + 1.5 * n6.y); }      // (the side of the forest over a river: heads that lean out with the light on them, one over the other, and dark between and under them)
+    else { float side5 = smoothstep(0.08, 0.28, 1.0 - flat1.y); if (side5 > 0.0) { float a5 = shoreM > -40.0 && bank0 > 0.01 ? textureLod(uNoise, p / 83.0 + 0.3, max(0.0, log2(metres * 128.0 / 83.0))).r - 0.5 : 0.0; leafy *= 1.0 - (0.34 - 0.24 * bank0) * side5; leafy *= mix(1.0, (0.55 + 0.95 * smoothstep(-4.0, -15.0, shoreM + 14.0 * a5)) * (1.0 + 2.6 * a5), side5 * bank0); } }      // (the side of a wall of trees: what is behind the leaves of those in front; along a river it is no slab: heads that lean out over the water with the light on them, and dark between and under them)
     // (how it faces: every crown its own way, and farther off heaps of crowns)
     float l5h = max(0.0, log2(across5 * 128.0 / 143.0)); vec2 ph5 = mat2(0.94, 0.34, -0.34, 0.94) * p / 143.0; vec2 heap5 = vec2(textureLod(uNoise, ph5 + 0.13, l5h).b, textureLod(uNoise, ph5 + 0.61, l5h).b) - 0.5; lean5 = vec3(n5.x * 0.80 + heap5.x * (0.4 + 1.1 * far5), 0.0, n5.y * 0.80 + heap5.y * (0.4 + 1.1 * far5)) * roof; reach5 = mix(1.0, smoothstep(0.08, 0.55, deep5) * 1.12, roof * (1.0 - 0.6 * far5)); reach5 *= 1.0 - (0.55 - 0.25 * bank0) * roof * smoothstep(0.15, 0.5, 1.0 - flat1.y);      // (a wall of trees shades itself: with the sun low it stood there like a bank of clay)
     if (uDayK.w > 0.0) reach5 *= 1.0 - 0.80 * uDayK.w * roof * smoothstep(0.05, 0.80, dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz));      // (whoever looks toward a low sun sees the side of every crown that is in its own shade. Painted flat they were all lit, and the forest beyond the last standing trees a dry plain with bushes on it)
@@ -34,10 +35,10 @@ export const roofWords = (leaf, colour, scale) => /* glsl */`
 // like the teeth of a saw. So the squares are only the screen that this is painted on. A look goes in a straight line; where it comes down through the height of the tree tops (vRel.y over the water), is there forest? Then that is what he sees, and not what lies behind it. If
 // not, it goes on down until it meets the side of the forest, or the mud, or the water. The picture of shores says to the metre where they are, and it is smooth. p, land, uv, uv2, flat1, metres, goX, goY, mid and fine are moved to the place that is really seen.
 export const BANK_PARS = /* glsl */`
-float wall9 = 0.0, high9 = 0.0;      // (1: this is the side of the forest; how high up it, 0 at the water to 1 at the tops)
-float forestAt(vec2 at, vec2 at0) {      // metres to the edge of the forest: over 0 in it
-  vec2 u = at / (2.0 * uHalf) + 0.5 + 0.5 / UGRID; float s = (textureLod(uOpen, u + 0.5 / UGRID, max(0.0, log2(metres / 60.0))).g - 0.50196) * 255.0, f = textureLod(uGround, u, max(0.0, log2(metres / 30.0))).r; vec2 n = textureLod(uNoise, at0 / 71.0, max(0.0, log2(metres * 128.0 / 71.0))).rg - 0.5;
-  return min(-8.0 - s, f > 0.95 ? 200.0 : f < 0.05 ? -20.0 : (f - 0.5) * 26.0 + 7.0) + 20.0 * n.x + 7.0 * n.y; }
+float wall9 = 0.0, high9 = 0.0, side9 = 0.0, shade9 = 1.0;      // (1: this is the side of the forest; how high up it, 0 at the water to 1 at the tops)
+float forestAt(vec2 at, vec2 at0, float up) {      // metres to the edge of the forest: over 0 in it (up: how high over the water, 0 to 1: heads hang out over it, and under them it stands back)
+  vec2 u = at / (2.0 * uHalf) + 0.5 + 0.5 / UGRID; float s = (textureLod(uOpen, u + 0.5 / UGRID, max(0.0, log2(metres / 60.0))).g - 0.50196) * 255.0, f = textureLod(uGround, u, max(0.0, log2(metres / 30.0))).r; vec2 n = textureLod(uNoise, (at0 + up * vec2(31.0, -23.0)) / 71.0, max(0.0, log2(metres * 128.0 / 71.0))).rg - 0.5;
+  return min(-8.0 - s, f > 0.95 ? 200.0 : f < 0.05 ? -20.0 : (f - 0.5) * 26.0 + 7.0) + 24.0 * n.x + 12.0 * n.y - 5.0 * smoothstep(0.45, 0.0, up); }
 `;
 export const BANK_GLSL = /* glsl */`
   float px9 = dist * 0.5 * (length(dFdx(rd)) + length(dFdy(rd)));
@@ -46,16 +47,17 @@ export const BANK_GLSL = /* glsl */`
     float s9 = (textureLod(uOpen, uv2, 0.0).g - 0.50196) * 255.0;
     if (s9 > -100.0 || a9 < top9 - 0.5) {
       float t0 = m9 < -1e-4 ? (a9 - top9) / -m9 : -1e6; bool over9 = t0 > -0.98 * far9; t0 = max(t0, -0.98 * far9);
-      if (over9 && forestAt(land + go9 * t0, p + go9 * t0) > 0.0) { hit9 = 1; moved9 = t0; }
+      if (over9 && forestAt(land + go9 * t0, p + go9 * t0, 1.0) > 0.0) { hit9 = 1; moved9 = t0; }
       else {
-        float low9 = a9 * smoothstep(5.0, 11.0, a9), t1 = m9 < -1e-4 ? min(low9 / -m9, 200.0) : 200.0, t = 0.0, c = t0 > -0.01 ? -1.0 : forestAt(land, p);
-        if (c >= 0.0) { hit9 = 2; for (int i = 0; i < 4; i++) { t = max(t - max(min(c, 60.0), 0.5), t0); c = forestAt(land + go9 * t, p + go9 * t); if (c < 0.6) break; } moved9 = t; }
-        else if (low9 > 0.0 || m9 > -1e-4) { t = min(1.0, t1); for (int i = 0; i < 6; i++) { c = forestAt(land + go9 * t, p + go9 * t); if (c > -1.0) { hit9 = 2; break; } if (t >= t1) break; t = min(t - c, t1); } moved9 = t; if (hit9 == 0) { if (m9 < -1e-4) hit9 = 3; else moved9 = 0.0; } }
+        float low9 = a9 * smoothstep(5.0, 11.0, a9), t1 = m9 < -1e-4 ? min(low9 / -m9, 200.0) : 200.0, t = 0.0, c = t0 > -0.01 ? -1.0 : forestAt(land, p, a9 / top9);
+        if (c >= 0.0) { hit9 = 2; for (int i = 0; i < 4; i++) { t = max(t - max(min(c, 60.0), 0.5), t0); c = forestAt(land + go9 * t, p + go9 * t, clamp((a9 + m9 * t) / top9, 0.0, 1.0)); if (c < 0.6) break; } moved9 = t; }
+        else if (low9 > 0.0 || m9 > -1e-4) { t = min(1.0, t1); for (int i = 0; i < 6; i++) { c = forestAt(land + go9 * t, p + go9 * t, clamp((a9 + m9 * t) / top9, 0.0, 1.0)); if (c > -1.0) { hit9 = 2; break; } if (t >= t1) break; t = min(t - c, t1); } moved9 = t; if (hit9 == 0) { if (m9 < -1e-4) hit9 = 3; else moved9 = 0.0; } }
         else hit9 = 3;
       }
     }
     if (hit9 > 0) {
       vec2 by9 = go9 * moved9; p += by9; land += by9; uv += by9 / (2.0 * uHalf); uv2 = uv + 0.5 / UGRID; high9 = clamp((a9 + m9 * moved9) / max(top9, 1.0), 0.0, 1.0); bank0 = hit9 < 3 ? vRel.z : 0.0;
+      side9 = vWorld.y - a9 + high9 * top9; if (hit9 == 3 && s9 < 60.0) shade9 = mix(0.42, 1.0, smoothstep(-1.0, 13.0, -forestAt(land, p, 0.6)));      // (the mud under the first branches, and the water beside it)
       if (hit9 == 2) { wall9 = 1.0; vec2 e9 = vec2(24.0 / (2.0 * uHalf), 0.0), w9 = vec2(textureLod(uOpen, uv2 + e9, 0.0).g - textureLod(uOpen, uv2 - e9, 0.0).g, textureLod(uOpen, uv2 + e9.yx, 0.0).g - textureLod(uOpen, uv2 - e9.yx, 0.0).g); w9 = normalize(w9 - go9 * 0.01); flat1 = normalize(vec3(w9.x, 0.45, w9.y)); metres = px9; goX = vec2(px9, 0.0); goY = vec2(0.0, px9); }
       else if (a9 < top9 - 0.5) { float k9 = smoothstep(0.5, 3.0, top9 - a9); flat1 = normalize(mix(flat1, vec3(0.0, 1.0, 0.0), k9)); float n9 = max(-rd.y, 0.03); metres = mix(metres, px9 * max(inversesqrt(n9), 0.26 / n9), k9); goX = mix(goX, vec2(-go9.y, go9.x) * px9, k9); goY = mix(goY, go9 * px9 / n9, k9); }
       lodM = log2(metres); vec2 q9 = p + vWorld.y * vec2(0.30, 0.20); mid = textureLod(uNoise, q9 / 330.0, max(0.0, lodM - 1.4)).r; fine = textureLod(uNoise, q9 / 41.0, lodM + 2.632268).g;
@@ -65,6 +67,7 @@ export const BANK_GLSL = /* glsl */`
 // The rivers as they are from above (the land's own water, land-shader.js, has ripples, froth and mirror, all of them gone by 700 metres: from there it was beige paint). The current draws what it carries out into streaks a quarter of a mile long, pale and dark;
 // along the inner banks lie shoals and bars of sand, drawn out the same way; and the wind roughens it in fields, darker, for they lean toward whoever looks
 export const WATER_PARS = /* glsl */`
+uniform mat4 projectionMatrix; float rough9 = 0.0;      // (rough9: how much wind lies on the river)
 float pond9 = 0.0;      // (still water on the land: how much of a mirror it is)
 float blackOf(vec2 at) { return smoothstep(600.0, -600.0, at.x + 5200.0 - (at.y + 8800.0) * 0.175 + 9999.0 * step(at.y, -9000.0)); }      // (the country of the Black Water, west of a line)
 `;
@@ -73,16 +76,27 @@ export const WATER_GLSL = /* glsl */`
     // (how far across it a point lies is told by the picture of shores: lines that keep to the banks, wandering, drawn out along it. In the middle of a wide one, where that says nothing more, great slow swirls)
     float m8 = metres * 0.6; vec2 slow8 = textureLod(uNoise, p / 570.0 + 0.21, 0.0).rg; float n8 = slow8.g, s8 = shoreM + 90.0 * (n8 - 0.5) + 30.0 * (mid - 0.5), t8 = dot(p, vec2(0.00052, 0.00037)); vec2 x8 = vec2(m8, 0.0), y8 = vec2(0.0, m8 * 0.0006);
     float a8 = textureGrad(uNoise, vec2(s8 / 410.0, t8), x8 / 410.0, y8).g - 0.5, b8 = textureGrad(uNoise, vec2(s8 / 131.0 + 0.4, t8 * 3.1), x8 / 131.0, y8 * 3.0).r - 0.5; { float mid8 = smoothstep(70.0, 118.0, shoreM); if (mid8 > 0.0) { vec2 q8 = p / 1150.0 + 0.06 * vec2(n8, mid); a8 = mix(a8, 0.62 * (textureLod(uNoise, q8, max(0.0, log2(metres * 128.0 / 1150.0))).r - 0.5), mid8); b8 = mix(b8, 0.42 * (textureLod(uNoise, q8.yx * 3.7, max(0.0, log2(metres * 128.0 / 310.0))).g - 0.5), mid8); } }
-    float streak8 = smoothstep(-0.13, 0.13, a8 + 0.7 * b8 + 0.25 * (n8 - 0.5)), clear8 = 1.0 - 0.8 * clamp(foam9 * 3.0, 0.0, 1.0); alb *= mix(vec3(1.0), mix(vec3(0.70, 0.77, 0.86), vec3(1.26, 1.19, 1.06), streak8), river * clear8 * (0.45 + 0.55 * smoothstep(0.4, 2.2, metres)));      // (from near by no man sees that it is streaked)
+    float streak8 = smoothstep(-0.24, 0.24, a8 + 0.7 * b8 + 0.25 * (n8 - 0.5)), clear8 = 1.0 - 0.8 * clamp(foam9 * 3.0, 0.0, 1.0); alb *= mix(vec3(1.0), mix(vec3(0.84, 0.88, 0.93), vec3(1.13, 1.10, 1.04), streak8), river * clear8 * (0.45 + 0.55 * smoothstep(0.4, 2.2, metres)));      // (from near by no man sees that it is streaked)
    
     // (shoals and bars: out from the bank as far as the river lays them down)
     float high8 = 3.4 * (n8 - 0.53) + 0.9 * a8 + 0.8 * b8 - shoreM / 95.0, off8 = smoothstep(2.0, 4.0, vWorld.y) * smoothstep(750.0, 950.0, distance(land, vec2(2700.0, 8780.0))) * (1.0 - blackOf(land));      // (none in the town, none in the Black Water: it carries nothing)
-    alb = mix(alb, vec3(0.150, 0.119, 0.076) * (1.0 - 0.80 * night9), river * off8 * 0.75 * smoothstep(-0.34, 0.0, high8));
+    alb = mix(alb, vec3(0.150, 0.119, 0.076) * (1.0 - 0.80 * night9), river * off8 * 0.55 * smoothstep(-0.70, 0.0, high8));
     float sand8 = off8 * river * smoothstep(0.0, 0.03 + 0.01 * metres, high8); if (sand8 > 0.0) { alb = mix(alb, mix(vec3(0.120, 0.086, 0.052), vec3(0.262, 0.208, 0.134), smoothstep(0.05, 0.22, high8)) * ((0.84 + 0.32 * fine) * (1.0 - 0.72 * night9)), sand8);      // (by night the land is lit far more than a night lights it: sand would be snow)
       river *= 1.0 - sand8; N = normalize(mix(N, vec3(0.0, 1.0, 0.0), sand8)); gloss = max(gloss, sand8 * 0.5 * smoothstep(0.16, 0.0, high8)); }
-    float wind8 = smoothstep(-0.16, 0.18, 0.6 * (slow8.r - 0.5) + 0.35 * (mid - 0.5) + 0.25 * a8); rN = normalize(rN - vec3(rd.x, 0.0, rd.z) * (0.13 + 0.10 * smoothstep(0.30, 0.10, -rd.y)) * wind8);
+    float wind8 = smoothstep(-0.16, 0.18, 0.6 * (slow8.r - 0.5) + 0.35 * (mid - 0.5) + 0.25 * a8); rN = normalize(rN - vec3(rd.x, 0.0, rd.z) * (0.13 + 0.10 * smoothstep(0.30, 0.10, -rd.y)) * wind8); rough9 = wind8;
   }
+  alb *= mix(1.0, 1.0 - 0.58 * uDayK.w, river) * mix(shade9, 1.0, 0.5 * river);      // (with a low sun a river gives back the sky and little of its own brown)
 `;
+// What it holds of the sky: the clouds that hang over it, looked up in the picture of them where the mirrored ray leaves (as the sea does: shaders.js), drawn out up and down by the small waves, clear in the calm lanes and dull where the wind is on it
+export const MIRROR_GLSL = /* glsl */`
+    if (fallK < 0.2) {
+      float sd8 = mix(0.022, 0.085, rough9); vec3 n8 = normalize(vec3(rN.x * 0.55, 1.0, rN.z * 0.55)); if (night9 < 0.5) { r9 = reflect(rd, n8); r9.y = sqrt(r9.y * r9.y + 0.0010) + sd8 * 0.8; r9 = normalize(r9); flat9 = max(length(r9.xz), 1e-3); far9 = skyAt(r9) * (0.80 + 0.20 * vCloud); }
+      float g8 = 1.0 - clamp(dot(-rd, n8), 0.0, 1.0); f9 = mix(0.02 + 0.98 * pow(g8, 5.0 * exp(-2.69 * sd8)) / (1.0 + 22.7 * sd8 * sd8 * sqrt(sd8)), f9, night9); f9 = min(f9 * (1.0 + 0.9 * uDayK.w), 0.95);
+      vec3 v8 = mat3(viewMatrix) * r9; if (v8.z < -0.1) { vec2 at8 = vec2(projectionMatrix[0][0] * v8.x, projectionMatrix[1][1] * v8.y) / -v8.z, rim8 = clamp((1.0 - abs(at8)) * 3.6, 0.0, 1.0); float edge8 = rim8.x * rim8.y;
+        if (edge8 > 0.0) { float d8 = sd8 * 1.9, j8 = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5) - 0.5; vec4 c8 = vec4(0.0); for (int i = 0; i < 3; i++) c8 += textureLod(uCloudTex, clamp(at8 + vec2(0.25 * d8 * j8, d8 * (float(i) - 1.0 + 0.7 * j8)), -0.99, 0.985) * 0.5 + 0.5, 0.0); c8 *= 0.33333; far9 = mix(far9, far9 * c8.a + c8.rgb, edge8); } }
+    }
+`;
+
 // The wall of the tableland and the teeth: lying beds, some hard and some eaten out from under them, so that ledges throw a shadow and carry green; great faces that came down lately, pale and rusty, beside old black ones; cracks where they will come down next;
 // and from the ledges what the rains have drawn down. (Before that: streaks from the lip to the foot, evenly, a curtain)
 export const CLIFF_GLSL = /* glsl */`
