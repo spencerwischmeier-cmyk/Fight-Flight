@@ -112,7 +112,7 @@ void main() {
 #endif
   vFrom = from; vOwn = own;
 #if defined(CROWN) && CROWN == 4
-  vOwn = vec3(smoothstep(1480.0, 1950.0, ground + 90.0 * (own.x - 0.5)), gold1, own.z);      // (the snow on it; a larch in October)
+  vOwn = vec3(smoothstep(1660.0, 2000.0, ground + 160.0 * (own.x - 0.5)), gold1, own.z);      // (the snow on it; a larch in October)
 #endif
   vec3 w = cameraPosition + from; float dist = length(from); vec2 uv = at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w; float open = textureLod(uOpen, uv + 0.5 / uGrid.w, 0.0).r, sun = clamp((textureLod(uShade, uv, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0) * cloudSun(w.xz); if (uBigAt.w > 0.0) sun *= bigShade(w, uSunDir).x;
   // (lit as the islands' trees are, trees.js: the last red of the sun softened, and with a low sun more of the sky, for the eye gets used to the dark)
@@ -161,8 +161,8 @@ void main() {
 #if CROWN == 2
   if (vPic.z > 1.0) { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.24, 0.215, 0.18); thin = 0.2; } else if (vPic.x > 1.5) alb = mix(tone < 0.6 ? vec3(0.40, 0.25, 0.035) : vec3(0.36, 0.085, 0.12), alb, 0.22 + 0.55 * smoothstep(0.62, 0.42, sky1)); alb = mix(alb, vec3(0.155, 0.140, 0.112), bark); thin *= 1.0 - bark; }
 #elif CROWN == 4
-  alb = mix(uColour * mix(vec3(0.78, 0.92, 1.06), vec3(1.22, 1.10, 0.84), fract(tone * 7.31)), vec3(0.205, 0.125, 0.026), 0.85 * vOwn.y); if (vPic.z > 2.5 && abs(vPic.x - 1.0) < 0.1) { alb = vec3(0.19, 0.175, 0.155); thin = 0.1; }
-  alb = mix(alb, vec3(0.60, 0.64, 0.70), vOwn.x * 0.85 * smoothstep(0.30, 0.75, sky1) * smoothstep(-0.10, 0.45, up1));
+  alb = mix(uColour * mix(vec3(0.78, 0.92, 1.06), vec3(1.22, 1.10, 0.84), fract(tone * 7.31)), vec3(0.200, 0.132, 0.030), 0.85 * vOwn.y); if (vPic.z > 2.5 && abs(vPic.x - 1.0) < 0.1) { alb = vec3(0.19, 0.175, 0.155); thin = 0.1; }
+  alb = mix(alb, vec3(0.56, 0.60, 0.65), vOwn.x * 0.75 * smoothstep(0.30, 0.75, sky1) * smoothstep(-0.10, 0.45, up1));
 #elif CROWN == 3
   if (vPic.z > 2.5) { if (vPic.x < 0.5) alb = mix(alb * vec3(0.92, 0.96, 0.80), vec3(0.115, 0.085, 0.055), smoothstep(-0.12, -0.34, vUv.y)); else if (vPic.x > 2.5) alb *= vec3(1.05, 1.02, 0.85); }
 #else
