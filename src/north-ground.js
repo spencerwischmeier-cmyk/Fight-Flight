@@ -35,18 +35,19 @@ export const NORTH_GROUND = /* glsl */`
       float both9 = 0.5 - 0.5 * smoothstep(0.0, 0.10, abs(turn9)); if (both9 > 0.0) down9 = mix(down9, textureLod(uNoise, vec2((turn9 > 0.0 ? p.x + 700.0 : p.y) / 350.0, 0.0) + to9, (lodM - 0.321928)), both9);
     }
     // most of a wall is one stone from end to end: the beds come through here and there
-    float beds9 = 0.0, runs9 = 0.5, seep9 = 0.0, fall9 = 0.0, chimney9 = 0.0;
+    float lift9 = 0.0, beds9 = 0.0, runs9 = 0.5, seep9 = 0.0, fall9 = 0.0, chimney9 = 0.0;
     vec3 stone = mix(vec3(0.058, 0.066, 0.079), vec3(0.136, 0.149, 0.168), clamp(0.5 + 1.3 * (mid - 0.5) + 1.2 * (heathN - 0.5) + 0.5 * (big - 0.5), 0.0, 1.0));
     if (rocky > 0.01) {
       float solid9 = smoothstep(0.36, 0.54, 0.60 * heathN + 0.40 * vSlow.y + 0.30 * (mid - 0.5));
-      beds9 = 1.0 - solid9; cut *= 1.0 - 0.45 * solid9 * wall9; crag *= 1.0 - 0.35 * solid9;
+      beds9 = 1.0 - solid9; float calm8 = solid9 * smoothstep(0.20, 1.10, metres); cut *= 1.0 - 0.45 * calm8 * wall9; crag *= 1.0 - 0.35 * calm8;      // (from close by it has all its facets)
+     
       stone *= (1.0 + (1.55 - 1.30 * solid9) * (strata - 0.5)) * clamp(1.0 + 1.35 * crag, 0.25, 2.0);
       if (steep > 0.22) {
         // (what seeps out of a joint runs straight down from it, in tongues that end one after the other: black in one place, frozen in another to a curtain of blue ice)
         float joint9 = (bed9 + 55.0 * (fine - 0.5) + 70.0 * (heathN - 0.5)) / 212.0, from9 = fract(joint9), own9 = fract(sin(floor(joint9) * 78.233 + floor(over9 / 390.0 + 0.8 * mid)) * 4375.5453);
         runs9 = textureLod(uNoise, vec2((over9 + 9.0 * (fine - 0.5)) / 97.0 + own9, vWorld.y / 2300.0), (lodM + 1.40)).r;
         if (runs9 > 0.49) {
-          float under9 = smoothstep(0.0, 0.80, from9) * (1.0 - smoothstep(0.90, 0.99, from9 + 0.12 * (fine - 0.5))), wet9 = smoothstep(0.67 - 0.17 * from9, 0.74 - 0.15 * from9, runs9) * under9 * wall9;
+          float under9 = smoothstep(0.0, 0.80, from9) * (1.0 - smoothstep(0.90, 0.99, from9 + 0.12 * (fine - 0.5))), crisp9 = mix(0.022, 0.075, smoothstep(0.2, 1.8, metres)), wet9 = smoothstep(0.69 - 0.17 * from9, 0.69 - 0.17 * from9 + crisp9, runs9 + 0.05 * (fine - 0.5)) * under9 * wall9;
           float cold9 = smoothstep(0.62, 0.70, own9 - 0.35 * spur); fall9 = wet9 * cold9 * smoothstep(950.0, 700.0, h); seep9 = wet9 * (1.0 - cold9);
         }
         // (and a few deep chimneys go through all of it, dark to their ground)
@@ -55,7 +56,10 @@ export const NORTH_GROUND = /* glsl */`
       }
       // (hoar on whatever stands up into the wind, the more the higher)
       if (h > 280.0) { float hoar9 = smoothstep(420.0, 1150.0, h + 260.0 * (mid - 0.5)) * smoothstep(-0.55, 0.50, -dot(Ng.xz, vec2(0.80, 0.60)) + 0.9 * (fine - 0.5) - 0.9 * crag); stone = mix(stone, vec3(0.330, 0.350, 0.385), 0.42 * hoar9); }
-      if (fall9 > 0.0) stone = mix(stone, mix(vec3(0.200, 0.290, 0.355), vec3(0.500, 0.560, 0.615), smoothstep(0.52, 0.74, runs9 + 0.25 * (fine - 0.5))) * (0.72 + 0.56 * fine), 0.90 * fall9);
+      if (fall9 > 0.0) {      // (a curtain of icicles grown together: ribs from top to bottom, blue between them)
+        float rib9 = metres < 1.6 ? mix(textureLod(uNoise, vec2((over9 + 2.0 * (fine - 0.5)) / 13.0, vWorld.y / 210.0), (lodM + 4.3)).g, 0.5, smoothstep(0.6, 1.6, metres)) : 0.5;
+        stone = mix(stone, mix(vec3(0.190, 0.275, 0.340), vec3(0.520, 0.575, 0.625), smoothstep(0.36, 0.74, 0.45 * runs9 + 0.55 * rib9 + 0.12)) * (0.72 + 0.56 * fine), 0.92 * fall9); lift9 = fall9 * 1.6 * (rib9 - 0.5);
+      }
     }
     float trod9 = 0.0, rut9 = 0.0, bank9 = 0.0;
     if (h > 2.5 && h < 180.0 && steep < 0.12) {
@@ -113,8 +117,9 @@ export const NORTH_GROUND = /* glsl */`
       ridge9 *= (1.0 - 0.7 * smoothstep(0.12, 0.30, steep));
     }
     vec3 white = vec3(0.532, 0.560, 0.604) * (0.88 + 0.12 * streak + 0.14 * mid) * (0.90 + 0.20 * big) * (1.0 + 0.06 * plate9 + 0.10 * clamp(ridge9, -1.0, 1.0));
+    white *= mix(1.0, 0.84 + 0.32 * soil.g, close9);      // (grain, from low down)
     white *= mix(vec3(1.0), vec3(0.82, 0.91, 1.02), smoothstep(-0.05, -0.55, spur));      // (hollows see less of the sky's white and more of its blue)
-    alb = mix(stone, white, snow); rocky = 1.0 - snow; lift = snow * clamp(ridge9 + 0.10 * plate9, -0.75, 0.75) - 0.35 * chimney9 * rocky;
+    alb = mix(stone, white, snow); rocky = 1.0 - snow; lift = snow * clamp(ridge9 + 0.10 * plate9, -0.75, 0.75) + (lift9 - 0.35 * chimney9) * rocky;
     bump *= mix(1.0, 0.35, snow);
     // (and snow is always on its way: thin snakes of it run with the wind over the open ground, in gusts; seen from low down, and most against the light)
     if (snow > 0.3 && metres < 2.4 && steep < 0.24) {
