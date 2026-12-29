@@ -62,7 +62,7 @@ const CAR = /* glsl */`
 attribute vec4 iAt, iHow, iLook; attribute float aPart;      // iAt: the world's metres, which way; iHow: nose up, lean, burnt (0 to 1), a flash; iLook: its paint; and 1 in a tunnel, where the lamps are all the light there is
 void onCar(inout vec3 p, inout vec3 n, inout vec4 tint) {
   float a = iHow.y, c = cos(a), s = sin(a); p.xy = mat2(c, s, -s, c) * p.xy; n.xy = mat2(c, s, -s, c) * n.xy; a = iHow.x; c = cos(a); s = sin(a); p.yz = mat2(c, s, -s, c) * p.yz; n.yz = mat2(c, s, -s, c) * n.yz; a = iAt.w; c = cos(a); s = sin(a); p.xz = vec2(p.x * c + p.z * s, p.z * c - p.x * s); n.xz = vec2(n.x * c + n.z * s, n.z * c - n.x * s);
-  tint.rgb *= mix(vec3(1.0), iLook.rgb, step(0.5, aPart)); tint.rgb = mix(tint.rgb, vec3(0.020, 0.018, 0.017), 0.88 * iHow.z) * (1.0 + 1.6 * iHow.w) * mix(vec3(1.0), vec3(1.30, 0.70, 0.30), iLook.w); p += iAt.xyz;
+  tint.rgb *= mix(vec3(1.0), iLook.rgb, step(0.5, aPart)); tint.rgb = mix(tint.rgb, vec3(0.020, 0.018, 0.017), 0.88 * iHow.z) * (1.0 + 1.6 * iHow.w) * mix(vec3(1.0), vec3(0.95, 0.52, 0.23), iLook.w); p += iAt.xyz;
 }`;
 const PUFFS = 220, SMOKE_VERT = /* glsl */`
 precision highp float; attribute vec4 aAt, aHow; varying vec2 vC; varying vec4 vHow; varying vec3 vCol, vAir1, vLeft, vRim;      // aAt: where, how wide; aHow: how thick, how dark, its own throw, how it lies

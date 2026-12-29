@@ -182,6 +182,8 @@ const MAST = 11.5;
 function* masts(kit, W) {
   const { T, P } = W;
   for (const q of SIGNALS) { if (inside(q.s)) continue; for (const e of [-1, 1]) { const a = P(q.s, e * q.off, -0.6), b = P(q.s, e * q.off, MAST + 1.5); T.bar(a, b, 0.42, IRON, STEELY + 0.1); T.bar(P(q.s, e * (q.off - 3.4), MAST), P(q.s, e * (q.off + 0.6), MAST), 0.42, [0.42, 0.055, 0.035], 1); const c = P(q.s, e * q.off, MAST); T.put(c[0], c[2], 0, 0, c[1]).box(0, 0, -1.5, 0.9, 1.3, 1.3, DARK, 1); T.at(0, 0, 0, 1, 0); } }
+  // (the points themselves: two tracks that cross from one side to the other, each a strip with its own sleepers and rails)
+  yield; for (const p of POINTS) for (const e of [-1, 1]) for (let i = 0; i < 12; i++) { const at1 = k => { const u = k / 12; return -14 * e + 28 * e * u * u * (3 - 2 * u); }, a = p.s + 160 * i / 12, b = p.s + 160 * (i + 1) / 12, c0 = at1(i), c1 = at1(i + 1), y = -0.14 - (e > 0 ? 0 : 0.05); W.quad([[a, c0 - 4, y], [b, c1 - 4, y], [b, c1 + 4, y], [a, c0 + 4, y]], [(a + b) / 2, 0, -9], STONE, [[a % 4000, 10], [a % 4000 + b - a, 10], [a % 4000 + b - a, 18], [a % 4000, 18]], TRACK + 0.3); }
   yield; for (const p of POINTS) { const a = P(p.s + 80, p.side * p.off, -0.6), b = P(p.s + 80, p.side * p.off, 4.4); T.bar(a, b, 0.3, IRON, STEELY + 0.1); T.put(b[0], b[2], 0, 0, b[1]).box(0, 0, -0.9, 0.9, 1.6, 1.6, DARK, 1); T.at(0, 0, 0, 1, 0); }
   yield;
 }
