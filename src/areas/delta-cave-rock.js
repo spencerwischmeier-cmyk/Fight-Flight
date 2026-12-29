@@ -13,15 +13,15 @@ import { IN, OUT, caveAt, alongCave, wayIn, halfAt, floorAt, highAt, cave, LONG,
 const VERT = /* glsl */`
 precision highp float;
 attribute vec4 aLit; attribute vec3 aWay;      // aLit: what the lamps give (rgb, times four) and the day (a); aWay: metres past the water, metres to the right, 1 where it is the floor
-varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit;
-void main() { vec2 c = position.xz + 32768.0; c += floor((cameraPosition.xz - c) / 65536.0 + 0.5) * 65536.0; vWorld = vec3(c.x, position.y, c.y); vNormal1 = normal; vLit = aLit; vWay = aWay; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (vWorld - cameraPosition), 1.0); }`;
+varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit; varying vec2 vSlow; uniform sampler2D uNoise;      // vSlow: what changes only over a hundred metres and more is asked at the corners: how the beds rise and sink, where the rock is hollow
+void main() { vec2 c = position.xz + 32768.0; float up1 = position.y - ${WATER.toFixed(1)}; vSlow = vec2(textureLod(uNoise, vec2(aWay.x / 900.0, up1 / 700.0) + 0.3, 2.5).r, textureLod(uNoise, vec2(aWay.x / 470.0 + 0.1, up1 / 260.0 + 0.2 * aWay.y / 150.0), 3.0).b); c += floor((cameraPosition.xz - c) / 65536.0 + 0.5) * 65536.0; vWorld = vec3(c.x, position.y, c.y); vNormal1 = normal; vLit = aLit; vWay = aWay; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (vWorld - cameraPosition), 1.0); }`;
 // which lamps burn: they go out from the far end (uOut: metres past the water from which on it is dark), and what is left is red and unsteady (uRed)
 const LAMPS = /* glsl */`
 uniform float uOut, uFrom, uRed, uBeat; uniform vec3 uDayIn;
 vec3 lampsAt(vec3 lit, float s) { float on1 = (1.0 - smoothstep(uOut - 60.0, uOut + 60.0, s)) * smoothstep(uFrom - 90.0, uFrom + 30.0, s); vec3 c = lit * 4.0; return mix(c, dot(c, vec3(0.45)) * vec3(0.86, 0.175, 0.066) * uBeat, uRed) * on1; }
 vec3 murk(vec3 col, vec3 lit, float day, float dist) { return mix(lit * 0.075 + uDayIn * day * 0.12 + vec3(0.0030, 0.0026, 0.0022), col, exp(-dist / 640.0)); }      // (wet air that the lamps shine into: what is far in is told by its lamps)`;
 // (where the day comes in: the way out, and the water)
-const at9 = s => { const p = caveAt(s, 0, {}); return `vec3(${(p.x + MID).toFixed(1)}, ${(p.floor + 75).toFixed(1)}, ${(p.z + MID).toFixed(1)})`; }, ENDS = `const vec3 OUT_AT = ${at9(OUT)}, IN_AT = ${at9(-160)};
+const at9 = s => { const p = caveAt(s, 0, {}); return `vec3(${(p.x + MID).toFixed(1)}, ${(p.floor + 75).toFixed(1)}, ${(p.z + MID).toFixed(1)})`; }, ENDS = `varying vec2 vSlow; const vec3 OUT_AT = ${at9(OUT)}, IN_AT = ${at9(-160)};
 `;
 const FRAG = /* glsl */`
 precision highp float;
@@ -41,7 +41,7 @@ void main() {
     vec3 h1 = normalize(vec3(-92.0 - side, 40.0, s - 930.0)); seen += lampsAt(vec3(1.0, 0.36, 0.09), 930.0) * pow(max(dot(d, h1), 0.0), 60.0) * 0.9;
     col = vec3(0.012, 0.010, 0.006) * (lit + uDayIn * day) + seen * f;
     // (cold mist lies on it, knee-deep and torn, and takes the colour of whichever lamp is near)
-    float up2 = cameraPosition.y - vWorld.y, wisp2 = 0.68 * textureLod(uNoise, p / 390.0 + uGoes * vec2(0.002, 0.006), 0.0).r + 0.32 * textureLod(uNoise, p.yx / 130.0 + uGoes * vec2(0.007, -0.003), max(far - 2.0, 0.0)).g, much2 = 1.0 - exp(-dist * min(1.0, 13.0 / max(up2, 1.0)) * 0.0085 * (0.25 + 0.95 * smoothstep(0.34, 0.72, wisp2)));
+    float up2 = cameraPosition.y - vWorld.y, wisp2 = dot(textureLod(uNoise, p / 330.0 + uGoes * vec2(0.002, 0.006), 0.0).rg, vec2(0.66, 0.34)), much2 = 1.0 - exp(-dist * min(1.0, 13.0 / max(up2, 1.0)) * 0.0085 * (0.25 + 0.95 * smoothstep(0.34, 0.72, wisp2)));
     col = mix(col, lit * vec3(0.17, 0.16, 0.15) + vec3(1.0, 0.44, 0.14) * lampsAt(vec3(0.030), 930.0) * exp(-abs(s - 930.0) / 260.0) + uDayIn * day * 0.34 + vec3(0.0030, 0.0032, 0.0034), 0.88 * much2);
   } else {
     float mid = texture2D(uNoise, (p + vWorld.y * vec2(0.3, 0.2)) / 230.0).r, fine = textureLod(uNoise, (p + vWorld.y) / 31.0, max(log2(metres) + 2.8, 0.0)).g;
@@ -50,15 +50,17 @@ void main() {
     else { t = rockAt(vec2(dot(p, run), vWorld.y), seam ? vec2(metres, 0.0) : vec2(dot(goX.xz, run), goX.y), seam ? vec2(0.0, metres) : vec2(dot(goY.xz, run), goY.y), far, turn1 * 0.13); cut = vec3(run.x * t.x, t.y, run.y * t.x); }
     // limestone, blasted out along its beds: thick ones and thin ones that lie nearly level, some eaten back so that the next hangs over with a shadow under it, joints from one to the other, great hollows; long black streaks where water runs down it, a
     // paler band where the dock's water stood higher, sheen where a lamp grazes it. (One crumpled picture over all of it was cloth hung on a frame, round 39)
-    float s = vWay.x, up1 = vWorld.y - ${WATER.toFixed(1)}, lod9 = log2(max(metres, 0.02) * 128.0), y9 = up1 + 26.0 * (textureLod(uNoise, vec2(s / 900.0, up1 / 700.0) + 0.3, 0.0).r - 0.5) + 5.0 * (mid - 0.5) + 1.2 * (fine - 0.5) + 0.05 * s;
-    float bedA = textureLod(uNoise, vec2(s / 640.0, y9 / 118.0), max(lod9 - 6.9, 0.0)).g, bedB = textureLod(uNoise, vec2(s / 210.0 + 0.4, y9 / 37.0), max(lod9 - 5.2, 0.0)).r, under9 = textureLod(uNoise, vec2(s / 210.0 + 0.4, (y9 + 1.5) / 37.0), max(lod9 - 5.2, 0.0)).r, hollow = textureLod(uNoise, vec2(s / 470.0 + 0.1, up1 / 260.0 + 0.2 * vWay.y / 150.0), 0.0).b, joint = textureLod(uNoise, vec2(s / 61.0, up1 / 260.0 + floor(y9 / 19.0) * 0.37), max(lod9 - 5.9, 0.0)).r;
-    float lip9 = clamp((bedB - under9) * 9.0, -1.0, 1.0), split9 = smoothstep(0.016, 0.0, abs(joint - 0.5)) * (1.0 - smoothstep(0.3, 1.2, metres)), wall9 = 1.0 - 0.55 * abs(Ng.y);
-    float streak = textureLod(uNoise, vec2(s / 47.0, up1 / 620.0), max(0.0, log2(metres * 4.0))).r, wet = smoothstep(0.47, 0.62, streak + 0.10 * (fine - 0.5) + 0.12 * (bedA - 0.5)) * (1.0 - abs(Ng.y));
-    vec3 stone = mix(vec3(0.104, 0.095, 0.080), vec3(0.232, 0.210, 0.170), clamp(0.5 + 2.4 * (bedA - 0.5) + 1.5 * (bedB - 0.5) * wall9, 0.0, 1.0)); stone = mix(stone, vec3(0.170, 0.112, 0.066), 0.40 * smoothstep(0.54, 0.68, 0.6 * mid + 0.4 * streak));      // (iron in it)
-    stone *= clamp(1.0 + 0.72 * t.b, 0.6, 1.4) * (1.0 - 0.52 * max(lip9, 0.0) * wall9) * (1.0 + 0.20 * max(-lip9, 0.0)) * (1.0 - 0.45 * split9 * wall9) * (1.0 - 0.60 * wet); stone *= mix(1.0, 0.55, smoothstep(9.0, 2.0, up1) * (1.0 - vWay.z));
+    float s = vWay.x, up1 = vWorld.y - ${WATER.toFixed(1)}, hollow = vSlow.y, wet = 0.0, lip9 = 0.0, wall9 = 1.0 - 0.55 * abs(Ng.y), pool9 = 0.0; vec3 stone; float lod9 = log2(max(metres, 0.02) * 128.0), y9 = up1 + 26.0 * (vSlow.x - 0.5) + 5.0 * (mid - 0.5) + 1.2 * (fine - 0.5) + 0.05 * s;
+    if (vWay.z < 0.5) {
+    float bedA = textureLod(uNoise, vec2(s / 640.0, y9 / 118.0), max(lod9 - 6.9, 0.0)).g, bedB = textureLod(uNoise, vec2(s / 210.0 + 0.4, y9 / 37.0), max(lod9 - 5.2, 0.0)).r, under9 = textureLod(uNoise, vec2(s / 210.0 + 0.4, (y9 + 1.5) / 37.0), max(lod9 - 5.2, 0.0)).r, split9 = 0.0; if (metres < 1.2) split9 = smoothstep(0.016, 0.0, abs(textureLod(uNoise, vec2(s / 61.0, up1 / 260.0 + floor(y9 / 19.0) * 0.37), max(lod9 - 5.9, 0.0)).r - 0.5)) * (1.0 - smoothstep(0.3, 1.2, metres));
+    lip9 = clamp((bedB - under9) * 9.0, -1.0, 1.0);
+    float streak = textureLod(uNoise, vec2(s / 47.0, up1 / 620.0), max(0.0, log2(metres * 4.0))).r; wet = smoothstep(0.47, 0.62, streak + 0.10 * (fine - 0.5) + 0.12 * (bedA - 0.5)) * (1.0 - abs(Ng.y));
+    stone = mix(vec3(0.104, 0.095, 0.080), vec3(0.232, 0.210, 0.170), clamp(0.5 + 2.4 * (bedA - 0.5) + 1.5 * (bedB - 0.5) * wall9, 0.0, 1.0)); stone = mix(stone, vec3(0.170, 0.112, 0.066), 0.40 * smoothstep(0.54, 0.68, 0.6 * mid + 0.4 * streak));      // (iron in it)
+    stone *= clamp(1.0 + 0.72 * t.b, 0.6, 1.4) * (1.0 - 0.52 * max(lip9, 0.0) * wall9) * (1.0 + 0.20 * max(-lip9, 0.0)) * (1.0 - 0.45 * split9 * wall9) * (1.0 - 0.60 * wet); stone *= mix(1.0, 0.55, smoothstep(9.0, 2.0, up1));
+    } else {
     // (its floor past the dock: broken stone trodden into mud and soot, darker where they drive, and water standing in every hollow of it. Before, dry orange sand)
-    float pool9 = 0.0; if (vWay.z > 0.5) { float low9 = 0.62 * textureLod(uNoise, p / 143.0 + 0.2, max(lod9 - 7.1, 0.0)).r + 0.38 * textureLod(uNoise, p.yx / 37.0, max(lod9 - 5.2, 0.0)).g, way9 = vWay.y - 70.0 * (textureLod(uNoise, vec2(s / 1100.0, 0.7), 0.0).g - 0.5);
-      pool9 = smoothstep(0.440, 0.424, low9 + 0.02 * (fine - 0.5)); stone = mix(stone, vec3(0.110, 0.098, 0.082) * (0.55 + 0.9 * fine), 0.6) * (0.62 + 0.34 * smoothstep(0.42, 0.62, low9)) * (1.0 - 0.30 * smoothstep(30.0, 12.0, abs(way9))); stone *= 1.0 - 0.36 * smoothstep(0.53, 0.43, low9 + 0.05 * (fine - 0.5)); }
+      float low9 = 0.62 * textureLod(uNoise, p / 143.0 + 0.2, max(lod9 - 7.1, 0.0)).r + 0.38 * textureLod(uNoise, p.yx / 37.0, max(lod9 - 5.2, 0.0)).g, way9 = vWay.y - 70.0 * (vSlow.x - 0.5);
+      pool9 = smoothstep(0.440, 0.424, low9 + 0.02 * (fine - 0.5)); stone = mix(vec3(0.168, 0.150, 0.124) * clamp(1.0 + 0.72 * t.b, 0.6, 1.4), vec3(0.110, 0.098, 0.082) * (0.55 + 0.9 * fine), 0.6) * (0.62 + 0.34 * smoothstep(0.42, 0.62, low9)) * (1.0 - 0.30 * smoothstep(30.0, 12.0, abs(way9))); stone *= 1.0 - 0.36 * smoothstep(0.53, 0.43, low9 + 0.05 * (fine - 0.5)); }
     vec3 N = normalize(Ng + cut * 1.05 + vec3(0.0, -0.55 * lip9 * wall9, 0.0)); float lean = clamp(0.72 + 0.72 * dot(N - Ng, vec3(0.0, -1.0, 0.0)) + 0.5 * dot(N, Ng) - 0.22, 0.25, 1.5);      // (the lamps hang low: what looks down is lit, what looks up is not)
     // (they hang low, and smoke has blackened the vault for thirty years: the light dies away up there, and in the hollows)
     vec3 lamp9 = lit * 1.32 / (1.0 + 0.55 * dot(lit, vec3(0.3, 0.6, 0.1))) * mix(1.0, 0.56, smoothstep(26.0, 105.0, up1)) * (0.66 + 0.66 * smoothstep(0.08, 0.80, hollow)); stone *= 1.0 - 0.34 * smoothstep(60.0, 130.0, up1);
