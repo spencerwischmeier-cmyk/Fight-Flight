@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, strike, flock, Plates } from './kit.js';
 // (every: s between two; hit: what each takes off within `r` metres. From full to empty, `lasts`, it is twenty-four of them)
 export const numbers = { tip: 'Hold it over a road: a row of fire', lasts: 3, back: 25, every: 0.125, hit: 70, r: 34, easy: { back: 20, hit: 80 }, hard: { back: 32, hit: 58 } };
-const N = 40, UNDER = 8 / 57.3, AHEAD = 820;          // (thrown on ahead, so that each strikes as many degrees under the nose, whatever his height: over his wings on the screen, where he sees the row march away. AHEAD: how much faster than he they go, m/s)
+const N = 40, UNDER = 9 / 57.3, AHEAD = 820;          // (thrown on ahead, so that each strikes as many degrees under the nose, whatever his height: over his wings on the screen, where he sees the row march away. AHEAD: how much faster than he they go, m/s)
 const _a = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _d = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1);
 export default T => {
   let mesh = null, due = 0, side = 1, down = 0, hits = 0, told = -9; const thrown = { t: 0, v: 0, vy: 0, g: 0 }, seeds = Array.from({ length: N }, () => ({ up: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), t: 0, g: 20 })), bays = [[1.7, -0.9, 0.6], [-1.7, -0.9, 0.6]];
@@ -16,11 +16,11 @@ export default T => {
     const s = seeds.find(x => !x.up); if (!s) return; const L = T.places(bays), w = T.f.path?.isVector3 ? T.f.path : T.f.forward, l = Math.hypot(w.x, w.z) || 1, p = plan(height(), w.y); side = (side + 1) % L.length; T.at(L[side], s.pos);
     s.vel.set(w.x / l * p.v, p.vy, w.z / l * p.v).addScaledVector(T.f.right, (side ? 3 : -3) + Math.random() * 4 - 2); s.g = p.g; s.up = true; s.t = 0; T.play('mineDrop', { gain: 0.35, rate: 1.5 + 0.1 * Math.random() }); T.game.haptics?.pulse?.(0.18, 0.1, 40);
   }
-  // each stands up as a flame as high as a house and goes over into smoke: with its neighbours a wall that burns three seconds and hangs six
+  // each stands up as a flame sixty metres high and goes over into smoke: with its neighbours a wall that burns three seconds and hangs six (seen from a mile off: smaller, and nobody saw the row)
   function lands(s, land) {
     const C = T.C, sea = land <= 0; s.up = false; down++; s.pos.y = Math.max(s.pos.y, land + 1.5); if (sea) C.groundBlast(s.pos, 0.8, true); else {
-      C.explode(s.pos, 0.59, 0); if (down % 2 === 0) C.scars?.add(s.pos, land, 9, 0.8, 26); C._spawn('glare', s.pos, 0, 0, 0, 0.35, 45, 70);
-      for (let i = 0; i < 2; i++) { const q = C._spawn('boil', s.pos, Math.random() * 8 - 4, i ? 34 : 13, Math.random() * 8 - 4, i ? 6.6 : 5.2, i ? 7 : 9, i ? 25 : 19); if (q) { q.puff = 1; q.floor = land; } }
+      C.explode(s.pos, 0.59, 0); if (down % 2 === 0) C.scars?.add(s.pos, land, 9, 0.8, 26); C._spawn('glare', s.pos, 0, 0, 0, 0.42, 90, 135);
+      for (let i = 0; i < 2; i++) { const q = C._spawn('boil', s.pos, Math.random() * 10 - 5, (i ? 52 : 20) + Math.random() * 8, Math.random() * 10 - 5, i ? 6.8 : 5.4, i ? 12 : 14, i ? 34 : 27); if (q) { q.puff = 1; q.floor = land; } }
       for (let i = 0; i < 2; i++) C._spawn('dust', s.pos, Math.random() * 50 - 25, 6 + Math.random() * 10, Math.random() * 50 - 25, 2.2, 4, 17);
     }
     hits += strike(C, s.pos, T.num('r', 34), T.num('hit', 70), { full: 16, how: 'missile', only: e => e.ship });
