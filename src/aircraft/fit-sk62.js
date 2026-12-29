@@ -22,7 +22,7 @@ export default {
   ],
   metal: [0.35, 0.3],
   // washed white over sea grey, the water's own dark line along the chine, floats and the fin's top in deep blue
-  coat: { about: 'Sea-washed white over grey, with a tide line.', swatch: ['#c3c8c6', '#5d7480', '#24485a'], base: '#bcc2c1', under: '#667c88', surround: '#22292d', tone: 'soft', line: 'rgba(40,50,56,0.55)', rough: 1.02, metal: 0.2, shine: 1, other: [0.62, 0.1], dirt: { salt: 0.34 },
+  coat: { about: 'Sea-washed white over gray, with a tide line.', swatch: ['#c3c8c6', '#5d7480', '#24485a'], base: '#bcc2c1', under: '#667c88', surround: '#22292d', tone: 'soft', line: 'rgba(40,50,56,0.55)', rough: 1.02, metal: 0.2, shine: 1, other: [0.62, 0.1], dirt: { salt: 0.34 },
     inks: ['40,62,76', '206,214,216', 0.8], touch: false,
     layers: [{ kind: 'fade', col: '#d2d5d0', a: 0.3, seed: 62, on: 'top fin' }, { kind: 'belly', m: 0.6, col: '#667c88', at: 0.93, gap: 0, aft: true }, { kind: 'dust', col: '#dfe2de', a: 0.3, seed: 9, on: 'top bottom' }, { kind: 'tips', m: 1, col: '#24485a', w: 0.42, on: 'top bottom fin' }, { kind: 'panels', m: 0.9, cols: ['#c8cdcb', '#aeb6b6'], n: 8, seed: 31, a: 0.6 }] },
 };

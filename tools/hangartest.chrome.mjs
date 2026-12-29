@@ -264,7 +264,7 @@ if (what !== 'go') {
       }
     }
     await page.evaluate(() => { document.querySelector('[data-hg-tab="upgrades"]').click(); document.querySelector('#hg-up-buy').click(); });
-    check(`${name}: the question before spending fits and says what is bought, the price and what is left`, ask.small.length === 0 && ask.scrolls <= 0 && /Armour level 1 800 credits/i.test(ask.text) && /You have 1,950 credits\. This leaves 1,150\./.test(ask.text) && /Cancel/i.test(ask.text), JSON.stringify(ask));
+    check(`${name}: the question before spending fits and says what is bought, the price and what is left`, ask.small.length === 0 && ask.scrolls <= 0 && /Armor level 1 800 credits/i.test(ask.text) && /You have 1,950 credits\. This leaves 1,150\./.test(ask.text) && /Cancel/i.test(ask.text), JSON.stringify(ask));
     await page.evaluate(() => document.querySelector('#hg-no').click());
     // the title screen names the aircraft being flown, clear of everything else on it
     await page.evaluate((w, h) => { const g = window.__flight.game; g.hangar.close(); window.__flight.still({ w, h, cam: 'orbit', orbit: 2.45, startPanel: true }); document.body.classList.add('ready'); }, w, h);

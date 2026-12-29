@@ -15,7 +15,7 @@ export const PRICES = [800, 1800, 3200];
 export const UPGRADES = [
   { id: 'engine', name: 'Engine', about: 'A stronger engine: a higher top speed, and it gets there sooner.' },
   { id: 'agility', name: 'Agility', about: 'Bigger control surfaces: the jet turns and rolls faster.' },
-  { id: 'armour', name: 'Armour', about: 'Plating round the engines and the seat: every hit hurts less.' },
+  { id: 'armour', name: 'Armor', about: 'Plating around the engines and the seat: every hit hurts less.' },
   { id: 'missiles', name: 'Missiles', about: 'More missiles, one more press of each special, and quicker reloads.' },
   { id: 'flares', name: 'Flares', about: 'More flares to pull a missile off your tail.' },
 ];

@@ -107,7 +107,7 @@ export const power = a => a.fly.thrust / (a.fly.mass ?? 1);
 export function bars(a) {
   return [
     ['Speed', bar(a.fly.top * a.fly.top)], ['Power', bar(power(a))], ['Turn', bar(a.fly.turn)],
-    ['Roll', bar(a.fly.roll)], ['Armour', bar(a.armour)],
+    ['Roll', bar(a.fly.roll)], ['Armor', bar(a.armour)],
   ];
 }
 

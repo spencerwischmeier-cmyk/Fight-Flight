@@ -52,10 +52,10 @@ export const NINEWELLS = {
       done: { toast: 'The field is theirs' },
     },
   ],
-  plan: m => ({ centre: [-900, 200], span: 19000, aims: ['Guns between them|Radar', 'Lorries', 'Tamarisk'], lines: [
+  plan: m => ({ centre: [-900, 200], span: 19000, aims: ['Guns between them|Radar', 'Trucks', 'Tamarisk'], lines: [
     [{ t: 0, side: 'goal', ring: { at: [0, 0], r: 1050, name: 'Ninewells' }, look: { at: [0, 0], d: 0.9, yaw: -25, pitch: 34 } }, { t: 0.45, side: 'foe', sites: sites(m, ['gun', 'missile']), name: 'Guns between them' }, { t: 0.65, side: 'goal', sites: sites(m, ['radar']), name: 'Radar' }, { t: 0.8, ...me([[-9600, 1500], [-3500, 700], [-700, 100]], 600), look: { at: [-3000, 500], d: 1.6, yaw: 20 } }],
     [{ t: 0.1, ...pal('fighter', 3, 'Tamarisk', [-5000, -5200], [-300, -500], 500), look: { at: [-1500, -1500], d: 1.5, yaw: 40 } }],
-    [{ t: 0.1, ...foe('cargo', 2, 'Lorries', [4300, 900], [1000, 200], 0), look: { at: [1500, 200], d: 1.2, yaw: -60, pitch: 30 } }, { t: 0.5, ...foe('fighter', 4, 'Fighters', [6500, -4200], [900, -700], 2200) }],
+    [{ t: 0.1, ...foe('cargo', 2, 'Trucks', [4300, 900], [1000, 200], 0), look: { at: [1500, 200], d: 1.2, yaw: -60, pitch: 30 } }, { t: 0.5, ...foe('fighter', 4, 'Fighters', [6500, -4200], [900, -700], 2200) }],
   ] }),
 };
 

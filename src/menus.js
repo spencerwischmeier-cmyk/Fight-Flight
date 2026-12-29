@@ -30,9 +30,9 @@ const LIKE = { 'rival-magpie': 'wasp-season', 'rival-wren': 'needles-eye' };
 export const pictureOf = (m, small = false) => (!m ? null : hasPic(m.id) ? picOf(m.id, small) : LIKE[m.id] ? picOf(LIKE[m.id], small) : (m.area && m.area !== 'home' ? actPic(m.area, small) : null) ?? skyPic(m.sky, small));          // (over another country never the home islands' sea)
 
 // What a mission leans on (its `suits.by`): the bar it is read from, what to say of an aircraft that has it and of one that has not.
-const ASKS = { armour: ['Armour', 'Suits it: tough', 'It can take the hits this one gives.', 'Its armour is thin for this one.'], turn: ['Turn', 'Suits it: agile', 'It turns the way this one asks.', 'It turns too wide for this one.'],
+const ASKS = { armour: ['Armor', 'Suits it: tough', 'It can take the hits this one gives.', 'Its armor is thin for this one.'], turn: ['Turn', 'Suits it: agile', 'It turns the way this one asks.', 'It turns too wide for this one.'],
   speed: ['Speed', 'Suits it: fast', 'It\'s fast enough for this one.', 'It\'s slow for this one.'], missiles: ['Load', 'Suits it: big load', 'It carries plenty for this one.', 'It carries few missiles for this one.'] };
-const BEST = { Speed: 'Fast', Power: 'Strong engines', Turn: 'Turns well', Roll: 'Rolls fast', Armour: 'Tough', Load: 'Big load' };
+const BEST = { Speed: 'Fast', Power: 'Strong engines', Turn: 'Turns well', Roll: 'Rolls fast', Armor: 'Tough', Load: 'Big load' };
 // The special weapon that suits a mission, by who is in it (what each is best for is said in weapon-data.js), or null. Advice only.
 export function armFor(m) {
   const n = {}; let all = 0; for (const p of m?.phases ?? []) for (const g of p.groups ?? []) { const k = g.ships ? 'ships' : g.sites ? 'sites' : g.kind ?? 'fighter', c = g.ships?.length ?? g.sites?.length ?? g.n ?? 1; n[k] = (n[k] ?? 0) + c; all += c; }
@@ -238,7 +238,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   //   o: { name, say, mission (or none), launch: the last button's word, go(), back() }
   const page = $('pick'); let job = null, tiles = [], arms = [], came = null;
   const whole = b => b.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });          // (a tile cut off at the edge comes in whole when it is taken, with a piece of the next)
-  const NAMES = ['Speed', 'Power', 'Turn', 'Roll', 'Armour', 'Load'];
+  const NAMES = ['Speed', 'Power', 'Turn', 'Roll', 'Armor', 'Load'];
   function pick(o) {
     if (!page || !H()?.open) { o.go(); return; }
     came = o.came ??= P().selected.jet;          // (the aircraft he came in with, for the marks on the bars; kept while he goes to buy another and back)

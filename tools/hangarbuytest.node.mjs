@@ -14,7 +14,7 @@ import { SPECIALS } from '../src/weapon-data.js';
 import { SHOP, airframeById } from '../src/airframes.js';
 import { MEDALS } from '../src/medals.js';
 
-if (!paintById('plain')) { PAINTS.splice(PAINTS.findIndex(q => q.own === 0), 0, { id: 'plain', name: 'Plain grey', price: 0, about: 'The same grey on all of them.', swatch: ['#888d92', '#6f757b', '#a9aeb1'] }); FREE_PAINTS.push('plain'); }      // (LOOK's, round 17)
+if (!paintById('plain')) { PAINTS.splice(PAINTS.findIndex(q => q.own === 0), 0, { id: 'plain', name: 'Plain gray', price: 0, about: 'The same grey on all of them.', swatch: ['#888d92', '#6f757b', '#a9aeb1'] }); FREE_PAINTS.push('plain'); }      // (LOOK's, round 17)
 let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); };
 const $ = id => document.getElementById(id);
@@ -72,8 +72,8 @@ for (const screen of screens) {
   const b = $('hg-coat'), first = $('hg-swatches').querySelector('button'), rows = Math.ceil($('hg-swatches').querySelectorAll('button').filter(e => !e.hidden).length / 6), says = [];
   walkTo(first); press('cross'); const there = nav.focus === b; says.push(b.textContent, first.dataset.paint); press('cross'); says.push(b.textContent, first.dataset.paint, game.jet.paintId, p.selected.paint, text('hg-paint-name'), text('hg-paint-state'));
   press('cross'); says.push(b.textContent, first.dataset.paint, game.jet.paintId, p.selected.paint); walkTo(tile('paint', 'storm')); says.push(b.hidden, first.dataset.paint);
-  check(`${screen}: the first swatch is the factory coat, and the button beside "Your own" makes it plain grey and back; two rows of swatches`, there && rows === 2 && says.join() === 'Plain grey,grey,Factory coat,plain,plain,plain,Plain grey,In use,Plain grey,grey,grey,grey,true,grey', `${rows} rows: ${says.join()}`);
-  p.select('paint', 'plain'); H.close(); H.open({ tab: 'paint', snap: true }); step(); check(`${screen}: with plain grey chosen it opens on that`, document.activeElement === first && first.dataset.paint === 'plain' && text('hg-paint-name') === 'Plain grey', `${first.dataset.paint} ${text('hg-paint-name')}`); H.close();
+  check(`${screen}: the first swatch is the factory coat, and the button beside "Your own" makes it plain grey and back; two rows of swatches`, there && rows === 2 && says.join() === 'Plain gray,grey,Factory coat,plain,plain,plain,Plain gray,In use,Plain gray,grey,grey,grey,true,grey', `${rows} rows: ${says.join()}`);
+  p.select('paint', 'plain'); H.close(); H.open({ tab: 'paint', snap: true }); step(); check(`${screen}: with plain grey chosen it opens on that`, document.activeElement === first && first.dataset.paint === 'plain' && text('hg-paint-name') === 'Plain gray', `${first.dataset.paint} ${text('hg-paint-name')}`); H.close();
 }
 { const old = await import('../src/progress.js'), r = old.read('{"v":4,"owned":{"jets":["sf26"],"paints":["grey","storm"]},"selected":{"jet":"sf26","paint":"grey"}}'); check('an old save that wore the grey wears the factory coat, and has the plain grey too', r.selected.paint === 'grey' && r.owned.paints.includes('plain')); }
 

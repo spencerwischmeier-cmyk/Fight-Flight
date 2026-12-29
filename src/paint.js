@@ -50,8 +50,8 @@ export const PAINTS = [
     swatch: ['#888d92', '#6f757b', '#a9aeb1'],
   },
   {
-    id: 'plain', name: 'Plain grey', price: 0, plain: true,
-    about: 'One grey for all of them.',
+    id: 'plain', name: 'Plain gray', price: 0, plain: true,
+    about: 'One gray for all of them.',
     swatch: ['#888d92', '#6f757b', '#a9aeb1'],
   },
   {
@@ -81,7 +81,7 @@ export const PAINTS = [
   {
     id: 'splinter', name: 'Pale splinter', price: 3000, rough: 1.3, metal: 0.32, shine: 0.85, other: [0.46, 0.1], dirt: { oil: 0.1 },
     layers: [{ kind: 'fade', col: '#b9b9b0', a: 0.24, seed: 35 }, { kind: 'panels', m: 1, cols: ['#b2b8bb', '#9aa3a9'], n: 5, seed: 36, a: 0.4 }],
-    about: 'Hard-edged shards in three greys.',
+    about: 'Hard-edged shards in three grays.',
     swatch: ['#c5cacd', '#8f9aa3', '#65727d'],
     base: '#c5cacd', under: '#d3d7da', surround: '#3a4047',
     light: 'rgba(255,255,255,0.12)', dark: 'rgba(0,0,0,0.07)', darker: 'rgba(0,0,0,0.18)',
@@ -126,7 +126,7 @@ export const PAINTS = [
   },
   {
     id: 'firstsnow', name: 'First snow', price: 3000, rough: 1.5, metal: 0.4, shine: 0.75, other: [0.46, 0.14], brush: 1, dirt: { oil: 0.12 },
-    about: 'White over the old grey and green, for a field with no hangars.',
+    about: 'White over the old gray and green, for a field with no hangars.',
     swatch: ['#cdd1d1', '#74808a', '#47534b'],
     base: '#cdd1d1', under: '#b2babe', surround: '#30353a', light: 'rgba(255,255,255,0.08)', dark: 'rgba(0,0,0,0.06)', darker: 'rgba(0,0,0,0.18)',
     marks: { top: 'rgba(38,48,56,0.86)', stencil: 'rgba(48,56,62,0.6)' },

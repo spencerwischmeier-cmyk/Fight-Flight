@@ -41,7 +41,7 @@ const SHOWS = {
   Power: { of: power, best: 'The quickest off the mark', buy: 'The quickest away you can buy', second: 'off the mark' },
   Turn: { of: a => a.fly.turn, best: 'Turns the tightest', buy: 'The tightest turn you can buy', second: 'in a turn' },
   Roll: { of: a => a.fly.roll, best: 'Rolls the quickest', buy: 'The quickest roll you can buy', second: 'in a roll' },
-  Armour: { of: a => a.armour, best: 'Takes the most hits', buy: 'The toughest you can buy', second: 'for armour' },
+  Armor: { of: a => a.armour, best: 'Takes the most hits', buy: 'The toughest you can buy', second: 'for armor' },
   Load: { of: loadOf, best: 'Carries the most', buy: 'The biggest load you can buy', second: 'for load' },
 };
 const allBars = a => [...bars(a), ['Load', Math.round(Math.min(1, Math.max(0.06, (loadOf(a) - 0.6) / 0.8)) * 100)]];
@@ -760,7 +760,7 @@ export function install() {
     offer(ui.buy, owned || p.won ? null : p.price, `Buy for ${num(p.price)}`);
     if (mixBtn.hidden === owned) mixBtn.hidden = !owned;
     const both = isCoat(look) && !!paintById(PLAIN); if (coatBtn.hidden === both) coatBtn.hidden = !both;
-    if (both) say(coatBtn, look === PLAIN ? 'Factory coat' : 'Plain grey');
+    if (both) say(coatBtn, look === PLAIN ? 'Factory coat' : 'Plain gray');
     say(mixBtn, both ? 'Your own' : 'Paint your own');
     // upgrades
     for (const b of upTiles) {

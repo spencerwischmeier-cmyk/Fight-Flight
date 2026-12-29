@@ -54,7 +54,7 @@ export const COATS = {
     layers: [{ kind: 'patches', col: '#4b5340', big: 2.7, long: 1.1, cut: 0.47, soft: 0.02, seed: 17, on: 'top fin' }, { kind: 'fade', col: '#97937a', a: 0.4, seed: 19 }, { kind: 'dust', col: '#8f8468', a: 0.26, seed: 6, on: 'top fin bottom' }, { kind: 'panels', m: 0.9, cols: ['#656a53', '#828368', '#5f6551'], n: 9, seed: 2, a: 0.75, on: 'top fin bottom' }],
   },
   vg31: {
-    about: 'High white over pearl grey. Made to be seen from below, too late.', swatch: ['#a9afb2', '#c0c3c1', '#3a3e43'], base: '#a9afb2', under: '#b9bcba', surround: '#2a2d31', line: 'rgba(38,42,48,0.6)', ...{ light: 'rgba(255,255,255,0.09)', dark: 'rgba(30,38,46,0.09)', darker: 'rgba(24,27,32,0.62)' }, rough: 0.95, metal: 0.3, shine: 1, other: [0.7, 0.08],
+    about: 'High white over pearl gray. Made to be seen from below, too late.', swatch: ['#a9afb2', '#c0c3c1', '#3a3e43'], base: '#a9afb2', under: '#b9bcba', surround: '#2a2d31', line: 'rgba(38,42,48,0.6)', ...{ light: 'rgba(255,255,255,0.09)', dark: 'rgba(30,38,46,0.09)', darker: 'rgba(24,27,32,0.62)' }, rough: 0.95, metal: 0.3, shine: 1, other: [0.7, 0.08],
     marks: inks('44,50,58', '60,66,72', 0.8), touch: ['band', '52,58,68'],      // (its sash ran through the number)
    
     layers: [{ kind: 'fade', col: '#c3c5bf', a: 0.4, seed: 5 }, { kind: 'patches', m: 0.8, col: '#969da2', big: 2.6, long: 2, cut: 0.58, soft: 0.1, seed: 8, a: 0.55 }, { kind: 'belly', col: '#bcbfbd', at: 0.86, gap: 2.2, aft: false }, { kind: 'panels', m: 0.7, cols: ['#b6babb', '#9aa1a6'], n: 9, seed: 3, a: 0.7, on: 'top fin bottom' }, { kind: 'glare', m: 1, col: '#33373b' }, { kind: 'lead', col: '#8a9094', w: 0.13 }],
@@ -85,22 +85,22 @@ export const COATS = {
     layers: [{ kind: 'fade', col: '#6e6458', a: 0.62, seed: 7 }, { kind: 'patches', col: '#424247', big: 1.9, long: 1.5, cut: 0.55, soft: 0.1, seed: 15, a: 0.75 }, { kind: 'belly', m: 0.5, col: '#8d938f', at: 0.8 }, { kind: 'panels', m: 1, cols: ['#484849', '#5e5951', '#515354'], n: 11, seed: 10, a: 0.8 }, { kind: 'dust', col: '#7a7063', a: 0.16, seed: 9 }],
   },
   cd33: {
-    about: 'Lark grey, light as the day allows; darker feathers in front.', swatch: ['#999892', '#55595e', '#aeada8'], base: '#999892', under: '#acaba5', surround: '#272b30', ...soft, rough: 1.4, metal: 0.28, shine: 0.82, other: [0.42, 0.1],
+    about: 'Lark gray, light as the day allows; darker feathers in front.', swatch: ['#999892', '#55595e', '#aeada8'], base: '#999892', under: '#acaba5', surround: '#272b30', ...soft, rough: 1.4, metal: 0.28, shine: 0.82, other: [0.42, 0.1],
     marks: inks('54,58,64', '70,74,78', 0.75), touch: '44,82,92',
     layers: [{ kind: 'patches', col: '#7d7c77', big: 3, long: 1.8, cut: 0.52, soft: 0.07, seed: 67, a: 0.8 }, { kind: 'fade', col: '#b0b3b0', a: 0.3, seed: 2 }, { kind: 'canards', m: 1, col: '#55595e', on: 'top bottom' }, { kind: 'tips', m: 1, col: '#55595e', w: 0.42, on: 'top fin bottom' }, { kind: 'lead', m: 0.8, col: '#646668', w: 0.15 }, { kind: 'belly', col: '#acaba5', at: 0.9 }, { kind: 'panels', m: 0.9, cols: ['#a5a49d', '#8b8b86'], n: 6, seed: 6, a: 0.7 }],
   },
   gw34: {
-    about: 'Sea grey with half a deployment of salt on it.', swatch: ['#657a85', '#9eacb0', '#d0d1c8'], base: '#657a85', under: '#8b979b', surround: '#23282c', ...soft, rough: 1.6, metal: 0.24, shine: 0.7, other: [0.44, 0.12], dirt: { salt: 0.3 },
+    about: 'Sea gray with half a deployment of salt on it.', swatch: ['#657a85', '#9eacb0', '#d0d1c8'], base: '#657a85', under: '#8b979b', surround: '#23282c', ...soft, rough: 1.6, metal: 0.24, shine: 0.7, other: [0.44, 0.12], dirt: { salt: 0.3 },
     marks: inks('40,48,54', '50,58,64', 0.72), touch: '134,72,46',
     layers: [{ kind: 'patches', col: '#81959f', big: 2.4, long: 1.7, cut: 0.5, soft: 0.11, seed: 34, a: 0.65, on: 'top fin' }, { kind: 'belly', col: '#8b979b', at: 0.84 }, { kind: 'panels', m: 0.9, cols: ['#5f6e74', '#8a999e', '#677b87', '#959f9e'], n: 17, seed: 22, a: 0.9, on: 'top fin bottom' }, { kind: 'fade', col: '#a3a8a2', a: 0.3, seed: 17 }, { kind: 'dust', col: '#c9cbc2', a: 0.34, seed: 5, on: 'top fin bottom' }],
   },
   bx27: {
-    about: 'Two blue greys in broad soft clouds.', swatch: ['#8898a6', '#566a7c', '#a3b0b9'], base: '#8898a6', under: '#a0acb4', surround: '#21272e', ...soft, rough: 1.4, metal: 0.27, shine: 0.82, other: [0.44, 0.12],
+    about: 'Two blue grays in broad soft clouds.', swatch: ['#8898a6', '#566a7c', '#a3b0b9'], base: '#8898a6', under: '#a0acb4', surround: '#21272e', ...soft, rough: 1.4, metal: 0.27, shine: 0.82, other: [0.44, 0.12],
     marks: inks('40,50,62', '58,70,82', 0.78), touch: '64,75,89',
     layers: [{ kind: 'patches', m: 0.55, col: '#50657a', big: 3.3, long: 1.35, cut: 0.5, soft: 0.05, seed: 15 }, { kind: 'fade', col: '#a9b2b8', a: 0.26, seed: 21 }, { kind: 'belly', col: '#a0acb4', at: 0.9 }, { kind: 'panels', m: 1, cols: ['#7b8c9a', '#667a8b'], n: 6, seed: 16, a: 0.6 }],
   },
   pa60: {
-    about: 'Nettle green and rain grey, low and soft.', swatch: ['#5b6858', '#707a7e', '#3f4840'], base: '#5b6858', under: '#6d7674', surround: '#1d201d', ...soft, rough: 1.7, metal: 0.18, shine: 0.58, other: [0.44, 0.1], brush: 0.8, dirt: { oil: 0.28 },
+    about: 'Nettle green and rain gray, low and soft.', swatch: ['#5b6858', '#707a7e', '#3f4840'], base: '#5b6858', under: '#6d7674', surround: '#1d201d', ...soft, rough: 1.7, metal: 0.18, shine: 0.58, other: [0.44, 0.1], brush: 0.8, dirt: { oil: 0.28 },
     marks: inks('154,160,146', '40,46,42', 0.66), touch: '150,124,66',
     layers: [{ kind: 'patches', col: '#758083', big: 2.8, long: 1.5, cut: 0.5, soft: 0.05, seed: 34 }, { kind: 'patches', col: '#3f4840', big: 2.3, long: 1.3, cut: 0.6, soft: 0.05, seed: 18, a: 0.9 }, { kind: 'fade', col: '#7f8370', a: 0.28, seed: 23 }, { kind: 'dust', col: '#7c745e', a: 0.2, seed: 8, on: 'top fin bottom' }, { kind: 'panels', m: 1, cols: ['#667363', '#525e51'], n: 7, seed: 13, a: 0.7 }],
   },
@@ -127,7 +127,7 @@ export const COATS = {
 };
 
 // The first jet's grey is the painter's own: nothing to lay over it.
-const FIRST = { about: 'The grey it left the factory in.' };
+const FIRST = { about: 'The gray it left the factory in.' };
 const made = new Map();
 // (round 42: the third lot bring their coat in their own file, `coat` in src/aircraft/fit-<id>.js, so that nobody has to touch this table. As a row above, but in plain words where the rows call a
 // helper: `tone: 'soft'` or 'deep' in place of ...soft, ...deep, and `inks: [top, bottom, a]` in place of marks: inks(...))

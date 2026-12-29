@@ -601,7 +601,7 @@ const fly = secs => { game.time += secs; };
   H.open({ tab: 'jets' });
   const figures = id => { row(id).focus(); return Object.fromEntries(made.filter(e => e.gap).map(b => [b.row.kids[0].textContent, b.gap.hidden ? null : b.gap.textContent])); };
   const f = figures('vg31'), a = airframeById('vg31'), me = figures('sf26');
-  check('each bar ends in how much more or less there is than in the aircraft flown', f.Speed === '+22%' && f.Turn === '\u221212%' && f.Armour === '\u22125%' && Object.keys(f).join() === 'Speed,Power,Turn,Roll,Armour,Load', JSON.stringify(f));
+  check('each bar ends in how much more or less there is than in the aircraft flown', f.Speed === '+22%' && f.Turn === '\u221212%' && f.Armor === '\u22125%' && Object.keys(f).join() === 'Speed,Power,Turn,Roll,Armor,Load', JSON.stringify(f));
   check('and in nothing on the one flown itself', Object.values(me).every(v => v === null));
   const { bestAt } = await import('../src/hangar.js'), lines = AIRFRAMES.map(x => bestAt(x));
   check('every aircraft has a line that says why anyone would want it, short, and no two the same', lines.every(l => l && l.length <= 44) && new Set(lines).size >= AIRFRAMES.length - 1, AIRFRAMES.map((x, i) => `${x.short}: ${lines[i]}`).join(' | '));

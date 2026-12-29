@@ -42,7 +42,7 @@ export const KINDS = {
   launcher: part('launcher', 'launcher', { armour: A.launcher, radius: 13, mslMin: 1800, mslRange: 6500, mslEvery: 18 }),
   radar: part('radar', 'bridge', { name: 'Bridge', many: 'bridges', tag: 'BRIDGE', armour: A.radar, score: 400, radius: 17, blast: 2.6 }),
   crane: part('radar', 'crane', { name: 'Crane', many: 'cranes', tag: 'CRANE', armour: A.crane, score: 300, radius: 19, blast: 1.8 }),
-  plate: part('radar', 'plate', { name: 'Armour plate', many: 'plates', tag: 'PLATE', armour: A.plate, score: 150, radius: 24, blast: 1.9 }),
+  plate: part('radar', 'plate', { name: 'Armor plate', many: 'plates', tag: 'PLATE', armour: A.plate, score: 150, radius: 24, blast: 1.9 }),
   engine: part('engine', 'engine', { name: 'Engine house', many: 'engine houses', tag: 'ENGINE', armour: A.engine, score: 600, radius: 22, blast: 4 }),
   core: part('core', 'furnace', { name: 'Furnace', many: 'furnaces', tag: 'FURNACE', armour: A.core, score: 2000, radius: 16, blast: 5 }),
 };
