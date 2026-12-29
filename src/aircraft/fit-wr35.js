@@ -7,7 +7,7 @@ const cockpit = { age: 'glass', tint: [0.086, 0.08, 0.068], pz: 0.77, over: 0.06
   screens: { radar: [-0.31, -0.1, 0.022, 0.222], attitude: [-0.075, 0.075, 0.022, 0.172], status: [0.1, 0.31, 0.022, 0.222] }, dials: [['compass', 0, 0.225, 0.027]], glass: [13.5, -8, 11, 0.01] };
 const hook = { z: 5.0, len: 1.75 };
 // Umber and straw over cream, bleached by the desert and rubbed by its sand.
-const coat = { about: 'Umber and straw over cream. The primer shows when it spreads its hands.', swatch: ['#8a7459', '#5f4c3b', '#cfc4aa'], base: '#8a7459', under: '#c4b999', surround: '#2c2721', tone: 'soft', rough: 1.6, metal: 0.2, shine: 0.6, other: [0.46, 0.1], dirt: { salt: 0.1, oil: 0.14 },
+const coat = { about: 'Umber and straw over cream. Green primer when it spreads its feathers.', swatch: ['#8a7459', '#5f4c3b', '#cfc4aa'], base: '#8a7459', under: '#c4b999', surround: '#2c2721', tone: 'soft', rough: 1.6, metal: 0.2, shine: 0.6, other: [0.46, 0.1], dirt: { salt: 0.1, oil: 0.14 },
   inks: ['44,36,28', '70,60,46', 0.78], touch: '196,158,60',
   layers: [{ kind: 'back', col: '#4e3d30', w: 1.25, soft: 0.75, a: 0.9, fin: 0.5 }, { kind: 'fade', col: '#b8a681', a: 0.3, seed: 13 }, { kind: 'dust', col: '#b39c74', a: 0.2, seed: 4, on: 'top fin bottom' }, { kind: 'panels', m: 0.9, cols: ['#7c674f', '#94805f'], n: 5, seed: 15, a: 0.4 }, { kind: 'lead', m: 0.8, col: '#55473a', w: 0.1 }] };
 const plan = { swing: 'feather1', wing1: [1, 0.45, 0.45], hole: [-0.75, 0.9], panel: [0.45, -0.7], edge: ['aileronL', 0.5], wing2: [-1, 0.55, 0.4], door: [-0.55, 5.2], petal: [0, 60], tip: ['stabL', 1.2] };

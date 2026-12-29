@@ -1,5 +1,5 @@
-// The ring of the QT-90 Quoit: one wing without an end (round 42). From the shoulder it sweeps back like an arrow, goes round in one curve and closes behind, over the tail. Its front
-// half lies low and meets the air with its outer edge, its rear half lies high and meets it with its inner one: from ahead a thin lens. All sizes in metres; `t` goes along it
+// The ring of the QT-90 Quoit: one wing without an end (round 42). From the shoulder it sweeps back like an arrow, goes round in one curve and closes behind, high over the tail. Its front
+// half lies low and meets the air with its outer edge, its rear half climbs into an arch and meets it with its inner one: from behind, a bow over the pipes. All sizes in metres; `t` goes along it
 // from the root (0) by the widest place (about 0.5) to the middle line over the tail (1); `c` across it, 0 the outer edge, 1 the inner one.
 import * as K from '../airframe-kit.js';
 
@@ -12,12 +12,13 @@ const N = PAIRS.length - 1, cr = (a, b, c, d, u) => 0.5 * (2 * b + (c - a) * u +
 const pair = i => (i > N ? PAIRS[2 * N - i].map(q => (Array.isArray(q) ? [-q[0], q[1]] : q)) : PAIRS[Math.max(0, i)]);
 const at = (t, get) => { const f = clamp(t, 0, 1) * N, i = Math.min(N - 1, Math.floor(f)), u = f - i; return cr(get(pair(i - 1)), get(pair(i)), get(pair(i + 1)), get(pair(i + 2)), u); };
 export const outer = t => [at(t, p => p[0][0]), at(t, p => p[0][1])], inner = t => [at(t, p => p[1][0]), at(t, p => p[1][1])], thick = t => at(t, p => p[2]);
-const LOW = -0.36, HIGH = 0.86, rise = z => { const u = clamp((z + 3.3) / 10.9, 0, 1); return lerp(LOW, HIGH, u * u * (3 - 2 * u) * 0.75 + u * 0.25); };
-export const heightAt = rise;
+// (how high it lies at each pair: flat to the widest place, then up; the same right across it, so that it meets the air level)
+const HIGH = [-0.36, -0.36, -0.345, -0.30, -0.19, 0.03, 0.44, 1.06, 1.74, 2.3, 2.68, 2.89, 2.95], high = t => at(t, p => p[3]);
+PAIRS.forEach((p, i) => p.push(HIGH[i]));
 // half the thickness across it: a wing's section whose round nose goes over from the outer edge to the inner one where the ring turns
 const foil = c => Math.pow(c, 0.6) * (1 - c) / 0.3466, flip = t => { const u = clamp((t - 0.36) / 0.28, 0, 1); return u * u * (3 - 2 * u); };
 const section = (c, t) => lerp(foil(c), foil(1 - c), flip(t)) * 0.5;
-export function point(t, c, f = 0, s = 1) { const a = outer(t), b = inner(t), x = lerp(a[0], b[0], c), z = lerp(a[1], b[1], c); return [s * x, rise(z) + f * thick(t) * section(c, t), z]; }
+export function point(t, c, f = 0, s = 1) { const a = outer(t), b = inner(t), x = lerp(a[0], b[0], c), z = lerp(a[1], b[1], c); return [s * x, high(t) + f * thick(t) * section(c, t), z]; }
 const CS = [0, 0.015, 0.05, 0.11, 0.2, 0.32, 0.45, 0.58, 0.7, 0.8, 0.89, 0.95, 0.985, 1];
 
 const up = (x, y, z) => uvTop(x, z), down = (x, y, z) => uvBottom(x, z);
