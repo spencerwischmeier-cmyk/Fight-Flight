@@ -401,8 +401,8 @@ export class World {
     const h = (y - 1400 - L.cloudLift - (L.cloudRag > 0 || L.cloudLift < -1000 ? 0 : heave(x - (this.field.uDrift?.value.x ?? 0), z - (this.field.uDrift?.value.y ?? 0)))) / 5000;
     if (h <= 0 || y >= 6400) return 0;
     const w = this.weather, N = w.N, M = N - 1, gone = this.field.uDrift?.value;
-    const rise = h * 5000, qx = x - 0.295 * rise, qz = z - 0.123 * rise, sway = Math.min(rise * 0.35, 95);          // (leant() in shaders.js: it leans, and swells out here and draws in there)
-    const lx = qx + sway * (Math.sin(qz * 0.0046019 + rise * 0.0050) + 0.25 * Math.sin(qx * 0.0111215 - rise * 0.0121 + 1.7)), lz = qz + sway * (Math.sin(qx * 0.0046019 - rise * 0.0043) + 0.25 * Math.sin(qz * 0.0111215 + rise * 0.0133 + 1.7));
+    const rise = h * 5000, qx = x - 0.295 * rise, qz = z - 0.123 * rise, deck = L.cloudRag > 0, sway = deck ? 45 : Math.min(rise * 0.35, 95), bent = deck ? 20 : 0;          // (leant() in shaders.js: it leans, and swells out here and draws in there)
+    const lx = qx + sway * (Math.sin(qz * 0.0046019 + rise * 0.0050) + 0.25 * Math.sin(qx * 0.0111215 - rise * 0.0121 + 1.7)) + bent * Math.sin(qz * 0.0263 + 1.1 + 0.8 * Math.sin(qx * 0.0107)), lz = qz + sway * (Math.sin(qx * 0.0046019 - rise * 0.0043) + 0.25 * Math.sin(qz * 0.0111215 + rise * 0.0133 + 1.7)) + bent * Math.sin(qx * 0.0263 + 2.7 + 0.8 * Math.sin(qz * 0.0107));
     const fx = (lx - (gone?.x ?? 0)) / 128 - 0.5, fz = (lz - (gone?.y ?? 0)) / 128 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
     const i00 = (z0 & M) * N + (x0 & M), i10 = (z0 & M) * N + ((x0 + 1) & M), i01 = ((z0 + 1) & M) * N + (x0 & M), i11 = ((z0 + 1) & M) * N + ((x0 + 1) & M);
     // (read from the very bytes the picture reads. The tables they were made from, 2 MB a sky, need not be kept for this)

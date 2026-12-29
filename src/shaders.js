@@ -81,6 +81,8 @@ const vec2 LEAN = vec2(0.295, 0.123);
 vec2 leant(vec3 p, float t) {          // (t: how far off. Its small sway, 24 m to either side, is hardly a point of the clouds' picture from six kilometres on)
   float up = max(p.y - CLOUD_BASE - LOOK.x, 0.0); vec2 q = p.xz - LEAN * up, sway = sin(q.yx * 0.0046019 + up * vec2(0.0050, -0.0043));
   if (t < 6000.0) sway += 0.25 * sin(q * 0.0111215 + up * vec2(-0.0121, 0.0133) + 1.7);
+  // (round 39: and a deck from its very foot, with a shorter wave besides: there the map lay bare, 128 m to a point, and one flew past ruled edges and square lumps)
+  if (LOOK.w > 0.0) return q + 45.0 * sway + 20.0 * sin(q.yx * 0.0263 + vec2(1.1, 2.7) + 0.8 * sin(q * 0.0107));
   return q + min(up * 0.35, 95.0) * sway;
 }
 vec2 leant(vec3 p) { return leant(p, 0.0); }
