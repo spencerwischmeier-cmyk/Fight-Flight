@@ -17,13 +17,13 @@ const { DEG, lerp, clamp } = K, right = wingAt(1);
 const PIPE = { y: ENGINE.y, start: 7.02, exit: 8.5, r0: 0.6, r1: 0.46, petals: 16 }, HANG = 62 * DEG;
 const hinge = (a, za, b, zb) => ({ a, b, za, zb, frac: st => (lerp(za, zb, (st.s - a) / (b - a)) - st.le[2]) / K.chordOf(st) });
 const ELEVON = hinge(1.82, 6.12, 3.2, 5.42), TALON = hinge(3.85, 5.72, 5.3, 6.93);
-const CAN = flatScreen(K.hood({ topY, z0: -7.0, z1: -1.4, crown: [-4.7, 1.0], wide: [-5.05, 0.46], end: [-3.45, 0.92, 0.38], lean: 27, bend: 0.9, blunt: 0.75, tail: 0.32 }), { bowZ: -5.65, zF: -6.45, low: 0.13, high: 0.14, split: true });
-const HEAD = [0, 0.735, -4.98], EYE = [0, 0.715, -5.33];
+const CAN = flatScreen(K.hood({ topY, z0: -7.1, z1: -0.6, crown: [-4.55, 0.9], wide: [-4.95, 0.45], end: [-3.0, 0.77, 0.36], lean: 32, bend: 0.9, blunt: 0.75, tail: 0.3 }), { bowZ: -5.32, zF: -6.4, low: 0.09, high: 0.35, split: true });
+const HEAD = [0, 0.675, -4.62], EYE = [0, 0.655, -4.95];
 const BAY = { x0: -0.7, x1: 0.7, z0: -0.2, z1: 6.7, deep: 0.8 }, BRAKE = { x0: 0.46, x1: 1.0, z0: 1.3, z1: 2.9 }, GUN = { x: 0.62, z: -6.2 };
 
 // the rocket's bell: thin, its wall flaring as a bell's does, three hoops round it, black inside
 function bell(far) {
-  const y = ROCKET.y, line = [[7.18, 0.10], [7.42, 0.105], [7.62, 0.14], [7.86, 0.178], [8.12, 0.202], [8.3, 0.21]], n = far ? 8 : 24, ring = (z, r) => Array.from({ length: n + 1 }, (_, i) => { const a = 2 * Math.PI * i / n; return [Math.cos(a) * r, y + Math.sin(a) * r, z]; }), C = [0, y, 7.7];
+  const y = ROCKET.y, line = [[7.306, 0.10], [7.44, 0.105], [7.62, 0.14], [7.86, 0.178], [8.12, 0.202], [8.3, 0.21]], n = far ? 8 : 24, ring = (z, r) => Array.from({ length: n + 1 }, (_, i) => { const a = 2 * Math.PI * i / n; return [Math.cos(a) * r, y + Math.sin(a) * r, z]; }), C = [0, y, 7.7];
   const uv = (px, py, pz, v, u) => [0.05 + 0.4 * Math.abs(((u * 6) % 1) * 2 - 1), 0.34 + 0.3 * (pz - 7.2)], hoops = far ? [] : [7.7, 7.92, 8.14].map(z => { const r = K.lerp(0.155, 0.204, (z - 7.7) / 0.44); return K.surface([ring(z - 0.018, r - 0.004), ring(z - 0.012, r + 0.012), ring(z + 0.012, r + 0.014), ring(z + 0.018, r)], uv, null, C); });
   const shell = [K.surface(line.map(([z, r]) => ring(z, r)), uv, null, C), ...hoops, K.surface([ring(8.3, 0.21), ring(8.3, 0.193)], (px, py, pz, v, u) => [u * 7, 0.94], [0, 0, 1])];
   const bore = K.surface([[8.3, 0.193], [8.1, 0.186], [7.84, 0.16], [7.6, 0.11], [7.44, 0.07]].map(([z, r]) => ring(z, r)), (px, py, pz, v, u) => [u * 7, v], null, C, true), disc = new THREE.CircleGeometry(0.072, far ? 8 : 16); disc.translate(0, y, 7.45);
@@ -42,7 +42,7 @@ export function* steps({ far = false } = {}) {
     // the talon: it hangs from the hinge, and carries a rudder of its own (hanging, that is what it is)
     const outer = F.wingPanel({ sign: s, at, far, k, spans: far ? [HX, 4.6, TIP_X] : [HX, 3.85, 4.4, 4.9, 5.3, 5.6, TIP_X], cut: TALON, rootWall: true, wicks: 2 }), hung = K.merge([...outer.fixed, ...outer.dark ?? []]); hung.translate(-pin[0], -pin[1], -pin[2]);
     F.mover(out, 'talon' + side, hung, pin, [0, 0, -s], { sweep: HANG, trait: HANG, max: HANG });
-    if (outer.moving) F.mover(out, 'rudder' + side, outer.moving, outer.hinge.origin.clone().sub(new THREE.Vector3(...pin)), outer.hinge.axis, { yaw: -s * 16 * DEG, roll: -s * 12 * DEG, pitch: -5 * DEG, max: 24 * DEG, parent: 'talon' + side });
+    if (outer.moving) F.mover(out, 'splitClaw' + side, outer.moving, outer.hinge.origin.clone().sub(new THREE.Vector3(...pin)), outer.hinge.axis, { yaw: s > 0 ? [0, -20 * DEG] : [20 * DEG, 0], roll: -s * 12 * DEG, pitch: -5 * DEG, max: 24 * DEG, parent: 'talon' + side });
     yield;
     if (!far) {
       skin.push(...K.fillet({ body: BODY, at, normal: [0, 1, 0], from: 1.05, r: 0.24, out: 0.34, fine: 0.5, to: ELEVON.a - 0.05, K: 13, uvUp: F.up, uvDown: F.down })); yield;
@@ -64,7 +64,7 @@ export function* steps({ far = false } = {}) {
   if (!far) {
     const tail = boatTail({ body: BODY, x: ENGINE.x, y: ENGINE.y, r0: PIPE.r0, r1: PIPE.r1, start: PIPE.start, exit: PIPE.exit, z0: TAIL_Z, z1: 8.05, edge: 0.04, wide: 0.3, uvTop: F.uvTop, uvBottom: F.uvBottom }); for (const i of [1, 2, 5, 6]) K.flat(tail[i], 0.665, 0.975); skin.push(...tail);
   }
-  const r = bell(far); noz.push(...r.shell); bores.push(r.bore); discs.push(r.disc);
+  const r = bell(far); noz.push(...r.shell); bores.push(r.bore); dark.push(K.flat(r.disc, 5, 0.5));          // (its own fire is the trait's: cold, it is a black hole)
   if (!far) {
     dark.push(...K.probes(BODY, [-8.7]), aerial('puck', -0.9, topY), K.blade(0, bottomY(-4.2, 0), -4.3, -1), gunport());
     // the bow: a row of ports in the flat of it, and the pane it looks through, low and wide, under the chin
@@ -83,12 +83,12 @@ export function* steps({ far = false } = {}) {
   const on = (s, p) => ({ on: s > 0 ? 'talonR' : 'talonL', at: p }), tip = s => on(s, [s * TIP_X, WY, TE(TIP_X) - 0.1]);
   out.sweepAt = [250, 420];                       // metres a second: when the talons begin to hang, and when they hang all the way
   out.anchors = {
-    eye: EYE, head: HEAD, flames: [[ENGINE.x, ENGINE.y, PIPE.exit - 0.12], [-ENGINE.x, ENGINE.y, PIPE.exit - 0.12], [0, ROCKET.y, 8.26]], flameWide: [PIPE.r0 / 0.66, PIPE.r0 / 0.66, 0.3],          // (the third, number 2, is the rocket's)
-    trait: [[0, fus(-9.6).yc, -9.6], [HX, WY, LE(HX)], [-HX, WY, LE(HX)], [0, ROCKET.y, 8.3]],          // the bow, the two hinges' fronts (where the shock springs from), the rocket's mouth
+    eye: EYE, head: HEAD, flames: [[ENGINE.x, ENGINE.y, PIPE.exit - 0.12], [-ENGINE.x, ENGINE.y, PIPE.exit - 0.12]], flameWide: PIPE.r0 / 0.66,
+    trait: [[0, ROCKET.y, 8.36]],          // (the rocket's mouth: its fire is lit there, src/traits/lv94.js)
     wingtipR: tip(1), wingtipL: tip(-1),
     lights: { right: on(1, [TIP_X - 0.08, WY, LE(TIP_X) + 0.06]), left: on(-1, [-TIP_X + 0.08, WY, LE(TIP_X) + 0.06]), tail: [0, ENGINE.y, 8.07], beacon: [0, topY(0.4, 0) + 0.04, 0.4] },
     gun: [-GUN.x, bottomY(GUN.z, GUN.x) - 0.01, GUN.z - 0.1],
-    rails: [[0.36, 4.95], [-0.36, 4.95], [0.33, 1.7], [-0.33, 1.7]].map(([x, z]) => ({ at: [x, bottomY(z, x) + 0.36, z], bay: true, leave: [x, bottomY(z, x) - 0.75, z - 0.4] })),
+    rails: [[0.36, 4.95], [-0.36, 4.95], [0.33, 1.7], [-0.33, 1.7]].map(([x, z]) => ({ at: [x, bottomY(z, x) + (z > 3 ? 0.44 : 0.55), z], bay: true, leave: [x, bottomY(z, x) - 0.75, z - 0.4] })),
   };
   const rim = n => Array.from({ length: n + 1 }, (_, i) => lerp(-9.6, -2.1, i / n));
   out.paint = {
