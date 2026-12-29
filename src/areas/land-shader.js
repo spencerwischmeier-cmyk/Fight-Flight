@@ -357,7 +357,7 @@ ${rivers ? RIVER_GLSL(A) + `  // (by night: the land is lit far more than a nigh
 ` : ''}${A.glsl?.ground ?? ''}
   float specks = 0.0;
 ${A.scatter?.length ? `  if (metres < ${A.lower ? 'mix(1.05, 3.5, low1)' : '3.5'} && steep < 0.35 && inside > 0.9 && uPlain < 0.5 && uEase < 0.9) {      // (scrub and stones farther off than they stand as things of their own, scatter.js, and the smaller ones between them)
-    vec4 g = texture2D(uGrows, uv2) * smoothstep(3.5, 1.5, ${A.lower ? 'metres * mix(3.3, 1.0, low1)' : 'metres'})${A.clumps ? ' * (0.10 + 1.9 * smoothstep(0.38, 0.62, 0.65 * fine + 0.35 * mid)) * smoothstep(0.27, 0.40, metres / max(length(goX), length(goY)))' : ''} * smoothstep(90.0, 320.0, dist);      // (near by they would be seen to lie flat)
+    vec4 g = texture2D(uGrows, uv2) * smoothstep(3.5, 1.5, ${A.lower ? 'metres * mix(3.3, 1.0, low1)' : 'metres'})${A.clumps ? ' * (0.10 + 1.9 * smoothstep(0.38, 0.62, 0.65 * fine + 0.35 * mid)) * smoothstep(0.31, 0.47, metres / max(length(goX), length(goY)))' : ''} * smoothstep(90.0, 320.0, dist);      // (near by they would be seen to lie flat)
 ${A.scatter.slice(0, 2).map((s, k) => { if (SHAPES[s.kind]?.form === 'crown') return ''; const d = SHAPES[s.kind] ?? SHAPES.bush, col = s.colour ?? d.colour ?? (G[rock]?.colour ?? [0.2, 0.18, 0.16]).map(v => v * 0.9), size = Math.max(s.per * 0.30, 3.6 * ((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)); return `    if (g[${k}] > 0.03) { vec2 s1 = speck(p + ${f(k * 311 + 17)}, ${f(size)}, ${f((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)}, g[${k}]); specks = max(specks, s1.y - s1.x); alb = mix(alb, ${v3(col)} * (0.7 + 0.6 * fine), s1.x * 0.85); }`; }).join('\n')}
   }` : ''}
 ${TRAIL_GLSL}  vec3 sunE = vSunE; float shadow = 1.0;
