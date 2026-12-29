@@ -13,7 +13,7 @@ attribute vec3 aWay; varying vec3 vWay; varying float vDist, vFace;
 void main() {
   vWay = aWay; vec3 to = cameraPosition - position; vDist = length(to); to /= max(vDist, 1.0);
   // (it is paint and not a sheet: taken for a little nearer than it is, or every bump of the rock would bite a piece out of it)
-  vec4 c = projectionMatrix * viewMatrix * vec4(position, 1.0), n = projectionMatrix * viewMatrix * vec4(position + to * min(30.0 + vDist * 0.05, vDist * 0.5), 1.0); c.z = n.z / n.w * c.w; gl_Position = c;
+  vec4 c = projectionMatrix * viewMatrix * vec4(position, 1.0), n = projectionMatrix * viewMatrix * vec4(position + to * min(14.0 + vDist * 0.03, vDist * 0.5), 1.0); c.z = n.z / n.w * c.w; gl_Position = c;
 }`;
 const FRAG = /* glsl */`
 uniform vec3 uSmokeSun, uSmokeSky; uniform vec4 uBand; uniform float uBandLong;
@@ -42,7 +42,7 @@ export const Band = {
   _put(i, j, x, y, z, u, s, w) { const o = (i * (ACROSS + 1) + j) * 3, W = this.want, A = this.mesh.geometry.attributes.aWay.array; W[o] = x; W[o + 1] = y; W[o + 2] = z; A[o] = u; A[o + 1] = s; A[o + 2] = w; },
   _laid(long) { const g = this.mesh.geometry, P = g.attributes.position.array, W = this.want, m = ((DOWN >> 1) * (ACROSS + 1) + (ACROSS >> 1)) * 3; g.attributes.aWay.needsUpdate = true; this.mesh.material.uniforms.uBandLong.value = long; if (this.new || this.k < 0.02 || Math.hypot(P[m] - W[m], P[m + 2] - W[m + 2]) > 320) { P.set(W); this.k = 0; this.new = false; g.attributes.position.needsUpdate = true; } },
   slide(S) {
-    if (!this.ready()) return; const L = S.long; for (let i = 0; i <= DOWN; i++) { const s = L * i / DOWN; S.at(s, _c); S._dirs(s); const w = S.half(s) * 1.08; for (let j = 0; j <= ACROSS; j++) { const u = j / ACROSS * 2 - 1, x = _c.x - S.dz * w * u, z = _c.z + S.dx * w * u; this._put(i, j, x, Math.min(S.G(x, z), S.topAt(s) + 140) + 5, z, u, s, w); } } this._laid(L);
+    if (!this.ready()) return; const L = S.long; for (let i = 0; i <= DOWN; i++) { const s = L * i / DOWN; S.at(s, _c); S._dirs(s); const w = S.half(s) * 1.08; for (let j = 0; j <= ACROSS; j++) { const u = j / ACROSS * 2 - 1, x = _c.x - S.dz * w * u, z = _c.z + S.dx * w * u; this._put(i, j, x, Math.min(S.G(x, z), S.topAt(s) + 140) + 9, z, u, s, w); } } this._laid(L);
   },
   sheet(at, h, G, long = 1700) {
     if (!this.ready()) return; const c = Math.cos(h), n = Math.sin(h); for (let i = 0; i <= DOWN; i++) { const s = 30 + (long - 30) * i / DOWN, w = 150 + 0.42 * s; for (let j = 0; j <= ACROSS; j++) { const u = j / ACROSS * 2 - 1, x = at.x - n * s + c * w * u, z = at.z - c * s - n * w * u; this._put(i, j, x, Math.min(Math.max(G(x, z), at.y - 60), at.y + 110) + 5, z, u, s, w); } } this._laid(long);

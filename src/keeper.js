@@ -140,7 +140,7 @@ export class Stairkeeper extends Fortress {
   // (asked by the fight as it is hit: src/combat.js) what gets through
   takes(e, damage) {
     if (!e.shut) return damage; const C = this.C, B = game.boss; if (e.fort.kind === 'core' && B?.F === this && !B.b && !(this.town > 0) && this.gap <= 0) B.blowIn = Math.max(0.6, B.blowIn - 1.2 * Math.min(1, damage / 30));
-    if ((this.shutT ?? -99) < C.now - 30 || this.shutT > C.now) { this.shutT = C.now; C.toast(e.fort.kind === 'core' ? 'The breech is shut: a third gets through' : 'Its vents are shut: a third gets through', 'info'); } return damage * 0.33;
+    if ((this.shutT ?? -99) < C.now - 30 || this.shutT > C.now) { this.shutT = C.now; C.toast('Shut: only a third gets through', 'info'); } return damage * 0.33;
   }
   _chased(e) { for (const m of this.C.missiles) if (m.alive && m.target === e && m.pos.distanceToSquared(e.pos) < 4e6) return true; return false; }
 
@@ -245,7 +245,8 @@ export class Stairkeeper extends Fortress {
   }
   // a gun as long as this one: fire, a ring of smoke, and every roof loses its snow
   _mouthBlast() {
-    const C = this.C, g = this.look.gunAt, near = clamp(1.7 - this.dist / 3000, 0.35, 1); this.gunNow[2] = 9; this.flash = 1; this.stoppedEar = 1; if (game.boss) game.boss.blaze = Math.max(game.boss.blaze ?? 0, 2.4 * near); game.haptics?.pulse?.(1, 1, 1100); game.rig?.hit?.(0.05 * near); _c.set(0, 0, -MUZZLE - 4).applyMatrix4(g); _d.set(0, 0, -1).transformDirection(g); C._spawn('flash', _c, 0, 0, 0, 0.3, 110, 420); C._spawn('glare', _c, 0, 0, 0, 0.4, 160, 500); for (let i = 0; i < 9; i++) C._spawn('fire', _c, _d.x * (60 + 130 * Math.random()) + rnd(40), _d.y * (60 + 130 * Math.random()) + rnd(40), _d.z * (60 + 130 * Math.random()) + rnd(40), 0.8 + 0.6 * Math.random(), 40, 130);
+    const C = this.C, g = this.look.gunAt, near = clamp(1.7 - this.dist / 3000, 0.35, 1); this.gunNow[2] = 9; this.flash = 1; this.stoppedEar = 1; if (game.boss) game.boss.blaze = Math.max(game.boss.blaze ?? 0, 2.4 * near); game.haptics?.pulse?.(1, 1, 1100); game.rig?.hit?.(0.05 * near); _c.set(0, 0, -MUZZLE - 4).applyMatrix4(g); _d.set(0, 0, -1).transformDirection(g); C._spawn('flash', _c, 0, 0, 0, 0.3, 60, 200); C._spawn('glare', _c, 0, 0, 0, 0.4, 100, 260);          // (no larger: where it stands beside a wall the rock would cut it off along a line. The light of it on everything is `blaze`)
+    for (let i = 0; i < 9; i++) C._spawn('fire', _c, _d.x * (60 + 130 * Math.random()) + rnd(40), _d.y * (60 + 130 * Math.random()) + rnd(40), _d.z * (60 + 130 * Math.random()) + rnd(40), 0.8 + 0.6 * Math.random(), 40, 130);
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; _a.set(Math.cos(a), Math.sin(a), 0).transformDirection(g); C._spawn('smoke', _c, _a.x * 55 + _d.x * 40, _a.y * 55 + _d.y * 40, _a.z * 55 + _d.z * 40, 4.2, 40, 170); } for (let i = 0; i < 14; i++) { this.world([(i % 2 ? 1 : -1) * (8 + 6 * Math.random()), 26, -120 + i * 17], _c); C._spawn('puff', _c, rnd(12), 9, rnd(12), 2.4, 14, 60); }
     if (!hear('keeperGun', this.pos, 1.6, 12000, NOW)) { hear('bossBlast', this.pos, 1.5, 12000, { lag: 0, rate: 0.72 }); hear('bigBoom', this.pos, 1.6, 12000, { lag: 0, rate: 0.55 }); hear('thunderNear', this.pos, 1.1, 12000, { lag: 0, rate: 0.62 }); } game.rig?.knock?.(0.02 * clamp(1.6 - this.dist / 3500, 0.2, 1));
   }
