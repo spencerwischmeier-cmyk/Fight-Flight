@@ -21,10 +21,11 @@ for it in range(60):
     slope = np.stack([(h - np.roll(h, (-dy, -dx), (0, 1)) + tilt * dy) / l * (0.75 + 0.5 * rng.random((N, N))) for dy, dx, l in W]); to = np.stack([np.roll(idx, (-dy, -dx), (0, 1)) for dy, dx, _ in W]); best = slope.argmax(0)[None]; s = np.take_along_axis(slope, best, 0)[0]; rcv = np.take_along_axis(to, best, 0)[0].ravel(); ok = (s > 0).ravel()
     for _ in range(50): A = 1 + np.bincount(rcv[ok], (A * 0.9975)[ok], N * N)
     h = h - np.minimum(0.020 * np.sqrt(A.reshape(N, N)) * np.maximum(s, 0.02), np.maximum(s, 0.02) * 0.40); h = h + 0.08 * (soft(h, 1.0) - h) + (0.12 * (np.roll(h, 1, 0) + np.roll(h, -1, 0) + np.roll(h, 1, 1) + np.roll(h, -1, 1) - 4 * h) * (s <= 0)); h -= h.mean()
+for _ in range(420): A = 1 + np.bincount(rcv[ok], (A * 0.9992)[ok], N * N)      # (and once more to the end: the trunks are as great as all that runs into them)
 dx, dy = 1.5 * cloud(1.2, 7, 26), 1.5 * cloud(1.2, 7, 26); flow = bend(np.log2(A.reshape(N, N)), dx, dy); h = bend(h, dx, dy)
-chan = np.clip((soft(flow, 0.8) - 3.4) / 5.2, 0, 1); great = np.clip((soft(flow, 1.6) - 6.0) / 3.2, 0, 1); wash = np.clip(soft(chan, 3.0) * 2.2, 0, 1)
+chan = np.clip((soft(flow, 0.7) - 4.6) / 5.0, 0, 1); great = np.clip((soft(flow, 1.5) - 7.4) / 3.4, 0, 1); wash = np.clip(soft(chan, 3.0) * 2.0, 0, 1)
 stones = np.maximum(cloud(0.0, 90) - 1.5, 0) - 0.8 * np.maximum(-cloud(0.1, 70) - 1.6, 0); between = np.tanh(1.2 * cloud(1.3, 3, 60))
-low = np.tanh(1.1 * (soft(h, 14) - h) / (soft(h, 14) - h).std()); plain = 1.15 * low + 0.8 * chan ** 1.2 + 1.2 * great + 0.40 * between * (low < 0.3) + 0.16 * stones + 0.10 * cloud(0.5, 30)      # (the lower it lies the paler: silt)
+low = np.tanh(1.1 * (soft(h, 9) - h) / (soft(h, 9) - h).std()); plain = 0.50 * low + 1.9 * chan ** 1.15 + 2.6 * great + 0.7 * wash + 0.38 * between * (1 - wash) + 0.16 * stones + 0.10 * cloud(0.5, 30)      # (the lower it lies the paler: silt)
 bush = np.zeros((N, N)); want = np.argwhere(soft(h, 14) - h > 0.5 * (soft(h, 14) - h).std()); spots = np.concatenate([want[rng.integers(0, len(want), 1100)], rng.integers(0, N, (500, 2))])
 for a, b in spots: r = 0.7 + 1.3 * rng.random() ** 1.8; y, x = np.mgrid[-5:6, -5:6]; bush[(a + y) % N, (b + x) % N] = np.maximum(bush[(a + y) % N, (b + x) % N], np.clip(r + 0.6 - np.hypot(y, x * (0.8 + 0.4 * rng.random())), 0, 1))
 plain = even(plain, 4); plain = np.clip(0.5 + plain / plain.std() * 0.115, 0.22, 0.98) * (1 - 0.85 * bush) + 0.85 * bush * 0.08
