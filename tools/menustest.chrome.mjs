@@ -123,6 +123,7 @@ check('the D-pad walks down the menu', one && two && one !== two, `${one} ${two}
 for (let i = 0; i < 6 && await ring() !== 'campaign'; i++) await press(12);
 await press(0); check('Cross opens Campaign', await up() === 'mission', `${await up()} ${await ring()}`);
 await tap('#ac-row [aria-pressed="true"]'); await sleep(900); await page.evaluate(() => document.querySelector('[data-mission="wasp-season"]').focus());
+if (!await ring()) await press(12);      // (the finger just now has put the ring away: the first press only brings it out again, src/padnav.js)
 await press(12); check('moving the ring shows each mission', await text('#ml-name') === 'Harrow Watch', await text('#ml-name'));
 await press(0); check('Cross opens the briefing at once', await page.$eval('#mission-brief', e => !e.hidden));
 await press(0); await sleep(1500); check('and Cross again, the aircraft', await up() === 'pick hangar', `${await up()} ${await ring()}`);
@@ -135,7 +136,7 @@ await press(9); check('Options opens Settings from the main menu', await up() ==
 const group = () => page.$eval('#menu', e => e.dataset.group); await press(5); check('R1 turns to the next group', await group() === 'sound', await group());
 await fits('Settings', '#menu'); await press(9); check('Options closes it', await up() === 'start', await up());
 await page.evaluate(() => document.getElementById('fly').click()); await sleep(400); const sky = await text('#fr-name'); await press(5); check('R1 turns to the next sky', await text('#fr-name') !== sky, sky); await press(1);
-await page.evaluate(() => document.getElementById('campaign').click()); await sleep(400); await tap('#ac-row [aria-pressed="true"]'); await sleep(900); await press(5); check('and to the rivals on the list', await text('#list-name') === 'Rivals', await text('#list-name')); await press(1);
+await page.evaluate(() => document.getElementById('campaign').click()); await sleep(400); await tap('#ac-row [aria-pressed="true"]'); await sleep(900); await press(5); check('and to the rivals on the list', await text('#list-name') === 'Rivals', await text('#list-name')); await press(1); for (let i = 0; i < 3 && await up() !== 'start'; i++) await press(1);      // (back over the page of the acts, as he would)
 // ---- the pilot's page
 await tap('#pilot-open'); await sleep(900); check('Pilot opens his page', await up() === 'pilot' && (await text('#pl-grade')).length > 3, await up()); await fits("the pilot's page", '#pilot'); await tap('#pl-back');
 // ---- the end of a free flight

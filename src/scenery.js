@@ -1805,7 +1805,9 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const plainSkies = { ...skies }; let overSky = null, oldSky = false, skyDue = false; const away = () => !!(game.areas?.up || overSky);
   const skiesOver = (over = null) => {
     if (over === overSky) return; if (over) tintSkies(null); if (world.aurora) world.aurora.away = !!over; const were = overSky ?? {}; overSky = over; if (change.to) change.stop();
-    for (const n of new Set([...Object.keys(were), ...Object.keys(over ?? {})])) {
+    // (every step toward what these names stood for a moment ago is dropped, the ones put aside for after a flight too: a country's own sky is gone when the country goes, and a step that came later asked for the clouds of nothing. Round 41)
+    const gone = new Set([...Object.keys(were), ...Object.keys(over ?? {})]); for (const l of [jobs, aside]) for (let i = l.length - 1; i >= 0; i--) if (gone.has(l[i].sky)) l.splice(i, 1);
+    for (const n of gone) {
       const p = plainSkies[n], o = over?.[n]; if (o) skies[n] = { ...(p ?? plainSkies.noon), ...o }; else if (p) skies[n] = p; else delete skies[n];
       const c = cloudsFor.get(n); cloudsFor.delete(n); if (c && c !== duskClouds) setTimeout(() => c.texture?.dispose?.(), 200); if (n === 'dusk' && !o) cloudsFor.set('dusk', duskClouds);
       const e = envFor.get(n); envFor.delete(n); if (e?.userData?.free) setTimeout(() => { if (e !== jet.scene.environment && e !== jet.skyEnv && e !== jet.studioEnv) e.userData.free(); }, 200);
@@ -1821,7 +1823,8 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const tintSkies = m => {
     const want = away() ? null : m?.light ?? null; tintEnds = 0; if (want === tinted) return; const were = tinted ?? {}; tinted = want; if (change.to) change.stop();
     for (const n of new Set([...Object.keys(were), ...Object.keys(want ?? {})])) {
-      const p = plainSkies[n], old = skies[n], now = skies[n] = want?.[n] ? { ...p, ...want[n] } : p, l = lateOf(n, now), k = keyOf(n); if (l) late[n] = l;
+      const p = plainSkies[n], old = skies[n]; if (!p || !old) continue;      // (a country's own sky, which home has not: its light is that country's)
+      const now = skies[n] = want?.[n] ? { ...p, ...want[n] } : p, l = lateOf(n, now), k = keyOf(n); if (l) late[n] = l;
       if (old.cloud !== now.cloud) { const c = cloudsFor.get(n); cloudsFor.delete(n); if (c && c !== duskClouds) setTimeout(() => c.texture?.dispose?.(), 200); if (now.cloud === duskFirst) cloudsFor.set(n, duskClouds); }
       const e = envFor.get(n); envFor.delete(n); if (e?.userData?.free) setTimeout(() => { if (e !== jet.scene.environment && e !== jet.skyEnv && e !== jet.studioEnv) e.userData.free(); }, 200);
       if (place(old) !== place(now)) { shadeFor.delete(n); shadeFor.delete(k); if (between.name === n) between.name = null; if (laid === n) laid = 'nothing since another hour'; }

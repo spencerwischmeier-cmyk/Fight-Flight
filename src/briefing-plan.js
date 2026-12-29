@@ -75,8 +75,8 @@ export const PLANS = {
     ] }; },
   nightwharf: m => { const F = [m.fort.x, m.fort.z], loop = [...m.fort.route.map(pt), pt(m.fort.route[0])];
     return { centre: [6500, -17500], span: 38000, lines: [
-      [{ t: 0, note: 'The storm', at: [7000, -20500], h: 3600, storm: { at: [7000, -20000], r: 8200 }, look: { at: [7000, -19700], d: 2.4, yaw: 170 } }, { t: 0.42, side: 'foe', units: { shape: 'fort', n: 1, name: 'The Nightwharf', at: F, to: loop[0], h: 2250 }, path: [F, ...loop], h: 2250, look: { at: F, d: 1.2, yaw: 200, pitch: 24 } }],
-      [{ t: 0.03, ...me([pt(m.start.at), [F[0] + 1500, F[1] - 2600]], 2500), look: { at: [8600, -24000], d: 1.9, yaw: 165 } }, { t: 0.2, side: 'goal', note: 'Guns, then engines', at: F, h: 4200 }, { t: 0.5, side: 'friend', units: { shape: 'fighter', n: 1, name: 'Ember Two', at: [m.start.at.x + 2300, m.start.at.z + 600], to: F, h: 2700 } }, { t: 0.78, side: 'friend', path: [[F[0] - 600, F[1] + 1500], [2500, -7000], O], h: 1500, ring: { at: O, r: 2600, name: 'Home' }, look: { at: [5000, -13500], d: 2.8, yaw: 185 } }],
+      [{ t: 0, note: 'The storm', at: [7000, -20500], h: 3600, storm: { at: [7000, -20000], r: 8200 }, look: { at: [7000, -19700], d: 2.4, yaw: 170 } }, { t: 0.53, side: 'foe', units: { shape: 'fort', n: 1, name: 'The Nightwharf', at: F, to: loop[0], h: 2250 }, path: [F, ...loop], h: 2250, look: { at: F, d: 1.2, yaw: 200, pitch: 24 } }],
+      [{ t: 0.06, side: 'goal', note: 'Guns, then engines', at: F, h: 4200 }, { t: 0.42, ...me([pt(m.start.at), [F[0] + 1500, F[1] - 2600]], 2500), look: { at: [8600, -24000], d: 1.9, yaw: 165 } }, { t: 0.52, side: 'friend', units: { shape: 'fighter', n: 1, name: 'Ember Two', at: [m.start.at.x + 2300, m.start.at.z + 600], to: F, h: 2700 } }, { t: 0.78, side: 'friend', path: [[F[0] - 600, F[1] + 1500], [2500, -7000], O], h: 1500, ring: { at: O, r: 2600, name: 'Home' }, look: { at: [5000, -13500], d: 2.8, yaw: 185 } }],
     ] }; },
   'needles-eye': m => { const inn = [pt(m.start.at), ...via(m.phases[0]), ...via(m.phases[1] ?? {}), ...(m.phases[1]?.to ? [pt(m.phases[1].to)] : [])], last = m.phases.find(p => /get out|leave|south/i.test(`${p.goal} ${p.plan}`) && p.to) ?? m.phases[2], back = [inn[inn.length - 1], ...via(last ?? {}), ...(last?.to ? [pt(last.to)] : [])], yard = inn[inn.length - 1];
     return { centre: [-1500, 1200], span: 21000, lines: [
@@ -183,7 +183,7 @@ function day(m) {
 function duel(m) {      // two of them, round one another over the place
   const R = 2500, C = [-300, 900], round = (k, r) => Array.from({ length: 24 }, (_, i) => { const a = (i / 24 + k) * Math.PI * 2; return [C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r]; }), his = round(0, R), own = round(0.5, R * 0.86);
   return { centre: O, span: 14000, lines: [
-    [{ t: 0, note: m.place, at: [0, -400], look: { at: O, d: 1.5, yaw: -30, pitch: 28 } }, { t: 0.4, o: 0, side: 'foe', units: { shape: 'jet', jet: m.rival.aircraft, n: 1, name: m.name, at: his[0], to: his[6], h: 2500, round: 1 }, path: his, h: 2500, look: { at: C, d: 1.2, yaw: 30, pitch: 24 } }],
+    [{ t: 0, note: m.place, at: [0, -400], look: { at: O, d: 1.5, yaw: -30, pitch: 28 } }, { t: 0.2, o: 0, side: 'foe', units: { shape: 'jet', jet: m.rival.aircraft, n: 1, name: m.name, at: his[0], to: his[6], h: 2500, round: 1 }, path: his, h: 2500, look: { at: C, d: 1.2, yaw: 30, pitch: 24 } }],
     [{ t: 0.1, side: 'me', units: { shape: 'me', n: 1, name: 'Ember One', at: own[0], to: own[6], h: 2100, round: 1 }, path: own, h: 2100, look: { at: C, d: 1.45, yaw: 60, pitch: 32 } }],
   ] };
 }

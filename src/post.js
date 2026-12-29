@@ -93,19 +93,20 @@ const h = moment.heat * 30 / Math.max(this.iris, 0.2); u.uSun.value.set(0.5, 0.4
         list.push(rt);
       }
     }
-    this.final.u.uRes.value.set(w, h);
+    this.final.u.uRes.value.set(w, h); this.glowed = false;
     this.w = w; this.h = h;
   }
 
-  render(hdr, time) {
-    const r = this.renderer, d = this.down, u = this.up;
+  // from: 1 leaves the glow's first and dearest picture out, half the screen's size each way, and goes to a quarter at once (the briefing table: its five looks lie over all sixteen points); hold: the last picture's glow does for this one too
+  render(hdr, time, from = 0, hold = false) {
+    const r = this.renderer, d = this.down, u = this.up, f = this.final.u; f.uHdr.value = hdr.texture;
+    if (!(hold && this.glowed)) { this.glowed = true;
     let src = hdr, sw = this.w, sh = this.h;
-    for (let i = 0; i < LEVELS; i++) {
-      d.u.uTex.value = src.texture; d.u.uTexel.value.set(1 / sw, 1 / sh); d.u.uFirst.value = i === 0 ? 1 : 0;
+    for (let i = from; i < LEVELS; i++) {
+      d.u.uTex.value = src.texture; d.u.uTexel.value.set(1 / sw, 1 / sh); d.u.uFirst.value = i === from ? 1 : 0;
       drawOver(d, r, this.downRT[i]);
       src = this.downRT[i]; sw = src.width; sh = src.height;
     }
-    const f = this.final.u; f.uHdr.value = hdr.texture;
     let low = this.downRT[LEVELS - 1];
     for (let i = LEVELS - 2; i >= FINEST; i--) {
       u.u.uTex.value = low.texture; u.u.uTexel.value.set(1 / low.width, 1 / low.height);
@@ -113,7 +114,8 @@ const h = moment.heat * 30 / Math.max(this.iris, 0.2); u.uSun.value.set(0.5, 0.4
       drawOver(u, r, this.upRT[i]);
       low = this.upRT[i];
     }
-    f.uBloom.value = this.upRT[FINEST].texture; f.uTime.value = time;
+    f.uBloom.value = this.upRT[FINEST].texture; }
+    f.uTime.value = time;
     this.table?.fresh(r);
     this.final.render(r, null);
   }

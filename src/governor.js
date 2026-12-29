@@ -62,12 +62,14 @@ const TRIAL = 4000;                          // a step up that brings late frame
 const BLOCK = 30000, BLOCK_MAX = 600000;     // and is then left alone this long, three times longer at each failure
 
 export class Governor {
-  constructor({ mode = 'auto', get = null, set = null } = {}) {
+  // (ladder, ranges, name: another one's own steps, where they may move, and under what name they are kept: the briefing table's, src/briefing-pace.js)
+  constructor({ mode = 'auto', get = null, set = null, ladder = LADDER, ranges = RANGES, name = 'gov' } = {}) {
+    this.ladder = ladder; this.ranges = ranges; this.name = name;
     this.get = get; this.set = set;          // the device's memory, if there is any: get(key) and set(key, value)
     this.pace = 1000 / 60;                   // ms between frames that count as "on time"
     this.sure = false;                       // the pace was measured on empty frames, not guessed
-    this.fails = new Array(LADDER.length + 1).fill(0); this.shut = new Array(LADDER.length + 1).fill(0);      // (the last of each: step -1)
-    this.sharpFails = Math.max(0, parseInt(this.get?.('gov-sharp') ?? '0', 10) || 0);
+    this.fails = new Array(this.ladder.length + 1).fill(0); this.shut = new Array(this.ladder.length + 1).fill(0);      // (the last of each: step -1)
+    this.sharpFails = Math.max(0, parseInt(this.get?.(this.name + '-sharp') ?? '0', 10) || 0);
     this.ms = new Float64Array(WINDOW); this.n = 0; this.sum = 0; this.skip = 30; this.skipMs = 0;
     this.i = new Float64Array(24); this.in = 0;
     this.clock = 0; this.quiet = 0; this.wait = QUIET; this.trial = 0; this.lateN = 0; this.since = 0;
@@ -79,27 +81,27 @@ export class Governor {
   }
 
   setMode(mode) {
-    this.mode = RANGES[mode] ? mode : 'auto'; this.range = RANGES[this.mode];
-    let kept = parseInt(this.get?.('gov-' + this.mode) ?? '', 10);
+    this.mode = this.ranges[mode] ? mode : 'auto'; this.range = this.ranges[this.mode];
+    let kept = parseInt(this.get?.(this.name + '-' + this.mode) ?? '', 10);
     if (Number.isFinite(kept) && kept < 0 && this.sharpFails >= SHARP_TRIES) kept = 0;
     this.step = Number.isFinite(kept) ? Math.min(this.range.low, Math.max(this.range.top, kept)) : this.range.start;
     this.saved = this.step; this.fromMs = 0; this.quiet = 0; this.trial = 0; this.wait = Number.isFinite(kept) ? QUIET * 2.5 : QUIET;      // (it settled there for a reason: no hurry to try more)
-    const land = parseInt(this.get?.('gov-land-' + this.mode) ?? '', 10); this.land = Number.isFinite(land) ? land : null; this.high = null; this.isLow = false; this.side = 0; this.held = this.step;      // (land, high: the steps found for the two)
+    const land = parseInt(this.get?.(this.name + '-land-' + this.mode) ?? '', 10); this.land = Number.isFinite(land) ? land : null; this.high = null; this.isLow = false; this.side = 0; this.held = this.step;      // (land, high: the steps found for the two)
     this.fails.fill(0); this.shut.fill(0); this.there = [this.fails.slice(), this.shut.slice()]; this._again();
   }
   // He has come down over the land, or gone up from it: to the step that side was left at. (Too fine after all: it gives way as ever. Too coarse: it tries the finer ones as ever.)
   _cross(low) {
     this.isLow = low; this.side = 0; [this.fails, this.shut, this.there] = [this.there[0], this.there[1], [this.fails, this.shut]];      // (what failed down there says nothing of up here)
     if (low) { this.high = Math.max(0, this.held); this.trial = 0; return this.land != null && this.land > this.step && this._go(this.land); }
-    const was = this.land; this.land = this.held; this.trial = 0; if (this.land !== was) this.set?.('gov-land-' + this.mode, String(this.land));
+    const was = this.land; this.land = this.held; this.trial = 0; if (this.land !== was) this.set?.(this.name + '-land-' + this.mode, String(this.land));
     if (this.high == null || this.high >= this.step || !this._go(this.high)) return false;
     this.trial = TRIAL; return true;
   }
-  get now() { return rung(this.step); }
+  get now() { return this.step < 0 ? SHARPER : this.ladder[this.step]; }
   // chosen by hand: what failed on this phone before may be tried again
-  forgive() { this.sharpFails = 0; this.set?.('gov-sharp', '0'); }
-  _i(k) { return k < 0 ? LADDER.length : k; }
-  _sharpFailed() { this.shut[LADDER.length] = this.clock + BLOCK_MAX; this.set?.('gov-sharp', String(++this.sharpFails)); if (this.get?.('gov-' + this.mode) === '-1') { this.saved = 0; this.set?.('gov-' + this.mode, '0'); } }
+  forgive() { this.sharpFails = 0; this.set?.(this.name + '-sharp', '0'); }
+  _i(k) { return k < 0 ? this.ladder.length : k; }
+  _sharpFailed() { this.shut[this.ladder.length] = this.clock + BLOCK_MAX; this.set?.(this.name + '-sharp', String(++this.sharpFails)); if (this.get?.(this.name + '-' + this.mode) === '-1') { this.saved = 0; this.set?.(this.name + '-' + this.mode, '0'); } }
 
   _again() { this.n = 0; this.sum = 0; this.lateN = 0; this.skip = Math.max(this.skip, SETTLE); this.skipMs = 0; }
   _go(step) {
@@ -134,11 +136,11 @@ export class Governor {
   frame(ms, flying = true, low = false) {
     this.clock += ms; this.since += ms;
     this.sharpFor = Math.max(0, this.sharpFor + (this.step < 0 ? ms : -ms));
-    if (this.step < 0 && this.sharpFor > (flying ? SHARP_MOST : SHARP_REST)) { this.shut[LADDER.length] = this.clock + this.sharpFor; this.trial = 0; return this._go(0); }
+    if (this.step < 0 && this.sharpFor > (flying ? SHARP_MOST : SHARP_REST)) { this.shut[this.ladder.length] = this.clock + this.sharpFor; this.trial = 0; return this._go(0); }
     if (low === this.isLow) { this.side = 0; this.held = this.trial > 0 ? this.step + 1 : this.step; } else this.side += ms;      // (held: what he had as he left this side)
     if (this.side > (low ? DOWN : UP) && this._cross(low)) return true;
     if (this.skip > 0) { this.skip--; if ((this.skipMs += ms) > SETTLE_MS) this.skip = 0; return false; }
-    if (this.saved !== this.step && this.since > 8000 && !low) { this.saved = this.step; this.set?.('gov-' + this.mode, String(this.step)); }
+    if (this.saved !== this.step && this.since > 8000 && !low) { this.saved = this.step; this.set?.(this.name + '-' + this.mode, String(this.step)); }
     this.ms[this.n++] = ms; this.sum += ms;
     if (this.n < (this.trial > 0 ? TRIAL_WINDOW : WINDOW) && !(this.sum >= WINDOW_MS && this.n >= 8)) return false;
     // one long frame in a window is a stall (something being got ready), not the pace: it is left out
