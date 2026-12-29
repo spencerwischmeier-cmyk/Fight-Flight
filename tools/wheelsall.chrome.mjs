@@ -20,7 +20,7 @@ try {
   const shot = async (id, name, said) => { await draw(5); const f = `/tmp/wa-${process.pid}-${files.length}-${id}-${name}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 86 }); files.push(f); console.log(id, name, JSON.stringify(said)); };
   await page.evaluate(() => {
     const G = window.__game, F = G.takeoff, L = G.landing, R = G.rig, M = G.camera, V = M.position.constructor, D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), film = F.step, step = L.step, b = new V(), q = new G.jet.group.quaternion.constructor();
-    document.head.insertAdjacentHTML('beforeend', '<style>#hud, #ui, #touch, .btn, button, #radar, canvas ~ * { visibility: hidden !important }</style>');
+    G.scenery.setHomeSky('noon'); G.scenery.setSky('noon'); document.head.insertAdjacentHTML('beforeend', '<style>#hud, #ui, #touch, .btn, button, #radar, canvas ~ * { visibility: hidden !important }</style>');
     window.S = { from: [-17, 0.4, 2.5], at: [0, -0.2, 0.5], fov: 50 };
     const put = () => { const s = window.S; q.setFromAxisAngle(new V(0, 1, 0), Math.atan2(-G.flight.forward.x, -G.flight.forward.z)); const g = G.jet.group.position; M.position.set(...s.from).applyQuaternion(q).add(g); b.set(...s.at).applyQuaternion(q).add(g); M.up.set(0, 1, 0); if (M.fov !== s.fov) { M.fov = s.fov; M.updateProjectionMatrix(); } M.lookAt(b); M.updateMatrixWorld(); };
     for (const o of [F, L]) { const was = o.look; o.look = function (...a) { const r = was.apply(this, a); put(); return r; }; } const up = R.update; R.update = function (...a) { const r = up.apply(this, a); put(); return r; };
