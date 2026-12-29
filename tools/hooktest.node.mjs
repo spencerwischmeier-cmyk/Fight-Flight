@@ -18,8 +18,8 @@ for (const { id } of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   const m = buildAircraft(id), h = m.moverByName.hook, t = id + ':';
   check(`${t} it has a hook, a nose foot, a wheel on it and a bar`, !!HOOKS[id] && h && ['noseFoot', 'noseTyre', 'launchBar'].every(n => m.moverByName[n]));
   if (!h) continue;
-  const ground = m.anchors.gear[0].y, G = skinGrid(m.parts.skin, 0.05, { x: 0.8, z0: 0, z1: 9 }), n = h.geo.index.count / 3;
-  check(`${t} it faces outward and is small`, volume(h.geo) > 0 && volume(m.moverByName.launchBar.geo) > 0 && n < 180, `${n} triangles`);
+  const ground = m.anchors.gear[0].y, two = HOOKS[id].x ?? 0, G = skinGrid(m.parts.skin, 0.05, { x: 0.8 + two, z0: 0, z1: 9 }), n = h.geo.index.count / 3;
+  check(`${t} it faces outward and is small`, volume(h.geo) > 0 && volume(m.moverByName.launchBar.geo) > 0 && n < 180 * (two ? 2 : 1), `${n} triangles`);
   // up: the shank inside the skin all along (the claw's point may stand out of the slot a little; it is not drawn)
   let out = 0, low = Infinity, tail = -Infinity; corners(assembleAircraft(id, { input: {} }), ['hook'], p => { out = Math.min(out, G.inside(p.x, p.y, p.z)); });
   check(`${t} up, it lies inside the skin`, out > -0.04, `${out.toFixed(3)} m`);
