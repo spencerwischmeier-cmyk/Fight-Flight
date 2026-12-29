@@ -224,6 +224,10 @@ vec2 speck(vec2 at, float size, float r, float many) {
 ${rivers ? RIVER_PARS : ''}${A.glsl?.pars ?? ''}
 void main() {
   vec3 toFrag = vWorld - cameraPosition; float dist = length(toFrag); vec3 rd = toFrag / dist;
+#ifdef HIGHRIM
+  // (past a hundred kilometres the ground is all but air, and seen so slantwise that a point of the picture is kilometres of it: the sums for snow and rock ran over there, and it was black dashes along the horizon. It has the air's own colour)
+  vec3 far8 = vAir;${over ? ' if (uCloudSea.w > 0.5) far8 = mix(vAir, vec3(0.70, 0.72, 0.75) * (vSunE * max(uSunDir.y, 0.0) * 0.3183 + uAmbSky * 2.4 * uAmbK), 0.30);' : ''} if (dist > 105000.0) { gl_FragColor = vec4(far8, 1.0); return; }
+#endif
   p = vWorld.xz; vec2 land = vLand; vec3 goX3 = dFdx(vWorld), goY3 = dFdy(vWorld); goX = goX3.xz; goY = goY3.xz;
   { float wide = max(length(fwidth(p)), 0.02); metres = max(sqrt(abs(goX.x * goY.y - goX.y * goY.x)), 0.26 * wide); } lodM = log2(metres);
   vec2 q = p + vWorld.y * vec2(0.30, 0.20);
@@ -364,6 +368,9 @@ ${over ? '  if (uCloudSea.w > 0.5) col = throughSea(col, vWorld, dist); else\n' 
     above *= 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, vWorld.y);
     vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = col * mix(1.0, cl.a, above) + cl.rgb * above;
   }
+#ifdef HIGHRIM
+  col = mix(col, far8, smoothstep(70000.0, 105000.0, dist));
+#endif
   gl_FragColor = vec4(col, alpha);
 }`;
 }
