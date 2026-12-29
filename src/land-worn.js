@@ -79,6 +79,13 @@ export class LandPictures {
 }
 
 // ---- for the land's shader (LAND_FRAG in scenery.js; nothing of it for what people have built)
+// (RAMPS, round 39: a soft step between two plain numbers costs nine sums, a straight one three, and where what goes in is grain, noise or the lean of the ground nobody can tell them apart. There were forty of them at a point
+// of a snowy slope. Only steps with two plain numbers are changed; the straight one runs from a tenth after the first to a tenth before the last, which is as near as it can lie to the soft one: three hundredths off at most)
+const plain9 = v => { const t = String(+v.toPrecision(6)); return /[.e]/.test(t) ? t : t + '.0'; };
+export const ramps = text => text.replace(/\bsmoothstep\((-?[\d.]+), (-?[\d.]+), /g, (m, a, b) => { const w = (b - a) * 0.1; return `RAMP9(${plain9(+a + w)}, ${plain9(1 / (b - a - 2 * w))}, `; });
+// (the same for all that stands between two marks of a longer text)
+export const rampsIn = (text, ...marks) => marks.reduce((t, [from, to]) => { const i = t.indexOf(from), j = t.indexOf(to, i); if (i < 0 || j < 0) throw new Error('ramps: no such place: ' + from); return t.slice(0, i) + ramps(t.slice(i, j)) + t.slice(j); }, text);
+export const RAMP = '#define RAMP9(a, k, x) clamp(((x) - (a)) * (k), 0.0, 1.0)\n';
 export const WORN_PARS = /* glsl */`
 uniform sampler2D uWorn, uSoil;           // (uSoil: four photographs in one, light and dark only: r a wood from above, 95 m; g hill grass, 12 m; b broken stone, 12 m; a beach stones)
 uniform float uWornK, uWornAt, uPlain, uEase;     // (uPlain 1 on "Smoothest": the small look-ups are left out; uEase, a third at a time, how much of them the governor wants spared)
@@ -157,12 +164,18 @@ float boulderShade(vec2 at, vec3 sun, vec3 n, float much) {
 export const ROCK_PARS = /* glsl */`
 #define TURN2 mat2(0.777, 0.629, -0.629, 0.777)
 #define TURN3 mat2(0.423, -0.906, 0.906, 0.423)
+#define NEAR2 mat2(0.0127377, 0.0103115, -0.0103115, 0.0127377)      // (TURN2 / 61)
+#define NEAR3 mat2(0.0436082, -0.0934021, 0.0934021, 0.0436082)      // (TURN3 / 9.7)
 vec4 rockAt(vec2 at, vec2 ax, vec2 ay, float seen, float big1) {      // ax, ay: from one pixel to the next, across and up the picture; seen: log2 of the metres a pixel covers
   vec4 t = (textureGrad(uCliff, at / 380.0 + big1 * 0.37, ax / 380.0, ay / 380.0) - 0.50196) * vec4(1.0, 1.0, 1.05, 1.0);
   // (and from far off, where the 61 metres are spent, once 1,540 metres across: the buttresses and gullies of a whole face. Without them a great wall was one flat even weave)
   if (seen > 0.9 && uEase < 0.6) { float k = 0.80 * smoothstep(0.9, 2.1, seen); vec4 u = textureGrad(uCliff, TURN2 * at / 1540.0 + big1 * 0.23, TURN2 * ax / 1540.0, TURN2 * ay / 1540.0) - 0.50196; t += vec4(0.777 * u.x + 0.629 * u.y, 0.777 * u.y - 0.629 * u.x, 0.9 * u.b, 0.45 * (u.a + 0.42)) * k; }
-  if (seen < 0.9) { float k = 0.95 * smoothstep(0.9, -0.2, seen); vec4 u = textureGrad(uCliff, TURN2 * at / 61.0 + big1 * 0.61, TURN2 * ax / 61.0, TURN2 * ay / 61.0) - 0.50196; t += vec4(0.777 * u.x + 0.629 * u.y, 0.777 * u.y - 0.629 * u.x, u.b, 0.45 * (u.a + 0.42)) * k; }
-  if (seen < -1.6 - uEase && uPlain < 0.5) { float k = 0.9 * smoothstep(-1.6 - uEase, -2.8 - uEase, seen); vec4 u = textureGrad(uCliff, TURN3 * at / 9.7 + 0.3, TURN3 * ax / 9.7, TURN3 * ay / 9.7) - 0.50196; t.rgb += vec3(0.423 * u.x - 0.906 * u.y, 0.906 * u.x + 0.423 * u.y, u.b) * k; }
+  if (seen < 0.9) { float k = 0.95 * smoothstep(0.9, -0.2, seen); vec4 u = textureGrad(uCliff, NEAR2 * at + big1 * 0.61, NEAR2 * ax, NEAR2 * ay) - 0.50196; t += vec4(0.777 * u.x + 0.629 * u.y, 0.777 * u.y - 0.629 * u.x, u.b, 0.45 * (u.a + 0.42)) * k; }
+#ifdef CRISP9      // (act 1 and Hoarfell, LAND_FRAG: the smallest size sooner and stronger and the middle one weaker as one comes close, round 39: drawn far larger than it is fine, the middle one was wisps of smoke on the stone. It asks its picture from twice as far, so the other countries keep theirs)
+  if (seen < -0.9 - uEase && uPlain < 0.5) { float k = smoothstep(-0.9 - uEase, -2.4 - uEase, seen); vec4 u = textureGrad(uCliff, NEAR3 * at + 0.3, NEAR3 * ax, NEAR3 * ay) - 0.50196; u.xyz *= 1.35 - 1.4 * abs(u.xyz); t.rgb = t.rgb * (1.0 - 0.25 * k) + vec3(0.423 * u.x - 0.906 * u.y, 0.906 * u.x + 0.423 * u.y, u.b) * k; }
+#else
+  if (seen < -1.6 - uEase && uPlain < 0.5) { float k = 0.9 * smoothstep(-1.6 - uEase, -2.8 - uEase, seen); vec4 u = textureGrad(uCliff, NEAR3 * at + 0.3, NEAR3 * ax, NEAR3 * ay) - 0.50196; t.rgb += vec3(0.423 * u.x - 0.906 * u.y, 0.906 * u.x + 0.423 * u.y, u.b) * k; }
+#endif
   return t;
 }
 `;
@@ -173,15 +186,19 @@ export const ROCK = /* glsl */`
       float turn1 = floor(atan(vNormal.z, vNormal.x) * 1.2732395 + 0.5 + 0.45 * (mid - 0.5) + 0.07 * (fine - 0.5) + 0.55 * (strata - 0.5)), side = floor(big * 9.0 + 0.30 * (mid - 0.5) + 0.03 * (fine - 0.5) + 0.30 * (strata - 0.5)) + 0.37 * turn1;
       // (strata: the uneven beds of the gorge and of Hoarfell, 0.5 elsewhere. On their tall straight walls the seam ran from top to bottom as if drawn with a ruler)
       vec2 run = vec2(-sin(turn1 * 0.7853982), cos(turn1 * 0.7853982));
-      float dip = 0.36 * (fract(side * 0.618) - 0.5), x1 = dot(p, run), up0 = vWorld.y + dip * x1 + 22.0 * (vSlow.y - 0.5);
+      float dip = 0.36 * (fract(side * 0.618) - 0.5), x1 = dot(p, run), up0 = hit9.y + dip * x1 + 22.0 * (vSlow.y - 0.5);
       // (neither from above nor from the side is a slope of 45 degrees as long as it is: each way is given a share of the other, 0.41, which makes both true there, and rock no longer drawn out down the hill)
       vec2 fallsTo = 0.41 * vec2(run.y, -run.x); float up = up0 - dot(p, fallsTo);      // (bent by a slow wave only: a quick one combs the picture into fur. The beds dip, one way on this side of a fault and another on that)
       vec4 t; bool flat1 = vNormal.y > 0.71 + 0.05 * (mid - 0.5) + 0.012 * (fine - 0.5);
       // (the chip looks things up four points at a time: where a seam runs between those four they must ask with one and the same shape, or black specks string along it)
       bool seam = fwidth(side + (flat1 ? 31.0 : 0.0)) > 0.0; vec2 oneX = vec2(metres, 0.0), oneY = vec2(0.0, metres);
-      if (flat1) { t = rockAt(p - fallsTo * vWorld.y, seam ? oneX : goX3.xz - fallsTo * goX3.y, seam ? oneY : goY3.xz - fallsTo * goY3.y, far, side) * (1.0 + 0.5 * uBare); cut = vec3(t.x, 0.0, t.y) * 5.0; }      // (nearly level: from above)
+      if (flat1) { t = rockAt(p - fallsTo * hit9.y, seam ? oneX : goX3.xz - fallsTo * goX3.y, seam ? oneY : goY3.xz - fallsTo * goY3.y, far, side) * (1.0 + 0.5 * uBare); cut = vec3(t.x, 0.0, t.y) * 5.0; }      // (nearly level: from above)
       else { float gx = dot(goX3.xz, run), gy = dot(goY3.xz, run), dx1 = dot(goX3.xz, fallsTo), dy1 = dot(goY3.xz, fallsTo); t = rockAt(vec2(x1, up), seam ? oneX : vec2(gx, goX3.y + dip * gx - dx1), seam ? oneY : vec2(gy, goY3.y + dip * gy - dy1), far, side); cut = vec3(run.x * t.x, t.y, run.y * t.x) * 5.0; }
-      ledge = max(t.a + 0.42, 0.0); { float whole = 0.40 + 1.05 * smoothstep(0.32, 0.70, mid + 0.30 * (big - 0.5) + 0.10 * (fine - 0.5)); t *= whole; cut *= whole * (1.0 - 0.26 * smoothstep(0.20, 0.60, uSunDir.y)); }          // (smooth slabs here, shattered there: broken alike all over, a cliff by day was black and white crumbs from top to bottom and had no size, round 25. By a high sun the facets lean less, or half of them are black)
+      ledge = max(t.a + 0.42, 0.0); { float whole = 0.40 + 1.05 * smoothstep(0.32, 0.70, mid + 0.30 * (big - 0.5) + 0.10 * (fine - 0.5)); t *= whole; cut *= whole * (1.0 - 0.26 * smoothstep(0.20, 0.60, uSunDir.y));
+#ifndef NORTH
+        t.b *= 0.55 + 0.45 * smoothstep(0.06, 0.42, abs(dot(rd, Ng)));      // (looked along, light and dark are drawn out into hair: less of them there, round 39)
+#endif
+      }          // (smooth slabs here, shattered there: broken alike all over, a cliff by day was black and white crumbs from top to bottom and had no size, round 25. By a high sun the facets lean less, or half of them are black)
 #ifndef NORTH
       { float lies9 = smoothstep(0.52, 0.36, steep); cut *= 1.0 - 0.08 * lies9; t.b = mix(t.b, 1.20 * t.b + 0.45 * min(t.b + 0.03, 0.0) + 0.30 * (soil.b - 0.5) + 0.40 * (fine - 0.5), lies9 * smoothstep(5.0, 2.0, metres)); }      // (the picture of a wall has a grain: on a slope that lies back it was hair combed one way; broken stone lies about there, round 38)
 #endif

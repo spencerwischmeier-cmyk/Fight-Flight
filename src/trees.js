@@ -73,6 +73,8 @@ void main() {
   vec2 cell = floor((low ? uMid2 : aCell.z < 0.5 ? uMid.xy : uMid.zw) / step2) + aCell.xy;
   vec3 r = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9))) + aCell.z * 17.0) * vec3(43758.5453, 22578.1459, 19642.3490));
   vec2 p = (cell + 0.5 + (r.xy - 0.5) * (uReef > 0.5 ? 2.2 : 0.9)) * step2;              // where this tree stands, in the island's own metres (on a reef, where the scrub is seen from above against pale grass, far from its place in the grid: it stood in rows, round 38)
+  // (and gathered into thickets round a place in every 64 metres, some close and some loose, round 39: each at its own place they were an orchard)
+  if (uReef > 0.5 && !low) { vec2 k1 = floor(p / 64.0), h1 = fract(sin(vec2(dot(k1, vec2(12.71, 31.17)), dot(k1, vec2(26.95, 18.33)))) * 4375.85); p = mix(p, (k1 + 0.15 + 0.70 * h1) * 64.0, 0.46 + 0.34 * fract(17.3 * h1.x + 5.1 * h1.y)); }
   if (max(abs(p.x), abs(p.y)) > uGrid.x - 2.0 * uGrid.y) return;
   float d = length(p - uMid.xy), d1 = length(p - uMid.zw);
   // the rings hand over to each other round the edge of the inner one, and the outer one shrinks into the painted woods. Every tree and every stand at a distance of its own: all at one
@@ -119,7 +121,7 @@ void main() {
   // outside the woods a few stand alone on the open hillsides and along the hedges
   // (and more of them along a burn: birch, alder, gorse, up to where it is too high for them)
   float bank = smoothstep(0.050, 0.022, bed) * smoothstep(330.0, 180.0, g.r), alone = (0.020 + 0.10 * max(-spur, 0.0) + 0.26 * bank) * (1.0 - busy) * step(steep, 0.24) * (1.0 - tilled);      // (nor in the middle of a field)
-  if (uReef > 0.5) { if (min(length(p - uField.xy), length(p - uField.zw)) < 85.0) return; alone = 0.85 * smoothstep(0.50, 0.57, textureLod(uNoise, w / 230.0 + 0.2, 0.0).r + 0.06 * (g.r - 4.5)) * smoothstep(0.44, 0.56, textureLod(uNoise, w / 97.0 + 0.7, 0.0).g); }
+  if (uReef > 0.5) { if (min(length(p - uField.xy), length(p - uField.zw)) < 85.0) return; alone = 0.95 * smoothstep(0.49, 0.56, textureLod(uNoise, w / 230.0 + 0.2, 0.0).r + 0.06 * (g.r - 4.5)) * smoothstep(0.40, 0.54, textureLod(uNoise, w / 97.0 + 0.7, 0.0).g); }
   float own = fract(r.z * 91.7 + r.x * 13.0), own2 = fract(own * 57.3 + r.y), top = 0.0;
   // rock that stands out of a rocky hillside: the mesh is a point every 30 metres, and what a crag has of blocks and shelves cannot be painted on a smooth slope (few near by, for each is wide)
   bool outcrop = !low && !hedge && busy < 0.5 && farm < 0.3 && steep > 0.13 && steep < 0.50 && fract(own * 31.7) < (aCell.z < 0.5 ? 0.11 : 0.60) * smoothstep(0.13, 0.26, steep) * smoothstep(20.0, 60.0, g.r) && wood < 0.3 && textureLod(uNoise, w / 330.0, 0.0).r > 0.44;
@@ -132,7 +134,7 @@ void main() {
   float kind = lone && own2 < 0.55 ? 3.0 : own2 < 0.15 + 0.75 * firs ? (own < 0.84 ? 0.0 : 4.0) : own2 < 0.5 + 0.4 * firs ? 1.0 : own < (wood > 0.4 ? 0.50 : 0.28) ? 2.0 : own < 0.97 ? 4.0 : 5.0; if (bank > 0.4 && kind < 1.5 && lone) kind = 4.0; if (lone && kind == 2.0) kind = own < 0.05 ? 5.0 : own < 0.14 ? 2.0 : 4.0;      // (alone on a hill seldom an oak: its round crown is one that is known again)
  
   float tall = (kind == 3.0 ? 1.6 + 1.6 * own : 7.0 + 10.0 * own * (lone ? 0.6 : 1.0) + (kind == 0.0 ? 3.0 : 0.0)) * size, broad = 1.55; vec3 tint = vec3(0.0);
-  if (uReef > 0.5 && !low) { kind = own2 < 0.46 ? 5.0 : own2 < 0.82 ? 3.0 : 7.0; tall = (kind == 5.0 ? 3.0 + 4.6 * own * own : 0.7 + 2.4 * own * own) * size; }
+  if (uReef > 0.5 && !low) { kind = own2 < 0.30 ? 5.0 : own2 < 0.44 ? 1.0 : own2 < 0.80 ? 3.0 : 7.0; tall = (kind == 5.0 ? 2.4 + 5.2 * own * own + 1.6 * alone : kind == 1.0 ? 4.2 + 3.6 * own : 0.8 + 2.6 * own * own) * size; }      // (in the middle of a thicket they shelter each other and grow into trees; at its rim they are bushes, round 39)
   if (wall) { kind = 9.0; top = own2 < 0.5 ? 0.0 : 1.0; tall = (own < 0.06 ? 0.55 : 1.15 + 0.35 * own2) * size; tint = vec3(0.098, 0.092, 0.080) * (0.8 + 0.4 * own); }
   else if (hedge && g.r > 22.0) { kind = own2 < 0.6 ? 3.0 : 5.0; tall = (kind == 5.0 ? 4.0 + 2.0 * own : 2.4 + 1.2 * own) * size; }      // (a thorn by a dry wall: a bush or a bent tree, not a length of hedge)
   else if (hedge) { kind = own2 < 0.55 ? 3.0 : own2 < 0.86 || low ? 7.0 : own < 0.22 ? 2.0 : own < 0.62 ? 4.0 : 5.0; tall = (kind < 5.5 && kind != 3.0 ? (kind == 5.0 ? 3.6 : 5.6) + 4.0 * fract(own * 9.0) : (low ? 1.7 : 2.3) + 1.1 * own) * size; broad = low ? 2.3 : 2.9; }
@@ -207,7 +209,7 @@ void main() {
   float past = cloudSun(w); if (uBigAt.w > 0.0) past *= bigShade(wp, uSunDir).x; float turned = smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), shade = g.g * past * mix(0.30, 1.0, turned);
   vAlb = tint.r > 0.0 ? tint : kind == 7.0 ? mix(vec3(0.036, 0.050, 0.018), vec3(0.074, 0.066, 0.030), own2 * own2) * ${LEAF} : leafOf(stand ? 8.0 + 0.5 * top : kind, fract(own2 * 5.3), own);
   vSunE = mix(uSunLow, dot(uSunLow, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * uSunK * shade * 0.3183;      // (the last red of the sun softened, as on the land)
-  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (low ? 1.25 : bush && !stand ? 1.9 : 1.0) * (1.0 + 1.5 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
+  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (low ? 1.25 : bush && !stand ? 1.9 : 1.0) * (1.0 + 1.5 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * (1.0 + 0.6 * smoothstep(0.060, 0.035, uAmbSky.g));      // (and by moonlight, round 39: a wood is dark then, but no hole)
   vAmb = dayShade(vAmb, vSunE / max(shade * 0.3183, 1e-3), 0.75, 1.0, past);
   if (grove) vAmb *= vec3(1.15) + vec3(0.50, 0.30, 0.42) * (1.0 - smoothstep(0.08, 0.55, dot(vSunE, vec3(0.3, 0.6, 0.1)) / (dot(vSunE + vAmb, vec3(0.3, 0.6, 0.1)) + 1e-5)));      // (the roof of a wood sees the whole sky: without sun it was a black hole in the hill)
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;      // (LIGHT: src/moment.js)

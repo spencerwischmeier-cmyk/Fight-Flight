@@ -194,7 +194,7 @@ export const TOWN_GROUND = /* glsl */`
       }
       if (street > 0.01) {
         float patch1 = smoothstep(0.57, 0.60, textureLod(uNoise, p.yx / 47.0, log2(max(metre, 0.05) * 5.5)).b);      // (where the road has been dug up and laid again)
-        tar = vec3(0.088, 0.086, 0.084) * (0.62 + 0.72 * wear1) * mix(1.0, 0.62, patch1) * (1.0 + 0.22 * smoothstep(-1.0, -2.2, sd));
+        tar = vec3(0.112, 0.109, 0.104) * (0.62 + 0.72 * wear1) * mix(1.0, 0.68, patch1) * (1.0 + 0.22 * smoothstep(-1.0, -2.2, sd));      // (forty years of sun and salt have bleached it: as black as new tar the harbour road was a hole in the town)
       }
       { float off1 = smoothstep(1.2, 3.6, metre); tar *= 1.0 + 0.62 * off1; yard *= mix(vec3(1.0), vec3(0.80, 0.95, 0.72), off1 * smoothstep(40.0, 48.0, t.y)); }      // (from high up a street is a pale thread between dark gardens)
       vec3 laid = mix(mix(yard, tar, street), vec3(0.27, 0.26, 0.24), kerb * 0.75);

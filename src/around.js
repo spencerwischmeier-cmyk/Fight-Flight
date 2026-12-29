@@ -523,7 +523,7 @@ void main() {
   float past = cloudSun(foot.xz); if (uBigAt.w > 0.0) past *= bigShade(foot, uSunDir).x; float shade = aLook.w / 255.0 * past;
   vAlb = kind < 5.5 || grove > 0.5 ? leafOf(grove > 0.5 ? 8.0 + 0.5 * top : kind, own, fract(own * 7.3)) : (kind < 6.5 ? mix(vec3(0.040, 0.054, 0.020), vec3(0.092, 0.078, 0.036), own) : mix(vec3(0.050, 0.068, 0.027), vec3(0.100, 0.082, 0.042), own)) * ${LEAF};
   vec3 sunE = mix(uSunLow, dot(uSunLow, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * uSunK * shade * 0.3183;      // (softened, as on the land)
-  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * dusky();
+  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * dusky() * (1.0 + 0.6 * smoothstep(0.060, 0.035, uAmbSky.g));      // (by moonlight too: trees.js)
   vAmb = dayShade(vAmb, sunE / max(shade * 0.3183, 1e-3), 0.75, 1.0, past);
   vAmb *= 1.0 + grove * (0.15 + vec3(0.50, 0.30, 0.42) * (1.0 - smoothstep(0.08, 0.55, dot(sunE, vec3(0.3, 0.6, 0.1)) / (dot(sunE + vAmb, vec3(0.3, 0.6, 0.1)) + 1e-5))));      // (the roof of a wood sees the whole sky: trees.js)
   vAmb *= 1.0 + 0.9 * bush;                                 // (low things have the bright ground all round them; without it they were black holes in the hill)
