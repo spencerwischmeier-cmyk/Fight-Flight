@@ -43,7 +43,7 @@ float forestAt(vec2 at, vec2 at0, float up) {      // metres to the edge of the 
   return min(-8.0 - s, f > 0.95 ? 200.0 : (f - 0.5) * 26.0 + 7.0) + 24.0 * n.x + 12.0 * n.y - 5.0 * smoothstep(0.45, 0.0, up); }
 `;
 export const BANK_GLSL = /* glsl */`
-  float px9 = dist * 2.0 / (projectionMatrix[1][1] * uVeilRes.y);
+  float deep9 = 1.0 / gl_FragCoord.w, px9 = (1.0 + deep9 / dist) * deep9 / (projectionMatrix[1][1] * uVeilRes.y);      // (how large a point of the picture is out there)
   if (vRel.z > 0.01 && inside > 0.5) {
     float top9 = vRel.y, a9 = clamp(vRel.x, 0.0, top9), l9 = max(length(rd.xz), 1e-3), m9 = rd.y / l9, far9 = dist * l9, moved9 = 0.0; vec2 go9 = rd.xz / l9; int hit9 = 0;      // (hit9: 1 the tops, 2 the side, 3 mud or water)
     float s9 = (textureLod(uOpen, uv2, max(0.0, log2(metres / 40.0))).g - 0.50196) * 255.0; bool out9 = a9 < 0.5 && s9 > 16.0 && m9 < 0.0 && (a9 - top9) / m9 < s9 - 16.0; if (!out9 && a9 < 4.0 && s9 < 16.0 && dist < 900.0 && m9 < 0.0) { float u9 = (a9 - top9) / m9; if (u9 < 320.0) out9 = textureLod(uGround, uv - go9 * (0.5 * u9) / (2.0 * uHalf), log2(max(u9, 40.0) / 20.0) + 0.5).r < 0.01; }      // (nor on open ground: one look at the whole way says that no forest is on it)
@@ -65,7 +65,7 @@ export const BANK_GLSL = /* glsl */`
       vec2 by9 = go9 * moved9; p += by9; land += by9; uv += by9 / (2.0 * uHalf); uv2 = uv + 0.5 / UGRID; high9 = clamp((a9 + m9 * moved9) / max(top9, 1.0), 0.0, 1.0); bank0 = hit9 < 3 ? min(vRel.z * 2.0, 1.0) : 0.0;
       side9 = vWorld.y - a9 + high9 * top9; if (hit9 == 3 && s9 < 9.0) shade9 = mix(0.42, 1.0, smoothstep(-1.0, 13.0, -forestAt(land, p, 0.6)));      // (the mud under the first branches, and the water beside it)
       if (hit9 == 2) { wall9 = 1.0; vec2 e9 = vec2(24.0 / (2.0 * uHalf), 0.0), w9 = vec2(textureLod(uOpen, uv2 + e9, 0.0).g - textureLod(uOpen, uv2 - e9, 0.0).g, textureLod(uOpen, uv2 + e9.yx, 0.0).g - textureLod(uOpen, uv2 - e9.yx, 0.0).g); w9 = normalize(w9 - go9 * 0.01); flat1 = normalize(vec3(w9.x, 0.45, w9.y)); metres = px9; goX = vec2(px9, 0.0); goY = vec2(0.0, px9); }
-      else if (a9 < top9 - 0.5) { float k9 = smoothstep(0.5, 3.0, top9 - a9); flat1 = normalize(mix(flat1, vec3(0.0, 1.0, 0.0), k9)); float n9 = max(-rd.y, 0.03); metres = mix(metres, px9 * max(inversesqrt(n9), 0.26 / n9), k9); goX = mix(goX, vec2(-go9.y, go9.x) * px9, k9); goY = mix(goY, go9 * px9 / n9, k9); }
+      else if (a9 < top9 - 0.5 && (a9 > 1.0 || abs(moved9) > 0.5)) { float k9 = smoothstep(0.5, 3.0, top9 - a9); flat1 = normalize(mix(flat1, vec3(0.0, 1.0, 0.0), k9)); float n9 = max(-rd.y, 0.03); metres = mix(metres, px9 * max(inversesqrt(n9), 0.26 / n9), k9); goX = mix(goX, vec2(-go9.y, go9.x) * px9, k9); goY = mix(goY, go9 * px9 / n9, k9); }
       lodM = log2(metres); if (abs(moved9) > 0.5) { vec2 q9 = p + vWorld.y * vec2(0.30, 0.20); mid = textureLod(uNoise, q9 / 330.0, max(0.0, lodM - 1.4)).r; fine = textureLod(uNoise, q9 / 41.0, lodM + 2.632268).g; }
     } }
   }
