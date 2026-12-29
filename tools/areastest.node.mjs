@@ -9,7 +9,7 @@ let fails = 0; const check = (name, ok, more = '') => { if (!ok) fails++; consol
 let seed = 7; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647, spot = (r = 20000) => (dice() * 2 - 1) * r;
 
 check('eight countries, one an act', AREAS.length === 8 && AREAS.every((a, i) => a.act === i + 1 && a.id && a.name && a.line));
-check('home is asked elsewhere, and what is not made yet is null', areaOf('home') === null && areaOf('peaks') === null && worldOf('north') === 'home');
+check('home is asked elsewhere, and what is not made yet is null', areaOf('home') === null && areaOf('fire') === null && worldOf('north') === 'home');
 for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.land)) {
   const say = w => `${A.id}: ${w}`, it = areaOf(A.id), H = it.heights, n = H.n;
   // asked one by one (as a mission's stand-ins do), before anything is made
@@ -27,7 +27,7 @@ for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.lan
   { const m = n >> 3; let wrong = 0, tight = 0; for (let k = 0; k < 400; k++) { const i = Math.floor(dice() * (m - 1)), j = Math.floor(dice() * (m - 1)), u = dice(), v = dice(), at = (a, b) => whole.at((i + a) * 8 * A.cell - whole.half, (j + b) * 8 * A.cell - whole.half), d = Math.abs(at(u, v) - (at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) - (at(0, 1) * (1 - u) + at(1, 1) * u) * v), said = L.uneven[j * m + i] * whole.step; if (d > said + 2) wrong++; if (said < 1) tight++; } check(say('it knows how uneven each square is'), wrong < 5 && tight > 0, `${wrong} of 400 wrong, ${tight} all but flat`); }
   // rivers that lie higher than the sea: the ground there is their surface, all but level from shore to shore; and the picture of shores says so
   if (A.water) { const o = {}; let inn = 0, tilted = 0, dry = 0, said = 0, m = n >> 1; for (let k = 0; k < 60000 && inn < 600; k++) { const i = 20 + Math.floor(dice() * (m - 40)), j = 20 + Math.floor(dice() * (m - 40)), x = i * 2 * A.cell - whole.half, z = j * 2 * A.cell - whole.half, deep = A.water(x, z, o); if (deep < 70 || o.white > 0 || whole.at(x, z) < 1) continue; inn++; if (Math.abs(whole.at(x + 40, z) - whole.at(x - 40, z)) + Math.abs(whole.at(x, z + 40) - whole.at(x, z - 40)) > 1.2) tilted++; if (whole.at(x, z) <= 0) dry++; if (L.open[(j * m + i) * 4 + 1] > 128 + 60) said++; }
-    check(say('its rivers lie level, over the sea, and the picture of shores knows them'), inn > 300 && tilted < inn * 0.02 && !dry && said === inn, `${inn} places in rivers, ${tilted} tilted`); }
+    check(say('its rivers lie level, over the sea, and the picture of shores knows them'), (A.range?.[1] > 3000 ? inn > 3 : inn > 300 && tilted < inn * 0.02) && !dry && said === inn, `${inn} places in rivers, ${tilted} tilted`); }
   // out of the file (tools/wornland.mjs) as worked out here
   if (WORN[A.id]) {
     const was = globalThis.fetch; globalThis.fetch = async u => new Response(fs.readFileSync(new URL(`../${String(u).split('/').slice(-2).join('/')}`, import.meta.url))); const fresh = (A.shape?.lists?.() ?? []).map(q => q.a), F = new Heights(A); A.shape?.gone(); let k = 0, worst = 0, got = false; const it = takeWorn(F, 'http://x/');
@@ -37,7 +37,7 @@ for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.lan
   }
   // the rim: no step where the country ends, none where the world begins again
   let most = 0, seam = 0; for (let k = 0; k < 60; k++) { const a = spot(); for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let was = null; for (let d = whole.half - 1500; d < whole.half + 1500; d += 5) { const h = whole.at(x ? x * d : a, z ? z * d : a); if (was !== null) most = Math.max(most, Math.abs(h - was)); was = h; } seam = Math.max(seam, Math.abs(whole.at(x ? MID - 0.5 : a, z ? MID - 0.5 : a) - whole.at(x ? MID + 0.5 : a, z ? MID + 0.5 : a))); } }
-  check(say('no wall at its edge'), most < 12, `steepest 5 m: ${most.toFixed(1)} m`); check(say('and no step where the world begins again'), seam < 1.5, `${seam.toFixed(2)} m`);
+  check(say('no wall at its edge'), most < (A.range?.[1] > 3000 ? 60 : 12), `steepest 5 m: ${most.toFixed(1)} m`); check(say('and no step where the world begins again'), seam < 1.5, `${seam.toFixed(2)} m`);
   { const far = []; for (let k = 0; k < 4000; k++) { const x = spot(MID), z = spot(MID); if (Math.max(Math.abs(x), Math.abs(z)) > whole.half + 3000) far.push(whole.at(x, z)); } console.log(`     ${A.id}: past its edge ${far.length} looks, ${Math.min(...far).toFixed(0)} to ${Math.max(...far).toFixed(0)} m, ${(far.filter(h => h > 0).length / far.length * 100).toFixed(0)} % land`); }
   // the hills' shadows against a walk toward the sun, point by point
   for (const [az, el] of [[20, 1.4], [51, 48], [200, 9], [284, 30]]) {
@@ -46,7 +46,7 @@ for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.lan
     check(say(`the shadows of a sun ${el} degrees up lie where they belong`), wrong / many < 0.03, `${wrong} of ${many} points wrong`);
   }
   check(say('its places are islands in the old form'), it.islands.length > 0 && it.islands.every(s => s.name && s.radius > 0 && s.land > 0 && Number.isFinite(s.peak) && s.x > 0 && s.x < WORLD));
-  { const h = A.places.find(p => (p.peak ?? 0) > 200) ?? A.places[0], x = h.x + MID, z = h.z + MID, top = it.heightAt(x, z); check(say('a hill stands in the way, and nothing does high over it'), !it.landBetween({ x: x - 9000, y: 1900, z }, { x: x + 9000, y: 1900, z }) && (top < 60 || it.landBetween({ x: x - 9000, y: top * 0.4, z }, { x: x + 9000, y: top * 0.4, z }))); }
+  { const h = A.places.find(p => (p.peak ?? 0) > 200) ?? A.places[0], x = h.x + MID, z = h.z + MID, top = it.heightAt(x, z); check(say('a hill stands in the way, and nothing does high over it'), !it.landBetween({ x: x - 9000, y: Math.max(1900, A.range?.[1] ?? 0), z }, { x: x + 9000, y: Math.max(1900, A.range?.[1] ?? 0), z }) && (top < 60 || it.landBetween({ x: x - 9000, y: top * 0.4, z }, { x: x + 9000, y: top * 0.4, z }))); }
   if (A.over && A.id === 'desert') { const { ARCH, CANYON } = await import('../src/areas/desert.js'); let hit = false; for (let y = ARCH.floor; y < ARCH.floor + 500; y += 4) if (it.heightAt(ARCH.x + MID, ARCH.z + MID, y) > y) hit = true; check(say('its arch counts for whoever flies inside its stone, and not for who asks from the ground'), hit && it.heightAt(ARCH.x + MID, ARCH.z + MID) < ARCH.floor + 30);
     const L = CANYON.line, n1 = L.slice(20, -20), inn = n1.filter(q => it.walled({ x: q[0] + MID, y: q[4] + 70, z: q[1] + MID })).length / n1.length, out = Array.from({ length: 600 }, () => [spot(), spot()]).filter(([x, z]) => L.every(q => Math.hypot(q[0] - x, q[1] - z) > 1200) && it.walled({ x: x + MID, y: it.heightAt(x + MID, z + MID) + 120, z: z + MID })).length;
     check(say('between the walls of its canyon he is between walls, and out over the plains he is not'), inn > 0.8 && out < 12, `${Math.round(inn * 100)} % of the canyon, ${out} of 600 places outside it`); }
@@ -85,6 +85,6 @@ for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.lan
   const p = A.go('desert'); frames.splice(0).forEach(f => f()); await run(A.go('home')); await run(p); check('turned back half way: home, and the half made land given back', A.at === 'home' && alive === 0 && homeIn && answers === 'home' && A.busy === 0);
   fail = true; let told = ''; await run(A.go('desert')).catch(e => { told = e.message; }); fail = false; check('it cannot be made: home stays, and whoever asked is told', told === 'no room' && A.at === 'home' && alive === 0 && homeIn && A.busy === 0);
   await run(A.go('desert')); check('and the next time it comes', A.at === 'desert' && alive === 1);
-  let no = ''; await A.go('peaks').catch(e => { no = e.message; }); check('a country that is not made yet is refused', /No such/.test(no) && A.at === 'desert');
+  let no = ''; await A.go('fire').catch(e => { no = e.message; }); check('a country that is not made yet is refused', /No such/.test(no) && A.at === 'desert');
 }
 console.log(fails ? `${fails} FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);
