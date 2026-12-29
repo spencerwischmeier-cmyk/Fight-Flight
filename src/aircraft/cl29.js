@@ -47,7 +47,7 @@ export function* steps({ far = false } = {}) {
       F.mover(out, 'blade' + side, mid, a, across, ride); F.mover(out, 'tip' + side, end, [b[0] - a[0], b[1] - a[1], b[2] - a[2]], across, { ...ride, parent: 'blade' + side }); yield;
       // two slim rails under each wing
       for (const r of RAILS) skin.push(...F.rail(s * r.x, under(-0.4, r.x), r.z0, r.z1, r.drop));
-      lights.push(F.bodyStrip(BODY, s, -5.75, -4.95, 0.8, 0.875));
+      lights.push(F.bodyStrip(BODY, s, -5.75, -4.95, 0.76, 0.835));
       { const st = x => { const q = at(x); return [0.3, 0.42].map(c => { const p = K.mix3(q.le, q.te, c); return [p[0], p[1] + K.halfThick(q, c), p[2]]; }); }; lights.push(K.strip(st(4.75), st(5.3), [0, 1, 0])); }
       if (!plain) {
         for (const [x, h] of [[2.2, FLAP], [4.2, AILERON]]) skin.push(...K.tracks({ sign: s, at, xs: [x], hinge: h.frac, long: 0.62, rx: 0.03, ry: 0.045, uv: F.uvBottom }));
@@ -67,8 +67,8 @@ export function* steps({ far = false } = {}) {
     dark.push(...K.probes(BODY, [-6.55]), aerial('shark', -0.35, topY), K.blade(0, bottomY(2.0, 0), 1.55, -1), gunport());
     if (!plain) {
       // the eye under the chin: dark gold glass in a rusty frame, as a swallow's throat is (its paint: `zones` below)
-      const eye = (r, k, uv) => K.surface([0.02, 0.35, 0.7, 1].map(q => Array.from({ length: 19 }, (_, i) => { const a = 2 * Math.PI * i / 18, x = Math.sin(a) * 0.17 * q * r, z = -5.35 - Math.cos(a) * 0.36 * q * r; return [x, bottomY(z, x) - k * (1 - q * q) - 0.006 * (q < 1 ? 1 : -1), z]; })), uv, [0, -1, 0]);
-      skin.push(eye(1, 0.035, () => [0.915, 0.975])); dark.push(K.inked([{ uv: Array.from({ length: 25 }, (_, i) => { const a = 2 * Math.PI * i / 24; return F.uvBottom(Math.sin(a) * 0.185, -5.35 - Math.cos(a) * 0.385); }), w: 0.03, kind: 'edge' }]));
+      const eye = (r, k, uv) => K.surface([0.02, 0.35, 0.7, 1].map(q => Array.from({ length: 19 }, (_, i) => { const a = 2 * Math.PI * i / 18, x = Math.sin(a) * 0.12 * q * r, z = -5.35 - Math.cos(a) * 0.26 * q * r; return [x, bottomY(z, x) - k * (1 - q * q) - 0.006 * (q < 1 ? 1 : -1), z]; })), uv, [0, -1, 0]);
+      skin.push(eye(1, 0.035, () => [0.915, 0.975])); dark.push(K.inked([{ uv: Array.from({ length: 25 }, (_, i) => { const a = 2 * Math.PI * i / 24; return F.uvBottom(Math.sin(a) * 0.132, -5.35 - Math.cos(a) * 0.278); }), w: 0.03, kind: 'edge' }]));
     }
   }
   yield;
