@@ -9,7 +9,7 @@ import { Ropeway } from './peaks-ropeway.js';
 const K = at('Ironside'), FROM = K(-10540, 3140), RIDGE = K(-6000, 2600), YARD = K(-1905, 905);
 // Under the rope: where the guns sit (x on the map: the rope is nowhere twice over the same one), and the ropemen's huts beside two of them
 const BUNKERS = [{ x: -8500 }, { x: -7100, hut: -7430 }, { x: -4150, hut: -3800 }];
-const SHOT = { easy: 175, normal: 150, hard: 125 }, SPARE = 120, LEAD = 1.3;          // (metres round where a bucket lands in which a roof is broken, a hut is hit; seconds between "now" and his missile being there)
+const SHOT = { easy: 175, normal: 150, hard: 125 }, SPARE = 120, LEAD = 1.3, FIRST = 3000, AGAIN = 1600;          // (metres round where a bucket lands in which a roof is broken, a hut is hit; seconds between "now" and his missile being there)
 export const ROPEWAY = {
   id: 'the-ropeway', name: 'The Ropeway', place: 'Ironside to Underledge', sky: 'haze', kind: 'strike', act: 5, area: 'peaks',
   blurb: 'What hangs over their guns will fall, if somebody cuts the rope.',
@@ -74,7 +74,7 @@ export class Ropeway48 extends Deep {
     this.look = this.tell.scenery?.() && this._look(); }
   _look() { import('./bore-look.js').then(L => { if (!this.over1) { this.look = L.ropeLook(this); } }, e => console.warn('The guns under the rope did not come:', e)); return null; }
   begin(n) {
-    this.pt0 = 0; this._laid(); this.todo = [];
+    this.pt0 = 0; this.eased = 0; this._laid(); this.todo = [];
     if (n === 0) this._wake([0]);
     if (n === 1) { this.up2 = false; this.todo = [{ t: 7, f: () => { this._near(2, 'Two helicopters, at the rope'); } }]; }
     if (n === 2) { for (const r of this.bunkers) this.hide(r, true); this.long = null; this._send(); }
@@ -92,7 +92,9 @@ export class Ropeway48 extends Deep {
   // How far a bucket goes on while it falls, and where it comes down if it is let go so many seconds from now
   _drop(s, v, wait = LEAD) { const R = this.R, p = R.at(clamp(s + v * wait, 0, R.length), Q), g = this.land(this.world(p.x, p.z, 0, _u).x, _u.z), t = Math.sqrt(Math.max(1, p.y - 17 - g) / 4.9); return s + v * (wait + t); }
   // What a bucket falling at `s` along the rope would do: 'guns', 'hut' or null
-  _under(s) { const more = Math.min(70, Math.max(0, this.pt - 45) * 0.8); for (const h of this.huts) if (!h.dead && Math.abs(this.sAt(h.sx) - s) < SPARE + 25) return 'hut'; for (const r of this.bunkers) if (!r.dead && !r.sleeps && Math.abs(this.sAt(r.sx) - s) < this.wide + more - 25) return 'guns'; return null; }
+  // (whoever has been at one battery for long is let off a little: metres more)
+  _ease() { return Math.min(130, Math.max(0, this.pt - (this.eased ?? 0) - 25) * 2.2); }
+  _under(s) { const more = this._ease(); for (const h of this.huts) if (!h.dead && Math.abs(this.sAt(h.sx) - s) < SPARE + 25) return 'hut'; for (const r of this.bunkers) if (!r.dead && !r.sleeps && Math.abs(this.sAt(r.sx) - s) < this.wide + more - 25) return 'guns'; return null; }
   // the next bucket on its way to each battery that is awake: it gets a place in the fight, and a mark
   _hang() {
     const R = this.R, want = [], one = this._next(); for (const r of this.bunkers) if (!r.dead) { this.hide(r, r !== one); if (r === one) this.sleep(r, false); } for (const r of this.bunkers) { if (r.dead || r !== one) continue; const at1 = this.sAt(r.sx); let best = null, bd = 1e9; for (const b of R.buckets) { if (!b.on || b.side || b.falling) continue; const d = at1 + this.wide - this._drop(b.s, R.speed); if (d > (this.grips.some(g => g.b === b) ? -110 : 0) && d < 1300 && d < bd) { bd = d; best = b; } }  /* (the one he has chosen stays his a while longer: what he has sent after it does not turn to the next) */ if (best) want.push({ b: best, r }); }
@@ -103,30 +105,33 @@ export class Ropeway48 extends Deep {
   // It is down: three tons of powder, on whatever stands there. k: how much of it
   _land(x, y, z, k, b = null) {
     const p = this.world(x, z, 0, _w), C = this.C; p.y = this.land(p.x, p.z) + 4; C.groundBlast?.(p, 2.6 * k); this.tell.boom?.(p, 1, 'fuelBlast'); this.tell.boom?.(p, 0.8, 'bucketDown'); C.scars?.columns?.add?.(_v.copy(p), 0.7, 240, C.now); this.air?.breath?.(p.x, p.y, p.z, 60 * k); if (this.phase > 2) return;
-    let what = false; const reach = (this.wide + Math.min(70, Math.max(0, this.pt - 45) * 0.8)) * (k > 1 ? 1.4 : 1);          /* (whoever has been at it for long is let off a little) */
-    for (const r of this.bunkers) if (!r.dead && r.e.pos.distanceTo(p) < reach + 14) { r.e.safe = false; r.e.k = { ...r.e.k, name: 'Battery' }; C._kill(r.e, 'missile'); r.dead = true; this.gone3.push(r.i); what = true; if (this.phase === 1 && !this.up2) { this.up2 = true; this.after3(6, () => { this._near(2, 'Two more, up from the yard'); this.once('w58Up', 5, 0.4, 7); }); } }
+    let what = false; const reach = (this.wide + this._ease()) * (k > 1 ? 1.4 : 1);          /* (whoever has been at it for long is let off a little) */
+    for (const r of this.bunkers) if (!r.dead && r.e.pos.distanceTo(p) < reach + 14) { r.e.safe = false; r.e.k = { ...r.e.k, name: 'Battery' }; C._kill(r.e, 'missile'); r.dead = true; this.gone3.push(r.i); this.eased = this.pt; what = true; if (this.phase === 1 && !this.up2) { this.up2 = true; if (this.pt < 100) this.after3(6, () => { this._near(2, 'Two more, up from the yard'); this.once('w58Up', 5, 0.4, 7); }); } }
     for (const h of this.huts) if (!h.dead && this.far(h.p, p) < SPARE) { h.dead = true; this.burnt++; what = true; this.tell.toast('The ropemen\'s hut is hit', 'bad'); if (this.burnt === 1) this.once('b58Hut', 8, 0.4, 8); if (this.burnt >= 2 && this.level !== 'easy') this.facts.failed = 'huts'; }
     if (!what && b?.aim && !b.aim.dead) { const d = Math.hypot(b.aim.e.pos.x - p.x, b.aim.e.pos.z - p.z), q = this.R.at(this.sAt(b.aim.sx), Q); this.tell.toast((b.x - q.x) * (b.dx ?? 1) < 0 ? 'Too soon. The next one is coming' : 'Too late. The next one is coming', 'bad'); void d; this.once('w58Miss', 5, 0.5, 6); this.wide = Math.min(230, this.wide + 14); }
   }
 
   // ---- the long shell: 34 metres of it, on two grips, down the last of the rope to the yard
   _send() {
-    const R = this.R; R.speed = this.pick({ easy: 30, normal: 34, hard: 38 }); this.sent1++; const s0 = this.sAt(-5000); this.long = { s: s0, s0, v: R.speed, front: true, back: true, tip: 0, y: 0, fall: null, t: 0 }; this.tell.beep?.(330, 0.4, 0.12);
+    const R = this.R; R.speed = this.pick({ easy: 30, normal: 34, hard: 38 }); this.sent1++; const s0 = this.sAt(-5000); this.long = { s: Math.max(s0, R.length - 30 - (this.sent1 > 1 ? AGAIN : FIRST)), s0: Math.max(s0, R.length - 30 - FIRST), v: R.speed, front: true, back: true, tip: 0, y: 0, fall: null, t: 0 }; this.tell.beep?.(330, 0.4, 0.12);
     for (const g of this.grips) { this.hide(g); g.b = null; } const [f, b] = this.grips; for (const g of [f, b]) { this.hide(g, false); g.e.hp = g.e.maxHp = 1000; g.e.truce = false; g.long = true; } f.e.k = { ...GRIP, name: 'Front grip', tag: 'FRONT GRIP' }; b.e.k = WAITS; this.gripF = f; this.gripB = b; b.e.safe = true;
     if (this.sent1 === 1) { this.after3(9, () => this._rime()); this.shown = 0; } else this.once('t58Again', 6, 0, 8);
   }
+  // The last grip gives, but not at once: it goes on, hanging by a thread, and comes down where it was meant for (after a miss: he need not hit the moment any more, only the grip)
+  _slips(L) { L.slips = true; this.hide(this.gripB); this.tell.boom?.(this.gripB.e.pos, 0.8, 'debris'); for (let i = 0; i < 8; i++) this.C._spawn?.('spark', this.gripB.e.pos, 20 * (Math.random() - 0.5), 4 + 10 * Math.random(), 20 * (Math.random() - 0.5), 0.7, 0.8, 0.2); }
   _rime() { const p = K(-1500, 700), n = this.pick({ easy: 1, normal: 1, hard: 2 }); this.rime = this.come(n, 'ace', p.x, p.z, 700, K(-4300, 1900), { hold: 7, tough: this.pick({ easy: 0.5, normal: 0.65, hard: 0.8 }) }); for (const e of this.rime) e.low = 70; for (const e of this.rime) e.name = 'Rime'; this.tell.toast('Rime, what is left of it', 'bad'); this.once('r58Back', 7, 0.4, 8); }
   _run(dt) {
     const L = this.long, R = this.R, f = this.gripF, b = this.gripB, end = R.length - 30; if (!L) return; L.t += dt;
     if (L.fall) { const q = L.fall; q.v += 9.8 * dt; q.x += q.vx * dt; q.z += q.vz * dt; q.y -= q.v * dt; L.tip = Math.min(1.45, L.tip + dt * 0.5); const p = this.world(q.x, q.z, 0, _v), g = this.land(p.x, p.z); if (q.y <= g + 6) { this.long = null; const e = R.at(end, Q), yard = Math.hypot(q.x - e.x, q.z - e.z) < this.pick({ easy: 470, normal: 410, hard: 350 }); this._land(q.x, g, q.z, 1.7); if (yard) { this.yard = true; this.at1 = p.clone().setY(g); } else { this.tell.toast('Short of the yard. They send another', 'bad'); this.once('w58Short', 6, 0.6, 7); this.after3(this.pick({ easy: 9, normal: 7, hard: 5 }), () => this._send()); } } this._pose(L); return; }
-    { const slow = clamp((end - 160 - L.s) / 620, 0, 1); L.v = R.speed * (0.42 + 0.58 * slow); } L.s += L.v * dt; L.tip += ((L.front ? 0 : 1.15 + 0.1 * Math.sin(L.t * 2.1)) - L.tip) * Math.min(1, dt * 2.2); this.sure = clamp((L.s - L.s0) / (end - L.s0), 0, 1);
+    { const slow = clamp((end - 160 - L.s) / 620, 0, 1); L.v = R.speed * (L.slips ? 1 : this.sent1 > 1 ? 0.32 + 0.58 * slow : 0.42 + 0.58 * slow); } L.s += L.v * dt; L.tip += ((L.front ? 0 : 1.15 + 0.1 * Math.sin(L.t * 2.1)) - L.tip) * Math.min(1, dt * 2.2); this.sure = clamp((L.s - L.s0) / (end - L.s0), 0, 1);
     const p = R.at(L.s, Q); L.x = p.x; L.y = p.y; L.z = p.z; L.h = p.h ?? 0; const a = R.at(Math.min(R.length, L.s + 13), this._qa ??= {}), c = R.at(Math.max(0, L.s - 13), this._qc ??= {});
-    if (L.front) { this.world(a.x, a.z, a.y - 2, f.e.pos); f.e.base = f.e.pos.y - 14; if (f.e.hp < 980) { L.front = false; this.hide(f); b.e.safe = false; b.e.hp = b.e.maxHp; this.tell.toast('It hangs by one grip', 'good'); this.tell.boom?.(f.e.pos, 0.8, 'debris'); this.once('w58Hangs', 7, 0.3, 6); } }
+    if (L.front) { this.world(a.x, a.z, a.y - 2, f.e.pos); f.e.base = f.e.pos.y - 14; if (f.e.hp < 980) { L.front = false; this.hide(f); b.e.safe = false; b.e.hp = b.e.maxHp; this.tell.toast('It hangs by one grip', 'good'); this.tell.boom?.(f.e.pos, 0.8, 'debris'); this.once('w58Hangs', 7, 0.3, 6); if (this.sent1 > this.pick({ easy: 2, normal: 2, hard: 1 })) this._slips(L);          /* (on Hard there is no third) */ } }
     this.world(c.x, c.z, c.y - 2, b.e.pos); b.e.base = b.e.pos.y - 14; if (L.front) b.e.hp = b.e.maxHp;
     if (this.shown === 0) { this.shown = 1; const B = this.tell.boss?.(); if (B?.glimpse) { const h = L.h, w = this.world(L.x, L.z, L.y - 14, _v), eye = new THREE.Vector3(w.x - Math.sin(h) * 105 + Math.cos(h) * 74, w.y + 16, w.z - Math.cos(h) * 105 - Math.sin(h) * 74); eye.y = Math.max(eye.y, this.land(eye.x, eye.z) + 14); this.eyeAt = w.clone(); this.follow = true; B.glimpse({ s: 3.8, eye, at: this.eyeAt, fov: 50 }); } } if (this.follow && this.pt < 5) this.world(L.x, L.z, L.y - 16, this.eyeAt);
-    const land = this._drop(L.s, L.v), was = L.now; L.now = !L.front && land > end - this.pick({ easy: 420, normal: 360, hard: 300 }); b.e.truce = !L.now; if (!L.front) b.e.k = L.now ? READY : WAITS; if (L.now && !was) { this.tell.beep?.(980, 0.25, 0.15); this.tell.toast('Over the yard: now', 'good'); }
-    if (!L.front && (L.bare = (L.bare ?? 0) + dt) < 2.5) b.e.hp = b.e.maxHp; if (!L.front && b.e.hp < 980) { const v = L.v; this.hide(b); L.fall = { x: p.x, y: p.y - 14, z: p.z, v: 0, vx: (a.x - c.x) / 26 * v, vz: (a.z - c.z) / 26 * v }; this.tell.boom?.(b.e.pos, 0.9, 'debris'); this._pose(L); return; }
-    if (L.s >= end) { this.long = null; this.hide(f); this.hide(b); this.through1++; this.sure = null; if (this.through1 >= this.pick({ easy: 4, normal: 3, hard: 2 })) { this.facts.failed = 'shells'; return; } this.tell.toast('One is in their yard. Not another', 'bad'); this.once('t58In', 7, 0.3, 8); this.after3(6, () => this._send()); return; }
+    const land = this._drop(L.s, L.v), was = L.now; L.now = !L.front && land > end - this.pick({ easy: 420, normal: 360, hard: 300 }) * (this.sent1 > 1 ? 2 : 1); b.e.truce = !L.now; if (!L.front) b.e.k = L.now ? READY : WAITS; if (L.slips) L.now = false; if (L.now && !was) { this.tell.beep?.(980, 0.25, 0.15); this.tell.toast('Over the yard: now', 'good'); }
+    if (!L.front && (L.bare = (L.bare ?? 0) + dt) < 2.5) b.e.hp = b.e.maxHp; if (!L.front && !L.slips && b.e.hp < 980 && land < end - 300) this._slips(L);
+    if (L.slips ? land > end - 200 : !L.front && b.e.hp < 980) { const v = L.v; this.hide(b); L.fall = { x: p.x, y: p.y - 14, z: p.z, v: 0, vx: (a.x - c.x) / 26 * v, vz: (a.z - c.z) / 26 * v }; this.tell.boom?.(b.e.pos, 0.9, 'debris'); this._pose(L); return; }
+    if (L.s >= end) { this.long = null; this.hide(f); this.hide(b); this.through1++; this.sure = null; if (this.through1 >= this.pick({ easy: 4, normal: 3, hard: 2 })) { this.facts.failed = 'shells'; return; } this.tell.toast('One is in their yard. Not another', 'bad'); this.once('t58In', 7, 0.3, 8); this.after3(4, () => this._send()); return; }
     this._pose(L);
   }
   _pose(L) { this.look?.shell?.(L); }
@@ -141,6 +146,7 @@ export class Ropeway48 extends Deep {
     for (let i = this.todo.length - 1; i >= 0; i--) if (this.pt > this.todo[i].t) this.todo.splice(i, 1)[0].f();
     for (const r of this.bunkers) if (!r.dead) { r.e.hp = r.e.maxHp; }
     if (n < 2) {
+      if (this.pt - this.eased > 30) for (const e of this.helis) if (e.alive) e.hp = Math.min(e.hp, e.maxHp * 0.2);          // (whoever is long at one battery: the helicopters over it fall at the next hit)
       this._hang(); const mineB = this.bunkers.filter(r => (n === 0 ? r.i === 0 : r.i > 0)); let left = 0; for (const r of mineB) if (!r.dead) left++; f.total = n === 0 ? 1 : 2; f.done = f.total - left; f.complete = this.pt > 2 && !left;
       if (n === 0 && this.pt > 16) this.once('v58Roof', 5, 0, 8); if (n === 0 && this.pt > 45) this.once('b58Next', 5, 0, 8); this._aim(); if (n === 1 && this.pt > 14) this.once('t58Trade', 5, 0, 9); if (n === 1 && f.done === 1) this.once('v58Count', 5, 1.2, 8);
     } else if (n === 2) { this._run(dt); f.total = 1; f.done = this.yard ? 1 : 0; f.complete = !!this.yard; if (this.pt > 12) this.once('b58Grips', 7, 0, 7); if (this.long && this.long.front && this.pt > 26) this.once('w58Front', 6, 0, 6); if (this.rime && this.up(this.rime) === 0) this.once('r58Out', 6, 0.5, 8); }
@@ -155,7 +161,7 @@ export class Ropeway48 extends Deep {
   points(put, n) {
     // (two at the most: the one bucket that matters now, and what lies under it)
     if (n < 2) { const r = this._next(); for (const g of this.grips) if (g.b && !this.boxed(g.e)) { put(g.e.pos.x, g.e.pos.y, g.e.pos.z, g.now ? 'Now' : 'A bucket'); break; } if (r) put(r.e.pos.x, r.e.pos.y + 14, r.e.pos.z, 'Under concrete'); return; }
-    if (n === 2) { const L = this.long; if (L && !L.fall) { const g = L.front ? this.gripF : this.gripB; if (!this.boxed(g.e)) put(g.e.pos.x, g.e.pos.y, g.e.pos.z, L.front ? 'The front grip' : L.now ? 'Now' : 'The last grip'); } const y = this.here(YARD.x, YARD.z, 0, _w); put(y.x, this.land(y.x, y.z) + 20, y.z, 'Their yard'); }
+    if (n === 2) { const L = this.long; if (L && !L.fall && !L.slips) { const g = L.front ? this.gripF : this.gripB; if (!this.boxed(g.e)) put(g.e.pos.x, g.e.pos.y, g.e.pos.z, L.front ? 'The front grip' : L.now ? 'Now' : 'The last grip'); } const y = this.here(YARD.x, YARD.z, 0, _w); put(y.x, this.land(y.x, y.z) + 20, y.z, 'Their yard'); }
   }
   mine(e) { return this.own.some(r => r.e === e); }
   rows() { const out = []; if (this.gone3.length) out.push(['Batteries under the rope', String(this.gone3.length), this.gone3.length * 700]); if (this.yard || this.snapped) out.push(['The long shell', 'In their yard', 1500]); const over = this.used - this.gone3.length; if (this.snapped && over <= 2) out.push(['Buckets used', String(this.used), 900 - 300 * Math.max(0, over)]); if (this.huts.length || this.burnt) out.push(['The ropemen', this.burnt ? `${this.burnt} hut${this.burnt > 1 ? 's' : ''} hit` : 'Safe', this.burnt ? -900 * this.burnt : 600]); return [...out, ...this.mercy()]; }

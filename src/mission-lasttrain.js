@@ -29,7 +29,7 @@ export const LASTTRAIN = {
   words: { 'Red lamp': 'RED LAMP', 'Tank wagons': 'ON THE RAILS', 'Searchlight': 'LIGHT', 'The train': 'TRAIN', 'Fly past the windows': 'WINDOWS' },
   goal: { island: 'The Harp', reach: 12000 },
   start: { at: { ...over(start, 430), toward: look0 } },
-  train: { hp: { easy: 2300, normal: 1900, hard: 2100 }, climbs: { easy: 14, normal: 18, hard: 24 }, v: 66, dark: 82, coaches: 8, see: { easy: 3900, normal: 3500, hard: 3100 } },
+  train: { hp: { easy: 2300, normal: 1900, hard: 2400 }, climbs: { easy: 14, normal: 18, hard: 21 }, v: 66, dark: 82, coaches: 8, see: { easy: 3900, normal: 3500, hard: 3100 } },
   calls: { win: 'b59Win' },
   phases: [
     {
@@ -96,7 +96,7 @@ export class LastTrain extends Deep {
   _coaches(quiet = false) { const n = this.coaches, T = this.T; if (n === this.co) return; const was = this.co ?? this.B.coaches; this.co = n; if (quiet || n >= was || n <= 0) return; this.tell.toast(n === 1 ? 'One coach still has its lamps' : `A coach is dark: ${n} left`, 'bad'); const c = T.cars[2 + n]; if (c && !c.inside) { _v.copy(c.pos).y += 5; this.C.groundBlast?.(_v, 0.5); } this.once(n > 4 ? 'b59Hit' : 'w59Hit', 7, 0.3, 6); }
   begin(n) {
     if (!this.laid) { this.laid = true; this._look(); import('./keeper-slide.js').then(m => { this.mountain = m.mountain; this.above = m.Slide?.above; }, e => console.warn('The mountainside did not come:', e)); }
-    this.todo = []; this.sure = null; const lv = this.level;
+    this.todo = []; this.sure = null; const lv = this.level; if (n < (this.was?.at ?? 0)) return;          // (taken up again: the run stands two seconds in the part before, and that one's wagons must not be laid on the rails again)
     if (n === 0) { this.T.want = this.B.v; this.after3(2.5, () => this.tell.boom?.(this.T.pos, 0.9, 'trainFar')); this.todo.push({ t: 26, f: () => this._helis(HALT - 2600, 900, lv === 'easy' ? 1 : 2) }); }
     if (n === 1) this._block();
     if (n === 2) { this.todo.push({ t: 5, f: () => this._jets(2, 'fighter', LOWER - 2600, 5200) }, { t: 34, f: () => { if (this.jets(this._js ??= []).length < 2) this._helis(TURN + 1500, -900, lv === 'hard' ? 2 : 1); } }); }
@@ -146,7 +146,7 @@ export class LastTrain extends Deep {
   _shell(lit) { const T = this.T, G = this.great, hit = lit > 0, from = LINE.at(G.s, Q), c = T.cars[2 + ((Math.random() * this.B.coaches) | 0)], ahead = T.v * 4.2; const p = LINE.at(c.s + T.dir * ahead, {}), w = hit ? 26 + 30 * Math.random() : 210 + 160 * Math.random(), a = Math.random() * 6.28; this.shells.push({ t: 0, long: 4.2, hit, ax: from.x, ay: from.y + 60, az: from.z, bx: p.x + Math.cos(a) * w, by: p.y, bz: p.z + Math.sin(a) * w, id: T.s }); this.tell.boom?.(this.world(from.x, from.z, from.y, _v), 1, 'keeperGun'); if (hit) this.tell.beep?.(300, 0.35, 0.1); }
   _shells(dt) {
     for (let i = this.shells.length - 1; i >= 0; i--) { const q = this.shells[i]; q.t += dt; const u = Math.min(1, q.t / q.long); q.x = q.ax + (q.bx - q.ax) * u; q.z = q.az + (q.bz - q.az) * u; q.y = q.ay + (q.by - q.ay) * u + 900 * 4 * u * (1 - u); if (u < 1) continue; this.shells.splice(i, 1); const p = this.world(q.bx, q.bz, 0, _v); p.y = this.land(p.x, p.z) + 4; if (Math.abs(p.y - q.by) < 60 && q.hit) p.y = q.by; this.C.groundBlast?.(p, 3); this.tell.boom?.(p, 1, 'fuelBlast'); this.air?.breath?.(p.x, p.y, p.z, 90); this.C.hurtNear?.(p, 90);
-      if (this.far(p) < 170 && Math.abs(this.C.player.pos.y - p.y) < 170 && !this.C.player.dead) this.C._hurt?.(18, 'shell'); if (q.hit && this.phase < 4) { this.T.hurt(this.T.maxHp * this.pick({ easy: 0.05, normal: 0.07, hard: 0.075 })); this.once('b59Shell', 6, 0.5, 6); } }
+      if (this.far(p) < 170 && Math.abs(this.C.player.pos.y - p.y) < 170 && !this.C.player.dead) this.C._hurt?.(18, 'shell'); if (q.hit && this.phase < 4) { this.T.hurt(this.T.maxHp * this.pick({ easy: 0.05, normal: 0.07, hard: 0.065 })); this.once('b59Shell', 6, 0.5, 6); } }
   }
   // The searchlights: each looks for the train, and holds it while it can see it
   _beams(dt) {
@@ -193,7 +193,7 @@ export class LastTrain extends Deep {
   has(f) { return this.T.aims.includes(f); } shot() { if (this.phase < 4) this.once('w59Fire', 5, 0, 6); }
   mine(e) { return this.own.some(r => r.e === e); }
   rows() { const n = Math.max(0, this.coaches), out = [['Coaches with their lamps lit', `${n} of ${this.B.coaches}`, n * 350]]; const lamps = Math.min(LAMPS.length, this.out); if (lamps) out.push(['Red lamps put out', String(lamps), lamps * 150]); const l = Math.round(this.late); if (this.fell) out.push(['Time lost at red lamps', `${l} s`, Math.max(0, 1500 - 25 * l)]); if (this.waved) out.push(['Flown past the windows', 'Yes', 500]); return [...out, ...this.mercy()]; }
-  keep() { return { ...super.keep(), at: Math.max(0, this.phase), hp: this.T.hp, late: this.late, out: this.out, early: this.early, gap: FAR }; }
+  keep() { return { ...super.keep(), at: Math.min(START.length - 1, this.phase + 1), hp: this.T.hp, late: this.late, out: this.out, early: this.early, gap: FAR }; }
   again() { const p = this.m.phases[Math.max(0, this.phase)], s = this.T.s; if (this.phase < 0) return false; const q = spot(Math.min(LINE.length - 10, s + 500), 0), t = spot(s - 900, 0), g = this.here(q.x, q.z, 0, _v); void p; this.tell.setOff(g.x, Math.max(q.y + 520, this.land(g.x, g.z) + 300), g.z, t.x - q.x, t.z - q.z); return true; }
   tellTest() { const T = this.T; return `train ${Math.round(T.s)} v ${Math.round(T.v)} hp ${Math.round(T.hp)} ${T.R.held ? 'held' : ''} gap ${Math.round(this.gap)} late ${Math.round(this.late)}`; }
   release() { super.release(); this.over1 = true; trains(this.C).clear(); this.beams?.hide?.(); this.look?.remove?.(); this.look = null; }
