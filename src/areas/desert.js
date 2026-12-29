@@ -63,7 +63,7 @@ float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.
 // ...and lamps lie in pools under the sheds' doors, among the tanks, in the market: [x, z, how wide, how bright, how warm]
 const POOLS = [[-3030, 12455, 105, 0.16, 0.7], [-13390, 13590, 190, 0.17, 0.5], [-13110, 13775, 70, 0.20, 0.6], [-11490, -9470, 60, 0.30, 1], [-11620, -9640, 60, 0.16, 1], [-11330, -9330, 50, 0.08, 1]];
 const WORDS = /* glsl */`
-  slant = max(metres, 0.5 * max(length(goX), length(goY))); float ripple4 = 0.0; vec3 glow4 = vec3(0.0);      // (the dunes' ripples, kept for the shade; light that is neither the sun's nor the sky's: LIGHT)
+  float grain1 = 0.0; slant = max(metres, 0.5 * max(length(goX), length(goY))); float ripple4 = 0.0; vec3 glow4 = vec3(0.0);      // (the dunes' ripples, kept for the shade; light that is neither the sun's nor the sky's: LIGHT)
   if (rocky > 0.02) {
     // (in the Organ smoother still, and parted from top to bottom by joints: one stone, that comes away in slabs, with the dark that rain has drawn down it)
     vec2 o6 = land - vec2(4000.0, -14500.0); float mono6 = dot(o6, o6) < 1.7e7 ? smoothstep(0.25, 0.6, steep) : 0.0;
@@ -94,12 +94,13 @@ const WORDS = /* glsl */`
         lit4 *= -low4 * shown4; r4 *= shown4; }
       // (whatever the distance, there is something as small as can just be seen: stones, brush, boulders, and with a low sun the long shadow behind each. Noise a point of the picture wide, one size taking over from the other as he comes nearer)
       float grain4 = 0.0; if (slant > 1.0 && dune4 < 1.0) { vec2 pg = uDayK.w > 0.5 ? vec2(dot(p, vec2(-uSunAz.y, uSunAz.x)), dot(p, uSunAz) * 0.20) : p; float size4 = log2(slant), s4 = floor(size4), at5 = size4 - s4, e4 = exp2(-s4) / 230.0, k5 = smoothstep(0.55, 0.95, at5); if (k5 < 1.0) grain4 = (1.0 - k5) * (textureLod(uNoise, pg * e4, at5).g - 0.5); if (k5 > 0.0) grain4 += k5 * (textureLod(uNoise, pg * e4 * 0.5, 0.0).g - 0.5); grain4 *= 1.6 * smoothstep(1.0, 1.9, slant) * mix(0.45, 1.0, smoothstep(0.55, 0.95, metres / slant)); }
+      grain1 = grain4;
       // old ground, high between the beds, that no water has touched for ten thousand years: its stones lie close as a pavement and are nearly black. Lower down red earth, or gravel the colour of a lion, by the kilometre
       float kind4 = smoothstep(0.40, 0.60, 0.62 * slow4 + 0.38 * big + 0.16 * (mid - 0.5)), old4 = smoothstep(0.34, 0.17, gone4 + 0.30 * (mid - 0.5) + 0.22 * (fine - 0.5) + 1.0 * r4 + 0.30 * grain4) * smoothstep(0.43, 0.60, 0.70 * big + 0.30 * (1.0 - slow4) + 0.12 * (mid - 0.5)) * (1.0 - floor4) * (1.0 - smoothstep(0.012, 0.06, steep));
       vec3 earth = mix(vec3(0.300, 0.128, 0.062), vec3(0.352, 0.205, 0.116), kind4) * clamp(1.0 + 1.5 * (d2.x) + 1.25 * r4 + 0.40 * (mid - 0.5) + 0.30 * (big - 0.5) + 0.55 * grain4, 0.35, 1.8);
       earth = mix(earth, vec3(0.128, 0.076, 0.053) * clamp(1.0 + 1.8 * d2.x + 1.5 * r4 + 0.4 * (fine - 0.5) + 0.8 * grain4, 0.4, 1.7), 0.80 * old4);
       earth = mix(earth, vec3(0.455, 0.285, 0.165) * (0.9 + 0.5 * d2.x), 0.62 * smoothstep(0.05, 0.26, r4 + 0.25 * (gone4 - 0.25)));      // (silt in the rills)
-      float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * max(tone.z, -0.2) + 0.9 * r4) * mix(0.75, 1.0, dune4);
+      float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.27, 0.75, s1 + 0.36 * (fine - 0.5) + 0.7 * max(tone.z, -0.2) + 0.9 * r4 + 0.40 * grain4) * mix(0.75, 1.0, dune4);
       dry = mix(earth, ${v3(SAND)} * clamp(1.0 + 0.95 * tone.x + 0.26 * (mid - 0.5) + 0.2 * (big - 0.5), 0.4, 1.6) * (1.0 + 0.42 * grain4), s1);
       if (floor4 > 0.0) {      // (threads of pale sand round bars of gravel, along the wadi: what has gone by is the same all along a bank, so its lines run as the water did; and brush under the banks)
         vec2 at4 = vec2(gone4 * 1.35 + 0.55 * (mid - 0.5) + 0.10 * (fine - 0.5), dot(p, vec2(0.6, 0.8)) / 1100.0); float b4 = 0.8 * (textureLod(uNoise, at4, max(0.0, log2(metres * 0.7))).r - 0.5), bar4 = smoothstep(0.03, -0.13, b4 + 0.35 * (fine - 0.5));
@@ -138,7 +139,7 @@ const WORDS = /* glsl */`
     if (white > 0.05 && uBigAt.w > 0.0 && uBigUp > 0.0) { vec2 b4 = p - uBigAt.xz; b4 = max(abs(vec2(dot(b4, uBigWay.xy), b4.y * uBigWay.x - b4.x * uBigWay.y)) - uBigWay.zw, 0.0); float open4 = smoothstep(380.0 + uBigWay.z, 30.0, length(b4) + 260.0 * (mid - 0.5)); if (open4 > 0.0) {
       mat2 t6 = mat2(0.94, 0.342, -0.342, 0.94); float wide4 = 390.0 * clamp(uBigWay.z / 180.0, 1.0, 3.0), seam4 = max(max(photo1(uOwn, 3, t6 * p / wide4, t6 * goX / wide4, t6 * goY / wide4), 0.92 * photo1(uOwn, 3, t6 * p / 390.0, t6 * goX / 390.0, t6 * goY / 390.0)), 0.85 * photo1(uOwn, 3, p.yx / 140.0, goX.yx / 140.0, goY.yx / 140.0)); seam4 = smoothstep(0.155 - 0.085 * open4, 0.205 - 0.075 * open4, seam4 + 0.05 * (fine - 0.5)) * white; alb = mix(alb, vec3(0.030, 0.026, 0.024), seam4 * min(1.0, 1.3 * open4)); gloss = max(gloss, 0.5 * seam4 * open4); N = normalize(N + 0.22 * open4 * vec3(fine - 0.5, 0.0, mid - 0.5)); } }
     // stones that have lain ten thousand years in the sun go dark; where water has run between them they are pale and red
-    float dark1 = smoothstep(0.50, 0.70, mid * 0.45 + big * 0.55 + 0.10 * (fine - 0.5)) * w.z; alb = mix(alb, vec3(dot(alb, vec3(0.4, 0.4, 0.2))) * vec3(0.98, 0.72, 0.56), 0.6 * dark1); alb *= 1.0 - 0.30 * dark1;
+    float dark1 = smoothstep(0.535, 0.665, mid * 0.45 + big * 0.55 + 0.24 * (fine - 0.5) + 0.22 * grain1) * w.z; alb = mix(alb, vec3(dot(alb, vec3(0.4, 0.4, 0.2))) * vec3(0.98, 0.72, 0.56), 0.6 * dark1); alb *= 1.0 - 0.30 * dark1;
     // sand is palest on the backs of the dunes and red in their lee
     alb *= mix(vec3(1.0), back > 0.0 ? vec3(1.10, 1.12, 1.16) : vec3(0.90, 0.84, 0.78), w.x * min(abs(back) * 1.4, 1.0)); alb *= mix(vec3(1.0), vec3(0.74, 0.66, 0.60), w.x * smoothstep(0.045, 0.13, steep));      // (and their steep fronts, where it slides, darker than their backs)
     vec2 q1 = land - vec2(${f1(FIELD.x)}, ${f1(FIELD.z)});
