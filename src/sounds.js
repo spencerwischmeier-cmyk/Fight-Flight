@@ -3783,6 +3783,774 @@ export const VOICE = {
   fyMiss3: { who: 'harbourmaster', lines: [
     ["Again. Turn it on him again.", "fymiss3-1a"],
   ] },
+  a51Brief1: { who: 'awacs', lines: [
+    ["This is the Highstair, Ember One. What you see is the top. The rest is under the cloud.", "a51brief1-1a"],
+  ] },
+  v51Brief2: { who: 'evensong', lines: [
+    ["Their interceptors wait in the cloud, and come up when somebody goes by. They call it fishing.", "v51brief2-1a"],
+  ] },
+  a51Brief3: { who: 'awacs', lines: [
+    ["There is one hole in it, over the Door. Down there, and along the railway to Stairfoot.", "a51brief3-1a"],
+  ] },
+  a51Go: { who: 'awacs', lines: [
+    ["Good morning, Ember One. Take a moment. We do not often send you anywhere like this.", "a51go-1a"],
+  ] },
+  w51View: { who: 'wing', lines: [
+    ["And people live here. On purpose.", "w51view-1a"],
+  ] },
+  w51Jump: { who: 'wing', lines: [
+    ["Straight out of the white! And there he goes, back in.", "w51jump-1a"],
+  ] },
+  v51Fish: { who: 'evensong', lines: [
+    ["Look at the cloud, not at the sky. Where it swells, somebody is coming up.", "v51fish-1a"],
+  ] },
+  v51Three: { who: 'evensong', lines: [
+    ["They come up together now. Alone it was not a success.", "v51three-1a"],
+  ] },
+  a51Under: { who: 'awacs', lines: [
+    ["Not into the cloud, Ember One. It has mountains in it.", "a51under-1a"],
+  ] },
+  a51Hole: { who: 'awacs', lines: [
+    ["That was all of them. Now the hole, Ember One. Straight down, and pull out early.", "a51hole-1a"],
+  ] },
+  v51Two: { who: 'evensong', lines: [
+    ["Two more, on their way up through the hole. You will meet them in the middle.", "v51two-1a"],
+  ] },
+  w51Down: { who: 'wing', lines: [
+    ["It is still night down here. They have the lamps lit.", "w51down-1a"],
+  ] },
+  a51Valley: { who: 'awacs', lines: [
+    ["That is the Stair. Follow the railway south, and stay low. Their guns are looking up.", "a51valley-1a"],
+  ] },
+  e51Where: { who: 'enemy', lines: [
+    ["He was to come from above! They said from above!", "e51where-1a"],
+  ] },
+  v51See: { who: 'evensong', lines: [
+    ["They have seen you. All of them, and all at once.", "v51see-1a"],
+  ] },
+  a51Train: { who: 'awacs', lines: [
+    ["The long train in the yard is ammunition. You need only hit it once.", "a51train-1a"],
+  ] },
+  w51Chain: { who: 'wing', lines: [
+    ["One. Two. Three. I think that was a train.", "w51chain-1a"],
+  ] },
+  v51Phone: { who: 'evensong', lines: [
+    ["A telephone is ringing down there, and nobody is left to pick it up. Let me.", "v51phone-1a"],
+  ] },
+  a51Win: { who: 'awacs', lines: [
+    ["That was the bottom step, Ember One. There are a good many more.", "a51win-1a"],
+  ] },
+  a52Brief1: { who: 'awacs', lines: [
+    ["Three ammunition trains today. They hide in the tunnels, and run from one to the next.", "a52brief1-1a"],
+  ] },
+  b52Brief2: { who: 'boxnine', lines: [
+    ["Signal box nine, High Halt. I have the timetable in front of me. Do you have a pencil?", "b52brief2-1a"],
+  ] },
+  a52Brief3: { who: 'awacs', lines: [
+    ["Seventy-one years old, eleven winters alone up there. He says he has never been a minute out.", "a52brief3-1a"],
+  ] },
+  b52Go: { who: 'boxnine', lines: [
+    ["The first one leaves the fourth tunnel in half a minute. To the second, if you please.", "b52go-1a"],
+  ] },
+  b52Out: { who: 'boxnine', lines: [
+    ["It is coming out of the tunnel. Now.", "b52out-1a"],
+  ] },
+  b52Missed: { who: 'boxnine', lines: [
+    ["It is in the next tunnel. It stands there for a while. Go ahead and wait for it.", "b52missed-1a"],
+  ] },
+  t52First: { who: 'stationmaster', lines: [
+    ["The ammunition train to the coast is cancelled. We apologise to the coast.", "t52first-1a"],
+  ] },
+  b52Two: { who: 'boxnine', lines: [
+    ["Two at once now, in two places. I have written down which is first.", "b52two-1a"],
+  ] },
+  t52Fighters: { who: 'stationmaster', lines: [
+    ["Two fighters are arriving from the north. Please stand back from the edge of the platform.", "t52fighters-1a"],
+  ] },
+  b52Noon: { who: 'boxnine', lines: [
+    ["The twelve-four is a passenger train. Three coaches, a good many children, and my sister.", "b52noon-1a"],
+  ] },
+  b52Behind: { who: 'boxnine', lines: [
+    ["And the last of theirs runs right behind it, under steel plates. That is not allowed.", "b52behind-1a"],
+  ] },
+  b52Rock: { who: 'boxnine', lines: [
+    ["There is a loose rock over the next tunnel. I have written eleven letters about that rock.", "b52rock-1a"],
+  ] },
+  b52Now: { who: 'boxnine', lines: [
+    ["The last coach is in. Now, please.", "b52now-1a"],
+  ] },
+  b52Early: { who: 'boxnine', lines: [
+    ["Too early! The twelve-four is still outside. They are getting out, and walking.", "b52early-1a"],
+  ] },
+  b52Late: { who: 'boxnine', lines: [
+    ["They are both through. There is another rock over the tunnel after that. Letter number twelve.", "b52late-1a"],
+  ] },
+  t52Last: { who: 'stationmaster', lines: [
+    ["Who has closed my tunnel? I have given no permission to close a tunnel.", "t52last-1a"],
+  ] },
+  b52Arrive: { who: 'boxnine', lines: [
+    ["The twelve-four, in Stairfoot, on time. I shall write that in the book.", "b52arrive-1a"],
+  ] },
+  a52Win: { who: 'awacs', lines: [
+    ["He asks whether we fly on Tuesdays as well. There is another one on Tuesdays.", "a52win-1a"],
+  ] },
+  a53Brief1: { who: 'awacs', lines: [
+    ["Over the pass, at three and a half thousand metres, the air is thin. Every turn is wide.", "a53brief1-1a"],
+  ] },
+  v53Brief2: { who: 'evensong', lines: [
+    ["Rime. Five of them, in white. They wait with the sun behind them, and then they fall.", "v53brief2-1a"],
+  ] },
+  a53Brief3: { who: 'awacs', lines: [
+    ["Whoever is lower has lost. But the wind goes up along the ridges, Ember One. So can you.", "a53brief3-1a"],
+  ] },
+  a53Go: { who: 'awacs', lines: [
+    ["Look for their trails. Up here nobody can hide one.", "a53go-1a"],
+  ] },
+  r53Below: { who: 'rime', lines: [
+    ["There is somebody below. Quietly, now. One after the other.", "r53below-1a"],
+  ] },
+  a53Fall: { who: 'awacs', lines: [
+    ["One of them is falling. Turn in under him!", "a53fall-1a"],
+  ] },
+  v53Low: { who: 'evensong', lines: [
+    ["Now he is below you, and slow. That is the moment. It is always the same moment.", "v53low-1a"],
+  ] },
+  w53Wind: { who: 'wing', lines: [
+    ["See the snow going straight up over that ridge? That is wind. Use it like a stair.", "w53wind-1a"],
+  ] },
+  a53Uphill: { who: 'awacs', lines: [
+    ["A missile does not climb well in this air. Shoot downhill.", "a53uphill-1a"],
+  ] },
+  r53One: { who: 'rime', lines: [
+    ["One of us is gone. Nobody shouts, please.", "r53one-1a"],
+  ] },
+  v53Pair: { who: 'evensong', lines: [
+    ["They will come two at a time now. One out of the sun, one from the other side.", "v53pair-1a"],
+  ] },
+  r53Lead: { who: 'rime', lines: [
+    ["Stay where you are, all of you. I will go down myself.", "r53lead-1a"],
+  ] },
+  v53Hang: { who: 'evensong', lines: [
+    ["He goes straight up again, and at the top he hangs. Only for a breath. Then.", "v53hang-1a"],
+  ] },
+  r53Enough: { who: 'rime', lines: [
+    ["Enough. It was quiet up here before we came. Let us leave it quiet.", "r53enough-1a"],
+  ] },
+  a53Win: { who: 'awacs', lines: [
+    ["He is going home. Let him. The pass is ours, Ember One. It is a long way down.", "a53win-1a"],
+  ] },
+  a55Brief1: { who: 'awacs', lines: [
+    ["Three dams, and four villages below them. The Charter would sooner blow them up than lose them.", "a55brief1-1a"],
+  ] },
+  v55Brief2: { who: 'evensong', lines: [
+    ["Charges along the crests, one after another. And somebody with a clock beside his telephone.", "v55brief2-1a"],
+  ] },
+  a55Brief3: { who: 'awacs', lines: [
+    ["The gun, and only the gun. Over the water, level with the crest. Nothing may hit the walls.", "a55brief3-1a"],
+  ] },
+  a55Go: { who: 'awacs', lines: [
+    ["First Step, Ember One. Over the wall, turn above the lake, and come back level.", "a55go-1a"],
+  ] },
+  v55Clock: { who: 'evensong', lines: [
+    ["Do you hear it? That is an alarm clock. A cheap one. He has it beside the telephone.", "v55clock-1a"],
+  ] },
+  a55First: { who: 'awacs', lines: [
+    ["One. The lake can have it.", "a55first-1a"],
+  ] },
+  w55Neat: { who: 'wing', lines: [
+    ["I would clap, but I am holding my breath.", "w55neat-1a"],
+  ] },
+  w55Blast: { who: 'wing', lines: [
+    ["That was a charge. The wall is still there. Tell me the wall is still there.", "w55blast-1a"],
+  ] },
+  a55Wall: { who: 'awacs', lines: [
+    ["Not at the wall, Ember One. There are people under it.", "a55wall-1a"],
+  ] },
+  a55Last: { who: 'awacs', lines: [
+    ["That wall will not stand another one.", "a55last-1a"],
+  ] },
+  a55One: { who: 'awacs', lines: [
+    ["The First Step stands. The next is five kilometres up the valley.", "a55one-1a"],
+  ] },
+  v55Boat: { who: 'evensong', lines: [
+    ["This one is not on land. He sits in a boat, on the lake, in the mist.", "v55boat-1a"],
+  ] },
+  v55Lamp: { who: 'evensong', lines: [
+    ["He shows a lamp before each one, to warn his own people. Look for it on the water.", "v55lamp-1a"],
+  ] },
+  e55Boat: { who: 'enemy', lines: [
+    ["He is over the lake! He has seen the lamp! Fire them, fire the next one!", "e55boat-1a"],
+  ] },
+  a55Boat: { who: 'awacs', lines: [
+    ["Nobody is left at the telephone. The rest of them are only boxes now.", "a55boat-1a"],
+  ] },
+  w55Jets: { who: 'wing', lines: [
+    ["Fighters. Of course. Just when somebody has to hold still.", "w55jets-1a"],
+  ] },
+  a55Two: { who: 'awacs', lines: [
+    ["The Second Step stands. One more, the highest, with Overwater right at its foot.", "a55two-1a"],
+  ] },
+  v55Wasp: { who: 'evensong', lines: [
+    ["The last one hangs before the wall, like a wasp at a window. Do not hit the window.", "v55wasp-1a"],
+  ] },
+  a55Along: { who: 'awacs', lines: [
+    ["Along the wall, Ember One. Never at it.", "a55along-1a"],
+  ] },
+  e55Heli: { who: 'enemy', lines: [
+    ["Stay close to the wall! Closer! He will not dare!", "e55heli-1a"],
+  ] },
+  w55Bee: { who: 'wing', lines: [
+    ["No more wasp. And not a crack in the window.", "w55bee-1a"],
+  ] },
+  a55Three: { who: 'awacs', lines: [
+    ["All three stand. You may breathe again, Ember One.", "a55three-1a"],
+  ] },
+  a55Free: { who: 'awacs', lines: [
+    ["Now they send bombers for it, over the glacier. Missiles are free again.", "a55free-1a"],
+  ] },
+  v55Bombers: { who: 'evensong', lines: [
+    ["They were told that nobody lives below the wall. I am telling them now. They do not answer.", "v55bombers-1a"],
+  ] },
+  a55Win: { who: 'awacs', lines: [
+    ["Four villages are having breakfast, and do not know why the windows shook.", "a55win-1a"],
+  ] },
+  a56Brief1: { who: 'awacs', lines: [
+    ["There was one more charge, deep in the Third Step. Nobody saw it. It is still counting.", "a56brief1-1a"],
+  ] },
+  v56Brief2: { who: 'evensong', lines: [
+    ["Nobody can reach it in time. The man who laid it has told me himself. He was crying.", "v56brief2-1a"],
+  ] },
+  a56Brief3: { who: 'awacs', lines: [
+    ["You fly before the water. Wake Overwater, open the sluices of the lower two, clear the road.", "a56brief3-1a"],
+  ] },
+  a56Go: { who: 'awacs', lines: [
+    ["Overwater first, Ember One. Low over the roofs, with the burner lit. They have to hear you.", "a56go-1a"],
+  ] },
+  w56Weep: { who: 'wing', lines: [
+    ["The wall is weeping. Is it supposed to do that?", "w56weep-1a"],
+  ] },
+  a56Lower: { who: 'awacs', lines: [
+    ["Lower. And louder. Make them hate you.", "a56lower-1a"],
+  ] },
+  d56First: { who: 'drover', lines: [
+    ["Lights, lights! Somebody is shouting at you from a window. Good. Go on.", "d56first-1a"],
+  ] },
+  d56Awake: { who: 'drover', lines: [
+    ["They are up, and climbing the terraces in their nightshirts. That was horribly loud. Thank you.", "d56awake-1a"],
+  ] },
+  v56Stop: { who: 'evensong', lines: [
+    ["He has stopped counting.", "v56stop-1a"],
+  ] },
+  a56Gone: { who: 'awacs', lines: [
+    ["It is gone! The Third Step is gone! Turn round and fly, Ember One!", "a56gone-1a"],
+  ] },
+  w56Look: { who: 'wing', lines: [
+    ["It touched you! I saw it touch you!", "w56look-1a"],
+  ] },
+  a56Second: { who: 'awacs', lines: [
+    ["Second Step. Three red counterweights, on the valley side. Shoot them down, and the gates come up.", "a56second-1a"],
+  ] },
+  a56Room: { who: 'awacs', lines: [
+    ["The lake is falling. That is room for the water. Every metre counts.", "a56room-1a"],
+  ] },
+  a56Hurry: { who: 'awacs', lines: [
+    ["All three. Now let it come.", "a56hurry-1a"],
+  ] },
+  a56Over2: { who: 'awacs', lines: [
+    ["It is over the Second Step. The wall holds. One more, Ember One!", "a56over2-1a"],
+  ] },
+  d56Lake: { who: 'drover', lines: [
+    ["Drover, on the last lake, with sixty people and a piano. I would like to leave now.", "d56lake-1a"],
+  ] },
+  v56Tell: { who: 'evensong', lines: [
+    ["I have told the gunners on the wall what is coming. They think it is a trick.", "v56tell-1a"],
+  ] },
+  a56Room2: { who: 'awacs', lines: [
+    ["One gate. More. It has not become any smaller for you.", "a56room2-1a"],
+  ] },
+  v56Believe: { who: 'evensong', lines: [
+    ["Now they believe me. They are running. Let them run.", "v56believe-1a"],
+  ] },
+  w56Hurry: { who: 'wing', lines: [
+    ["Three rivers out of a wall. I will never take a bath again.", "w56hurry-1a"],
+  ] },
+  d56Hall: { who: 'drover', lines: [
+    ["The night shift is out, and up the hill. They forgot the cat. No, they have it.", "d56hall-1a"],
+  ] },
+  a56Over1: { who: 'awacs', lines: [
+    ["And over the First. Both walls hold. Nobody is left up there.", "a56over1-1a"],
+  ] },
+  d56Road: { who: 'drover', lines: [
+    ["Five lorries in the gorge, and the Charter has barred the road. They cannot wait, Ember One.", "d56road-1a"],
+  ] },
+  e56Bar: { who: 'enemy', lines: [
+    ["Nobody passes without a paper! What is that noise?", "e56bar-1a"],
+  ] },
+  a56Bar: { who: 'awacs', lines: [
+    ["The barrier is down. Drive, drive, drive!", "a56bar-1a"],
+  ] },
+  w56Close: { who: 'wing', lines: [
+    ["It is right behind the last one. I can see his lamps in the spray!", "w56close-1a"],
+  ] },
+  d56Lost: { who: 'drover', lines: [
+    ["We have lost one. Do not look. Go on to the next.", "d56lost-1a"],
+  ] },
+  d56Safe: { who: 'drover', lines: [
+    ["They are out, on the high bank. Count them again for me, will you? Slowly.", "d56safe-1a"],
+  ] },
+  a56Win: { who: 'awacs', lines: [
+    ["The valley is wide here. Look, it lies down, like an old dog. Well flown, Ember One.", "a56win-1a"],
+  ] },
+  a54Brief1: { who: 'awacs', lines: [
+    ["They are building a gun inside that mountain. We have never seen it. We hear the hammering.", "a54brief1-1a"],
+  ] },
+  b54Brief2: { who: 'boxnine', lines: [
+    ["The noon goods is long and loud. Nobody looks at what comes behind it into the tunnel.", "b54brief2-1a"],
+  ] },
+  v54Brief3: { who: 'evensong', lines: [
+    ["Three cranes in the roof hold the barrel. Without them it is only very heavy.", "v54brief3-1a"],
+  ] },
+  b54Go: { who: 'boxnine', lines: [
+    ["Noon goods is on the wall now, eight wagons. Tuck in behind it, Ember One. Low.", "b54go-1a"],
+  ] },
+  b54Noon: { who: 'boxnine', lines: [
+    ["It is four minutes late. It is always four minutes late. I have written letters.", "b54noon-1a"],
+  ] },
+  w54Slow: { who: 'wing', lines: [
+    ["Stay behind it. As far as they know you are the last wagon.", "w54slow-1a"],
+  ] },
+  v54Seen: { who: 'evensong', lines: [
+    ["Somebody has counted the wagons. He got to nine. There are guns at the mouth.", "v54seen-1a"],
+  ] },
+  w54In: { who: 'wing', lines: [
+    ["It is in. Follow the red lamp. I shall meet you on the other side, I hope.", "w54in-1a"],
+  ] },
+  b54Middle: { who: 'boxnine', lines: [
+    ["Look at the lamps, not at the walls. That is what I tell the drivers.", "b54middle-1a"],
+  ] },
+  a54Cranes: { who: 'awacs', lines: [
+    ["Cranes, Ember One, in the roof, half way. Take them as they come.", "a54cranes-1a"],
+  ] },
+  w54What: { who: 'wing', lines: [
+    ["What is that? Under the sheets, on the right. What is that?", "w54what-1a"],
+  ] },
+  v54Word: { who: 'evensong', lines: [
+    ["They have a word for it. The Stairkeeper. They say it quietly.", "v54word-1a"],
+  ] },
+  t54Lamps: { who: 'stationmaster', lines: [
+    ["The upper tunnel is closed for maintenance. All lamps will be extinguished. We apologise.", "t54lamps-1a"],
+  ] },
+  b54Back: { who: 'boxnine', lines: [
+    ["One crane still holds it. Go back in from the top. I have nothing booked. They might.", "b54back-1a"],
+  ] },
+  w54Dark: { who: 'wing', lines: [
+    ["They have put the lamps out!", "w54dark-1a"],
+  ] },
+  w54Light: { who: 'wing', lines: [
+    ["There is a light in there. It is coming up. It is a train!", "w54light-1a"],
+  ] },
+  b54Again: { who: 'boxnine', lines: [
+    ["It has let nothing go yet. Round, and once more. The tunnel is not going anywhere.", "b54again-1a"],
+  ] },
+  v54Chain: { who: 'evensong', lines: [
+    ["It hangs by one chain. They are all running. Give them the time it takes you to turn.", "v54chain-1a"],
+  ] },
+  w54Red: { who: 'wing', lines: [
+    ["Every lamp in there is red now. I think they mean you.", "w54red-1a"],
+  ] },
+  a54Out: { who: 'awacs', lines: [
+    ["The barrel is down. The powder is burning. Out, Ember One, out!", "a54out-1a"],
+  ] },
+  b54Gate: { who: 'boxnine', lines: [
+    ["They are letting the gate down. It sticks, that gate. Go under it.", "b54gate-1a"],
+  ] },
+  w54Behind: { who: 'wing', lines: [
+    ["It is right behind you!", "w54behind-1a"],
+  ] },
+  w54There: { who: 'wing', lines: [
+    ["There you are. You are smoking. It suits you.", "w54there-1a"],
+  ] },
+  b54Shook: { who: 'boxnine', lines: [
+    ["My window has gone. Eleven winters it held.", "b54shook-1a"],
+  ] },
+  t54Delay: { who: 'stationmaster', lines: [
+    ["The Stairkeeper will depart with a delay of six days. I do not accept delays.", "t54delay-1a"],
+  ] },
+  a54Win: { who: 'awacs', lines: [
+    ["Six days, Ember One. That is what one crane is worth. Come home.", "a54win-1a"],
+  ] },
+  a58Brief1: { who: 'awacs', lines: [
+    ["The great gun's shells come over this mountain, one to a bucket. There is no other way across.", "a58brief1-1a"],
+  ] },
+  b58Brief2: { who: 'boxnine', lines: [
+    ["Nine kilometres of rope, and never late. I know the men who run it. They would rather not.", "b58brief2-1a"],
+  ] },
+  v58Brief3: { who: 'evensong', lines: [
+    ["Their guns sit under concrete, under the rope. Nobody has asked them what happens if something falls.", "v58brief3-1a"],
+  ] },
+  a58Go: { who: 'awacs', lines: [
+    ["Nothing of yours goes through that roof, Ember One. Look at what hangs over it.", "a58go-1a"],
+  ] },
+  a58Now: { who: 'awacs', lines: [
+    ["Now. Take the bucket.", "a58now-1a"],
+  ] },
+  w58First: { who: 'wing', lines: [
+    ["One bucket, one battery. I would like to be there when they fill in the form.", "w58first-1a"],
+  ] },
+  v58Roof: { who: 'evensong', lines: [
+    ["They are asking the yard whether you are lost. The yard says you must be.", "v58roof-1a"],
+  ] },
+  b58Next: { who: 'boxnine', lines: [
+    ["One every nineteen seconds. If you miss one, there is another. That is what a timetable is.", "b58next-1a"],
+  ] },
+  w58Miss: { who: 'wing', lines: [
+    ["That made a fine hole. In nothing.", "w58miss-1a"],
+  ] },
+  b58Huts: { who: 'boxnine', lines: [
+    ["Two more. Each has a hut beside it. My ropemen are in those. Please.", "b58huts-1a"],
+  ] },
+  b58Hut: { who: 'boxnine', lines: [
+    ["That was a hut. Four men. Let the next one go by, if you are not sure.", "b58hut-1a"],
+  ] },
+  t58Trade: { who: 'stationmaster', lines: [
+    ["Passengers are reminded that goods on the ropeway are not to be touched while in motion.", "t58trade-1a"],
+  ] },
+  v58Count: { who: 'evensong', lines: [
+    ["One battery has stopped answering. The other has moved its lunch under the table.", "v58count-1a"],
+  ] },
+  w58Up: { who: 'wing', lines: [
+    ["Two coming up from the yard. I would keep the ridge between you and them.", "w58up-1a"],
+  ] },
+  t58Long: { who: 'stationmaster', lines: [
+    ["The through goods for the great gun is now departing. All other traffic will stand aside.", "t58long-1a"],
+  ] },
+  b58Grips: { who: 'boxnine', lines: [
+    ["The long one hangs on two grips. Take the front one, and it hangs like a bell.", "b58grips-1a"],
+  ] },
+  w58Front: { who: 'wing', lines: [
+    ["The front grip, Ember One. Do that early. Then stay with it.", "w58front-1a"],
+  ] },
+  w58Short: { who: 'wing', lines: [
+    ["Short. There is a hill less, but there is still a yard.", "w58short-1a"],
+  ] },
+  t58Again: { who: 'stationmaster', lines: [
+    ["A second long shell is departing. The first is regretted.", "t58again-1a"],
+  ] },
+  t58In: { who: 'stationmaster', lines: [
+    ["The first long shell has arrived. On time. Thank you for travelling with us.", "t58in-1a"],
+  ] },
+  r58Back: { who: 'rime', lines: [
+    ["There are not many of us left. It is enough snow for one more fall.", "r58back-1a"],
+  ] },
+  r58Out: { who: 'rime', lines: [
+    ["That was the last of the white ones. Mind the cold.", "r58out-1a"],
+  ] },
+  a58Yard: { who: 'awacs', lines: [
+    ["It is down in their yard. Get away from the rope, Ember One. All of it.", "a58yard-1a"],
+  ] },
+  b58Quiet: { who: 'boxnine', lines: [
+    ["The rope has stopped. Eleven winters I have heard it. Listen to that.", "b58quiet-1a"],
+  ] },
+  t58Late: { who: 'stationmaster', lines: [
+    ["The ropeway is closed until further notice. I shall remember this.", "t58late-1a"],
+  ] },
+  a58Win: { who: 'awacs', lines: [
+    ["No more shells come over this mountain. The ropemen are walking home.", "a58win-1a"],
+  ] },
+  a59Brief1: { who: 'awacs', lines: [
+    ["Six hundred people sit in one train on top of the pass. The railwaymen have stolen it.", "a59brief1-1a"],
+  ] },
+  b59Brief2: { who: 'boxnine', lines: [
+    ["Borrowed. The Stationmaster has set every lamp to red. A train stops at a red lamp. Even ours.", "b59brief2-1a"],
+  ] },
+  v59Brief3: { who: 'evensong', lines: [
+    ["They would like it back. They have not said what for. Bring it as far as the Harp.", "v59brief3-1a"],
+  ] },
+  b59Go: { who: 'boxnine', lines: [
+    ["Last train, all doors closed. The lamp ahead is red, Ember One. Would you be so kind?", "b59go-1a"],
+  ] },
+  b59First: { who: 'boxnine', lines: [
+    ["Line clear. I have wanted to do that to a lamp for eleven winters.", "b59first-1a"],
+  ] },
+  w59Heli: { who: 'wing', lines: [
+    ["Rotors, coming for the train. They like it slow. So it must not be.", "w59heli-1a"],
+  ] },
+  w59People: { who: 'wing', lines: [
+    ["You can see them at the windows. Somebody has hung a coat over the lamp.", "w59people-1a"],
+  ] },
+  b59Winters: { who: 'boxnine', lines: [
+    ["No, I stay in the box. A line without a signalman is only iron.", "b59winters-1a"],
+  ] },
+  b59Stands: { who: 'boxnine', lines: [
+    ["It stands. The driver keeps the rules, whoever wrote them. Put the lamp out, please.", "b59stands-1a"],
+  ] },
+  w59Stands: { who: 'wing', lines: [
+    ["It stands, and the thing behind it does not. The lamp, Ember One!", "w59stands-1a"],
+  ] },
+  b59In: { who: 'boxnine', lines: [
+    ["Into the Bore. One minute in the mountain. See that somebody is at the other end.", "b59in-1a"],
+  ] },
+  v59Block: { who: 'evensong', lines: [
+    ["They have pushed two tank wagons on to the rails, at the lower mouth. Then they ran.", "v59block-1a"],
+  ] },
+  b59Bore: { who: 'boxnine', lines: [
+    ["Three kilometres in the dark. They sing in there, I am told. It helps.", "b59bore-1a"],
+  ] },
+  b59Push: { who: 'boxnine', lines: [
+    ["The box at the Bore rings. They are sending an engine up, with two more wagons.", "b59push-1a"],
+  ] },
+  w59Clear: { who: 'wing', lines: [
+    ["The rails are clear. Here come its lamps.", "w59clear-1a"],
+  ] },
+  w59Out: { who: 'wing', lines: [
+    ["It is out, and it is going like the wind. Get ahead of it.", "w59out-1a"],
+  ] },
+  t59Red: { who: 'stationmaster', lines: [
+    ["Attention. All signals on the lower line are at red. All trains will stop where they are.", "t59red-1a"],
+  ] },
+  v59What: { who: 'evensong', lines: [
+    ["Something has gone past High Halt. The snow comes off the walls. Do you see its lamps?", "v59what-1a"],
+  ] },
+  t59Behind: { who: 'stationmaster', lines: [
+    ["The Stairkeeper is running. It stops at no signal. I regret the inconvenience.", "t59behind-1a"],
+  ] },
+  v59Jets: { who: 'evensong', lines: [
+    ["Fighters, up the valley. They have been told it is full of soldiers.", "v59jets-1a"],
+  ] },
+  b59Hit: { who: 'boxnine', lines: [
+    ["One coach is dark. They have moved up. There is room, if everybody is polite.", "b59hit-1a"],
+  ] },
+  w59Hit: { who: 'wing', lines: [
+    ["They cannot take much more of that.", "w59hit-1a"],
+  ] },
+  w59Fire: { who: 'wing', lines: [
+    ["They are shooting at the train!", "w59fire-1a"],
+  ] },
+  w59Close: { who: 'wing', lines: [
+    ["It is right behind them. No more stops.", "w59close-1a"],
+  ] },
+  v59Lights: { who: 'evensong', lines: [
+    ["Those lights on the walls are for the gun. What they hold, it hits.", "v59lights-1a"],
+  ] },
+  b59Shell: { who: 'boxnine', lines: [
+    ["That was meant for the locomotive.", "b59shell-1a"],
+  ] },
+  v59Dark: { who: 'evensong', lines: [
+    ["The lights are out. Now it shoots at the sound of a train.", "v59dark-1a"],
+  ] },
+  b59Eleven: { who: 'boxnine', lines: [
+    ["Last coach clear at six fourteen and nine seconds. The mountain at six fourteen and twenty.", "b59eleven-1a"],
+  ] },
+  w59Hands: { who: 'wing', lines: [
+    ["They are waving. All of them. There is a boy with a railway hat.", "w59hands-1a"],
+  ] },
+  b59Book: { who: 'boxnine', lines: [
+    ["I write it in the book. Last train down, six hundred passengers. On time.", "b59book-1a"],
+  ] },
+  b59Win: { who: 'boxnine', lines: [
+    ["Thank you, Ember One. A train is for people. I have always said so.", "b59win-1a"],
+  ] },
+  a57Brief1: { who: 'awacs', lines: [
+    ["The flooded villages have been sleeping at Nine Bells. Tonight they walk out, over Lantern Saddle.", "a57brief1-1a"],
+  ] },
+  v57Brief2: { who: 'evensong', lines: [
+    ["The Charter wants them back. It sends gliders: no engine, no heat, no sound. Nothing for a missile.", "v57brief2-1a"],
+  ] },
+  b57Brief3: { who: 'boxnine', lines: [
+    ["The monks have nine bells. Eight for the winds. The ninth I have never heard.", "b57brief3-1a"],
+  ] },
+  a57Go: { who: 'awacs', lines: [
+    ["There they are, Ember One. Four hundred lanterns. Follow them up to the saddle, and go gently.", "a57go-1a"],
+  ] },
+  b57First: { who: 'boxnine', lines: [
+    ["Nine Bells is on the telephone. That was the north bell. Something is coming from the north.", "b57first-1a"],
+  ] },
+  v57Shadow: { who: 'evensong', lines: [
+    ["Look at the snow, not at the sky. The moon draws them for you.", "v57shadow-1a"],
+  ] },
+  w57Gun: { who: 'wing', lines: [
+    ["I have no tone on that. Nothing at all. It will have to be the gun.", "w57gun-1a"],
+  ] },
+  b57Two: { who: 'boxnine', lines: [
+    ["Two bells at once. The brother who rings them is seventy. He is running.", "b57two-1a"],
+  ] },
+  v57Snow: { who: 'evensong', lines: [
+    ["They come down in deep snow. They will be cold, and alive. Carry on.", "v57snow-1a"],
+  ] },
+  v57Land: { who: 'evensong', lines: [
+    ["One is down beside the path. Forty lanterns have gone out.", "v57land-1a"],
+  ] },
+  b57Last: { who: 'boxnine', lines: [
+    ["One more of those and they turn back. There is nothing to turn back to.", "b57last-1a"],
+  ] },
+  w57People: { who: 'wing', lines: [
+    ["Careful with the gun. Those are people down there.", "w57people-1a"],
+  ] },
+  b57Stop: { who: 'boxnine', lines: [
+    ["They have stopped. The wind has covered the path, and the posts are dark.", "b57stop-1a"],
+  ] },
+  a57Light: { who: 'awacs', lines: [
+    ["Then show them, Ember One. Landing light on, low along the posts.", "a57light-1a"],
+  ] },
+  b57Lit: { who: 'boxnine', lines: [
+    ["They can see it. They are walking.", "b57lit-1a"],
+  ] },
+  v57Tugs: { who: 'evensong', lines: [
+    ["Here come the rest, still on their ropes. The ones in front have engines, Ember One.", "v57tugs-1a"],
+  ] },
+  w57Rope: { who: 'wing', lines: [
+    ["That is the tug gone, and everything it was pulling.", "w57rope-1a"],
+  ] },
+  b57Ninth: { who: 'boxnine', lines: [
+    ["That is the ninth. They ring it when the sky is empty. I have waited eleven winters.", "b57ninth-1a"],
+  ] },
+  b57Win: { who: 'boxnine', lines: [
+    ["The hut under the Harp has counted them. Four hundred and one. It is a girl.", "b57win-1a"],
+  ] },
+  a60Brief1: { who: 'awacs', lines: [
+    ["It left the Charter at six. Thirteen carriages, all four rails, and a gun that moves mountains.", "a60brief1-1a"],
+  ] },
+  b60Brief2: { who: 'boxnine', lines: [
+    ["Thirteen past seven on the Harp. The Stationmaster is never late. I have hoped for thirty years.", "b60brief2-1a"],
+  ] },
+  v60Brief3: { who: 'evensong', lines: [
+    ["From the Harp it can reach the dams, the towns, and everybody you have brought down.", "v60brief3-1a"],
+  ] },
+  a60Go: { who: 'awacs', lines: [
+    ["Nothing on the line, Ember One. No train, no bird. I do not care for it.", "a60go-1a"],
+  ] },
+  b60Rails: { who: 'boxnine', lines: [
+    ["The rails are singing. I have heard them sing for trains. Never like this.", "b60rails-1a"],
+  ] },
+  i60Snow: { who: 'whistler', lines: [
+    ["Is it me, or is the snow coming off that mountain by itself?", "i60snow-1a"],
+  ] },
+  b60Red: { who: 'boxnine', lines: [
+    ["Every lamp on the line has gone red. I did not do that.", "b60red-1a"],
+  ] },
+  w60Street: { who: 'wing', lines: [
+    ["That is not a train. That is a street.", "w60street-1a"],
+  ] },
+  i60With: { who: 'whistler', lines: [
+    ["Whistler and Ember Two, coming up the valley. Mind if we shoot at your train?", "i60with-1a"],
+  ] },
+  b60Bore: { who: 'boxnine', lines: [
+    ["It is in the Bore now. Follow it, or wait for it at the bottom.", "b60bore-1a"],
+  ] },
+  b60Out: { who: 'boxnine', lines: [
+    ["Now. The lower mouth. Now.", "b60out-1a"],
+  ] },
+  v60Harp: { who: 'evensong', lines: [
+    ["It has stopped on the Harp. It need not go any further. It can see everything from there.", "v60harp-1a"],
+  ] },
+  v60Shell: { who: 'evensong', lines: [
+    ["That one was for Stairfoot. It fell short. The next one will not.", "v60shell-1a"],
+  ] },
+  a60Near: { who: 'awacs', lines: [
+    ["One more shell and the towns are gone, Ember One.", "a60near-1a"],
+  ] },
+  v60Leave: { who: 'evensong', lines: [
+    ["Her people are getting off the last carriage. She told them to. She is staying.", "v60leave-1a"],
+  ] },
+  b60Clocks: { who: 'boxnine', lines: [
+    ["Her clocks have stopped. All of them. That has never happened.", "b60clocks-1a"],
+  ] },
+  b60Board: { who: 'boxnine', lines: [
+    ["Box Nine to all stations. The six fifteen runs from Underledge today. It will be late. Nobody minds.", "b60board-1a"],
+  ] },
+  a60Win: { who: 'awacs', lines: [
+    ["Four towns are arguing over who builds the new bridge. I call that peace, Ember One.", "a60win-1a"],
+  ] },
+  b60End1: { who: 'boxnine', lines: [
+    ["She walked down to Underledge by herself, along the line. She asked them what time it was.", "b60end1-1a"],
+  ] },
+  v60End2: { who: 'evensong', lines: [
+    ["There is a timetable in her cabin. The last page of it is for ships. They go to Smokeholm.", "v60end2-1a"],
+  ] },
+  a60End3: { who: 'awacs', lines: [
+    ["So that is where the shells were going. Get some sleep, Ember One. It is warmer there.", "a60end3-1a"],
+  ] },
+  skHow: { who: 'awacs', lines: [
+    ["Batteries on the roofs, front and rear. Take those first, Ember One.", "skhow-1a"],
+  ] },
+  skUnder: { who: 'awacs', lines: [
+    ["Its guns cannot look down. Stay below the rails when you cross it.", "skunder-1a"],
+  ] },
+  skShell: { who: 'awacs', lines: [
+    ["The gun is going up. It wants the mountain over your head. Get out from under!", "skshell-1a"],
+  ] },
+  skSide: { who: 'awacs', lines: [
+    ["Broadside, all along it! Climb, or drop below the rails!", "skside-1a"],
+  ] },
+  skPlough: { who: 'awacs', lines: [
+    ["You are right in front of the plough. Get off the line!", "skplough-1a"],
+  ] },
+  skSky: { who: 'awacs', lines: [
+    ["It is firing straight up. Get down into the valley, now!", "sksky-1a"],
+  ] },
+  skVents: { who: 'awacs', lines: [
+    ["Its engines have to let off steam. When those wings open, hit them!", "skvents-1a"],
+  ] },
+  skRun: { who: 'awacs', lines: [
+    ["All four engines are out. Nothing is holding it. It is running for the Harp!", "skrun-1a"],
+  ] },
+  skOpen: { who: 'awacs', lines: [
+    ["The breech is opening. Ember One, is that a clock?", "skopen-1a"],
+  ] },
+  skClock: { who: 'evensong', lines: [
+    ["Every clock on that train takes its time from this one. So does every fuse.", "skclock-1a"],
+  ] },
+  skFall: { who: 'awacs', lines: [
+    ["The Harp is going! Get clear of it, get clear!", "skfall-1a"],
+  ] },
+  skWing: { who: 'wing', lines: [
+    ["It just keeps coming out of that tunnel.", "skwing-1a"],
+  ] },
+  skWing2: { who: 'wing', lines: [
+    ["Look at the gun. It is still standing.", "skwing2-1a"],
+  ] },
+  skCapt0: { who: 'stationmaster', lines: [
+    ["The Stairkeeper, for all stations to the coast, is now arriving. Stand clear of the line.", "skcapt0-1a"],
+  ] },
+  skCapt1: { who: 'stationmaster', lines: [
+    ["The front batteries are withdrawn from service. The train runs to time.", "skcapt1-1a"],
+  ] },
+  skTwo: { who: 'stationmaster', lines: [
+    ["Two engines are cancelled. We apologise to nobody.", "sktwo-1a"],
+  ] },
+  skHarp: { who: 'stationmaster', lines: [
+    ["This train terminates here. The gun does not.", "skharp-1a"],
+  ] },
+  skHands: { who: 'stationmaster', lines: [
+    ["Take your hands off my clock!", "skhands-1a"],
+  ] },
+  skCapt3: { who: 'stationmaster', lines: [
+    ["What time is it? Somebody tell me what time it is.", "skcapt3-1a"],
+  ] },
+  skHit1: { who: 'stationmaster', lines: [
+    ["Falling rock on the line. It was announced.", "skhit1-1a"],
+  ] },
+  skMiss1: { who: 'stationmaster', lines: [
+    ["You are early. Nobody is early on my line.", "skmiss1-1a"],
+  ] },
+  skHit2: { who: 'stationmaster', lines: [
+    ["Passengers are asked not to stand beside the train.", "skhit2-1a"],
+  ] },
+  skMiss2: { who: 'stationmaster', lines: [
+    ["Second battery, you are eleven seconds late.", "skmiss2-1a"],
+  ] },
+  skHit3: { who: 'stationmaster', lines: [
+    ["The line is kept clear. It always is.", "skhit3-1a"],
+  ] },
+  skMiss3: { who: 'stationmaster', lines: [
+    ["Off the rails again. As you like.", "skmiss3-1a"],
+  ] },
+  skTown: { who: 'stationmaster', lines: [
+    ["The next shell is for Stairfoot, calling at Underledge.", "sktown-1a"],
+  ] },
+  w58Hangs: { who: 'wing', lines: [
+    ["It hangs by one. Now wait. Not yet. Let it get to the yard.", "w58hangs-1a"],
+  ] },
 };
 
 // music, in audio/music/: each track and the level that evens out its loudness. title and fight are the title
