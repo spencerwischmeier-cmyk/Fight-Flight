@@ -2,5 +2,5 @@
 export const WORN = {
   desert: 'art/land-desert-18233a3d.bin',
   delta: 'art/land-delta-b2b9cdce.bin',
-  peaks: 'art/land-peaks-55a8e121.bin',
+  peaks: 'art/land-peaks-6fcc369d.bin',
 };
