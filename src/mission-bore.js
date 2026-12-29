@@ -88,7 +88,7 @@ export class Bore44 extends Deep {
   place(s, side, up, out = _v) { const p = LINE.place(s, side, up, Q); return this.world(p.x, p.z, p.y, out); }
   begin(n) {
     this.tries = 0; if (!this.laid) { this.laid = true; this._look(); }
-    if (n === 0) { this.goods = this.C.spawnTrain({ cars: ['motor', 'wagon', 'wagon', 'flat', 'wagon', 'ammo', 'ammo', 'van'], s: RUN, speed: 84, dir: 1, track: 1, calm: true, name: 'The noon goods train' }); for (const q of this.goods.cars) q.k = { ...q.k, shy: () => 0 }; this._pits();          // (no missile locks on the wagon he hides behind)
+    if (n === 0) { this.goods = this.C.spawnTrain({ cars: ['motor', 'wagon', 'wagon', 'flat', 'wagon', 'ammo', 'ammo', 'van'], s: RUN, speed: 84, dir: 1, track: 1, calm: true, name: 'The noon goods train' }); for (const q of this.goods.cars) { q.k = { ...q.k, shy: () => 0 }; if (q.real) q.real.k = q.k; } this._pits();          // (no missile locks on the wagon he hides behind)
       }
     if (n >= 1 && n <= 5) { bore.help = true; if (!this.cranes.length) this._cranes(); } if (n > 5) bore.help = false; if (n > 0 && !this.goods) this.goods1 = true;
     if (n === 3) { const p = K(-5200, -13000); this.wait = this.come(this.level === 'easy' ? 1 : 2, 'fighter', p.x, p.z, 420, over(spot(U + 700, 0), 300), { hold: this.pick({ easy: 9, normal: 6, hard: 4 }) }); for (const e of this.wait) e.low = 90; this.tell.toast('Two of them, over the pass', 'bad'); }
