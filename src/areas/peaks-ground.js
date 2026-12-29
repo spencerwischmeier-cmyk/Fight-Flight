@@ -181,11 +181,11 @@ const GROUND_WORDS = /* glsl */`
       // (on the level it is ridges a hand high, seen from close by alone; on a slope it runs down, in flutes; and from high up there is only how the mountain lies under it, and where the crust is hard and where it is soft. Ridges two hundred metres long laid over
       // the whole land from above were hair, combed: round 38)
       vec2 v8 = vec2(dot(p, vec2(0.80, 0.60)) / 93.0, dot(p, vec2(-0.60, 0.80)) / 17.0); float lw8 = lodAt(17.0), flat8 = 1.0 - smoothstep(0.02, 0.10, steep), near8 = 1.0 - smoothstep(0.10, 0.42, metres), ridge8 = 0.5, ridge9 = 0.5; if (flat8 * near8 > 0.0) { ridge8 = textureLod(uNoise, v8, lw8).g; ridge9 = textureLod(uNoise, v8 + vec2(0.0, 0.05), lw8).g; }
-      float soft9 = max(lodAt(510.0), 3.3), wave8 = textureLod(uNoise, p / 510.0, soft9).r, wave9 = textureLod(uNoise, p / 510.0 + uSunAz * 0.022, soft9).r, soft7 = max(lodAt(170.0), 2.6), pile8 = textureLod(uNoise, p / 170.0 + 0.4, soft7).b, pile9 = textureLod(uNoise, p / 170.0 + 0.4 + uSunAz * 0.05, soft7).b;
+      float soft9 = max(lodAt(510.0), 3.3), wave8 = textureLod(uNoise, p / 510.0, soft9).r, wave9 = textureLod(uNoise, p / 510.0 + uSunAz * 0.022, soft9).r, soft7 = max(lodAt(170.0), 4.6), pile8 = textureLod(uNoise, p / 170.0 + 0.4, soft7).b, pile9 = textureLod(uNoise, p / 170.0 + 0.4 + uSunAz * 0.05, soft7).b;
       float comb8 = flat8 * near8 * (1.0 - 0.8 * smoothstep(0.1, 0.4, w.z)), flute8 = smoothstep(0.16, 0.34, steep) * (1.0 - smoothstep(1.5, 5.0, metres)), run8 = flute8 > 0.0 ? drawn(side8, vec2(0.5 * wave1, 0.0), 57.0, 1300.0, y8, 1, 1.0) - drawn(side8, vec2(0.5 * wave1 + 2.2, 0.0), 57.0, 1300.0, y8, 1, 1.0) : 0.0;
       // (hard and grey where the wind has swept, soft and white where it has laid it down: sheets of it with a torn edge)
       float crust8 = smoothstep(0.44, 0.60, 0.50 * textureLod(uNoise, vec2(dot(p, vec2(0.80, 0.60)) / 1900.0, dot(p, vec2(-0.60, 0.80)) / 830.0) + 0.7, lodAt(830.0)).g + 0.30 * mid + 0.20 * fine);
-      vec3 white8 = vec3(0.515, 0.540, 0.575) * (1.0 + 0.10 * comb8 * (ridge8 - 0.5) + 0.12 * (big - 0.5)) * mix(vec3(1.0), vec3(0.835, 0.865, 0.905), crust8); hush = 0.9 * comb8 * (ridge8 - ridge9) + 0.8 * flute8 * run8 + (2.6 - 1.2 * calm8) * (wave8 - wave9) + (0.9 + 0.7 * crust8) * (pile8 - pile9) * (1.0 - smoothstep(6.0, 22.0, metres));
+      vec3 white8 = vec3(0.515, 0.540, 0.575) * (1.0 + 0.10 * comb8 * (ridge8 - 0.5) + 0.12 * (big - 0.5)) * mix(vec3(1.0), vec3(0.835, 0.865, 0.905), crust8); hush = 0.9 * comb8 * (ridge8 - ridge9) + 0.8 * flute8 * run8 + (2.6 - 1.2 * calm8) * (wave8 - wave9) + 0.8 * (pile8 - pile9);
       // (the back of a ridge is the whitest there is)
       white8 *= 1.0 + 0.07 * max(back, 0.0) * inside;
       // glacier ice: old snow on it, cut across by cracks where it steepens, grey with rubble along its edges and at its end
@@ -236,7 +236,7 @@ export const dry = glsl => ({ ...glsl, ground: GROUND_WORDS.replaceAll('SHORE_M'
 const TQ = 480, trackNear = new Map();
 for (const t of TRACKS) { let x = t[0] * 10, z = t[1] * 10; const n = t.length / 2 - 1; for (let i = 1; i <= n; i++) { const dx = t[i * 2] * 10, dz = t[i * 2 + 1] * 10, w0 = 36 + 58 * ((i - 1) / n), w1 = 36 + 58 * (i / n), R = w1 + 50; for (let j = Math.floor((Math.min(z, z + dz) - R) / TQ); j <= (Math.max(z, z + dz) + R) / TQ; j++) for (let k = Math.floor((Math.min(x, x + dx) - R) / TQ); k <= (Math.max(x, x + dx) + R) / TQ; k++) { const o = j * 1000 + k; if (!trackNear.has(o)) trackNear.set(o, []); trackNear.get(o).push([x, z, dx, dz, w0, w1]); } x += dx; z += dz; } }
 export const trackAt = (x, z) => {
-  const list = trackNear.get(Math.floor(z / TQ) * 1000 + Math.floor(x / TQ)); if (!list) return 0; let k = 0; const n = 26 * noise(x / 130, z / 130 + 3) + 12 * noise(x / 45 + 8, z / 45);
+  const list = trackNear.get(Math.floor(z / TQ) * 1000 + Math.floor(x / TQ)); if (!list) return 0; let k = 0; const n = 26 * noise(x / 130, z / 130 + 3) + 21 * noise(x / 45 + 8, z / 45);
   for (let i = 0; i < list.length; i++) { const q = list[i], dx = q[2], dz = q[3], a = x - q[0], b = z - q[1], t = clamp((a * dx + b * dz) / (dx * dx + dz * dz), 0, 1), e = a - dx * t, f = b - dz * t, d = Math.sqrt(e * e + f * f) + n, w = q[4] + (q[5] - q[4]) * t, v = smooth(w + 9, w - 9, d); if (v > k) k = v; } return k;
 };
 // (the footpath from Nine Bells over Lantern Saddle: no tree, bush or stone within thirty metres of it, for four hundred lanterns walk there: BELLS)
@@ -263,7 +263,7 @@ export function lying(S = {}) {
   const ground = (x, z, h, slope, out) => {
     const m = noise(x / 90, z / 90), ice = h > 1960 ? icy(x, z) : 0; if (ice > 0.02) { out[2] = ice; out[3] = (1 - ice) * 0.7; out[1] = (1 - ice) * 0.3; return out; }
     const rock = smooth(1.02 - 0.16 * smooth(1700, 1930, h), 1.40 - 0.18 * smooth(1700, 1930, h), slope + 0.30 * m + (h > 1950 ? 0.12 : 0)), s = shore(x, z), wood = woods(x, z, h, slope), gravel = smooth(-30, -9, s + 34 * m - 26 * smooth(-0.05, 0.3, noise(x / 380, z / 380 + 11)) + 12);
-    const high = Math.max(smooth(1800, 2150, h + 260 * noise(x / 420, z / 420)), smooth(1870, 1930, h)), stones = Math.max(gravel, high, smooth(0.62, 1.0, slope + 0.45 * noise(x / 260 + 2, z / 260)) * smooth(1000, 1700, h + 300 * m), 0.75 * smooth(0.55, 0.95, swept + 0.5 * m));      // (no grass over 1,940 m: what the four weights call so up there is ice)
+    const high = Math.max(smooth(1800, 2150, h + 260 * noise(x / 420, z / 420)), smooth(1870, 1930, h)), stones = Math.max(gravel, high, smooth(0.62, 1.0, slope + 0.45 * noise(x / 260 + 2, z / 260)) * smooth(1000, 1700, h + 300 * m), swept > 0.1 ? 0.85 * smooth(0.50, 0.85, 0.62 * swept + 0.55 * noise(x / 74 + 6, z / 74) + 0.35 * m) : 0);      // (no grass over 1,940 m: what the four weights call so up there is ice)
     const t = h < 2500 ? trod(x, z) : 0; if (t > 0.02) { out[1] = 0.45 * t; out[3] = 0.55 * t; out[2] = 1 - t; return out; }      // (gravel and cinders: what is rock on level ground, for the shader)
     out[0] = wood * (1 - gravel); out[1] = rock * (1 - out[0]); const left = Math.max(0, 1 - out[0] - out[1]); out[3] = left * stones; out[2] = left * (1 - stones); return out;
   };
