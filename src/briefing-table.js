@@ -21,6 +21,7 @@ import { taleOf, taleWarmers } from './briefing-tale.js';
 import { installDive, veil, W as SW, H as SH } from './briefing-dive.js';
 import { lightGround } from './briefing-sky.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
+import { BriefingRoom } from './briefing-room.js';
 import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease } from './briefing-marks.js';
 
 // who says a line, as it stands before the words
@@ -39,29 +40,12 @@ export function installTable({ renderer, world, post }) {
   u.uSky.value.minFilter = u.uSky.value.magFilter = THREE.LinearFilter; u.uSky.value.needsUpdate = true; const out_ = { uSky: u.uSky, uPix: u.uPix, uSkyK: u.uSkyK };      // (the sky of the flight to come, round the table at the end of the fall: uSkyK how much of it)
   let stormy = false, rang = -9, sky_ = false;
 
-  // ---- the room, and the table in it
-  const room = new THREE.Group(); scene.add(room);
-  const wall = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 6, 48, 1, true), mat(`uniform sampler2D uSky;uniform vec2 uPix;uniform float uSkyK;void main(){vec2 p=vec2(vU.x*42.,vU.y*6.);vec2 c=floor(p),f=fract(p);float seam=smoothstep(.0,.05,f.x)*smoothstep(1.,.95,f.x);
-    float h=h21(c+3.),row=step(1.5,c.y)*step(c.y,3.5),scr=row*step(.62,h);vec2 q=abs(f-.5);float box=1.-smoothstep(.3,.46,max(q.x*.95,q.y*1.15));
-    vec3 k=mix(vec3(.02,.075,.1),vec3(.1,.055,.02),step(.93,h));float lines=.6+.4*sin(f.y*40.+h*9.+uT*(.4+h));vec3 col=vec3(.004,.007,.010)*(.4+seam*.6)*(1.+2.*vU.y);
-    col+=scr*box*k*(.35+.65*h)*lines;col+=vec3(.02,.05,.06)*exp(-abs(vU.y-.86)*90.);col+=vec3(.012,.02,.024)*exp(-abs(vU.y-.17)*40.);if(uSkyK>0.){vec2 sq=gl_FragCoord.xy*uPix;col=mix(col,texture2D(uSky,vec2(sq.x,1.-sq.y)).rgb,uSkyK);}gl_FragColor=vec4(col,1.);}`, { uT: T, ...out_ }, { side: THREE.BackSide }));
-  wall.position.y = 1.3; room.add(wall);
-  // (what the table throws on the floor round it, in the colour of what has just come up. Nobody stands there: his wish, round 40)
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(7.5, 64).rotateX(-Math.PI / 2), mat('uniform vec4 uCall;uniform sampler2D uSky;uniform vec2 uPix;uniform float uSkyK;void main(){float r=length(vW.xz);vec2 g=vW.xz*1.6;float t=max(line(g.x,.4),line(g.y,.4));vec3 c=vec3(.0045,.007,.009)*(1.+.5*fbm(vW.xz*9.));float far=max(0.,r-1.25);vec3 lamp=mix(vec3(.030,.118,.142),uCall.rgb*.085,uCall.a*.6)*(.94+.06*sin(uT*1.3));c+=lamp*(exp(-far*1.5)*.75+exp(-far*.62)*.55);c*=(1.-.45*t)*smoothstep(7.4,3.,r);if(uSkyK>0.){vec2 sq=gl_FragCoord.xy*uPix;c=mix(c,texture2D(uSky,vec2(sq.x,1.-sq.y)).rgb,uSkyK);}gl_FragColor=vec4(c,1.);}', { uT: T, ...out_, uCall: u.uCall }));
-  floor.position.y = -1.15; room.add(floor);
+  // ---- the room, and the table in it (src/briefing-room.js: its light, worked out once, and the table as a thing of glass and metal)
   // the bearings round the rim, cut into the metal: a strip of them, read from whichever side one stands
   const strip = document.createElement('canvas'); strip.width = 4096; strip.height = 48; const sg = strip.getContext?.('2d'); if (sg) { sg.fillStyle = '#000'; sg.fillRect(0, 0, 4096, 48); sg.fillStyle = '#fff'; sg.textAlign = 'center'; sg.textBaseline = 'middle';
     for (let a = 0; a < 360; a += 30) { const c = a % 90 === 0; sg.font = `600 ${c ? 42 : 30}px "Saira Extra Condensed", "Helvetica Neue", Arial, sans-serif`; const x = (4096 * (1 - a / 360) + 4096) % 4096; for (const X of a ? [x] : [0, 4096]) sg.fillText(c ? 'NESW'[a / 90] : String(a).padStart(3, '0'), X, 26); } }
   const marksOn = { value: new THREE.CanvasTexture(strip) }; marksOn.value.wrapS = THREE.RepeatWrapping; marksOn.value.generateMipmaps = true; marksOn.value.minFilter = THREE.LinearMipmapLinearFilter; marksOn.value.anisotropy = 4;
-  // (where its angle begins again, a speck shows: that is at 217 degrees, between two marks, and not on a letter. Its inner edge is turned up to the glass: from above one saw past it into the dark under the table)
-  const lip = new THREE.RingGeometry(1.012, 1.24, 128, 2).rotateX(-Math.PI / 2); { const p = lip.attributes.position; for (let i = 0; i <= 128; i++) { const a = i / 128 * Math.PI * 2; p.setXYZ(i, Math.cos(a) * 1.0105, 0.0335, -Math.sin(a) * 1.0105); p.setXYZ(129 + i, Math.cos(a) * 1.0145, 0, -Math.sin(a) * 1.0145); } }
-  const rim = new THREE.Mesh(lip, mat(`uniform sampler2D uSky;uniform vec2 uPix;uniform float uSkyK;uniform sampler2D uMarks;uniform vec4 uCall;uniform float uVoice;void main(){float r=length(vW.xz),b=atan(vW.z*.79864-vW.x*.60182,vW.x*.79864+vW.z*.60182)/6.2831853,a=b+.102778;float seg=line(a*24.,1.2);vec3 c=vec3(.018,.022,.026)*(.7+.6*fbm(vec2(a*240.,r*40.)));
-    c+=vec3(.05,.17,.2)*pow(clamp((1.10-r)/.09,0.,1.),2.);c*=1.-.6*seg;vec3 rl=mix(vec3(.35,1.15,1.35),uCall.rgb,uCall.a);c+=rl*(1.-smoothstep(.7,1.4,abs(r-1.022)/max(fwidth(r),.0048)))+uCall.rgb*uCall.a*.10*pow(clamp((1.16-r)/.15,0.,1.),2.);
-    float tick=line(a*180.,.8)*step(1.05,r)*step(r,1.068)+line(a*36.,1.)*step(1.05,r)*step(r,1.085);c+=vec3(.16,.42,.5)*tick;vec2 mu=vec2(-(a+.25),(1.178-r)/.075);if(mu.y>0.&&mu.y<1.)c+=vec3(.30,.72,.82)*texture2D(uMarks,mu).r*.8*step(abs(b),.498);c+=vec3(1.5,.72,.2)*(1.-smoothstep(.5,1.6,abs(r-1.225)/max(fwidth(r),.0026)))*(.35+.2*sin(uT*.8));float bw=fwidth(b*360.),bi=floor(b*360.+.5),bh=uVoice*.040*(.15+.85*ns(vec2(bi*.31,uT*5.)))*(.35+.65*ns(vec2(bi*1.7,uT*13.)));c+=vec3(1.25,.60,.17)*(1.-smoothstep(.22,.22+bw,abs(b*360.-bi)))*step(1.224-bh,r)*step(r,1.224)*uVoice*(1.-smoothstep(.22,.75,bw))*.8;if(uSkyK>0.){vec2 sq=gl_FragCoord.xy*uPix;c=mix(c,texture2D(uSky,vec2(sq.x,1.-sq.y)).rgb,uSkyK);}gl_FragColor=vec4(c,1.);}`, { uT: T, ...out_, uMarks: marksOn, uCall: u.uCall, uVoice: u.uVoice }));
-  rim.position.y = -0.035; room.add(rim);
-  const side = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.02, 0.5, 96, 1, true), mat('void main(){float s=line(vU.x*24.,1.);vec3 c=vec3(.012,.015,.018)*(.4+vU.y)*(1.-.6*s);c+=vec3(.12,.4,.48)*(1.-smoothstep(.006,.02,abs(vU.y-.72)))*(1.-s);gl_FragColor=vec4(c,1.);}', { uT: T }));
-  side.position.y = -0.285; room.add(side);
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.8, 0.65, 48, 1, true), mat('void main(){gl_FragColor=vec4(vec3(.006,.008,.01)*(.3+vU.y),1.);}', { uT: T })); foot.position.y = -0.83; room.add(foot);
+  const bay = new BriefingRoom(u, out_, marksOn, renderer), room = bay.group, { wall, floor } = bay; scene.add(room);
 
   const glass = new THREE.Mesh(new THREE.CircleGeometry(1.013, 96).rotateX(-Math.PI / 2), mat('uniform float uGrow,uSpan;uniform vec2 uFrom;void main(){float r=length(vW.xz),q=length(vW.xz-uFrom);vec2 m=vW.xz*uSpan*.25;vec3 c=vec3(.0016,.0045,.0065)*(1.6-r);float w=fract(uT*.55)*1.5,near=exp(-q*2.4);c+=(vec3(.02,.085,.10)*exp(-abs(q-w)*12.)*(1.-w*.55)+vec3(.026,.115,.138)*max(line(m.x/1000.,.1),line(m.y/1000.,.1))*(near+exp(-abs(q-w)*7.)))*(1.-uGrow);c+=vec3(.03,.13,.155)*smoothstep(.93,1.013,r)*.5;gl_FragColor=vec4(c,1.);}', u));
   glass.position.y = -0.006; room.add(glass);
@@ -69,7 +53,7 @@ export function installTable({ renderer, world, post }) {
   beam.position.y = 0.24; beam.renderOrder = 8; root.add(beam);
   const ground = new TableGround(root, u, RES);
   const cloud = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), mat('uniform float uCloud,uFlash,uGrow;void main(){float r=length(vW.xz);vec2 p=vW.xz*3.4+vec2(uT*.02,uT*.008);float d=smoothstep(.46,.82,fbm(p+fbm(p*1.7)))*smoothstep(1.,.72,r);float f=uFlash*smoothstep(.32,0.,length(vW.xz-vec2(.1,-.12)));gl_FragColor=vec4((vec3(.04,.10,.125)*(.6+.6*d)+vec3(.9,1.3,1.5)*f)*d*uCloud*uGrow,d*.26*uCloud*uGrow);}', u, { ...GLOW, side: THREE.DoubleSide }));
-  cloud.renderOrder = 6; root.add(cloud); [ground.land, ground.sea, glass, rim, side, foot, floor, wall].forEach((m, i) => { m.renderOrder = i - 9; });      // (what lies in front is drawn first: the floor and the glass under the table are never worked out)
+  cloud.renderOrder = 6; root.add(cloud); [ground.land, ground.sea, glass, bay.body, bay.cables, floor, wall].forEach((m, i) => { m.renderOrder = i - 9; });      // (what lies in front is drawn first: the floor and the glass under the table are never worked out)
   { const w = warmers(u); w.add(...taleWarmers(u)); root.add(w); }
 
   // ---- places on the table
@@ -213,7 +197,7 @@ export function installTable({ renderer, world, post }) {
     const l0 = plan.lines[0].find(c => c.look)?.look; if (l0) { place(l0.at[0], l0.at[1], 0, want.at); want.d = l0.d * free.near; want.pitch = l0.pitch ?? 31; want.yaw = l0.yaw ?? want.yaw; eye.yaw = want.yaw - 18; }      // (back to where that passage wants it, not to the whole table and in again)
   }
   function open(m) {
-    if (!ready_(m)) return false; namesIn(tagsHome); id = m.id; last = m; telling = null; clear();
+    if (!ready_(m)) return false; bay.load(); bay.s.uRain.value = { storm: 1, overcast: 0.7, front: 0.85 }[m.sky] ?? 0; namesIn(tagsHome); id = m.id; last = m; telling = null; clear();
     u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, front: 0.8 }[m.sky] ?? 0; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
     extras(m); u.uGrow.value = 0; clock = 0; rang = -9; if (!seen) chime('tableWake'); begin(m); if (seen) { seen = false; next(0); end(); stand_(); } else near_();
     return true;
@@ -226,7 +210,7 @@ export function installTable({ renderer, world, post }) {
   }
   let words = [], lens = [];
   function begin(m) {
-    clear(); dressSteps(); cues = []; words = linesOf(m).map(k => [k, WORDS[k]?.text ?? k, WHO[WORDS[k]?.who] ?? 'Sundial']); lens = words.map(w => 1.2 + w[1].length / 14.5); line = -1; at = 0; dur = 1; waited = 0; spoken = false; over = false; want.at.set(0, 0, 0); want.d = 3; const f = plan.lines[0]?.find(c => c.look)?.look; want.yaw = (f?.yaw ?? 0) - 6; want.pitch = 32;
+    clear(); dressSteps(); cues = []; words = linesOf(m).map(k => [k, WORDS[k]?.text ?? k, WHO[WORDS[k]?.who] ?? 'Sundial']); lens = words.map(w => 1.2 + w[1].length / 14.5); line = -1; at = 0; dur = 1; waited = 0; spoken = false; over = false; want.at.set(0, 0, 0); want.d = 3; const f = plan.lines[0]?.find(c => c.look)?.look; want.yaw = (f?.yaw ?? 0) - 6; want.pitch = 32; bay.turn(want.yaw + 14);
     hand.yaw = hand.pitch = hand.zoom = 0; said(''); if (skip) skip.textContent = 'Skip'; show(0);
   }
   const said = t => { if (cap && cap.textContent !== t) { cap.textContent = t; const who = words[clamp(line, 0, words.length - 1)]?.[2] ?? 'Sundial'; if (cap.dataset.who !== who) cap.dataset.who = who; } };
@@ -330,7 +314,7 @@ export function installTable({ renderer, world, post }) {
   function review(from = log, goal = null) {
     lie = lieOf(storyOf(from.id) ?? (game.areas?.at ? { area: game.areas.at } : null));
     const p = reviewOf(from, goal, 0, heightAt, against?.id === from.id ? against.was : null, duelOf(from.id)), key = `review ${from.id} ${from.time}`; if (!p) return false; if (p.goal) { const m = storyOf(from.id); if (m?.place) p.lines[0].splice(1, 0, { t: 0, note: m.place, at: p.goal }); } clear(); plan = p; id = null; if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
-    namesIn(from.id === FREE ? after : tagsHome); u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
+    bay.load(); bay.s.uRain.value = 0; bay.turn(p.lines[0][0].look.yaw + 20); namesIn(from.id === FREE ? after : tagsHome); u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
     { const q = p.lines[0][0].tale.way[0], at = flew(q[0], q[1], q[2]); u.uFrom.value.set(at.x, at.z); want.at.set(at.x * 0.5, 0, at.z * 0.5); want.d = 1.15 * free.near; eye.at.set(at.x * 0.45, at.y * 0.4, at.z * 0.45); eye.d = 1.05 * free.near; eye.yaw = want.yaw - 14; eye.pitch = 21; opens = 0.5; }      // (it begins behind him, where his way comes in, with what he flew to ahead, and follows)
     D.body.classList.add('holo'); chime('tableWake', 0.7); return on_ = true;
   }
@@ -361,8 +345,9 @@ export function installTable({ renderer, world, post }) {
   const toCompile = []; scene.traverse(o => { if (o.material) toCompile.push(o); });
   let next_ = null;
   function ahead() {
+    bay.hand();
     if (toCompile.length) { const o = toCompile.pop(); try { renderer.setRenderTarget(world.hdr); renderer.compile(o, cam, scene); renderer.setRenderTarget(null); } catch { toCompile.length = 0; } }
-    if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = [D.querySelector('#mission-rows .on'), D.querySelector('#ac-go')].find(x => x?.offsetParent), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid) { const m = storyOf(k); next_ = m && !shaped(m, 0) ? m : null; if (m && !next_) try { ready_(m); } catch { laid = null; } } }
+    if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = [D.querySelector('#mission-rows .on'), D.querySelector('#ac-go')].find(x => x?.offsetParent), k = b?.dataset.mission ?? b?.dataset.extra; if (k) bay.load(); if (k && k !== laid) { const m = storyOf(k); next_ = m && !shaped(m, 0) ? m : null; if (m && !next_) try { ready_(m); } catch { laid = null; } } }
     if (next_ && shaped(next_, 8)) { asked = 19; next_ = null; }          // (its country's shape first, then its ground)
     if (laid && !ground.ready && ground.work(2.5)) try { renderer.initTexture?.(ground.map); } catch { /* it goes with the first picture */ }      // (sent while the list is still up)
   }
@@ -386,7 +371,7 @@ export function installTable({ renderer, world, post }) {
   // so much time goes by on the table; and the picture of it
   const spring = (v, k, to, now, dt, w) => { pace[k] += (w * w * (to - now) - 2 * w * pace[k]) * dt; return now + pace[k] * dt; };
   function step(dt) {
-    clock += dt; ticks += dt; T.value = (T.value + dt) % 3600; if (wait_.length && ticks >= free_) sounds(...wait_.shift()); if (!plan) return;
+    clock += dt; ticks += dt; T.value = (T.value + dt) % 3600; bay.step(dt, T.value); if (wait_.length && ticks >= free_) sounds(...wait_.shift()); if (!plan) return;
     if (shut > 0) { shut -= dt; u.uGrow.value = Math.min(u.uGrow.value, Math.max(0, shut / SHUTS)); if (shut <= 0) { shut = 0; clear(); return; } }
     else if (ground.work(7)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
     u.uEdge.value = u.uGrow.value * (1.2 + u.uFrom.value.length()); cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready;
@@ -429,7 +414,7 @@ export function installTable({ renderer, world, post }) {
   let owed = 0, turns = 0;
   // Should a phone not keep up (under 47 pictures a second for some seconds, with nothing being laid out), what is only there for the room goes, a little at a time: the grains and the glow over the rim, the watch round the
   // table, the floor and the walls. Where that does not help (a phone that saves its battery shows thirty, whatever is drawn) all of it comes back and stays.
-  const pace_ = { mean: 0.016, held: 0, lean: 0, was: 0, done: !!globalThis.navigator?.webdriver }, spare_ = [[ground.grains, beam], [floor, wall]];
+  const pace_ = { mean: 0.016, held: 0, lean: 0, was: 0, done: !!globalThis.navigator?.webdriver }, spare_ = [[ground.grains, beam, bay.rays], [floor, wall]];
   function keepUp(dt) {
     const p = pace_; if (p.done || !ground.ready || clock < 3 || shut || fall) { p.held = 0; p.mean = 0.016; return; } p.mean += (Math.min(dt, 0.1) - p.mean) * 0.03; if ((p.held += dt) < 3) return; p.held = 0;
     if (p.lean && p.mean > p.was * 0.93) { p.done = true; p.lean = 0; } else if (p.mean > 0.0213 && p.lean < spare_.length) { p.was = p.mean; p.lean++; } else return;
@@ -460,8 +445,8 @@ export function installTable({ renderer, world, post }) {
     }
     leads.material.uniforms.uSize.value.set(innerWidth, innerHeight); for (const n of ['position', 'e', 'c']) lg.attributes[n].needsUpdate = true; lg.setDrawRange(0, leadN * 6);
   }
-  on('begin', () => { ready(); clear(); });
+  on('begin', () => { ready(); clear(); bay.drop(); });
   const api = { ready, draw, step, measure, get laying() { return on_ && !shut && (bare || clock < 1.5 && !ground.ready); },      // (its ground is being laid out: main.js leaves the frame to it)
-     scene, cam, ground, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, choose, release, get pick() { return pick; }, retell() { if (telling && on_) review(log, goalOf(log.id)); }, get on() { return on_; }, get bare() { return bare && on_; }, get telling() { return !!telling && on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand, plunge, landed, around, grade, get lean() { return pace_.lean; }, get mission() { return telling && on_ ? storyOf(log.id) : last; } };
+     scene, cam, ground, bay, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, choose, release, get pick() { return pick; }, retell() { if (telling && on_) review(log, goalOf(log.id)); }, get on() { return on_; }, get bare() { return bare && on_; }, get telling() { return !!telling && on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand, plunge, landed, around, grade, get lean() { return pace_.lean; }, get mission() { return telling && on_ ? storyOf(log.id) : last; } };
   try { api.launch = installDive(api); } catch (e) { console.error('No dive into the table:', e); } return api;
 }

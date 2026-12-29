@@ -14,7 +14,7 @@ Image.fromarray(q).save(f'{root}/art/brief-room.webp', quality=86, method=6)
 b[..., :2] = calm(b[..., :2], 1.6)
 for i in range(2): b[..., i] = gaussian_filter(b[..., i], 1.2, mode=('nearest', 'wrap'))
 print('table light: most', np.percentile(b[..., 0], 99.5), 'sky light: most', np.percentile(b[..., 1], 99.5), 'room: mean', a.mean(axis=(0, 1)), '99%', np.percentile(a, 99))
-s = np.stack([np.sqrt(np.clip(b[..., 0] / 0.5, 0, 1)), np.sqrt(np.clip(b[..., 1] / 1.0, 0, 1)), np.clip(b[..., 2], 0, 1)], -1)
+s = np.stack([np.sqrt(np.clip(b[..., 0] / 0.02, 0, 1)), np.sqrt(np.clip(b[..., 1] / 1.0, 0, 1)), np.clip(b[..., 2], 0, 1)], -1)
 Image.fromarray((s * 255).round().astype(np.uint8)).resize((W // 2, H // 2), Image.LANCZOS).save(f'{root}/art/brief-room-2.webp', quality=88, method=6)
 v = np.clip(a * 3.2, 0, None); v = (v / (1 + v)) ** (1 / 2.2); Image.fromarray((v * 255).astype(np.uint8)).save(f'{root}/shots/room.png')
 import os

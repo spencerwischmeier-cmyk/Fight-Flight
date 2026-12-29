@@ -11,9 +11,9 @@ const P = [], L = [], F = ROOM.floor, C = ROOM.roof, X = ROOM.x, Z = ROOM.z;
 const add = (kind, c, h, col, o = {}) => P.push([...c, kind, ...h, o.yaw ?? 0, ...col, o.mat ?? 0, ...(o.emit ?? [0, 0, 0]), o.rough ?? 0.6, o.gloss ?? 0.03, o.flag ?? 0, o.seed ?? rnd(), 0]);
 const box = (c, h, col, o) => add(0, c, h, col, o), span = (a, b, col, o) => box(a.map((v, i) => (v + b[i]) / 2), a.map((v, i) => Math.abs(b[i] - v) / 2), col, o);
 const lamp = (at, half, aim, col, sharp = 1) => L.push([...at, sharp, ...half, 0, ...aim, 0, ...col, 0]);
-const steel = [0.10, 0.11, 0.12], dark = [0.035, 0.038, 0.042], conc = [0.26, 0.25, 0.235], paint = [0.17, 0.20, 0.205], rubber = [0.02, 0.02, 0.022];
+const steel = [0.10, 0.11, 0.12], dark = [0.035, 0.038, 0.042], conc = [0.175, 0.175, 0.172], paint = [0.115, 0.14, 0.15], rubber = [0.02, 0.02, 0.022];
 // ---- the shell
-span([-X - 1, F - 0.3, -Z - 0.0], [X + 1, F, Z + 9], [0.17, 0.168, 0.16], { mat: 2, rough: 0.35, gloss: 0.04 });
+span([-X - 1, F - 0.3, -Z - 0.0], [X + 1, F, Z + 9], [0.118, 0.121, 0.124], { mat: 2, rough: 0.35, gloss: 0.04 });
 span([-X - 1, C, -Z - 1], [X + 1, C + 0.3, Z + 1], [0.09, 0.09, 0.095], { mat: 3 });
 span([X, F, -Z - 1], [X + 0.4, C, Z + 1], paint, { mat: 1 }); span([-X - 0.4, F, -Z - 1], [-X, C, Z + 1], conc, { mat: 1 });
 // north: doors of glass in steel from the floor to over a man's head twice; piers of concrete, and what is over them
@@ -48,9 +48,9 @@ for (const e of [-0.17, 0.17]) box([-5.05 + e, F + 1.25, -4.98], [0.02, 1.25, 0.
 for (const [a, b] of [[[1.0, 0.25], [X - 0.9, 0.55]], [[0.9, -0.35], [X - 0.7, -3.7]], [[-1.0, 0.1], [-X + 0.2, 0.75]]]) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, y = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); box([(a[0] + b[0]) / 2, F + 0.012, (a[1] + b[1]) / 2], [l, 0.022, 0.10], rubber, { yaw: y, gloss: 0.05 }); box([(a[0] + b[0]) / 2, F + 0.03, (a[1] + b[1]) / 2], [l, 0.010, 0.035], [0.4, 0.28, 0.04], { yaw: y, gloss: 0.05 }); }
 // south: the wide door to the hall stands half open, warm light far behind it and the tail of a machine against it
 span([-X, F, Z], [-3.1, C, Z + 0.35], conc, { mat: 1 }); span([3.1, F, Z], [X, C, Z + 0.35], conc, { mat: 1 }); span([-3.1, 1.55, Z], [3.1, C, Z + 0.3], paint, { mat: 3 }); span([-9, F, Z + 9], [9, 6, Z + 9.3], conc, { mat: 1 }); span([-9.3, F, Z], [-9, 6, Z + 9], conc, { mat: 1 }); span([9, F, Z], [9.3, 6, Z + 9], conc, { mat: 1 }); span([-9.3, 6, Z], [9.3, 6.2, Z + 9.3], steel, { mat: 3 });
-box([0.6, F + 0.95, Z + 4.6], [0.42, 0.34, 2.6], [0.12, 0.13, 0.14], { yaw: 0.3, gloss: 0.1 }); for (const s of [-1, 1]) box([0.6 + s * 0.55, F + 1.75, Z + 3.0], [0.03, 0.62, 0.55], [0.12, 0.13, 0.14], { yaw: 0.3, gloss: 0.1 }); box([0.4, F + 0.95, Z + 5.4], [2.6, 0.05, 0.9], [0.12, 0.13, 0.14], { yaw: 0.3, gloss: 0.1 }); lamp([2.5, 5.6, Z + 6], [1.6, 0, 0.3], [0, -1, 0], [2.6, 1.9, 1.2], 1); lamp([-4, 5.6, Z + 4], [1.6, 0, 0.3], [0, -1, 0], [1.5, 1.1, 0.7], 1);
+box([0.6, F + 0.95, Z + 4.6], [0.42, 0.34, 2.6], [0.12, 0.13, 0.14], { yaw: 0.3, gloss: 0.1 }); for (const s of [-1, 1]) box([0.6 + s * 0.55, F + 1.75, Z + 3.0], [0.03, 0.62, 0.55], [0.12, 0.13, 0.14], { yaw: 0.3, gloss: 0.1 }); box([0.4, F + 0.95, Z + 5.4], [2.6, 0.05, 0.9], [0.12, 0.13, 0.14], { yaw: 0.3, gloss: 0.1 }); lamp([2.5, 5.6, Z + 6], [1.6, 0, 0.3], [0, -1, 0], [17, 12, 7.4], 1); lamp([-4, 5.6, Z + 4], [1.6, 0, 0.3], [0, -1, 0], [9, 6.5, 4.1], 1);
 // lamps under the roof: a few are on, low, and each has its own pool of light by the wall
-for (const [x, z, k] of [[-4.6, -3.1, 0.75], [4.7, -3.5, 0.55], [-4.7, 2.9, 0.5], [4.6, 3.2, 0.7], [-0.4, 4.2, 0.35]]) { add(2, [x, 3.02, z], [0.10, 0.19, 0.19], dark); add(2, [x, 3.55, z], [0.45, 0.012, 0.012], dark); add(2, [x, 2.925, z], [0.006, 0.15, 0.15], dark, { emit: [2.6 * k + 0.8, 2.0 * k + 0.6, 1.3 * k + 0.4] }); lamp([x, 2.9, z], [0.11, 0, 0.11], [0, -1, 0], [30 * k, 21.5 * k, 13 * k], 5); }
+for (const [x, z, k] of [[-4.6, -3.1, 0.75], [4.7, -3.5, 0.55], [-4.7, 2.9, 0.5], [4.6, 3.2, 0.7], [-0.4, 4.2, 0.35]]) { add(2, [x, 3.02, z], [0.10, 0.19, 0.19], dark); add(2, [x, 3.55, z], [0.45, 0.012, 0.012], dark); add(2, [x, 2.925, z], [0.006, 0.15, 0.15], dark, { emit: [2.6 * k + 0.8, 2.0 * k + 0.6, 1.3 * k + 0.4] }); lamp([x, 2.9, z], [0.11, 0, 0.11], [0, -1, 0], [24 * k, 16.5 * k, 9.6 * k], 5); }
 // ---- outside: the apron, wet, its lamps on their masts, two hangars with light in their doors, machines that stand there, the lights of the runway, hills
 span([-120, F - 0.5, -140], [120, F - 0.06, -Z - 0.4], [0.03, 0.032, 0.035], { mat: 11, rough: 0.16, gloss: 0.06 });
 for (const [x, z, h, k] of [[-7.5, -17, 6.2, 1], [3.6, -21, 6.5, 1], [13, -26, 6.5, 1], [-20, -34, 7, 0.8], [-3, -44, 7, 0.8], [22, -46, 7, 0.7], [9, -60, 7, 0.6]]) { box([x, F + h / 2, z], [0.06, h / 2, 0.06], dark); box([x, F + h, z], [0.62, 0.05, 0.12], dark); for (const e of [-0.45, 0.45]) box([x + e, F + h - 0.08, z + 0.02], [0.15, 0.04, 0.12], dark, { emit: [30 * k, 17 * k, 6.5 * k] }); }
@@ -59,7 +59,7 @@ for (const [x, z, y] of [[-1.4, -13.5, 0.5], [6.6, -17, 0.9], [-12, -21, 0.35]])
 for (let i = 0; i < 16; i++) box([-46 + i * 6.2, F + 0.1, -84], [0.14, 0.1, 0.1], dark, { emit: i % 5 ? [10, 8, 5] : [3, 6, 14] }); for (let i = 0; i < 9; i++) box([-13 + i * 3.1, F + 0.02, -28 - (i % 2) * 0.2], [0.06, 0.05, 0.06], dark, { emit: [1.2, 3.2, 12] });
 for (let i = 0; i < 9; i++) box([-90 + i * 23, F + 1, -132], [16, 5 + 5 * rnd(), 5], [0.01, 0.012, 0.015], { yaw: rnd(-0.3, 0.3) });
 // the lamp on its mast close outside: its light falls in long bars through the doors on the floor
-lamp([-6.4, 6.6, -14.5], [0.5, 0, 0.3], [0.42, -0.42, 0.8], [900, 560, 250], 1); lamp([5.4, 5.4, -13], [0.35, 0, 0.35], [-0.38, -0.42, 0.82], [130, 170, 220], 1);
+lamp([-6.4, 6.6, -14.5], [0.5, 0, 0.3], [0.42, -0.42, 0.8], [620, 800, 980], 1); lamp([5.4, 5.4, -13], [0.35, 0, 0.35], [-0.38, -0.42, 0.82], [330, 185, 76], 1);
 // ---- the table itself: only light sees it, not the eye
 add(2, [0, -0.2, 0], [0.19, 1.24, 1.24], dark, { flag: 1 }); add(2, [0, -0.72, 0], [0.42, 0.75, 0.75], dark, { flag: 1 });
 
@@ -86,7 +86,7 @@ void face(int id,vec3 p,inout vec3 n,out vec3 al,out vec3 em,out float ro,out fl
       else if(i==6.){k=vec3(.42,.50,.55);v=.12+.75*fbm(s*2.3+7.)*smoothstep(-.9,.6,s.y+.3*fbm(vec2(s.x*3.,1.)));}else{v=.03;}
       v*=smoothstep(1.,.96,abs(s.y))*smoothstep(1.5,1.45,abs(s.x));em=k*v*1.15;}
    else if(m==5){vec2 s=vec2(q.z,q.y);float la=fbm(s*1.15+3.),d5=fbm(s*5.+2.);vec3 se=vec3(.33,.45,.50),ld=mix(vec3(.62,.56,.38),vec3(.45,.40,.26),smoothstep(.5,.68,la));al=mix(se,ld,smoothstep(.485,.5,la+.05*(d5-.5)));al*=1.-.5*smoothstep(.03,.0,abs(la+.05*(d5-.5)-.49));al*=1.-.25*max(smoothstep(.48,.495,abs(fract(s.x*2.6)-.5)),smoothstep(.48,.495,abs(fract(s.y*2.6)-.5)));float r=length(s-vec2(.35,.1));al=mix(al,vec3(.6,.07,.04),smoothstep(.016,.006,abs(r-.36)));vec2 le=s-vec2(-1.02,-.46);if(abs(le.x)<.38&&abs(le.y)<.30){al=vec3(.62,.60,.54);al*=1.-.6*step(abs(fract(le.y*17.)-.5),.2)*step(abs(le.x),.32);}al*=.9;}
-   else if(m==7){vec2 s=vec2(abs(n.x)>.5?q.z:q.x,q.y);float u=floor(s.y*11.);float f=abs(fract(s.y*11.)-.5);al*=1.-.6*smoothstep(.42,.47,f);vec2 g=vec2(s.x*34.,s.y*22.);float hh=h21(floor(g)+sd*77.);float on=step(.93,hh)*step(length(fract(g)-.5),.33)*step(abs(s.x),.21);vec3 k=hh>.985?vec3(1.,.35,.08):hh>.965?vec3(.12,.9,.35):vec3(.15,.55,1.);em=k*on*4.5;}
+   else if(m==7){vec2 s=vec2(abs(n.x)>.5?q.z:q.x,q.y);float u=floor(s.y*11.);float f=abs(fract(s.y*11.)-.5);al*=1.-.6*smoothstep(.42,.47,f);vec2 g=vec2(s.x*34.,s.y*22.);float hh=h21(floor(g)+sd*77.);float on=step(.972,hh)*step(length(fract(g)-.5),.26)*step(abs(s.x),.21);vec3 k=hh>.995?vec3(1.,.35,.08):hh>.985?vec3(.12,.9,.35):vec3(.15,.55,1.);em=k*on*4.5;}
    else if(m==8){float s=fract((w.x+w.y)*2.4);al=mix(vec3(.02),vec3(.45,.30,.04),smoothstep(.48,.52,s)*smoothstep(1.,.97,s));al*=.5+.7*fbm(w*5.);}
    else if(m==9){al*=.7+.6*fbm(w*4.);vec2 s=q.xy/b.xy;if(abs(n.z)>.4&&abs(s.x)<.45&&abs(s.y)<.18)al=vec3(.35,.33,.26)*(.6+.4*step(.5,h21(floor(q.xy*vec2(22.,1.)))));}
    else if(m==10){em=vec3(.02,.05,.06)*step(.5,h21(floor(q.zx*40.)));}
