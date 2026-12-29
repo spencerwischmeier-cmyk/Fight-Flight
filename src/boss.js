@@ -15,7 +15,7 @@ import { AIR_GLSL } from './air.js';
 import { FAR_PARS } from './effects.js';
 import { buildEnemyShape } from './enemy-shapes.js';
 
-const DEG = Math.PI / 180, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, rnd = (k = 1) => (Math.random() * 2 - 1) * k;
+const DEG = Math.PI / 180, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, rnd = (k = 1) => (Math.random() * 2 - 1) * k, turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 const GUARD = ['turret', 'launcher', 'radar'];
 
 // name, line: as they stand on the card. music: the mood (src/audio.js). half: half its width, height and length, metres. steps: which parts each step is about, how many of them have to go; the last
@@ -103,12 +103,13 @@ export class Stage {
   }
   // Something else than a boss that is worth a look (a wall of ice coming down): the eye stands at `eye` and looks at `at` (a Vector3 whoever asked moves on), for `s` seconds; his aircraft flies on level and unhurt, no
   // card; any button ends it after a second. false: not now
-  glimpse({ s = 3.4, eye, at, fov = 50 } = {}) {
+  glimpse({ s = 3.4, eye, at, fov = 50, hold = null } = {}) {
     if (this.film || !this.films || !eye || !at || !globalThis.document?.body?.classList || !game.rig || game.started === false || game.combat?.player.dead || game.replay?.on) return false;
-    this._begin([{ s }], true); Object.assign(this.film, { glimpse: true, at3: at, fov }); this.film.eye.copy(eye); if (game.world) game.world.reset = true; return true;
+    this._begin([{ s }], true); Object.assign(this.film, { glimpse: true, at3: at, fov, hold: this.F?.busy ? hold : null });          // (hold: a station, as T.station: meanwhile he is put there before the boss, and has it in front of him when it is over)
+    this.film.eye.copy(eye); if (game.world) game.world.reset = true; return true;
   }
   skip() { if (this.film && this.film.t > (this.film.glimpse ? 1 : 2)) this._cut(); }
-  _cut() { if (!this.film) return; const was = this.film; this.film = null; if (this.view && game.rig?.mode === 'chase') game.rig.mode = this.view; this.view = null; this.peace = PEACE; document.body?.classList.remove('bossfilm'); this._card(false); if (game.rig && !(was.t >= was.all - 0.05 && !was.end)) game.rig.started = false; if (game.world && !(was.t >= was.all - 0.05 && !was.end)) game.world.reset = true; const P = game.combat?.player; if (P) P.invuln = Math.max(P.invuln, PEACE); if (!was.end && !was.glimpse) this._aim(); }
+  _cut() { if (!this.film) return; const was = this.film; this.film = null; if (this.view && game.rig?.mode === 'chase') game.rig.mode = this.view; this.view = null; this.peace = PEACE; document.body?.classList.remove('bossfilm'); this._card(false); if (game.rig && !(was.t >= was.all - 0.05 && !was.end)) game.rig.started = false; if (game.world && !(was.t >= was.all - 0.05 && !was.end)) game.world.reset = true; const P = game.combat?.player; if (P) P.invuln = Math.max(P.invuln, PEACE); if (!was.end && !was.glimpse || was.hold) this._aim(); }
   // (and what he is aiming at is a part of it, the one nearest his nose of those the step is about: not a fighter somewhere behind him)
   _aim() { const C = game.combat, f = game.flight; if (!this.F?.busy || C.target?.own === this.F) return; let best = null, most = -2; for (const e of this.F.slots) if (e.alive && !e.shut && this.about(e)) { const c = _a.subVectors(e.pos, f.pos).normalize().dot(f.forward); if (c > most) { most = c; best = e; } } if (best) { C.target = best; C.lock = 0; C.locked = false; C.picked = true; } }
   _card(up) {
@@ -126,13 +127,13 @@ export class Stage {
     let y = 0; if (C.ground) for (const s of [1, 2.5, 4]) if (C.ground(fl.pos.x + fl.forward.x * fl.speed * s, fl.pos.z + fl.forward.z * fl.speed * s) > fl.pos.y + fl.forward.y * fl.speed * s - 260) y = 0.6;          // (never into a hill while he looks elsewhere)
     if (f.end && this.F && fl.heading != null && f.t > 0.3) { const to = Math.atan2(fl.pos.x - this.F.pos.x, fl.pos.z - this.F.pos.z), d = Math.atan2(Math.sin(to - fl.heading), Math.cos(to - fl.heading)); fl.heading += clamp(d < 0 ? 0.6 : -0.6, -0.42 * dt, 0.42 * dt); fl._sync?.(); }          // (at its end: away from what is coming down)
     this.hands.y = y; this.hands.brake = 0; if (!f.end) C.gunHeat = Math.max(C.gunHeat ?? 0, 0.2);          // (nor does his gun go off by itself at what he is only shown)
-    if (!f.end && !f.glimpse) this._stand(fl);
+    if (!f.end && !f.glimpse || f.hold) this._stand(fl);
     if ((!f.glimpse && !this.F?.busy) || P.dead || f.t >= f.all || (f.t > (f.glimpse ? 1 : 2) && this._pressed())) this._cut();
   }
   // Where he will be when the picture is his again: right in front of it, his nose on it, so near that it takes more than half the picture's width (`fills`), off its bow and level with the middle of it. He is held there, beside the ship as it
   // moves, for as long as the film runs: whoever ends it early is there too. T.station: { bow: degrees off its bow, up: metres over its own middle (`pos`), fills }
   _stand(fl) {
-    const f = this.film, F = this.F, C = game.combat, P = C.player, S = this.T.station ?? STATION; if (!F || !fl.heading && fl.heading !== 0) return;
+    const f = this.film, F = this.F, C = game.combat, P = C.player, S = f.hold ?? this.T.station ?? STATION; if (!F || !fl.heading && fl.heading !== 0) return;
     if (!f.spot) {
       const right = _a.set(Math.cos(F.heading), 0, -Math.sin(F.heading)).dot(_b.subVectors(P.pos, F.pos)) < 0 ? -1 : 1, W = game.world, aspect = W?.width && W?.height ? W.width / W.height : 2; let best = null;
       for (const side of [right, -right]) {
@@ -202,22 +203,27 @@ export class Stage {
 
   // ---------------------------------------------------------------- its great blow
   // One gun and its line, or every gun of the keel from bow to stern. The sound of its gathering says how long it takes (the take that was picked: 3.6 or 4.6 s).
+  // (a ship may have several: T.blow.by { name: { kind, ... } }, and `nextBlow()` says which it would strike him with now. Two kinds more than the line and the side: 'flood', a wall that goes out over the ground from it, over
+  // which he climbs (`safe`: metres over its water; `front(t)`: how far out it is), and 'sky', fire in the air from `low` to `high` metres over its water, under which he dives. The ship is told `fired(kind, way)` and `blown()`.)
+  _next() { const B = this.T.blow; return B?.by ? B.by[this.F.nextBlow()] : B; }
+  _over0() { return this.F.water ?? 0; }
   blow(o = {}) {
-    if (!this.on) return false; const F = this.F, B = { ...this.T.blow, ...o }; if (this.b || !F?.up || this.film) return false;
-    const s = play('bossCharge', F.pos, 1, 9000, { lag: 0, vary: 0 }), len = s?.src?.buffer?.duration; this.b = { B, t: 0, wait: o.wait ?? clamp(len > 1 ? len : 4.6, 3.4, 5.6), stage: 'gather', dir: new THREE.Vector3(), from: new THREE.Vector3(), hit: false, side: 1, u: -1 };
+    if (!this.on) return false; const F = this.F, B = { ...this.T.blow, ...(this.T.blow?.by ? this._next() : null), ...o }; if (this.b || !F?.up || this.film) return false;
+    const s = play('bossCharge', F.pos, 1, 9000, { lag: 0, vary: 0 }), len = s?.src?.buffer?.duration; this.b = { B, t: 0, wait: o.wait ?? B.wait ?? clamp(len > 1 ? len : 4.6, 3.4, 5.6), stage: 'gather', dir: new THREE.Vector3(), from: new THREE.Vector3(), hit: false, side: 1, u: -1 };
     F.hush = 99; if (B.kind === 'side') { F.lampsOut = true; if (B.bell !== false) play('bossHorn', F.pos, 0.8, 7000, { lag: 0 }); }
     game.combat.toast(B.toast, 'bad'); if (B.say) word(...B.say); this._aimBlow(0); emit('boss', 'blow', this); return true;
   }
   _stop() { const F = this.F; if (F) { F.hush = 0; F.lampsOut = false; } this.b = null; if (this.look) this.look.rays.count = 0; }
   _aimBlow(dt) {
     const b = this.b, F = this.F, P = game.combat.player; F.world(F.S.scale ? _a.fromArray(b.B.from).divideScalar(F.S.scale).toArray() : b.B.from, b.from, 0);
+    if (b.B.kind === 'flood' || b.B.kind === 'sky') { b.way = Math.atan2(-(P.pos.x - F.pos.x), -(P.pos.z - F.pos.z)); return; }
     if (b.B.kind === 'side') { _a.subVectors(P.pos, F.pos); b.side = _a.dot(_b.set(Math.cos(F.heading), 0, -Math.sin(F.heading))) < 0 ? -1 : 1; return; }
     _a.copy(P.pos).addScaledVector(P.vel, 0.35).sub(b.from).normalize(); const c = Math.cos(b.B.cone * DEG), d = _a.dot(F.fwd); if (d < c) { _b.copy(_a).addScaledVector(F.fwd, -d).normalize(); _a.copy(F.fwd).multiplyScalar(c).addScaledVector(_b, Math.sqrt(1 - c * c)); }          // (it cannot be swung further round than this: behind it he is safe)
     if (!dt) b.dir.copy(_a); else b.dir.lerp(_a, 1 - Math.exp(-dt * 5)).normalize();
   }
   // can it be brought to bear on him now?
   _bears() {
-    const F = this.F, B = this.T.blow, P = game.combat.player; if (!B || F.dist > (B.reach ?? 6500) || F.dist < 500 || P.dead) return false; _a.subVectors(P.pos, F.pos).normalize();
+    const F = this.F, B = this._next(), P = game.combat.player; if (!B || F.dist > (B.reach ?? 6500) - (B.kind === 'flood' ? 500 : 0) || F.dist < (this.T.blow.by ? 330 : 500) || P.dead || (F.canBlow && !F.canBlow())) return false; if (B.kind === 'flood' || B.kind === 'sky') return true; _a.subVectors(P.pos, F.pos).normalize();
     if (B.kind === 'side') return Math.abs(_a.y) < 0.55 && Math.abs(_a.dot(F.fwd)) < 0.8; return _a.dot(F.fwd) > Math.cos((B.cone - 12) * DEG);
   }
   // where he stands in the fan of a broadside: -1 (first to be swept) to 1; his height over the plane of it, and how much of that is still in it
@@ -232,12 +238,20 @@ export class Stage {
   _blowStep(dt) {
     const b = this.b, F = this.F, C = game.combat, P = C.player, B = b.B; b.t += dt; F.hush = Math.max(F.hush, 0.5);
     if (b.stage === 'gather') {
-      if (B.kind === 'side' || b.t < b.wait - B.fix) this._aimBlow(dt); else { if (!b.fixed) { b.fixed = true; game.sound?.beep?.(1180, 0.08, 0.14); emit('boss', 'fixed', this); } const d = _c.copy(b.dir); this._aimBlow(0); b.dir.copy(d); }
-      if (b.t >= b.wait) { b.stage = 'fire'; b.t = 0; play('bossBlast', F.pos, 1, 9000, { lag: 0 }); F.lampsOut = false; game.rig?.knock?.(0.025 * clamp(1.5 - F.dist / 7000, 0.3, 1)); game.haptics?.pulse?.(1, 0.8, B.kind === 'side' ? 3800 : 700); emit('boss', 'fire', this); }
+      if (B.kind !== 'line' || b.t < b.wait - B.fix) this._aimBlow(dt); else { if (!b.fixed) { b.fixed = true; game.sound?.beep?.(1180, 0.08, 0.14); emit('boss', 'fixed', this); } const d = _c.copy(b.dir); this._aimBlow(0); b.dir.copy(d); }
+      if (b.t >= b.wait) { b.stage = 'fire'; b.t = 0; play('bossBlast', F.pos, 1, 9000, { lag: 0 }); F.lampsOut = false; game.rig?.knock?.(0.025 * clamp(1.5 - F.dist / 7000, 0.3, 1)); game.haptics?.pulse?.(1, 0.8, B.kind === 'side' ? 3800 : 700); F.fired?.(B.kind, b.way); emit('boss', 'fire', this); }
     } else if (b.stage === 'fire') {
       if (B.kind === 'line') {
         F.world(F.S.scale ? _a.fromArray(B.from).divideScalar(F.S.scale).toArray() : B.from, b.from, 0); if (b.t < 0.5) { _a.subVectors(P.pos, b.from); const s = _a.dot(b.dir); if (s > 0 && _a.addScaledVector(b.dir, -s).length() < B.wide + 0.006 * s) this._hit(70); }
         if (b.t > 1.5) this._over();
+      } else if (B.kind === 'flood') {          // (it is on him as its crest goes by: who is under that is in it)
+        const d = Math.hypot(P.pos.x - F.pos.x, P.pos.z - F.pos.z), out = F.front(b.t); b.front = out; if (Math.abs(d - out) < 60 && d < B.reach && P.pos.y - this._over0() < B.safe && Math.abs(turn(Math.atan2(-(P.pos.x - F.pos.x), -(P.pos.z - F.pos.z)) - b.way)) < B.arc) this._hit(70);
+        if (out > d + 260 || out > B.reach + 300) this._over();
+      } else if (B.kind === 'sky') {
+        const y = P.pos.y - this._over0(); if (b.t > 0.4 && b.t < 3.4 && y > B.low && y < B.high && F.dist < B.reach) this._hit(68);
+        while ((b.popT = (b.popT ?? 0) - dt) <= 0 && b.t < 3.4) { b.popT += 0.028; const f = game.flight, w = 700 * Math.random(); _a.copy(P.pos).addScaledVector(f.forward, 160 + 900 * Math.random()).add(_b.set(rnd(700), 0, rnd(700))); _a.y = this._over0() + B.low + 34 + w * w / 900; C._spawn('flash', _a, 0, 0, 0, 0.16, 40, 130); C._spawn('fire', _a, rnd(14), -16 - Math.random() * 20, rnd(14), 0.9 + Math.random() * 0.5, 22, 76); if (Math.random() < 0.6) C._spawn('smoke', _a, rnd(6), -3, rnd(6), 3.6, 24, 110); if (Math.random() < 0.3) play('flak', _a, 1, 1200); }
+        if ((b.bigT = (b.bigT ?? 0.05) - dt) <= 0 && b.t < 3) { b.bigT = 0.42; _a.set(F.pos.x + rnd(1500), this._over0() + B.low + 90 + 300 * Math.random(), F.pos.z + rnd(1500)); C.explode(_a, 4 + Math.random() * 2); }
+        if (b.t > 3.8) this._over();
       } else {
         b.u = -1.05 + 2.1 * b.t / 4; const q = this._fan(P.pos); b.q = q; if (Math.abs(q.u) < 1 && Math.abs(q.u - b.u) < 0.09 && Math.abs(q.high) < q.room && q.out > 120 && q.out < 5600) this._hit(68);
         if ((b.popT = (b.popT ?? 0) - dt) <= 0) {          // (the bursts of it walk past him, where the sweep is)
@@ -250,7 +264,7 @@ export class Stage {
       }
     }
   }
-  _over() { const b = this.b, F = this.F; this.b = null; this.gap = GAP; F.hush = GAP; F.lampsOut = false; this.blowIn = (this.T.blow.every + rnd(4)) * ({ easy: 1.3, normal: 1, hard: 0.85 }[game.combat.level?.id] ?? 1); game.combat.toast(b.B.after, 'good'); const says = this.guns++ < 2 ? (b.hit ? b.B.hits : b.B.misses) : null; if (says) word(...says, 6, 0.6); emit('boss', 'over', this); if (this.look) this.look.rays.count = 0; }
+  _over() { const b = this.b, F = this.F; this.b = null; this.gap = b.B.gap ?? GAP; F.hush = this.gap; F.lampsOut = false; F.blown?.(b.B.kind); this.blowIn = (this.T.blow.every + rnd(4)) * ({ easy: 1.3, normal: 1, hard: 0.85 }[game.combat.level?.id] ?? 1); game.combat.toast(b.B.after, 'good'); const says = this.guns++ < 2 ? (b.hit ? b.B.hits : b.B.misses) : null; if (says) word(...says, 6, 0.6); emit('boss', 'over', this); if (this.look) this.look.rays.count = 0; }
 
   // ---------------------------------------------------------------- every frame of the flight, after the fight
   tick(dt) {
@@ -384,6 +398,12 @@ export class Stage {
     if (B.kind === 'line') {
       const P = game.combat.player.pos; _a.subVectors(P, b.from); const s = Math.max(0, _a.dot(b.dir)); _b.copy(b.from).addScaledVector(b.dir, s); if (B.plane) _b.y = P.y; inIt = _b.distanceTo(P) < B.wide + 0.006 * s && s > 0;
       _c.subVectors(_b, camera.position); if (hot && blink) { g.strokeStyle = '#ff5c4d'; g.lineWidth = 2.2; for (const k of [-1, 1]) { _d.crossVectors(b.dir, _c).normalize().multiplyScalar(k * B.wide); g.beginPath(); let pen = false; for (const f of [0.02, 0.12, 0.25, 0.4, 0.55, 0.7, 0.82, 0.92]) { const p = hud._project(_p.copy(b.from).addScaledVector(b.dir, s * f).add(_d), camera); if (p.front) { if (pen) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); pen = true; } else pen = false; } g.stroke(); } }
+    } else if (B.kind === 'flood' || B.kind === 'sky') {
+      // (a level in the air, all round him: under it or over it. The side that burns is red)
+      const P = game.combat.player.pos, y0 = this._over0(), high = P.y - y0, sky = B.kind === 'sky', L = sky ? B.low : B.safe, d = Math.hypot(P.x - F.pos.x, P.z - F.pos.z); inIt = sky ? high > L && high < B.high && F.dist < B.reach : high < L && d < B.reach && !(b.stage === 'fire' && (b.front ?? 0) > d + 60); const X = this._band ??= new Float32Array(90), a0 = Math.atan2(-camera.matrixWorld.elements[8], -camera.matrixWorld.elements[10]);
+      for (let i = 0; i <= 14; i++) for (let k = 0; k < 2; k++) { const a = a0 + (i / 7 - 1) * 1.25, R = 1500, p = hud._project(_p.set(P.x + Math.sin(a) * R, y0 + L + (k ? (sky ? 260 : -Math.min(L, 150)) : 0), P.z + Math.cos(a) * R), camera), o = (i * 2 + k) * 3; X[o] = p.x; X[o + 1] = p.y; X[o + 2] = p.front ? 1 : 0; }
+      g.beginPath(); for (let i = 0; i < 14; i++) { const o = i * 6; if (X[o + 2] && X[o + 5] && X[o + 8] && X[o + 11]) { g.moveTo(X[o], X[o + 1]); g.lineTo(X[o + 3], X[o + 4]); g.lineTo(X[o + 9], X[o + 10]); g.lineTo(X[o + 6], X[o + 7]); g.closePath(); } } g.fillStyle = hot ? 'rgba(255,92,77,0.17)' : 'rgba(255,92,77,0.11)'; g.fill();
+      g.beginPath(); let pen = false; for (let i = 0; i <= 14; i++) { const o = i * 6; if (X[o + 2]) { if (pen) g.lineTo(X[o], X[o + 1]); else g.moveTo(X[o], X[o + 1]); pen = true; } else pen = false; } g.strokeStyle = 'rgba(12,8,8,0.5)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = inIt ? '#ff5c4d' : '#ffd9a0'; g.lineWidth = 1.8; g.stroke();
     } else {
       const P = game.combat.player.pos, q = this._fan(P); inIt = Math.abs(q.u) < 1 && Math.abs(q.high) < q.room && q.out > 120; const L = this.T.half[2] * 0.9, s = Math.sin(F.heading), c = Math.cos(F.heading), r = Math.max(q.out * 0.55, 160);
       // (the slice itself a faint glow between its two edges: which side of them is safe is seen at once)
@@ -391,7 +411,7 @@ export class Stage {
       g.beginPath(); for (let i = 0; i < 14; i++) { const o = i * 6; if (X[o + 2] && X[o + 5] && X[o + 8] && X[o + 11]) { g.moveTo(X[o], X[o + 1]); g.lineTo(X[o + 3], X[o + 4]); g.lineTo(X[o + 9], X[o + 10]); g.lineTo(X[o + 6], X[o + 7]); g.closePath(); } } g.fillStyle = hot ? 'rgba(255,92,77,0.14)' : 'rgba(255,92,77,0.09)'; g.fill();
       if (blink) for (const k of [-1, 1]) { g.beginPath(); let pen = false; for (let i = 0; i <= 14; i++) { const u = -1 + i / 7, z = u * L + r * Math.tan(u * 0.95), p = hud._project(_p.set(F.pos.x + c * b.side * r + s * z, F.pos.y + B.from[1] + k * (150 + 0.15 * r), F.pos.z - s * b.side * r + c * z), camera); if (p.front) { if (pen) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); pen = true; } else pen = false; } g.strokeStyle = 'rgba(12,8,8,0.5)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#ff5c4d'; g.lineWidth = 1.8; g.stroke(); }
     }
-    const x = W / 2, y = H * (H > W ? 0.355 : 0.32), w = 150; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "600 17px 'Saira', system-ui, sans-serif"; const words = inIt ? B.word : b.stage === 'fire' ? 'STAY CLEAR' : 'CLEAR OF IT: STAY THERE'; g.lineWidth = 4; g.strokeStyle = 'rgba(12,8,8,0.65)';
+    const x = W / 2, y = H * (H > W ? 0.355 : 0.32), w = 150; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "600 17px 'Saira', system-ui, sans-serif"; const words = inIt ? B.word : B.clear ?? (b.stage === 'fire' ? 'STAY CLEAR' : 'CLEAR OF IT: STAY THERE'); g.lineWidth = 4; g.strokeStyle = 'rgba(12,8,8,0.65)';
     if (!inIt || blink) { g.strokeText(words, x, y); g.fillStyle = inIt ? '#ff5c4d' : '#ffd9a0'; g.fillText(words, x, y); }
     if (b.stage === 'gather') { g.fillStyle = 'rgba(12,8,8,0.6)'; g.fillRect(x - w / 2 - 1, y + 13, w + 2, 5); g.fillStyle = hot ? '#ff5c4d' : '#ffb45e'; const k = left / b.wait; g.fillRect(x - w / 2 * k, y + 14, w * k, 3); }
     g.restore();
@@ -436,7 +456,7 @@ class Looks {
     const B = F.S.beams, now = St.age; if (B && F.up && F.lit > 0.3 && d < 16000) for (let i = 0; i < B.length; i++) {
       const q = B[i], P = game.combat.player.pos, h = F.heading + (i % 2 ? 1 : -1) * (0.9 + 0.8 * Math.sin(now * 0.19 + i * 1.9)), v = -0.30 + 0.26 * Math.sin(now * 0.23 + i * 2.7); F.world(q, _a, 0); _b.set(-Math.sin(h) * Math.cos(v), Math.sin(v), -Math.cos(h) * Math.cos(v));
       if (i < 2 && F.dist < 5200 && F.hot) { _c.subVectors(P, _a).normalize(); _c.x += 0.09 * Math.sin(now * 0.9 + i); _c.y += 0.07 * Math.sin(now * 0.7 + i * 2); _b.lerp(_c.normalize(), 0.92).normalize(); }
-      const face = Math.max(0, _c.subVectors(cam, _a).normalize().dot(_b)); this.ray(n++, _a, _b, T.beam ?? 2400, 88, (0.13 + 0.42 * face ** 24) * F.lit, St.now > 1 ? ALARM : T.lamp ?? LAMP, 1);
+      const face = Math.max(0, _c.subVectors(cam, _a).normalize().dot(_b)); this.ray(n++, _a, _b, T.beam ?? 2400, 88, (0.13 + 0.42 * face ** 24) * F.lit * (T.beamK ?? 1), St.now > 1 ? ALARM : T.lamp ?? LAMP, 1);
     }
     if (b) {
       const col = b.B.colour;

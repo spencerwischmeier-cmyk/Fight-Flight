@@ -11,14 +11,15 @@ export class RiverRun {
   // metres to the bank, over 0 on a river's water; far under 0 inland and on the sea
   shore(x, z) { return this.A.water(lap(x - MID), lap(z - MID), this.o); }
   // Is he between the trees? Over the water, or within a few metres of its bank, and no higher than their tops
-  walled(p) { const s = this.shore(p.x, p.z); if (s < -40 || s > 420) return false; const h = this.it.heights.at(p.x - MID, p.z - MID); return h > 0 && p.y < (s > 0 ? h + this.trees + 10 : h + 6); }
+  walled(p) { if (this.A.under && this.A.under(lap(p.x - MID), lap(p.z - MID)) !== null) return true; const s = this.shore(p.x, p.z); if (s < -40 || s > 420) return false; const h = this.it.heights.at(p.x - MID, p.z - MID); return h > 0 && p.y < (s > 0 ? h + this.trees + 10 : h + 6); }
   // What rises before him is trees and no rock: it does not stand over him by more than a tree is high (a stone of the Teeth, a cliff does)
   leaves(P, w) { const H = this.it.heights; return H.at(P.x + w.x * 90 - MID, P.z + w.z * 90 - MID) < P.y + 42 && H.at(P.x + w.x * 45 - MID, P.z + w.z * 45 - MID) < P.y + 42; }
-  wet(x, z) { return this.shore(x, z) > 0 && this.it.heights.at(x - MID, z - MID) > 0; }
+  wet(x, z) { return !!this.A.under && this.A.under(lap(x - MID), lap(z - MID)) !== null || this.shore(x, z) > 0 && this.it.heights.at(x - MID, z - MID) > 0; }
   // which way the water lies from there, a unit vector
   _way(x, z) { const d = 14, n = this.n; n.x = this.shore(x + d, z) - this.shore(x - d, z); n.z = this.shore(x, z + d) - this.shore(x, z - d); const l = Math.hypot(n.x, n.z) || 1; n.x /= l; n.z /= l; return n; }
   // Once a frame, as flight.walls: true if the trees held him off, false if he is over a river and touches nothing, null if this is not a river's business
   hold(f) {
+    const hall = this.A.hold?.(f, MID, MID, lap) ?? null; if (hall !== null) { this.touching = hall; return hall; }          // (in a hall in a mountain, which has walls and a vault of its own: src/areas/delta-cave.js)
     const P = f.pos, s = this.shore(P.x, P.z), dt = Math.min(0.05, f.dt || 1 / 60); this.touching = false; const H = this.it.heights, w0 = f.forward, h = H.at(P.x - MID, P.z - MID); f.leafy = this.leaves(P, w0); if (s < -90) return null; if (h <= 0) return null;
     if (s > 0) this.level = h; else if (P.y > h + 4) return null;          // (over the crowns, or over bare ground: not a river's any more)
     const top = this.level + this.trees; if (P.y > top + 4) return s > 0 ? false : null;

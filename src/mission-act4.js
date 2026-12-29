@@ -5,19 +5,18 @@ import { LINES } from './mission-lines.js';
 import { SPEAKERS } from './mission-rivals.js';
 import { JOBS } from './mission-act2.js';
 import { LINES_FOUR, CLOSING_FOUR } from './mission-lines-4.js';
-import { stub, Stub } from './mission-stub-4.js';
 // ---- MOUTHS
 import { BROWN, Brown } from './mission-brown.js';
 import { UNDER, Under } from './mission-under.js';
 import { CUTGRASS, Grass } from './mission-cutgrass.js';
 import { TEETH, Teeth } from './mission-teeth.js';
 import { SEAFIRE, Fire } from './mission-seafire.js';
-// ---- VEIL (put your own imports in place of these five lines)
-const STILTS = stub('stiltmarket', 'Stiltmarket', 46, { island: 'Stiltmarket', place: 'Stiltmarket', sky: 'storm', kind: 'defence', blurb: 'The town has talked, and helicopters come to burn it.' }), Stilts = Stub;
-const LANTERN = stub('lantern-island', 'Lantern Island', 47, { island: 'Lantern Island', place: 'Lantern Island', sky: 'night', kind: 'rescue', blurb: 'The camp up the river. Nothing may fall on the huts.' }), Lantern = Stub;
-const LONGVEIL = stub('the-long-veil', 'The Long Veil', 48, { island: 'The Long Veil', place: 'The Long Veil', sky: 'dawn', kind: 'strike', blurb: 'In through the falling water, and out by the side.' }), LongVeil = Stub;
-const FIREBREAK = stub('firebreak', 'Firebreak', 49, { island: 'Hundred Steps', place: 'Hundred Steps', sky: 'dusk', kind: 'defence', blurb: 'The forest burns, and eight hundred people are on the temple.' }), Firebreak = Stub;
-const FERRYMAN = stub('the-ferryman', 'The Ferryman', 50, { island: 'The Sleeping Pool', place: 'The Sleeping Pool', sky: 'night', kind: 'last battle', blurb: 'One island in the Sleeping Pool was never on the map.' }), Ferryman = Stub;
+// ---- VEIL
+import { STILTMARKET as STILTS, Stilts } from './mission-stilts.js';
+import { LANTERN, Lantern } from './mission-lantern.js';
+import { FIREBREAK, Firebreak } from './mission-firebreak.js';
+import { FERRYMAN, Ferryman40 as Ferryman } from './mission-ferryman.js';
+import { LONGVEIL, LongVeil } from './mission-longveil.js';
 
 export const ACT_FOUR = [BROWN, UNDER, CUTGRASS, TEETH, SEAFIRE, STILTS, LANTERN, LONGVEIL, FIREBREAK, FERRYMAN];
 export const JOBS_FOUR = {

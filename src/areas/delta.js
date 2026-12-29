@@ -3,6 +3,7 @@
 import { height, ground, water, mist, Shape, PLACES, COURSES, TEETH, roofAt, bankAt, inAt, beachAt, cliffAt, sandAt, nearFall } from './delta-shape.js';
 import { noise } from './desert-shape.js';
 import { SKY } from './delta-sky.js';
+import { under, hold, atDoor } from './delta-cave.js';          // (the hall behind the Long Veil)
 export { COURSES };
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -46,3 +47,7 @@ export const AREA = {
     { kind: 'bank', per: 10.5, size: [15, 26], reach: 1000, where: (x, z) => { const s = bankAt(x, z); return s > 34 || s < -34 || beachAt() || nearFall(x, z) ? 0 : 0.42; } },
   ],
 };
+// The hall behind the Long Veil (VEIL): a hole in the mountain for whoever asks from inside it, its skin of rock, and nothing that grows round its door in the cliff
+AREA.under = under; AREA.hold = hold;
+{ const things = AREA.things; AREA.things = function* (kit) { yield* things(kit); let cave = null; yield import('./delta-cave-rock.js').then(m => { cave = m; }); yield* cave.buildCave(kit); }; }
+for (const s of AREA.scatter) if (s.kind === 'crown' || s.kind === 'giant') { const where = s.where; s.where = (x, z, h, k) => (atDoor(x, z) ? 0 : where(x, z, h, k)); }
