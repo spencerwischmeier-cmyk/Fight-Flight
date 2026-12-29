@@ -5,9 +5,10 @@
 //   3 bars    two broad bands across each wing          4 burnt   from the tail forward, a ragged edge
 //   5 flint   chipped from the nose back, and the tips  6 check   fins and outer wings in squares
 //   7 pike    slanting bars along the flanks and wings  8 thimble rows of small round dabs
+//   9 rime    frost: the outer wings from their tips inward and the fins, broken into needles
 import * as THREE from 'three';
 export const LIVERY = {
-  Flint: [5, '#a9b6bd'], Tinder: [4, '#1b1816'], Sexton: [2, '#cfc6ae'], Bellwether: [3, '#23211e'], Gannet: [1, '#1c1d20', '#b98a3a'], Pike: [7, '#7d9089'], Mortar: [6, '#b3a994'], Thimble: [8, '#8f919c'], Rime: [1, '#7fa6bf'],
+  Flint: [5, '#a9b6bd'], Tinder: [4, '#1b1816'], Sexton: [2, '#cfc6ae'], Bellwether: [3, '#23211e'], Gannet: [1, '#1c1d20', '#b98a3a'], Pike: [7, '#7d9089'], Mortar: [6, '#b3a994'], Thimble: [8, '#8f919c'], Rime: [9, '#7fa6bf'],
 };
 const SKIN = [0.265, 0.31, 0.37];          // (what the shapes' friendly paint was: src/duels.js divides by it)
 const PLAIN = [2, '#b8b4a8'], _c = new THREE.Color();
@@ -31,6 +32,7 @@ vec2 coated(vec3 p, vec3 n, float px) {
   else if (k < 5.5) { float chip = abs(fract(atan(p.y, p.x) * 1.6 + p.z * 0.35) - 0.5) + abs(fract(p.x * 0.55 + 0.25) - 0.5); m = max(smoothstep(e, -e, Z - 0.21 - 0.13 * chip - rag * 0.03), smoothstep(-e, e, x - uSpan.x * 0.86 + rag * 0.5)); m = max(m, side * smoothstep(-e, e, p.y - uSpan.w + rag * 0.4) * step(0.5, Z)); }
   else if (k < 6.5) { vec2 q = side > 0.5 ? p.yz : p.xz, g = abs(fract(q / 0.76) - 0.5); float s = clamp((g.x - 0.25) / (e * 1.6), -1.0, 1.0) * clamp((g.y - 0.25) / (e * 1.6), -1.0, 1.0); m = (0.5 + 0.5 * s) * max(fin * step(uSpan.w - 0.9, p.y), step(0.80, X) * step(0.4, abs(n.y))); }
   else if (k < 7.5) { float w = fract((p.z + x * 0.55 + rag * 0.5) / 1.7); float slim = 0.20 - 0.17 * smoothstep(0.10, 0.62, X) - 0.05 * rag; m = smoothstep(-e, e, slim - abs(w - 0.5)) * step(0.22, Z) * step(Z, 0.90) * step(0.0, n.y + 0.35); m = max(m, fin * smoothstep(-e, e, p.y - uSpan.w)); }
+  else if (k > 8.5) { float needle = abs(fract(p.z * 0.9 + worn2(p.xz * 0.05) * 0.6) - 0.5) * 2.0, far = X - 0.56 - 0.30 * needle + rag * 0.05; m = max(smoothstep(-e, e, far * uSpan.x) * step(0.3, abs(n.y)), fin * smoothstep(-e, e, p.y - uSpan.w + 0.9 - 0.8 * needle + rag * 0.2)); }
   else { vec2 q = (side > 0.5 ? p.yz : p.xz) / 0.44; q.x += 0.5 * mod(floor(q.y), 2.0); m = smoothstep(e * 1.6, -e * 1.6, length(fract(q) - 0.5) - 0.22) * max(fin, step(0.66, X)) ; }
   return vec2(m, step(0.4, fract(vCoat.w)) * smoothstep(e, -e, Z - 0.17 + rag * 0.02));
 }`;
