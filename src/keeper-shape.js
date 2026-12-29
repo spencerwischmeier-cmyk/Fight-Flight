@@ -16,7 +16,7 @@ export const CARS = (() => { let z = -HALF; return LAY.map((kind, i) => { const 
 export const carOf = z => { let i = 0; while (i < CARS.length - 1 && z > CARS[i].z1 + GAP / 2) i++; return i; };
 export const ENGINES = CARS.filter(c => c.kind === 'E'), GUNCARS = CARS.filter(c => c.kind === 'gun');
 // ---- the gun: what it turns on, how far its mouth is before that and its end behind it; how thick it is along itself (from the pivot, forward is minus)
-export const GUN = [0, 28.6, GUNCARS[4].z0 + 11], MUZZLE = 146, REAR = 22.5, WORKS = [4.5, 20.5], LIFT = 8.6;          // (LIFT: how far what is in its breech comes up out of it)
+export const GUN = [0, 28.6, GUNCARS[4].z0 + 11], MUZZLE = 146, REAR = 22.5, WORKS = [4.5, 20.5], LIFT = 11;          // (LIFT: how far what is in its breech comes up out of it)
 export const BORE = [[-146, 3.5], [-140, 3.5], [-139, 2.75], [-96, 3.05], [-95, 3.7], [-52, 3.95], [-51, 4.6], [-7, 4.9], [-6, 5.7], [3.6, 5.7]];
 export const thick = z => { if (z > 3.6) return 5.7; let i = 0; while (i < BORE.length - 2 && z > BORE[i + 1][0]) i++; const a = BORE[i], b = BORE[i + 1]; return mix(a[1], b[1], clamp((z - a[0]) / (b[0] - a[0]))); };
 

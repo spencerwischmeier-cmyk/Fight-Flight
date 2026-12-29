@@ -20,6 +20,7 @@ export class Slide {
     this.C = C; this.G = (a, b) => Math.max(0, C.ground?.(a, b) ?? 0); this.wide = (o.wide ?? 300) / 2; this.t = -(o.wait ?? 0); this.front = 0; this.hurts = o.hurts !== false; this.hit = o.hit ?? null; this.struck = false; this.done = false; this.n = 0; this.from = o.from ?? null; this.share = o.share ?? 64;
     // down the wall the way a ball would go, but with some of the way it already has; over the floor of the valley it runs on until it has lost what it brought
     const P = this.P = [[x, this.G(x, z), z]]; let dx = 0, dz = 0, v = 0; for (let i = 0; i < 60; i++) { const p = P[i]; lean(this.G, p[0], p[2], _o); const k = i ? clamp(_o[2] * 1.6, 0.05, 0.75) : 1; dx += (_o[0] - dx) * k; dz += (_o[1] - dz) * k; const l = Math.hypot(dx, dz) || 1, nx = p[0] + dx / l * STEP, nz = p[2] + dz / l * STEP, y = this.G(nx, nz); v = Math.min(300, v + (p[1] - y) - 9); if (v < 0 && i > 5) break; P.push([nx, y, nz]); }
+    for (let n = 0; n < 6; n++) for (let i = 1; i < P.length - 1; i++) for (const q of [0, 2]) P[i][q] = 0.25 * P[i - 1][q] + 0.5 * P[i][q] + 0.25 * P[i + 1][q]; for (const p of P) p[1] = this.G(p[0], p[2]);          // (no sharper bends than so much snow can make)
     this.long = (P.length - 1) * STEP; let top = P[0][1] + 40; for (const p of P) { top = Math.max(p[1] + 40, top - POURS * STEP); p.push(top); }          // (the fourth: how high the snow is there)
   }
   // Up the wall from under him to where it would have to be struck: at least 160 m over him, at most a kilometre away
@@ -38,7 +39,7 @@ export class Slide {
     if (this.done) return; const was = this.t, t = this.t += dt, C = this.C; if (t < 0) return; const F = falls(), P = this.P;
     if (was <= 0) {          // it strikes: a flash on the wall, a black flower of rock, and the crack that comes a breath later
       this.at(0, _c); _c.y += 20; C.explode?.(_c, 9); C._spawn?.('flash', _c, 0, 0, 0, 0.35, 90, 320); for (let i = 0; i < 16; i++) C._spawn?.('smoke', _c, rnd(46), 20 + 50 * Math.random(), rnd(46), 4 + 2 * Math.random(), 40, 190); for (let i = 0; i < 5; i++) C._spawn?.('fire', _c, rnd(40), 30 * Math.random(), rnd(40), 1.4, 50, 150);
-      hear('bigBoom', _c, 1.4, 7000, { rate: 0.7 }); hear('thunderNear', _c, 1, 6000, { rate: 0.6 }); game.rig?.knock?.(0.02 * clamp(1.6 - _c.distanceTo(C.player.pos) / 2500, 0.15, 1)); game.haptics?.pulse?.(1, 0.6, 700);
+      if (!hear('keeperSlide', _c, 1.4, 8000)) { hear('bigBoom', _c, 1.4, 7000, { rate: 0.7 }); hear('thunderNear', _c, 1, 6000, { rate: 0.6 }); } game.rig?.knock?.(0.02 * clamp(1.6 - _c.distanceTo(C.player.pos) / 2500, 0.15, 1)); game.haptics?.pulse?.(1, 0.6, 700);
       if (F) { this._dirs(0); for (let i = 0; i < 30; i++) F.block(_c.x + rnd(this.wide * 0.8), _c.y + 30 * Math.random(), _c.z + rnd(this.wide * 0.8), this.dx * (20 + 26 * Math.random()) + rnd(16), 8 * Math.random(), this.dz * (20 + 26 * Math.random()) + rnd(16), 6 + 17 * Math.random() ** 2); }
     }
     const v = Math.min(175, 70 + 60 * t); this.front = Math.min(this.long + 200, this.front + v * dt); const f = Math.min(this.front, this.long);
