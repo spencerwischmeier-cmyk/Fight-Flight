@@ -11,18 +11,18 @@ const G0 = HALCYON['The Glasshouse'], A = at('The Glasshouse');
 // ---- the walls they climb: a high sheer face of glass with a free street before it, picked from the towers as they stand. { x, z: the middle of the face, nx, nz: out of it, top, half: half its width }
 let picked = null;
 function face(t, nx, nz) {
-  let s = 0; for (let d = 14; d < 64; d += 0.5) if (topAt(t.x + nx * d, t.z + nz * d) > 150) s = d; if (s < 14) return null; s += 0.5;
-  const top = topAt(t.x + nx * (s - 2.5), t.z + nz * (s - 2.5)); if (top < 190 || top > 520) return null; const x = t.x + nx * s, z = t.z + nz * s; let half = 0; for (let e = 4; e < 60; e += 2) { if (topAt(x - nx * 2.5 - nz * e, z - nz * 2.5 + nx * e) < top - 2 || topAt(x - nx * 2.5 + nz * e, z - nz * 2.5 - nx * e) < top - 2) break; half = e; } if (half < 14) return null;
-  let free = 0; for (let d = 26; d < 700; d += 14) { let hit = false; for (const e of [-26, 0, 26]) if (topAt(x + nx * d - nz * e, z + nz * d + nx * e) > 90) hit = true; if (hit) break; free = d; } return free < 170 ? null : { x, z, nx, nz, top, half, free };
+  let s = 0; for (let d = 14; d < 64; d += 0.5) if (topAt(t.x + nx * d, t.z + nz * d) > 125) s = d; if (s < 14) return null; s += 0.5;
+  const top = topAt(t.x + nx * (s - 2.5), t.z + nz * (s - 2.5)); if (top < 145 || top > 520 || t.h - top > 34) return null; const x = t.x + nx * s, z = t.z + nz * s; let half = 0; for (let e = 4; e < 60; e += 2) { if (topAt(x - nx * 2.5 - nz * e, z - nz * 2.5 + nx * e) < top - 2 || topAt(x - nx * 2.5 + nz * e, z - nz * 2.5 - nx * e) < top - 2) break; half = e; } if (half < 14) return null;
+  let free = 0; for (let d = 26; d < 1700; d += 24) { let hit = false; for (const e of [-34, 0, 34]) if (topAt(x + nx * d - nz * e, z + nz * d + nx * e) > (d < 300 ? 60 : 34 + d * 0.06)) hit = true; if (hit) break; free = d; } return free < 400 ? null : { x, z, nx, nz, top, half, free };
 }
 export function walls() {
-  if (picked) return picked; const all = []; for (const t of towers().tall) { if (!(t.h > 200) || t.front === 'spire' || t.front === 'black' || Math.min(Math.hypot(t.x - 2500, t.z + 2700) - 1300, Math.hypot(t.x - 4000, t.z + 3900) - 1500, Math.hypot(t.x + 500, t.z + 2700) - 1500) > 60 || ['stone', 'brick', 'concrete', 'balconies'].includes(t.front)) continue; for (let k = 0; k < 4; k++) { const a = t.a + k * Math.PI / 2, f = face(t, Math.round(Math.cos(a) * 1e6) / 1e6, Math.round(Math.sin(a) * 1e6) / 1e6); if (f) all.push({ ...f, glass: ['glass', 'mirror', 'fins', 'ribbon', 'bronze'].includes(t.front) }); } }
-  const out = [], take = (n, x, z, far, apart) => { for (let i = 0; i < n; i++) { let b = null, bs = 1e9; for (const f of all) { const d = Math.hypot(f.x - x, f.z - z); if (d > far || out.some(o => Math.hypot(o.x - f.x, o.z - f.z) < apart)) continue; const s = d - 1.1 * Math.min(f.free, 460) - 0.8 * Math.min(f.top, 400) + (f.glass ? 0 : 900); if (s < bs) { bs = s; b = f; } } if (b) out.push(b); } };
-  take(3, 2500, -2700, 1300, 230); take(4, 4000, -3900, 1500, 260); take(5, -500, -2700, 1500, 300); return picked = out;
+  if (picked) return picked; const all = []; for (const t of towers().tall) { if (!(t.h > 150) || t.front === 'spire' || t.front === 'black' || Math.min(Math.hypot(t.x - 2500, t.z + 2700) - 1300, Math.hypot(t.x - 4000, t.z + 3900) - 1500, Math.hypot(t.x + 700, t.z + 1500) - 1700) > 60 || ['stone', 'brick', 'concrete', 'balconies'].includes(t.front)) continue; for (let k = 0; k < 4; k++) { const a = t.a + k * Math.PI / 2, f = face(t, Math.round(Math.cos(a) * 1e6) / 1e6, Math.round(Math.sin(a) * 1e6) / 1e6); if (f) all.push({ ...f, glass: ['glass', 'mirror', 'fins', 'ribbon', 'bronze'].includes(t.front) }); } }
+  const out = [], take = (n, x, z, far, apart) => { for (let i = 0; i < n; i++) { let b = null, bs = 1e9; for (const f of all) { const d = Math.hypot(f.x - x, f.z - z); if (d > far || out.some(o => Math.hypot(o.x - f.x, o.z - f.z) < apart)) continue; const s = 0.6 * d - 1.6 * f.free - 0.8 * Math.min(f.top, 400) + (f.glass ? 0 : 900); if (s < bs) { bs = s; b = f; } } if (b) out.push(b); } };
+  take(3, 2500, -2700, 1300, 230); take(4, 4000, -3900, 1500, 260); take(5, -700, -1300, 1700, 330); return picked = out;
 }
 const WAVES = [[0, 3], [3, 7], [7, 12]], RING = 592;          // (which walls are whose; how high on the Spire its needle would go in)
-const CLIMBER = { id: 'climber', name: 'Climber', many: 'climbers', tag: 'CLIMBER', site: true, ship: true, armour: 95, score: 0, size: 1.6, radius: 15, aim: 0, burn: 0.1, blast: 1.1, gunRange: 0, gunEvery: 0.16, gunHit: 2, gunSpeed: 760, gunSpread: 0.045, flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0, mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false, shy: () => 0, belly: 0.30, back: 1, armorSays: 'Armored back: shoot from underneath' };
-const JOINT = { ...CLIMBER, id: 'joint', name: 'Joint', many: 'joints', tag: 'JOINT', armour: 150, radius: 13, belly: 0.75, armorSays: null, gunHit: 2 };
+const CLIMBER = { id: 'climber', name: 'Climber', many: 'climbers', tag: 'CLIMBER', site: true, ship: true, armour: 95, score: 0, size: 1.6, radius: 18, aim: 0, burn: 0.1, blast: 1.1, gunRange: 0, gunEvery: 0.16, gunHit: 2, gunSpeed: 760, gunSpread: 0.045, flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0, mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false, shy: () => 0, belly: 0.45, back: 1, armorSays: 'Armored back: shoot from underneath' };
+const JOINT = { ...CLIMBER, id: 'joint', name: 'Joint', many: 'joints', tag: 'JOINT', armour: 150, radius: 15, belly: 0.75, armorSays: null, gunHit: 2 };
 const S0 = A(SPIRE.x, SPIRE.z);
 export const CLEANERS = {
   id: 'window-cleaners', name: 'Window Cleaners', place: 'The Glasshouse', sky: 'noon', hour: 'Noon', kind: 'strike', act: 7, area: 'city',
@@ -63,8 +63,9 @@ export class Cleaners extends Halcyon {
     if (n < 3) {
       const [a, b] = WAVES[n], secs = this.pick([{ easy: 150, normal: 118, hard: 96 }, { easy: 170, normal: 132, hard: 108 }, { easy: 195, normal: 150, hard: 122 }][n]), list = [];
       for (let i = a; i < b; i++) { const w = this.W[i]; if (!w) continue; const y0 = 42 + 46 * ((i * 7) % 5) / 4 + (i - a) * 12, y1 = w.top - 4; list.push({ w, i, y: y0, y1, v: (y1 - y0) / (secs * (0.80 + 0.20 * ((i * 3) % 4) / 3)) }); }
-      const put = this.stand(list.map(c => ({ kind: 'gun', as: 'light', ...this._at(c, 4), y: c.y, even: true, k: { ...CLIMBER, armour: this.pick({ easy: 62, normal: 92, hard: 118 }), gunRange: n ? 1250 : 0 } })));
+      const put = this.stand(list.map(c => ({ kind: 'gun', as: 'light', ...this._at(c, 4), y: c.y, even: true, k: { ...CLIMBER, armour: this.pick({ easy: 42, normal: 60, hard: 80 }), gunRange: n ? 1250 : 0 } })));
       put.forEach((r, k) => { const c = { ...list[k], r, s: rnd(0.35) * list[k].w.half, state: 'climb', dead: 0, walked: 0, from: list[k].y, top: 0, turnTo: 0, guns: n > 0 }; r.c = c; r.e.quat?.setFromUnitVectors?.(UP, _n.set(-c.w.nx, 0, -c.w.nz)); this.climbers.push(c); this._place(c); });
+      this.wingT = this.pick({ easy: 24, normal: 38, hard: 60 });
       if (n === 0) { this.after3(7, () => this.once('a72Lock', 6, 0, 7)); this.after3(16, () => this.once('a72Under', 6, 0, 8)); this.after3(34, () => this.once('b72Hello', 5, 0, 8)); }
       if (n === 1) { this.after3(12, () => this.once('t72Order', 4, 0, 8)); this.after3(40, () => this.once('v72Needle', 5, 0, 8)); }
       if (n === 2) { this.after3(9, () => this.once('w72Dizzy', 4, 0, 6)); if (this.level !== 'easy') this.after3(26, () => { this.come(this.level === 'hard' ? 3 : 2, 'drone', 1200, 1900, 900, { x: -4200, z: 200 }, { hold: 6, gap: 90 }); this.once('a72Drones', 7, 0, 6); }); }
@@ -75,7 +76,7 @@ export class Cleaners extends Halcyon {
   // the thing on the Spire: up its south side; four joints, one for each pair of legs; two of them have a gun
   _bigOne() {
     if (this.big) return; const w = this.was?.big, B = this.big = { y: w ?? 150, v: this.pick({ easy: 1.5, normal: 2.05, hard: 2.6 }), slide: 0, walked: 0, dead: 0, shake: this.pick({ easy: 17, normal: 14, hard: 11 }), next: 15, a: 0 };
-    const put = this.stand([[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([s, u], i) => ({ kind: 'gun', as: 'light', x: S0.x + s * 14, z: S0.z + 60, y: B.y + 30 * u, even: true, i, k: { ...JOINT, armour: this.pick({ easy: 105, normal: 150, hard: 200 }), gunRange: u > 0 ? 1500 : 0 } })));
+    const put = this.stand([[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([s, u], i) => ({ kind: 'gun', as: 'light', x: S0.x + s * 14, z: S0.z + 60, y: B.y + 30 * u, even: true, i, k: { ...JOINT, armour: this.pick({ easy: 75, normal: 105, hard: 145 }), gunRange: u > 0 ? 1500 : 0 } })));
     put.forEach((r, i) => { r.i = i; r.sx = [-1, 1, -1, 1][i]; r.sy = [1, 1, -1, -1][i]; r.e.quat?.setFromUnitVectors?.(UP, _n.set(0, 0, -1)); this.joints.push(r); }); this._bigPlace();
     this.after3(8, () => this.once('a72Joints', 7, 0, 7)); this.after3(26, () => this.once('b72Offer', 5, 0, 9)); this.after3(60, () => this.once('t72Tourists', 4, 0, 8));
   }
@@ -87,6 +88,8 @@ export class Cleaners extends Halcyon {
     if (n < 3) {
       let up = 0, all = 0, soon = 1e9; for (const c of this.climbers) { if (c.i < WAVES[n][0] || c.i >= WAVES[n][1]) continue; all++; this._climb(c, dt); if (c.state === 'climb' || c.state === 'plant') { up++; soon = Math.min(soon, (c.y1 - c.y) / c.v + (c.state === 'plant' ? 9 - c.top : 9)); } }
       f.total = all; f.done = all - up; f.left = up && soon < 45 ? soon : undefined; if (this.lost > this.pick({ easy: 6, normal: 4, hard: 3 })) f.failed = 'needles';
+      // (Ember Two works on the far side of the block: one every so often, whichever is farthest from him)
+      if (up > 1 && (this.wingT -= dt) <= 0 && !P.dead) { let b = null, bd = 500; for (const c of this.climbers) if (c.state === 'climb' && c.i >= WAVES[n][0]) { const d = c.r.e.pos.distanceTo(P.pos); if (d > bd) { bd = d; b = c; } } if (b) { this.wingT = this.pick({ easy: 20, normal: 30, hard: 48 }); this.byWing = b; b.r.e.alive = false; b.r.e.sink = 0; b.r.e.wreck = false; this._hang(b); if (this.wing?.pos) { this.wing.kills = (this.wing.kills ?? 0) + 1; } this.tell.toast('Ember Two got one', 'info'); this.once('w72Mine', 5, 0.4, 6); } }
       let jets = 0; if (n === 2) for (const e of C.enemies) if (e.alive && !e.site && !e.ship && !this.leaving.has(e)) { jets++; if (!up) this.home(e, 1, 0.6); } f.complete = all > 0 && up === 0 && !P.dead; return;
     }
     this._big(dt);
@@ -107,9 +110,9 @@ export class Cleaners extends Halcyon {
     }
   }
   _hang(c) {
-    const P = this.C.player; c.state = 'dead'; c.dead = 0; c.smoke = 7; c.r.dead = true; this.killed++; this.done12.add(c.i); this.hung.push([c.i, Math.round(c.y), Math.round(c.s)]); const steep = P.fwd.y > 0.55; if (steep) this.under++;
+    const P = this.C.player; c.state = 'dead'; c.dead = 0; c.smoke = 7; c.r.dead = true; const his = this.byWing !== c; if (his) this.killed++; else this.winged = (this.winged ?? 0) + 1; this.done12.add(c.i); this.hung.push([c.i, Math.round(c.y), Math.round(c.s)]); const steep = his && P.fwd.y > 0.55; if (steep) this.under++;
     this.tell.boom?.(c.r.e.pos, 1, 'crawlerFalls'); for (let i = 0; i < 9; i++) this.C._spawn?.('glint', c.r.e.pos, c.w.nx * 16 + rnd(18), 6 + rnd(12), c.w.nz * 16 + rnd(18), 2.4, 0.7, 0.4);
-    if (steep) this.tell.toast(this.under === 1 ? 'Straight up the wall!' : 'Straight up!', 'good'); if (this.killed === 1) { this.after3(1.6, () => this.once('t72First', 7, 0, 7)); this.after3(7.5, () => this.once('a72Leave', 6, 0, 7)); } else if (this.killed === 4) this.once('w72Up', 5, 0.6, 6); else if (this.killed === 6) this.once('t72Desk', 4, 1, 8); else if (this.killed === 9) this.once('e72Run', 5, 0.8, 6);
+    if (steep) this.tell.toast(this.under === 1 ? 'Straight up the wall!' : 'Straight up!', 'good'); if (his && this.killed === 1) { this.after3(1.6, () => this.once('t72First', 7, 0, 7)); this.after3(7.5, () => this.once('a72Leave', 6, 0, 7)); } else if (his && this.killed === 4) this.once('w72Up', 5, 0.6, 6); else if (his && this.killed === 6) this.once('t72Desk', 4, 1, 8); else if (his && this.killed === 8) this.once('e72Run', 5, 0.8, 6);
   }
   // Up a wall: within a hundred and thirty metres of the face of a climber that lives (or of the Spire), climbing, the nose is drawn along it, some thirty-five metres off the glass; and flying straight at it with the stick pulled, he's helped up in time
   _ride(dt) {
@@ -119,7 +122,7 @@ export class Cleaners extends Halcyon {
     if (out > 330 || y > top + 30) { this.rideT = Math.max(0, this.rideT - dt); return; }
     const F = f.forward, into = -(F.x * nx + F.z * nz); let turn = 0; _n.set(nx, 0, nz);
     if (F.y > 0.42 && out < 130) { const want = clamp((36 - out) / 150, -0.30, 0.42), have = -into; turn = clamp((want - have) * 1.5, -0.55, 0.95); _a.crossVectors(F, _n); this.rideT += dt; if (this.rideT > 1.5 && !this.rides) { this.rides = true; this.climbs++; } }
-    else if (into > 0.35 && F.y > 0.10 && out / Math.max(60, f.speed * into) < 1.7) { turn = 0.85; _a.crossVectors(F, UP); this.rideT = Math.max(0, this.rideT - dt); this.rides = false; }
+    else if (into > 0.30 && (out - 34) / Math.max(60, f.speed * into) < 1.05 - 0.45 * F.y) { turn = 1.75; _a.crossVectors(F, UP); this.rideT = Math.max(0, this.rideT - dt); this.rides = false; }      // (a second before the glass the nose comes up by itself: nobody flies into the wall he's shooting at)
     else { this.rideT = Math.max(0, this.rideT - dt); this.rides = false; }
     const l = _a.length(); if (turn && l > 0.05) { f._turnWorld(_a.multiplyScalar(1 / l), turn * dt); f._read?.(); }
   }
@@ -151,7 +154,7 @@ export class Cleaners extends Halcyon {
     if (this.glass && this.glass.t < 5) { const p = this.here(S0.x, S0.z + 60, 0, _v); put(p.x, Math.max(60, this.glass.y - 60), p.z, 'Glass'); } for (const r of this.joints) if (!r.dead) put(r.e.pos.x, r.e.pos.y, r.e.pos.z, 'Joint');
   }
   owns(e) { return this.climbers.some(c => c.r.e === e) || this.joints.some(r => r.e === e); }
-  rows() { const J = this.joints.filter(r => r.dead).length; return [['Climbers', `${this.killed} of 12`, this.killed * 320], ...(this.under ? [['Straight up the wall', String(this.under), this.under * 110]] : []), ...(this.lost ? [['Needles planted', String(this.lost), 0]] : [['No needle planted', 'Yes', 900]]), ...(J ? [['Joints', `${J} of 4`, J * 350]] : []), ...(this.big?.over ? [['Off the Spire', 'Yes', 800]] : []), ...this.mercy()]; }
+  rows() { const J = this.joints.filter(r => r.dead).length; return [['Climbers', String(this.killed), this.killed * 340], ...(this.under ? [['Straight up the wall', String(this.under), this.under * 110]] : []), ...(this.lost ? [['Needles planted', String(this.lost), 0]] : [['No needle planted', 'Yes', 900]]), ...(J ? [['Joints', `${J} of 4`, J * 350]] : []), ...(this.big?.over ? [['Off the Spire', 'Yes', 800]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), killed: this.killed, lost: this.lost, under: this.under, climbs: this.climbs, done12: [...this.done12], hung: this.hung, big: this.phase === 3 && this.big ? Math.min(this.big.y, 260) : undefined }; }
   tellTest() { return `up ${this.climbers.filter(c => c.state === 'climb').length} killed ${this.killed} lost ${this.lost} under ${this.under} joints ${this.joints.filter(r => !r.dead).length} big ${Math.round(this.big?.y ?? 0)}`; }
   release() { this.released = true; super.release(); const H = this.thing('heard'); if (H) H.crawler = 0; this.show?.gone?.(); this.show = null; }
