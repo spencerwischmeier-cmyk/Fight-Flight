@@ -59,6 +59,7 @@ const SETTLE = 8, SETTLE_MS = 350;           // frames not counted after a chang
 const TRIAL_WINDOW = 10;                     // a step up is judged sooner: if it is too much it should not be seen for long
 const QUIET = 5000, QUIET_MAX = 20000;       // ms without a late frame before a step up is tried; after a failed one, longer
 const TRIAL = 4000;                          // a step up that brings late frames within this long has failed
+const PROBE_AFTER = 7000, PROBE_FOR = 4000, DEAF = 90000;      // (round 43: is it the picture at all? See _probe)
 const BLOCK = 30000, BLOCK_MAX = 600000;     // and is then left alone this long, three times longer at each failure
 
 export class Governor {
@@ -76,6 +77,7 @@ export class Governor {
     this.from = 0; this.fromMs = 0; this.clean = 0;         // where the present slide down began, and how long frames were then
     this.flat = null; this.cool = 0;
     this.hot = null;                         // found to be held to 30 by the phone itself, in flight: the step it had then. No finer until 60 comes back: there half the frames are half the heat, and 60 is only seen to be back by a picture that can be drawn in time
+    this.own = 0; this.ownLate = 0; this.lates = 0; this.ownMean = 0; this.even = 0; this.probe = null; this.probeAt = 0; this.deaf = 0; this.deafMs = 0; this.beat = 0;      // (whose fault the late frames are: the script's own time, the frames' middle over some seconds, a try at a finer picture, and until when the picture is left alone)
     this.changes = 0; this.sharpFor = 0;      // (ms at the sharper step, less the rest since)
     this.setMode(mode);
   }
@@ -103,7 +105,7 @@ export class Governor {
   _i(k) { return k < 0 ? this.ladder.length : k; }
   _sharpFailed() { this.shut[this.ladder.length] = this.clock + BLOCK_MAX; this.set?.(this.name + '-sharp', String(++this.sharpFails)); if (this.get?.(this.name + '-' + this.mode) === '-1') { this.saved = 0; this.set?.(this.name + '-' + this.mode, '0'); } }
 
-  _again() { this.n = 0; this.sum = 0; this.lateN = 0; this.skip = Math.max(this.skip, SETTLE); this.skipMs = 0; }
+  _again() { this.n = 0; this.sum = 0; this.own = 0; this.ownLate = 0; this.lateN = 0; this.skip = Math.max(this.skip, SETTLE); this.skipMs = 0; }
   _go(step) {
     step = Math.min(this.range.low, Math.max(this.range.top, step));
     if (step === this.step) return false;
@@ -133,7 +135,24 @@ export class Governor {
   // A frame of flying took `ms`. True when the step has changed.
   // `flying`: false on the title and in the hangar, whose pictures cost less: the sharpest step is only ever tried where it has to hold
   // `low`: low over land
-  frame(ms, flying = true, low = false) {
+  // `own`: ms this frame's own script took (0: not known)
+  //
+  // Is it the picture at all? (Round 43, a tablet of the middle class: 50 frames a second with the picture at its coarsest, blocks and all, and a fifth of the frames late as before: its processor was late, not its chip.)
+  // Two ways to find out, both by trying, neither by guessing: coming down, if a third of the chip's work has been taken away and the frames are as long as they were, it goes back to where it began; and stuck at
+  // a coarse step with late frames whose own script took most of the time, it tries two steps finer for some seconds: no slower, and it stays there and tries again. After either it is deaf for a while: late frames as before change nothing.
+  _probe(mean, took, flying, low) {
+    const P = this.probe;
+    if (P) {
+      P.sum += took; P.n += P.k; if (P.sum < PROBE_FOR && mean < P.base * 1.4) return false;
+      this.probe = null; const now = P.sum / P.n; this.probeAt = this.clock + (now < P.base * 1.07 ? 3000 : (this.probeWait = Math.min(BLOCK_MAX, (this.probeWait || 10000) * 2)));
+      if (now < P.base * 1.07) { this.deaf = this.clock + DEAF; this.deafMs = Math.max(P.base, now) * 1.12; this.fromMs = 0; return false; }
+      return this._go(P.back);
+    }
+    if (!flying || low !== this.isLow || this.step < 3 || this.trial > 0 || this.hot != null || this.pace > 20 || this.since < PROBE_AFTER || this.clock < this.probeAt || !this.even) return false;
+    if (this.quiet > 1500 || this.ownMean < this.pace * 0.5 || this.lates > 0.5 && this.ownShare < 0.6) return false;
+    this.probe = { back: this.step, base: this.even, sum: 0, n: 0, k: 0 }; const P2 = this.probe; if (!this._go(Math.max(2, this.range.top, this.step - 2))) { this.probe = null; return false; } P2.k = 0; return true;
+  }
+  frame(ms, flying = true, low = false, own = 0) {
     this.clock += ms; this.since += ms;
     this.sharpFor = Math.max(0, this.sharpFor + (this.step < 0 ? ms : -ms));
     if (this.step < 0 && this.sharpFor > (flying ? SHARP_MOST : SHARP_REST)) { this.shut[this.ladder.length] = this.clock + this.sharpFor; this.trial = 0; return this._go(0); }
@@ -141,7 +160,7 @@ export class Governor {
     if (this.side > (low ? DOWN : UP) && this._cross(low)) return true;
     if (this.skip > 0) { this.skip--; if ((this.skipMs += ms) > SETTLE_MS) this.skip = 0; return false; }
     if (this.saved !== this.step && this.since > 8000 && !low) { this.saved = this.step; this.set?.(this.name + '-' + this.mode, String(this.step)); }
-    this.ms[this.n++] = ms; this.sum += ms;
+    this.ms[this.n++] = ms; this.sum += ms; this.own += own; if (ms > this.pace * 1.4 && own > this.pace * 0.7) this.ownLate++;
     if (this.n < (this.trial > 0 ? TRIAL_WINDOW : WINDOW) && !(this.sum >= WINDOW_MS && this.n >= 8)) return false;
     // one long frame in a window is a stall (something being got ready), not the pace: it is left out
     const n = this.n, a = this.ms; let worst = 0, late = 0;
@@ -149,9 +168,12 @@ export class Governor {
     const mean = (this.sum - worst) / (n - 1); let spread = 0;
     for (let i = 0; i < n; i++) if (a[i] > this.pace * 1.4) late++;
     for (let i = 0, left = false; i < n; i++) { if (!left && a[i] === worst) { left = true; continue; } spread = Math.max(spread, Math.abs(a[i] - mean)); }
+    const all = late, mine = this.own / n; this.ownMean += (mine - this.ownMean) * (this.ownMean ? 0.25 : 1); this.lates = this.lates * 0.75 + all * 0.25; this.ownIn = (this.ownIn ?? 0) * 0.75 + this.ownLate * 0.25; this.ownShare = this.ownIn / Math.max(1e-6, this.lates);
     if (late > 0) late--;
     const took = this.sum, load = mean / this.pace;
-    this.n = 0; this.sum = 0; this.mean = mean;
+    this.n = 0; this.sum = 0; this.own = 0; this.ownLate = 0; this.mean = mean; const whole = took / n;
+    if (this.probe) { this.probe.k = n; if (this._probe(whole, took, flying, low)) return true; if (this.probe) return false; }
+    this.even = this.since < 1500 || !this.even ? whole : this.even + (whole - this.even) * 0.2;
 
     // (guessed Low Power Mode, but here is a faster frame: it was not, or it has been turned off)
     if (this.pace > 20 && mean < 26) { this.pace = 1000 / 60; this.fromMs = 0; this.hot = null; return false; }
@@ -161,7 +183,11 @@ export class Governor {
     const flat = mean > 31 && mean < 36 && spread < 3; if (!flat) this.flat = null; else this.flat ??= this.now.cost;      // (flat: what the chip was asked for when the frames began to be all of 33 ms)
 
     this.lateN = late / n > 0.09 ? this.lateN + 1 : Math.max(0, this.lateN - 0.34);
-    if (load > 1.22 || this.lateN >= 3) {
+    if (this._probe(whole, took, flying, low)) return true;
+    if (this.clock < this.deaf && whole < this.deafMs) { this.lateN = 0; if (this.ownShare > 0.6 && this.deaf - this.clock < 5000) this.deaf += 20000; return false; }
+    // (a screen that comes round 90 times a second shows a frame after 11 ms or after 22, never after 17: from the first smaller picture on, 22 is on time there)
+    if (this.beat > 10.4 && this.beat < 12.4 && this.step >= LOW_STEP && mean < 23.5) this.lateN = 0;
+    else if (load > 1.22 || this.lateN >= 3) {
       if (this.trial > 0) {                   // a step up that did not hold: back, and not again for a while
         const k = this.step; if (k < 0) { this.trial = 0; this.wait = QUIET; this._sharpFailed(); return this._go(0); }
         this.fails[k]++; this.shut[k] = this.clock + Math.min(BLOCK_MAX, BLOCK * 3 ** (this.fails[k] - 1));
@@ -169,7 +195,8 @@ export class Governor {
         return this._go(k + 1);
       }
       if (this.step < 0) this._sharpFailed();
-      if (!(this.fromMs > 0)) { this.from = this.step; this.fromMs = mean; }
+      if (!(this.fromMs > 0)) { this.from = this.step; this.fromMs = mean; this.fromWhole = whole; }
+      else if (!flat && this.step > this.from && this.ownMean > this.pace * 0.5 && this.now.cost < (this.from < 0 ? SHARPER : this.ladder[this.from]).cost * 0.68 && whole > this.fromWhole * 0.94) { this.deaf = this.clock + DEAF; this.deafMs = Math.max(whole, this.fromWhole) * 1.12; this.fromMs = 0; this.lateN = 0; return this._go(this.from); }      // (a third less to draw, and no quicker)
       // half the work and not a moment quicker, every frame the same 33 ms: it is the screen that is slow. Until round 22 this was only asked on a phone whose pace had not been measured at the start;
       // but an iPhone that grows hot in the middle of a flight gives a page every second beat from then on, and the picture went down to its coarsest step for nothing and stayed there.
       const gave = this.now.cost / (this.flat ?? 1e-9), least = this.step === this.range.low;

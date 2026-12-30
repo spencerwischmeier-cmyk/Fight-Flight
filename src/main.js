@@ -434,13 +434,13 @@ const ran = game.ran = new HowItRan({ store, place: () => {
   const m = game.missions?.current; return { name: m?.name ?? (mode === 'free' ? 'free flight' : mode), how: film.on ? 'take-off' : landing?.on ? 'landing' : replay?.on ? 'replay' : combat.player.dead ? 'shot down' : lowDown() ? 'low over land' : '' };
 } }), sayRan = showRan(ran, game, () => rateOn);
 game.pace = { fps: 0, worst: 0, w: 0, h: 0, step: 0, aim: 60, changes: 0 };
-function watch(ms, drew) {
+function watch(ms, drew, own = 0) {
   if (!drew) { gov.idle(ms); perf.acc = perf.n = perf.worst = 0; return; }      // (paused: nothing was drawn, so this is the screen's own pace)
   if (paused) { perf.acc = perf.n = perf.worst = 0; return; }
   if (jet.job) gov.pause(10);                   // (a set of sheets is being painted, a little a frame, in the hangar: that is not the picture's cost)
-  if (governing && gov.frame(ms, started, started && lowDown())) takeStep();
+  gov.beat = game.screenBeat = pacer.beat; if (governing && gov.frame(ms, started, started && lowDown(), own)) takeStep();
   perf.acc += ms; perf.n++; if (ms > perf.worst) perf.worst = ms;
-  if (started && ms < 8000) ran.frame(ms, gov.pace, gov.step);      // (how the flight ran, for the line under "Show frame rate": src/how-it-ran.js)
+  if (started && ms < 8000) ran.frame(ms, gov.pace, gov.step, own);      // (how the flight ran, for the line under "Show frame rate": src/how-it-ran.js)
   if (started && ms < 1000) { sortie.n++; sortie.by[gov.step + 1] += ms; if (ms > gov.pace * 1.4) sortie.late++; }
   if (perf.acc < 1000) return;
   const P = game.pace;
@@ -849,7 +849,7 @@ function tick(now) {
   }
   emit('frame', dt);
   workAhead();
-  watch(took, !still_ && (!covered || !!table?.telling));
+  watch(took, !still_ && (!covered || !!table?.telling), busy);
   hudClock += dt;
   if (hudClock > 0.1) {
     hudClock = 0; noteMusic();
