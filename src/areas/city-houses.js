@@ -73,8 +73,8 @@ function oldwater(b) {
   if (b.kind === 'plaza') return; start(b); const y = land(b.x, b.z) - 1, W = 2 * b.w, D = 2 * b.d, rows = D > 27 ? 2 : 1, deep = rows === 2 ? Math.min(13.5, D * 0.36) : D * 0.92, T0 = pick(TILE), H0 = b.high * 0.78, off = rows === 2 ? D / 2 - deep / 2 : 0;
   for (let r = 0; r < rows; r++) {
     const v = r ? off : -off; let t = 0; while (t < W - 4) { let l = among(15, 33); if (W - t - l < 9) l = W - t; const h = clamp(H0 + among(-3.5, 5) + (chance(0.05) ? 8 : 0), 10, 33), [x, z] = at(b, t + l / 2 - b.w, v); put(GABLE, x, z, b.a, y, h, l, deep, 'oldtown', pick(TILE).map((c, i) => (c + T0[i]) / 2 * among(0.85, 1.15)), { kind: TILES, cls: 2 }); t += l; }
-    const [x, z] = at(b, 0, v); put(GABLE, x, z, b.a, y, H0 + 1, W, deep, 'oldtown', T0, { kind: TILES, cls: 3 });
   }
+  put(GABLE, b.x, b.z, b.a, y, H0 + 1, W, rows === 2 ? D * 0.94 : deep, 'oldtown', T0, { kind: TILES, cls: 3 });      // (from afar: one)
   if (rows === 2 && W > 46) for (const s of [-1, 1]) { const [x, z] = at(b, s * (b.w - 5.5), 0); put(GABLE, x, z, b.a + Math.PI / 2, y, H0 - 2, D - 2 * deep, 10, 'oldtown', T0, { kind: TILES, cls: 2 }); }
 }
 // white houses in a row, in steps up the hill, a smaller one on the roof of some
