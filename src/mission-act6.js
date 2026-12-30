@@ -6,7 +6,6 @@ import { LINES } from './mission-lines.js';
 import { SPEAKERS } from './mission-rivals.js';
 import { JOBS } from './mission-act2.js';
 import { LINES_SIX, CLOSING_SIX } from './mission-lines-6.js';
-import { stub, Stub } from './mission-stub-6.js';
 
 // ---- 51 Black Sand: STRAND
 import { BLACKSAND, BlackSand } from './mission-blacksand.js';

@@ -262,7 +262,7 @@ export class Stage {
     for (let i = 0; i < 18; i++) { const u = (lo + hi) / 2; if (u * L + out * Math.tan(u * 0.95) < along) lo = u; else hi = u; } return { u: (lo + hi) / 2, out, high: p.y - (F.pos.y + (this.b?.B ?? this.T.blow).from[1]), room: 150 + 0.15 * out };
   }
   _hit(share, why) {
-    const b = this.b, C = game.combat, P = C.player; if (b.hit || P.dead) return; b.hit = true; const easy = { easy: 0.8, normal: 1, hard: 1.1 }[C.level?.id] ?? 1;
+    const b = this.b, C = game.combat, P = C.player; if (b.hit || P.dead) return; b.hit = true; const easy = ({ easy: 0.8, normal: 1, hard: 1.1 }[C.level?.id] ?? 1) * (C.level?.id === 'hard' ? this.F.fierce ?? 1 : 1);
     C._hurt(Math.max(1, P.damage < 62 ? Math.min(share * easy, 94 - P.damage) : share * easy), 'hit'); game.rig?.hit?.(0.05); game.haptics?.pulse?.(1, 1, 600); emit('boss', 'hit', this);          // (it never takes a jet that was sound: 60 to 80 of a hundred)
   }
   _blowStep(dt) {

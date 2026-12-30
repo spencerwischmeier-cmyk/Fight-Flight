@@ -137,6 +137,8 @@ ART.push(...['landfall-2', 'ninewells-2', 'dust-devil-2', 'red-stair-2', 'salt-a
 ART.push(...['brown-water-2', 'under-the-edge-2', 'cutgrass-2', 'the-teeth-2', 'sea-fire-2', 'stiltmarket-2', 'lantern-island-2', 'the-long-veil-2', 'firebreak-2', 'the-ferryman-2'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
 // (and those of act five's: tools/peakspics.mjs, the last by tools/peakskeeper.mjs)
 ART.push(...['above-the-weather-2', 'the-timetable-2', 'thin-air-2', 'the-bore-2', 'three-steps-2', 'the-flood-2', 'nine-bells-2', 'the-ropeway-2', 'last-train-down-2', 'the-stairkeeper-2'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
+ART.push('art/fire-ground.webp', 'art/fire-crust.webp');      // (Smokeholm's ground and crust: tools of src/areas/fire-ground.js)
+ART.push(...['black-sand-2', 'house-call-2', 'the-red-burn-2', 'follow-my-lights-2', 'born-at-noon-2', 'on-the-hour-2', 'the-curtain-2', 'dry-lightning-2', 'falling-weather-2', 'the-bellows-2'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
 
 // (and the room the briefing table stands in, what one sees of it and what lights it: tools/bakeroom.mjs)
 ART.push('art/brief-room.webp', 'art/brief-room-2.webp');

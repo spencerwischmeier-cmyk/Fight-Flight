@@ -1953,7 +1953,7 @@ export class Jet {
     const see = camera.matrixWorld.elements, air = this.atmo.sample?.(-see[8], 0.004, -see[10], AIR_NOW) ?? hz, late = 0.8 * (1 - THREE.MathUtils.smoothstep(sunDir.y, 0.06, 0.24)), grey = 0.78 * (0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]), near = i => air[i] + (Math.min(air[i], (0.22 * a[i] + grey) * 2.2) - air[i]) * late;
     this.far.uHaze.value.set(near(0), near(1), near(2));      // (airColor, for something four kilometres off)
     this.far.uSmoke.value.set(a[0] * 3.2 + e[0] * 0.085, a[1] * 3.2 + e[1] * 0.085, a[2] * 3.2 + e[2] * 0.085);
-    this.far.uSmokeSun.value.set(e[0] * 0.105, e[1] * 0.105, e[2] * 0.105); this.far.uSmokeSky.value.set(a[0] * 3.2, a[1] * 3.2, a[2] * 3.2);      // (the same two apart: smoke has a bright side and a dark one)
+    { const k = 0.105 * (game.smokeSun ?? 1); this.far.uSmokeSun.value.set(e[0] * k, e[1] * k, e[2] * k); } this.far.uSmokeSky.value.set(a[0] * 3.2, a[1] * 3.2, a[2] * 3.2);      // (the same two apart: smoke has a bright side and a dark one)
     this.far.uFireK.value = 0.48 + 0.52 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13);      // (the darker the hour the wider the eye is open: flames came out cream at dusk)
     if (studio) {                                            // the key light: soft white, high off the nose to the right
       this.sun.color.setRGB(2.3, 2.2, 2.1);

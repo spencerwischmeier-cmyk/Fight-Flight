@@ -29,7 +29,7 @@ export const p2 = q => [q.x, q.z];
 // a line of points of the map (BURN, SEAM ...) in metres from a goal, for a table's plan or a road
 export const line = (pts, goal) => pts.map(p => [p[0] - HOLM[goal][0], p[1] - HOLM[goal][1], p[2] ?? 0]);
 
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), SOOT_ON = new Set(['gun', 'missile', 'radar', 'fuel']), SOOTY = Object.assign([0.42, 0.40, 0.41], { ash: true });          // (what stands on the black land has its dust on it, and the ground trodden round it is cinders: src/site-ground.js)
 export class Holm extends Sand {
   constructor(...a) { super(...a); this.mid = HOLM[this.m.goal.island]; this.own = []; this.heat = new Heat(this); }
   _smoke() { this.smoked = true; }          // (the burning wells are the desert's)
@@ -42,7 +42,7 @@ export class Holm extends Sand {
   // Each is { e, ...what was given, dead }. The rules never hear of them (missions.js counts only what it put down itself): their points are a row of the class's
   stand(list) {
     const C = this.C, spots = list.map(w => { const q = this.here(w.x, w.z, 0, _v); return { kind: w.kind, x: q.x, z: q.z, heading: (w.h ?? 0) * 180 / Math.PI, calm: w.calm ?? false }; }), put = C.spawnSites?.(spots) ?? [];
-    return put.map((e, i) => { const w = list[i]; if (w.k) { const K = { ...SITES[w.kind], ...w.k }; e.k = K; if (w.as) e.kind = w.as;
+    return put.map((e, i) => { const w = list[i]; e.tint = w.as || !SOOT_ON.has(w.kind) ? null : SOOTY; if (w.k) { const K = { ...SITES[w.kind], ...w.k }; e.k = K; if (w.as) e.kind = w.as;
       e.size = K.size; e.score = K.score; e.hp = e.maxHp = Math.round(K.armour * (w.even ? 1 : C.level.armour)); } if (w.y != null) { e.base = w.y; e.tiltX = e.tiltZ = 0; e.pos.y = w.y + (e.k.aim ?? 6); } const r = { ...w, e, dead: false }; this.own.push(r); return r; });
   }
   // who of a list has just been destroyed: f(r) once for each; how many are left
