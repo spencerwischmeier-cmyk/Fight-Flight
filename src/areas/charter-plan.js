@@ -55,7 +55,7 @@ export const margin = (x, z) => smooth(-8800, -13500, x + 700 * noise(z / 4200, 
 /** three long low rises that lie across the Payroll Line: it goes through them in cuttings. l, w: halves */
 export const RISES = [[-1380, 4470, 1500, 330, 1.35, 32], [-6050, 7260, 1700, 380, 0.75, 30], [-13200, 11530, 1900, 420, 1.15, 40]].map(([x, z, l, w, a, high]) => ({ x, z, l, w, a, high, c: Math.cos(a), s: Math.sin(a) }));
 export function lie(x, z, plain) {
-  const r = noise(x / 2300, z / 2300 + 5) * 26 + noise(x / 830 + 9, z / 830) * 9; let h = 31 + r; lie.low = 0.62 * smooth(-1, -13, r);
+  const r = noise(x / 2300, z / 2300 + 5) * 32 + noise(x / 830 + 9, z / 830) * 15; let h = 31 + r; lie.low = 0.62 * smooth(-1, -16, r);
   if (!plain) for (let i = 0; i < 3; i++) { const q = RISES[i], dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz > 4.4e6) continue; const u = (dx * q.c + dz * q.s) / q.l, v = (dz * q.c - dx * q.s) / q.w, d = u * u + v * v; if (d < 1) h += q.high * (1 - d) * (1 - d) * (1 + 0.25 * noise(x / 300, z / 300)); }
   let m = margin(x, z); if (m > 0) { if (z > 6000) m *= 1 - 0.82 * smooth(3300, 500, seg(x, z, -8600, 8783, -17000, 13800)); const a = noise(x / 2900 + 3, z / 2900 + 1), b = 1 - 2 * Math.abs(noise(x / 1900 + 11, z / 1900 + 4)), c = noise(x / 760, z / 760 + 8); h += m * (74 + 150 * a + 66 * b + 26 * c); lie.low = Math.max(lie.low * (1 - m), m * smooth(44, -26, 150 * a + 66 * b + 40 * c)); }
   const n = smooth(-10200, -17600, z + 900 * noise(x / 3300, 8.1)); if (n > 0) { const q = 1 - 2 * Math.abs(noise(x / 3100 + 2, z / 3100 + 6)), p = noise(x / 1250 + 7, z / 1250); h += n * (330 + 300 * q + 95 * p); lie.low = Math.max(lie.low * (1 - n), n * 0.8 * smooth(80, -80, 300 * q + 95 * p)); }
@@ -188,7 +188,7 @@ for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) { const I = i - 14, J 
   let a = 0.55 * noise(x / 9000 + 3, z / 9000) * 2 + 0.30 * (hash(I, J, 3) - 0.5), m = 1500; for (const r of ROADS) { const d = seg(x, z, r.x0, r.z0, r.x1, r.z1); if (d < m) { m = d; a = r.a; } } { const r = RAILS[1], d = seg(x, z, 4600, 900, -17000, 13800); if (d < m && d < 1300) a = Math.atan2(12900, -21600); }
   if (hash(I, J, 4) < 0.42) a += Math.PI / 2; a = a % Math.PI; if (a < 0) a += Math.PI;
   const flat = x > FLATS.x0 - 500 && x < FLATS.x1 + 700 && z > FLATS.z0 - 300 && z < FLATS.z1 + 1200, near = VILLAGES.some(v => Math.hypot(v.x - x, v.z - z) < 900 + v.r), kind = flat ? 1 : near ? 2 : x < -8000 || z < -9500 ? 3 : 0;
-  PAR.push({ n: j * PN + i, i: I, j: J, x, z, a, c: Math.cos(a), s: Math.sin(a), kind, wide: flat ? 190 + 90 * hash(I, J, 5) : (near ? 62 : 84) + 66 * hash(I, J, 5), long: flat ? 1150 : 520 + 420 * hash(I, J, 6) }); }
+  PAR.push({ n: j * PN + i, i: I, j: J, x, z, a, c: Math.cos(a), s: Math.sin(a), kind, wide: flat ? 190 + 90 * hash(I, J, 5) : near ? 58 + 50 * hash(I, J, 5) : 66 + 190 * hash(I, J, 5) ** 2.2, long: flat ? 1150 : 400 + 700 * hash(I, J, 6) }); }
 export const PARISHES = PAR;
 const parAt = (i, j) => PAR[clamp(j + 14, 0, PN - 1) * PN + clamp(i + 14, 0, PN - 1)];
 const F = { p: null, kind: 0, name: '', a: 0, i: 0, j: 0, id: 0, u: 0, v: 0, w: 0, l: 0, side: 0, end: 0, border: 0, edge: 0, seed: 0, x: 0, z: 0 };

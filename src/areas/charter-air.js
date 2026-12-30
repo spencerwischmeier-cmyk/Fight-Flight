@@ -1,0 +1,90 @@
+// The air of the Charterlands (SKIES, round 45): the wind's clock, the leaves that run past him low down, the shafts of light that stand under a hole in the cloud, the Fences' bursts and what is heard and seen of them, the tornado.
+// The country calls build(kit) as it builds its things.   docs/CHARTER-SKY.md
+//   game.scenery.leaves = { k, high }     how thick they fly (null: by itself: over the forest, low down); how high over the ground they still reach
+//   game.scenery.beams                    the shafts: .k (null: the sky's own)
+//   game.scenery.wind                     WIND (src/wind.js)
+import { game, on } from '../game.js';
+import { SKY } from './charter-sky.js';
+import { WIND } from '../wind.js';
+import { SOFT_PARS, softMesh } from './charter-soft.js';
+import { BurstLook } from '../fence-look.js';
+
+const MID = 32768, near = d => d - 65536 * Math.round(d / 65536), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// ---- shafts of light: bands that stand in the air between a hole in the cloud and the ground, turned to the eye, brighter toward the sun, gone when one is in them
+const N = 17;
+export const BEAM_VERT = SOFT_PARS + /* glsl */`
+attribute vec4 aOne; uniform vec4 uTop, uFoot; uniform float uWide; varying vec2 vUv; varying vec3 vCol; varying float vSeed;      // aOne: where among them (-1 to 1), two dice, how wide
+void main() {
+  float s = position.y; vUv = position.xy; vSeed = aOne.y; vec3 top = uTop.xyz + vec3((aOne.y - 0.5) * uWide * 0.30, (aOne.z - 0.5) * 700.0, aOne.x * uWide * 0.40), foot = uFoot.xyz + vec3((aOne.y - 0.5) * uWide * 0.35, 0.0, aOne.x * uWide * 0.55), at = mix(foot, top, s), from = fromEye(at); float far = length(from);
+  vec3 axis = normalize(top - foot), side = normalize(cross(axis, normalize(from))); float w = uWide * aOne.w * mix(0.085, 0.060, s); from += side * position.x * w;
+  float toSun = max(dot(normalize(from), uSunDir), 0.0); vCol = uSunLow * (0.35 + 0.9 * toSun * toSun) * uTop.w * smoothstep(1200.0, 5200.0, far) * exp(-far * 1.6e-5) * (0.45 + 0.55 * aOne.z);
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999995);
+}`;
+export const BEAM_FRAG = /* glsl */`
+precision highp float; uniform sampler2D uNoise; uniform float uTime; uniform vec4 uFoot; varying vec2 vUv; varying vec3 vCol; varying float vSeed;
+void main() { float v = 1.0 - vUv.x * vUv.x, n = texture2D(uNoise, vec2(vUv.x * 0.09 + vSeed * 3.0 + uTime * 0.0016, vSeed)).r, d = texture2D(uNoise, vec2(vSeed * 5.0, vUv.y * 0.30 - uTime * 0.004)).g; float a = v * v * smoothstep(0.0, 0.16, vUv.y) * smoothstep(1.0, 0.45, vUv.y) * smoothstep(0.30, 0.72, n) * (0.6 + 0.8 * d) * uFoot.w; gl_FragColor = vec4(vCol * a, 0.0); }`;
+
+// ---- leaves: 260 of them in a box round the eye that goes along with it; each tumbles down the wind, and is drawn out along the way he flies
+const LEAVES = 260, BOX = 84;
+export const LEAF_VERT = SOFT_PARS + /* glsl */`
+attribute vec4 aLeaf; attribute float aHue; uniform vec4 uLeaf; uniform vec3 uRun; varying vec2 vUv; varying vec3 vCol;      // aLeaf: its place in the box, its dice; uLeaf: how thick they fly, 0 to 1, the shutter's time, the box
+void main() {
+  vUv = position.xy; vCol = vec3(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); if (aLeaf.w > uLeaf.x) return;
+  float t = uWind.w, b = uLeaf.z; vec3 run = vec3(uWind.x, 0.0, uWind.y) * (1.1 + aLeaf.w * 1.1) + vec3(0.0, -0.9 - 0.8 * aHue, 0.0);
+  vec3 at = aLeaf.xyz * b + run * t + vec3(sin(t * 1.9 + aLeaf.w * 40.0), 1.3 * sin(t * 2.6 + aHue * 30.0), cos(t * 1.6 + aLeaf.w * 70.0)) * 1.2, from = mod(at - vec3(uEye.x, cameraPosition.y, uEye.z) + 0.5 * b, b) - 0.5 * b; float far = length(from); if (far < 2.0) return;
+  float turn = t * (3.0 + 5.0 * aLeaf.w) + aHue * 20.0, size = 0.13 + 0.12 * aHue; vec3 v = mat3(viewMatrix) * from, along = mat3(viewMatrix) * (uRun - run) * uLeaf.y; vec2 way = along.xy - v.xy * along.z / min(v.z, -1.0); float pull = min(length(way), 5.0); vec2 u = pull > 0.02 ? way / max(length(way), 1e-3) : vec2(cos(turn), sin(turn)); vec2 w = vec2(-u.y, u.x);
+  v.xy += u * position.x * (size + 0.5 * pull) + w * position.y * size * (0.35 + 0.65 * abs(sin(turn)));
+  vec3 hue = mix(mix(vec3(0.62, 0.30, 0.05), vec3(0.44, 0.10, 0.03), smoothstep(0.35, 0.6, aHue)), vec3(0.70, 0.50, 0.12), smoothstep(0.72, 0.9, aHue)); vCol = hue * (sunWhite() * 0.30 + skyWhite() * 0.22) * (0.6 + 0.6 * abs(cos(turn)));
+  float thin = min(1.0, size / (size + 0.4 * pull)) ; vCol = mix(vCol, vCol, thin); vUv.x *= 1.0; if (v.z > -1.5) return; gl_Position = projectionMatrix * vec4(v, 1.0);
+}`;
+export const LEAF_FRAG = 'precision highp float; varying vec2 vUv; varying vec3 vCol; void main() { float r = vUv.x * vUv.x + vUv.y * vUv.y * (1.0 + 1.2 * abs(vUv.x)); if (r > 1.0) discard; float a = smoothstep(1.0, 0.6, r); gl_FragColor = vec4(vCol * a, a * 0.92); }';
+// ---- the harvest moon: a card at the end of the world with the old gray seas on it, redder at its foot, a little flattened, a soft glow about it
+export const MOON_VERT = SOFT_PARS + /* glsl */`
+uniform vec4 uMoon; varying vec2 vUv; varying vec3 vAir;
+void main() { vUv = position.xy * 2.6; float far = 60000.0; vec4 mv = vec4(mat3(viewMatrix) * (uSunDir * far), 1.0); mv.xy += (mat3(viewMatrix) * vec3(0.0, 1.0, 0.0)).xy * vUv.y * far * uMoon.x * 0.95 + (mat3(viewMatrix) * normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0)))).xy * vUv.x * far * uMoon.x; vec3 low = normalize(uSunDir - vec3(0.0, uMoon.x * 0.8, 0.0)); vAir = skyLow(low.xz, max(low.y, 0.004)); gl_Position = projectionMatrix * mv; gl_Position.z = gl_Position.w * 0.9999990; }`;
+export const MOON_FRAG = /* glsl */`
+precision highp float; uniform sampler2D uNoise; uniform vec4 uMoon; varying vec2 vUv; varying vec3 vAir;
+float sea(vec2 q, float x, float y, float a, float b) { vec2 d = (q - vec2(x, y)) / vec2(a, b); return smoothstep(1.25, 0.55, length(d)); }
+void main() {
+  float r = length(vUv); if (r > 2.6) discard; float disc = smoothstep(1.0, 0.988, r), z = sqrt(max(0.0, 1.0 - r * r)); vec2 q = vUv + 0.10 * (vec2(texture2D(uNoise, vUv * 0.21).r, texture2D(uNoise, vUv * 0.21 + 0.5).g) - 0.5);
+  // (the seas where everybody knows them: rain, serenity, tranquility, crises, storms, clouds)
+  float seas = max(max(max(sea(q, -0.30, 0.48, 0.30, 0.25), sea(q, 0.18, 0.40, 0.19, 0.18)), max(sea(q, 0.36, 0.12, 0.23, 0.19), sea(q, 0.70, 0.27, 0.09, 0.12))), max(max(sea(q, -0.60, 0.12, 0.24, 0.42), sea(q, -0.22, -0.38, 0.22, 0.16)), max(sea(q, 0.58, -0.08, 0.13, 0.20), sea(q, -0.10, 0.20, 0.28, 0.10))));
+  float c = texture2D(uNoise, vUv * 0.55 + 0.4).b, b = texture2D(uNoise, vUv * 0.17 + 0.1).g; seas = clamp(seas * (0.75 + 0.6 * b), 0.0, 1.0); float ray = smoothstep(0.30, 0.0, length(vUv - vec2(-0.08, -0.68))) + 0.5 * smoothstep(0.14, 0.0, length(vUv - vec2(-0.34, 0.10)));
+  float shade = (1.0 - 0.34 * seas) * (0.93 + 0.22 * (c - 0.5) + 0.10 * ray) * (0.78 + 0.26 * z), foot = smoothstep(-0.95, 0.70, vUv.y); vec3 hue = mix(vec3(1.0, 0.50, 0.20), vec3(1.0, 0.83, 0.56), foot);
+  float glow = 0.20 * exp(-max(r - 1.0, 0.0) * 3.2) * smoothstep(2.6, 1.4, r); gl_FragColor = vec4((hue * shade * uMoon.y * mix(0.66, 1.0, foot) + vAir * 0.25) * disc + vec3(1.0, 0.62, 0.30) * glow * uMoon.y * (1.0 - disc), disc); }`;
+export const SHADERS = [['the harvest moon', MOON_VERT, MOON_FRAG], ['beams', BEAM_VERT, BEAM_FRAG], ['leaves', LEAF_VERT, LEAF_FRAG]];
+
+export function* build(kit) {
+  if (!kit.land.u) return; const T = kit.THREE, u = kit.land.u, S = kit.scenery, own = t => { kit.later(() => t.dispose()); return t; }, hang = q => { own(q.geo); own(q.mesh.material); kit.group.add(q.mesh); return q; };
+  WIND.uWind.value = Object.assign(new T.Vector4(), { x: WIND.x, y: WIND.z, z: WIND.gust, w: WIND.t }); S.wind = WIND;
+  const bu = { ...u, uWind: WIND.uWind, uTop: { value: new T.Vector4() }, uFoot: { value: new T.Vector4() }, uWide: { value: 5000 } }, one = new Float32Array(N * 4); let s = 77; const die = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < N; i++) one.set([-1 + 2 * (i + 0.2 + 0.6 * die()) / N, die(), die(), 0.55 + 0.9 * die()], i * 4);
+  const beams = hang(softMesh({ T, u: bu, name: 'beams', vert: BEAM_VERT, frag: BEAM_FRAG, count: N, attrs: { aOne: [one, 4] }, order: 5, add: true, corners: { pos: Float32Array.of(-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0), idx: Uint16Array.of(0, 1, 2, 0, 2, 3) } })); yield;
+  const mu = { ...u, uWind: WIND.uWind, uMoon: { value: new T.Vector4(0.05, 1.15, 0, 0) } }, moon = hang(softMesh({ T, u: mu, name: 'the harvest moon', vert: MOON_VERT, frag: MOON_FRAG, count: 1, order: -20 }));
+  const lu = { ...u, uWind: WIND.uWind, uLeaf: { value: new T.Vector4(0, 0.016, BOX, 0) }, uRun: { value: new T.Vector3() } }, leaf = new Float32Array(LEAVES * 4), hue = new Float32Array(LEAVES); for (let i = 0; i < LEAVES; i++) { leaf.set([die(), die(), die(), (i + 0.5) / LEAVES], i * 4); hue[i] = die(); }
+  const leaves = hang(softMesh({ T, u: lu, name: 'leaves', vert: LEAF_VERT, frag: LEAF_FRAG, count: LEAVES, attrs: { aLeaf: [leaf, 4], aHue: [hue, 1] }, order: 9 })); yield;
+  const flak = new BurstLook({ T, land: kit.land, group: kit.group, own, wind: WIND.uWind }); S.beams = { k: null, now: 0 }; S.leaves = { k: null, high: 130, now: 0 }; yield;
+  // the tornado (src/tornado.js): whoever makes one puts it into game.scenery.twister.list; the cloud it hangs from: .storm = { x, z, k, y } (metres from the middle). Its picture is fetched with the first
+  const W1 = S.twister = { list: [], storm: null, flash: null }; let twist = null, askedT = false; kit.later(on('end', () => { W1.list.length = 0; W1.storm = null; }) ?? (() => {}));
+  const booms = []; let F0 = null, roar = 0, skyWas = null; const hear = (b, d) => { if (d < 5200) { roar = Math.min(1, roar + 0.10 * (1 - d / 5200)); if (d < 420 || (d < 1500 && Math.random() < 0.35)) booms.push({ at: b.at + Math.min(3, d / 640), x: b.x, y: b.y, z: b.z, d }); } };
+  import('../fence-show.js').catch(e => console.warn('The Fences\' display did not come:', e.message));
+  kit.later(on('end', () => { booms.length = 0; roar = 0; S.leaves.k = S.beams.k = null; }) ?? (() => {}));
+  kit.each((camera, time, dt) => {
+    const name = kit.lend.sky?.() ?? game.scenery?.sky, sky = SKY[name], C = game.combat, F = C?.fence ?? null, c = camera.position; const fresh = name !== skyWas; if (fresh) { skyWas = name; WIND.at(name); } if (!game.paused) WIND.update(dt); if (WIND.uWind.value.set) WIND.uWind.value.set(WIND.x, WIND.z, WIND.gust, WIND.t);
+    // the shafts
+    const B = sky?.beams, bk = S.beams.k ?? (B ? B.k : 0), was = S.beams.now; S.beams.now += clamp(bk - was, -dt / 5, dt / 5); if (fresh) S.beams.now = bk; const b1 = B ?? S.beams.at; if (S.beams.now > 0.01 && b1) { S.beams.at = b1; beams.mesh.visible = true; bu.uFoot.value.set(b1.x, 20, b1.z, 1); bu.uTop.value.set(b1.x + b1.lean[0], b1.top, b1.z + b1.lean[1], 0.075 * S.beams.now); bu.uWide.value = b1.wide; } else beams.mesh.visible = false;
+    moon.mesh.visible = !!sky?.moon; if (sky?.moon) mu.uMoon.value.x = sky.moon * 0.00873;
+    // the leaves
+    const x = near(c.x - MID), z = near(c.z - MID), h = c.y - Math.max(0, kit.heightAt(x, z)), wood = smooth(-8200, -10500, x), L = S.leaves, want = (L.k ?? (0.22 + 0.70 * wood) * (name === 'firstfrost' ? 0.15 : name === 'breezy' || name === 'greensky' ? 1.3 : 1)) * smooth(L.high, L.high * 0.35, h); L.now += (want - L.now) * Math.min(1, 3 * dt);
+    leaves.mesh.visible = L.now > 0.01; if (leaves.mesh.visible) { lu.uLeaf.value.x = Math.min(1, L.now); const f = game.flight, v = game.started && !game.takeoff?.on ? f?.speed ?? 0 : 0; lu.uRun.value.set((f?.path?.x ?? f?.forward?.x ?? 0) * v, (f?.path?.y ?? 0) * v, (f?.path?.z ?? f?.forward?.z ?? 0) * v); }
+    // the tornado
+    if (!askedT && (W1.list.length || W1.storm)) { askedT = true; import('../tornado-look.js').then(m => { if (kit.land.u) { twist = new m.TornadoLook({ T, land: kit.land, group: kit.group, own, wind: WIND.uWind }); twist.flash = k => { if (k > 0.8) game.sound?.play?.('thunderFar', { gain: 0.35 * k }); }; } }).catch(e => console.warn('The tornado did not come:', e)); }
+    twist?.see(W1.list, W1.storm, camera, dt);
+    // the Fences
+    flak.see(F); if (F !== F0) { F0 = F; booms.length = 0; } if (F && F.ear !== hear) F.ear = hear;
+    for (let i = booms.length - 1; i >= 0; i--) if (F && F.t >= booms[i].at) { const b = booms[i]; booms.splice(i, 1); game.sound?.play?.(b.d < 420 ? 'flakNear' : 'flakOff', { pos: b, gain: b.d < 420 ? 0.55 + 0.45 * (1 - b.d / 420) : 0.35 * (1 - b.d / 1700), ref: 700 }); }
+    roar = Math.max(0, roar - 0.22 * dt); const H = game.scenery?.heard; if (H) { H.flakFar = F ? roar : 0; H.autumn = smooth(260, 40, h) * 0.8; let near1 = 0; for (const N of W1.list) near1 = Math.max(near1, N.k * smooth(5200, 250, Math.hypot(N.x - x, N.z - z))); H.tornado = near1; }
+  });
+  yield;
+}

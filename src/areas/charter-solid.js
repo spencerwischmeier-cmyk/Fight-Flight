@@ -28,6 +28,8 @@ function lay() {
     if (!turn) { who = new Uint32Array(k); let sum = 0; for (let c = 0; c < NX * NX; c++) { sum += from[c]; from[c] = sum; } from[NX * NX] = sum; }
   }
 }
+/** all that stands, one after the other (one object, used again): for whoever throws shadows */
+export function* boxes() { if (old) lay(); const q = {}; for (let i = 0, n = on1.length; i < n; i++) { const o = i * H; q.x = S[o]; q.z = S[o + 1]; q.foot = S[o + 2]; q.top = S[o + 3]; q.hu = S[o + 4]; q.hv = S[o + 5]; q.c = S[o + 6]; q.s = S[o + 7]; q.on = !!on1[i]; yield q; } }
 const cellAt = (x, z) => { const a = Math.floor((x - X0) / CELL), b = Math.floor((z - X0) / CELL); return a < 0 || b < 0 || a >= NX || b >= NX ? -1 : b * NX + a; };
 export function over(x, z, y, m = 0) {
   const c = cellAt(x, z); if (c < 0) return 0; if (old) lay(); if (y >= high[c]) return 0; let top = 0;
