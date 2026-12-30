@@ -1758,7 +1758,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const weather = (camera, time) => {
     storm.strength = 0.45 + 0.55 * (game.rig?.feel ?? 1);   // (gentler flashes for anyone who has turned shaking and darkening down)
     storm.update(camera, time);
-    const k = storm.flash;
+    const k = Math.max(storm.flash, (storm.lent ?? 0) * 0.8);      // (lent: a stroke in the ash of act 6, src/areas/fire-air.js)
     if (k > 0 || lit > 0) {                                 // a stroke close by lights the land and the jets as well
       const am = atmo.ambSky;
       shared.uAmbSky.value.set(am[0] + 0.5 * k, am[1] + 0.58 * k, am[2] + 0.7 * k);

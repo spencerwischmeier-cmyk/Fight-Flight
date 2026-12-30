@@ -4,7 +4,7 @@
 import standIn from './airframe-fs17.js';
 
 export default {
-  id: 'jk17', name: 'JK-17 Jackknife', short: 'Jackknife', kind: 'Runner', price: Infinity, prize: 'act-6-second', serial: 'JK 17-073',
+  id: 'jk17', name: 'JK-17 Jackknife', short: 'Jackknife', kind: 'Runner', price: Infinity, prize: 'clear-the-curtain', serial: 'JK 17-073',
   act: 6, place: 'second',
   about: 'Shut to run, open to turn.',
   won: 'The Jackknife\'s yours. Watch your fingers.',

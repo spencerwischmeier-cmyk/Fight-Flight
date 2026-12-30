@@ -429,7 +429,7 @@ export class Combat {
   // An enemy's place in the pool, emptied: whoever takes it next starts as a plain fighter.
   _clear(e) {
     if (e.hulk) this.ends.letGo(e);          // (what was falling in this place goes on without it)
-    e.end = ''; e.pipe = -1;
+    e.end = ''; e.pipe = -1; e.unseen = e.ashproof = false;
     e.alive = false; e.kind = 'fighter'; e.k = KINDS.fighter; e.size = 1; e.maxHp = 100; e.score = KINDS.fighter.score; e.spLock = 0; e.spCan = false; e.sink = 0; e.hasGoal = false; e.wreck = false; e.lead = null;
     e.fall = 0; e.arrived = false; e.burn = 0; e.pull = 0; e.aoa = 0; e.hitT = 0; e.prey = null; e.mate = null;
     e.jammed = false; e.truce = false; e.pal = null; e.second = null; e.trick = ''; e.mv = ''; e.twist = 0; e.hunt = null; e.way = ''; e.gate = -1; e.route = null; e.ace = null; e.craft = null; e.anchors = null; e.tint = null; e.force = '';
@@ -549,7 +549,7 @@ export class Combat {
 
   // Is this point inside a cloud? Is there enough cloud between two points to hide one from the other?
   inCloud(p) { return this.world.cloudAt(p.x, p.y, p.z) > 0.08; }
-  hidden(a, b) { return this.world.cloudBetween(a, b) > 1.1 || (this.landBetween ? !!this.landBetween(a, b) : false); }          // (or land)
+  hidden(a, b) { return this.world.cloudBetween(a, b) > 1.1 || (this.landBetween ? !!this.landBetween(a, b) : false) || (b === this.player.pos && !!this.heat?.hid); }          // (or land; or he is low over lava: src/heat.js)
 
   // The world wrapped round under the player: bring everything along.
   shift(v) {
@@ -1425,7 +1425,7 @@ export class Combat {
   // Where a lock looks: the thing itself, or for a ground target a point a little above it (the slope it stands on
   // must not hide it from a jet that can plainly see it).
   _top(e) { return e.site ? _t.set(e.pos.x, e.pos.y + 30, e.pos.z) : e.pos; }
-  _sorted(look) { return this.enemies.filter(e => e.alive && !(e.site && e.dist > SITE_SEEN)).map(e => [this._score(e, look), e]).sort((p, q) => p[0] - q[0]).map(p => p[1]); }
+  _sorted(look) { return this.enemies.filter(e => e.alive && !e.unseen && !(e.site && e.dist > SITE_SEEN)).map(e => [this._score(e, look), e]).sort((p, q) => p[0] - q[0]).map(p => p[1]); }
   // The next target (round 20). A press takes the one nearest the middle of what the player is looking at that he has not just had: so the first
   // press goes to what he means, and more presses, one after another, go through all the rest without coming back. (It used to step along a list
   // that was sorted afresh at every press, so in a turn it could go to and fro between two.) Leave it for `STEP` seconds and it begins again.
@@ -1467,7 +1467,7 @@ export class Combat {
   }
   _targeting(dt) {
     const P = this.player;
-    if (this.target && !this.target.alive) this.target = null;
+    if (this.target && (!this.target.alive || this.target.unseen)) this.target = null;          // (unseen: in the dark of act 6, src/mission-drylightning.js)
     // a ship the fight chose by itself (there was no jet to choose) gives way when jets arrive; one the player chose stays
     if (this.target && this.target.ship && !this.picked && this.alive > 0) this.target = null;
     if (!this.target) { this.target = this._sorted()[0] ?? null; this.lock = 0; this.locked = false; this.picked = false; }
@@ -1478,13 +1478,13 @@ export class Combat {
     // (the bomb and the beam find their own: nothing to lock)
     // a lock needs the target in front, in range, and not hidden by cloud; how far and how wide is up to the
     // weapon the fire control is set to (unguided rockets do not lock at all)
-    const A = this.aim, reach = A.lock === 'multi' || A.lock === 'single' || A === MSL ? Math.min(A.range * this.reach, t.k.lockFrom ?? 1e9) : 0;          // (lockFrom: a boss is fought from near by: src/fortress.js)
+    const A = this.aim, reach = A.lock === 'multi' || A.lock === 'single' || A === MSL ? Math.min(A.range * this.reach, t.k.lockFrom ?? 1e9) * (1 - 0.67 * (this.ash ?? 0)) : 0;          // (lockFrom: a boss is fought from near by: src/fortress.js)
     // (targetHidden is cloud, which the display and the radio call by name; targetLand is a hill in the way)
     const near = dist < reach * 1.5;
     this.targetHidden = near && !t.bright && !this.trait?.sees && this.world.cloudBetween(P.pos, t.pos) > 1.1;          // (bright: Mission 10's burning core shows through the cloud)
     this.targetLand = near && !this.targetHidden && !!this.landBetween?.(P.pos, this._top(t));
     this.targetJammed = hiddenByJam(this, t, dist, this.locked);          // (a jammer flying near it: see big-foes.js)
-    const can = !P.dead && dist < reach && cos > Math.cos(this.locked ? A.keep : A.cone) && !this.targetHidden && !this.targetLand && !this.targetJammed;
+    const can = !P.dead && dist < reach && cos > Math.cos(this.locked ? A.keep : A.cone) && !this.targetHidden && !this.targetLand && !this.targetJammed && !(this.targetHot = near && !t.site && !t.ship && !!this.heat?.over(t.pos));          // (targetHot: low over lava, src/heat.js)
     this.lock = clamp(this.lock + (can ? dt / A.time * (this.trait?.quick ?? 1) * (t.k.shy && !this.trait?.sees ? t.k.shy(this, t, dist) : 1) : -dt * 2.5), 0, 1);          // foes: (shy: slower to lock, down near the ground) end foes
     if (!can) { if (this.locked && !P.dead) this.emit('lockLost', t); this.locked = false; } else if (this.lock >= 1) this.locked = true;
   }
@@ -1498,11 +1498,11 @@ export class Combat {
     if (on) {
       for (const e of this.enemies) {
         e.spCan = false;
-        if (!e.alive) continue;
+        if (!e.alive || e.unseen) continue;
         _a.subVectors(e.pos, P.pos);
         const d = _a.length(), cos = _a.dot(P.fwd) / Math.max(d, 1);
         if (d > Math.min(W.range * this.reach, e.k.lockFrom ?? 1e9) || cos < Math.cos(e.spLock >= 1 ? W.keep : W.cone)) continue;
-        if ((e.spT -= dt) <= 0) { e.spT = 0.25; e.spHid = this.trait?.sees ? !!this.landBetween?.(P.pos, this._top(e)) : this.hidden(P.pos, this._top(e)); }       // cloud is looked for four times a second, not every frame
+        if ((e.spT -= dt) <= 0) { e.spT = 0.25; e.spHid = this.trait?.sees ? !!this.landBetween?.(P.pos, this._top(e)) : this.hidden(P.pos, this._top(e)) || (!e.site && !e.ship && !!this.heat?.over(e.pos)); }       // cloud is looked for four times a second, not every frame
         if (e.spHid || hiddenByJam(this, e, d, e.spLock >= 1)) continue;
         e.spScore = Math.acos(clamp(cos, -1, 1)) + d / 30000 - (e === this.target ? 1 : 0) - (e.spLock >= 1 ? 0.2 : 0);
         list.push(e);
@@ -2012,6 +2012,7 @@ export class Combat {
     m.want = left > 0.1 ? clamp(dist / left + rec, EMSL.slow * 0.8, EMSL.fast) : EMSL.fast;
     m.eta = Math.max(left, dist / Math.max(m.speed - rec, 60));
     if (dist > before && before < 260) { m.how = 'pull'; return true; }          // gone by
+    if (this.heat?.hid) { m.how = 'heat'; return true; }          // (low over lava it sees nothing but fire: src/heat.js)
     if (this.now < P.flareUntil && dist < FLARE_REACH && m.fooled !== P.flareNo) { m.fooled = P.flareNo; if (Math.random() < F.flare || m.eta < LATE) { m.how = 'flare'; return true; } }          // (one dropped at the very last never fails: shave.js)
     if (m.eta < F.window) {
       const hard = clamp((this.effort - 0.5) / 0.5, 0, 1.5), along = this.pullDir.dot(_a) / dist, across = Math.sqrt(Math.max(0, 1 - along * along));
@@ -2415,7 +2416,7 @@ export class Combat {
     if (!(k.gunRange || k.mslRange)) return;
     // Who its guns are for: the player, in reach; if not (out of reach, down, or only just back), a friend that
     // is inside its guns or its flak. Missiles are for the player alone.
-    const mine = !(P.dead || P.invuln > 0 || dist > Math.max(k.gunRange, k.flakRange, k.mslRange));
+    const mine = !(P.dead || P.invuln > 0 || this.heat?.hid || dist > Math.max(k.gunRange, k.flakRange, k.mslRange));
     if (!mine) {
       P = this.friendsUp > 0 && e.hot !== false ? this._friendNear(e.pos, Math.max(k.gunRange, k.flakRange)) : null;
       if (!P) { e.mark = null; return; }

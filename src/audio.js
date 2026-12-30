@@ -922,7 +922,7 @@ export class Sound {
     this._note('say', item.key);
     if (item.group.words) {            // nothing to play: show the words for about as long as they would take to say
       cur.end = this.clock + Math.min(7, 1.4 + line[0].length * 0.055);
-      if (who !== 'jet') { cur.shown = true; this.onSubtitle?.(who, SPEAKER[who] ?? '', line[0]); this._squelch(0, 0.07, 0.16); }
+      if (who !== 'jet') { cur.shown = true; this.onSubtitle?.(who, SPEAKER[who] ?? SPEAKERS[who] ?? '', line[0]); this._squelch(0, 0.07, 0.16); }
       return;
     }
     this.clips.load('voice', file).then(buf => {
@@ -936,7 +936,7 @@ export class Sound {
       if (radio) { this._squelch(0, 0.07, 0.16); this._squelch(lead + dur, 0.14, 0.11); }
       src.start(c.currentTime + lead);
       cur.src = src; cur.gain = g; cur.from = this.clock; cur.end = this.clock + lead + dur + (radio ? 0.16 : 0.05);
-      if (radio) { cur.shown = true; this.onSubtitle?.(who, SPEAKER[who] ?? '', line[0]); }
+      if (radio) { cur.shown = true; this.onSubtitle?.(who, SPEAKER[who] ?? SPEAKERS[who] ?? '', line[0]); }
     }).catch(() => { if (ch.cur === cur) ch.cur = null; });
   }
 

@@ -1,0 +1,48 @@
+// The sixth act, "Smokeholm": ten missions among the volcanoes (51 to 60), in the order of their story, and who flies each of them (docs/AREAS.md, "Act 6, Smokeholm").
+// The same form as src/mission-act5.js: nothing of it is there when the game starts. This file is fetched with the first briefing of the act (src/acts.js, `whole(6)`) and puts its radio, its speakers and its classes among the
+// others by itself.
+// To put your mission in: replace the two lines under its heading by one `import { NAME, Class } from './mission-....js';` and nothing else. The names on the left stay as they are.
+import { LINES } from './mission-lines.js';
+import { SPEAKERS } from './mission-rivals.js';
+import { JOBS } from './mission-act2.js';
+import { LINES_SIX, CLOSING_SIX } from './mission-lines-6.js';
+import { stub, Stub } from './mission-stub-6.js';
+
+// ---- 51 Black Sand: STRAND
+import { BLACKSAND, BlackSand } from './mission-blacksand.js';
+
+// ---- 52 House Call: STRAND
+import { HOUSECALL, HouseCall } from './mission-housecall.js';
+
+// ---- 53 The Red Burn: LAND
+import { REDBURN, RedBurn } from './mission-redburn.js';
+
+// ---- 54 Follow My Lights: WORKS
+import { FOLLOWLIGHTS, FollowLights } from './mission-followlights.js';
+
+// ---- 55 Born at Noon: WORKS
+import { BORN, Born } from './mission-born.js';
+
+// ---- 56 On the Hour: SMOKE
+import { ONTHEHOUR, OnTheHour } from './mission-onthehour.js';
+
+// ---- 57 The Curtain: LAND
+import { CURTAIN, Curtain } from './mission-curtain.js';
+
+// ---- 58 Dry Lightning: SMOKE
+import { DRYLIGHTNING, DryLightning } from './mission-drylightning.js';
+
+// ---- 59 Falling Weather: FORGE
+import { FALLING, Falling } from './mission-fallingweather.js';
+
+// ---- 60 The Bellows: FORGE
+import { BELLOWS, Sixty as Bellows } from './mission-bellows.js';
+
+export const ACT_SIX = [BLACKSAND, HOUSECALL, REDBURN, FOLLOWLIGHTS, BORN, ONTHEHOUR, CURTAIN, DRYLIGHTNING, FALLING, BELLOWS];
+export const JOBS_SIX = {
+  'black-sand': BlackSand, 'house-call': HouseCall, 'the-red-burn': RedBurn, 'follow-my-lights': FollowLights, 'born-at-noon': Born,
+  'on-the-hour': OnTheHour, 'the-curtain': Curtain, 'dry-lightning': DryLightning, 'falling-weather': Falling, 'the-bellows': Bellows,
+};
+export const CLOSING6 = CLOSING_SIX;          // what is said on the page at the end of the act
+Object.assign(LINES, LINES_SIX); Object.assign(JOBS, JOBS_SIX);
+Object.assign(SPEAKERS, { tremor: 'Tremor', forgemaster: 'The Forgemaster', clinker: 'Clinker', whistler: 'Whistler', wing3: 'Ember Three' });

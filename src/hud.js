@@ -141,7 +141,7 @@ export class Hud {
     if (p.front) {
       const x = p.x, y = p.y;
       g.lineWidth = game.locked ? 2.2 : 1.5; this._rect(x - s, y - s, s * 2, s * 2);
-      if (game.targetHidden) this._text('CLOUD', x, y - s - 9);
+      if (game.targetHidden || game.targetHot) this._text(game.targetHot ? 'LAVA' : 'CLOUD', x, y - s - 9);
       else if (game.locked) {
         g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x - s, y); g.closePath(); this._stroke();
         this._text('LOCK', x, y - s - 9);
@@ -562,7 +562,7 @@ export class Hud {
       const n = this._near;
       n.fill(Infinity);
       for (const e of game.enemies) {
-        if (!e.alive || e === game.target || this._project(e.pos, camera).on) continue;
+        if (!e.alive || e.unseen || e === game.target || this._project(e.pos, camera).on) continue;
         const far = e.pos.distanceTo(flight.pos);
         if (e.site && (far > FAR_SITE || e.fort)) continue;          // (a far-off site gets neither a box nor an arrow)
         let d = far * far;          // (worked out the same way as below, so the last of the few is never a hair outside its own limit)
@@ -580,7 +580,7 @@ export class Hud {
       const e = i < 0 ? tgt : game.enemies[i];
       if (!e || (i >= 0 && e === tgt)) continue;
       e.on = false;
-      if (!e.alive) continue;
+      if (!e.alive || e.unseen) continue;
       const p = this._project(e.pos, camera), isT = e === tgt, locked = isT && game.locked;
       const dist = e.pos.distanceTo(flight.pos);
       if (e.site && !isT && dist > FAR_SITE) continue;   // a ground site a long way off: the radar and the mission's own marker are enough
@@ -589,7 +589,7 @@ export class Hud {
       if (e.fort && !isT) { e.on = p.on && dist < e.box; continue; }          // (a part of the Nightwharf: src/fortress.js marks it, more quietly)
       if (p.on && !isT && this.great?.over?.(e.pos)) { seen++; e.on = false; continue; }          // (before a boss's own body: nothing but what he is aiming at)
       const onGlass = this.glass && isT && this.onPlate(p.x, p.y);          // (the glass has its own box for the chosen one: _aim)
-      const col = locked ? RED : isT ? AMBER : INK, veiled = isT && game.targetHidden;
+      const col = locked ? RED : isT ? AMBER : INK, veiled = isT && (game.targetHidden || game.targetHot);
       if (p.on) {
         seen++;
         if (onGlass) { this.claim(p.x, p.y, 40, 56); continue; }
@@ -610,7 +610,7 @@ export class Hud {
         else if (isT || ((few || dist < 3000) && this.tight < 0.5 && !(this.glass && this.onPlate(p.x, p.y)) && this.room(p.x, p.y + s + 9, 24, 13))) this._text(miles(dist), p.x, p.y + s + 9);
         g.globalAlpha = 1;
         if (under) { /* (its ring would lie on the words too) */ }
-        else if (veiled) { g.globalAlpha = 0.75; this._text('CLOUD', p.x, this.faint(p.x, p.y - s - 9, 18, 6) ? p.y + s + 22 : p.y - s - 9); g.globalAlpha = 1; }      // no lock through cloud
+        else if (veiled) { g.globalAlpha = 0.75; this._text(game.targetHot ? 'LAVA' : 'CLOUD', p.x, this.faint(p.x, p.y - s - 9, 18, 6) ? p.y + s + 22 : p.y - s - 9); g.globalAlpha = 1; }      // no lock through cloud
         else if (isT) {
           if (locked) {
             // (the lock falls shut: the ring's place gives way to a square that runs in on him in a sixth of a second, and a tick at the middle of each side)
@@ -649,7 +649,7 @@ export class Hud {
     if (FR) for (let i = 0; i < FR.length; i++) {
       const f = FR[i];
       f.on = false;
-      if (!f.alive) continue;
+      if (!f.alive || f.lost) continue;          // (lost: nobody knows where it is, src/mission-followlights.js)
       const p = this._project(f.pos, camera);
       if (!p.on) continue;
       f.on = true; f.sx = p.x; f.sy = p.y;
@@ -832,14 +832,14 @@ export class Hud {
     if (B) this._blip(B, AMBER, 2.2, false, 'base');
     if (M) for (let i = 0; i < M.length; i++) this._blip(M[i], AMBER, 2.2, false, 'mark');
     for (const e of game.enemies) {
-      if (!e.alive || (e.fort && e !== game.target && e !== game.fortress?.mark && e !== game.cruiser?.mark && e !== game.submarine?.mark)) continue;
+      if (!e.alive || e.unseen || (e.fort && e !== game.target && e !== game.fortress?.mark && e !== game.cruiser?.mark && e !== game.submarine?.mark)) continue;
       const isT = e === game.target;
       this._blip(e.pos, isT ? (game.locked ? RED : AMBER) : INK, 2.4, isT, e.site ? (SITE_MARKS[e.kind] ?? 'site') : e.ship ? 'ship' : e.kind, e);
     }
     // friends: a hollow blue ring (an enemy is a solid blip, so the two never read alike)
     if (FR) for (let i = 0; i < FR.length; i++) {
       const f = FR[i];
-      if (!f.alive) continue;
+      if (!f.alive || f.lost) continue;
       this._place(f.pos);
       g.strokeStyle = BLUE; g.lineWidth = 1.5; g.beginPath(); g.arc(R.x, R.y, 3.2 * (big ? 1.4 : 1), 0, 7); g.stroke();
       this.friendBlips++;

@@ -16,6 +16,9 @@ export function curve(a, b, c, d, t) {
 // ...and the same for the land's shader: `hills` whole numbers, one a point. landAt(p): p in metres from the country's middle
 export const HEIGHTS_GLSL = /* glsl */`
 uniform highp usampler2D uHeights, uFar;
+#ifdef GROWN
+uniform vec4 uBorn;                          // (AREA.grown: a piece of land that can rise out of the sea while he flies: its middle, how far, how much of it there is)
+#endif
 uniform vec4 uGrid;                          // metres of a step, the lowest there is, half the country's side, points a side
 float curve4(vec4 h, float t) {
   vec3 s = h.yzw - h.xyz; float a = s.x * s.y, b = s.y * s.z, m = a > 0.0 ? 2.0 * a / (s.x + s.y) : 0.0, n = b > 0.0 ? 2.0 * b / (s.y + s.z) : 0.0, t2 = t * t, t3 = t2 * t;
@@ -37,6 +40,9 @@ float landAt(vec2 p) {
     vec2 q = (p + ${MID}.0) / ${RIM_CELL}.0, f = floor(q), t = q - f; ivec2 i = ivec2(f);
     h = mix(h, curve4(vec4(curve4(farRow(i + ivec2(0, -1)), t.x), curve4(farRow(i), t.x), curve4(farRow(i + ivec2(0, 1)), t.x), curve4(farRow(i + ivec2(0, 2)), t.x)), t.y), k);
   }
+#ifdef GROWN
+  { vec2 d = p - uBorn.xy; float y = uGrid.y + h * uGrid.x; if (uBorn.w < 1.0 && dot(d, d) < uBorn.z * uBorn.z && y > GROWN) return GROWN + (y - GROWN) * uBorn.w; }
+#endif
   return uGrid.y + h * uGrid.x;
 }
 `;
