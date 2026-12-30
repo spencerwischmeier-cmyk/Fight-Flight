@@ -1,0 +1,69 @@
+// The air of the Charterlands (SKIES, round 45): the wind's clock, the leaves that run past him low down, the shafts of light that stand under a hole in the cloud, the Fences' bursts and what is heard and seen of them, the tornado.
+// The country calls build(kit) as it builds its things.   docs/CHARTER-SKY.md
+//   game.scenery.leaves = { k, high }     how thick they fly (null: by itself: over the forest, low down); how high over the ground they still reach
+//   game.scenery.beams                    the shafts: .k (null: the sky's own)
+//   game.scenery.wind                     WIND (src/wind.js)
+import { game, on } from '../game.js';
+import { SKY } from './charter-sky.js';
+import { WIND } from '../wind.js';
+import { SOFT_PARS, softMesh } from './charter-soft.js';
+import { BurstLook } from '../fence-look.js';
+
+const MID = 32768, near = d => d - 65536 * Math.round(d / 65536), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// ---- shafts of light: bands that stand in the air between a hole in the cloud and the ground, turned to the eye, brighter toward the sun, gone when one is in them
+const N = 11;
+export const BEAM_VERT = SOFT_PARS + /* glsl */`
+attribute vec4 aOne; uniform vec4 uTop, uFoot; uniform float uWide; varying vec2 vUv; varying vec3 vCol; varying float vSeed;      // aOne: where among them (-1 to 1), two dice, how wide
+void main() {
+  float s = position.y; vUv = position.xy; vSeed = aOne.y; vec3 top = uTop.xyz + vec3(aOne.x * uWide * 0.16, 0.0, (aOne.z - 0.5) * uWide * 0.10), foot = uFoot.xyz + vec3((aOne.y - 0.5) * uWide * 0.35, 0.0, aOne.x * uWide * 0.55), at = mix(foot, top, s), from = fromEye(at); float far = length(from);
+  vec3 axis = normalize(top - foot), side = normalize(cross(axis, normalize(from))); float w = uWide * aOne.w * mix(0.11, 0.028, s); from += side * position.x * w;
+  float toSun = max(dot(normalize(from), uSunDir), 0.0); vCol = uSunLow * (0.35 + 0.9 * toSun * toSun) * uTop.w * smoothstep(1200.0, 5200.0, far) * exp(-far * 1.6e-5) * (0.45 + 0.55 * aOne.z);
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999995);
+}`;
+export const BEAM_FRAG = /* glsl */`
+precision highp float; uniform sampler2D uNoise; uniform float uTime; uniform vec4 uFoot; varying vec2 vUv; varying vec3 vCol; varying float vSeed;
+void main() { float v = 1.0 - vUv.x * vUv.x, n = texture2D(uNoise, vec2(vUv.x * 0.09 + vSeed * 3.0 + uTime * 0.0016, vSeed)).r, d = texture2D(uNoise, vec2(vSeed * 5.0, vUv.y * 0.30 - uTime * 0.004)).g; float a = v * v * smoothstep(0.0, 0.16, vUv.y) * smoothstep(1.0, 0.72, vUv.y) * smoothstep(0.30, 0.72, n) * (0.6 + 0.8 * d) * uFoot.w; gl_FragColor = vec4(vCol * a, 0.0); }`;
+
+// ---- leaves: 260 of them in a box round the eye that goes along with it; each tumbles down the wind, and is drawn out along the way he flies
+const LEAVES = 260, BOX = 84;
+export const LEAF_VERT = SOFT_PARS + /* glsl */`
+attribute vec4 aLeaf; attribute float aHue; uniform vec4 uLeaf; uniform vec3 uRun; varying vec2 vUv; varying vec3 vCol;      // aLeaf: its place in the box, its dice; uLeaf: how thick they fly, 0 to 1, the shutter's time, the box
+void main() {
+  vUv = position.xy; vCol = vec3(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); if (aLeaf.w > uLeaf.x) return;
+  float t = uWind.w, b = uLeaf.z; vec3 run = vec3(uWind.x, 0.0, uWind.y) * (1.1 + aLeaf.w * 1.1) + vec3(0.0, -0.9 - 0.8 * aHue, 0.0);
+  vec3 at = aLeaf.xyz * b + run * t + vec3(sin(t * 1.9 + aLeaf.w * 40.0), 1.3 * sin(t * 2.6 + aHue * 30.0), cos(t * 1.6 + aLeaf.w * 70.0)) * 1.2, from = mod(at - vec3(uEye.x, cameraPosition.y, uEye.z) + 0.5 * b, b) - 0.5 * b; float far = length(from); if (far < 2.0) return;
+  float turn = t * (3.0 + 5.0 * aLeaf.w) + aHue * 20.0, size = 0.13 + 0.12 * aHue; vec3 v = mat3(viewMatrix) * from, along = mat3(viewMatrix) * (uRun - run) * uLeaf.y; vec2 way = along.xy - v.xy * along.z / min(v.z, -1.0); float pull = min(length(way), 5.0); vec2 u = pull > 0.02 ? way / max(length(way), 1e-3) : vec2(cos(turn), sin(turn)); vec2 w = vec2(-u.y, u.x);
+  v.xy += u * position.x * (size + 0.5 * pull) + w * position.y * size * (0.35 + 0.65 * abs(sin(turn)));
+  vec3 hue = mix(mix(vec3(0.62, 0.30, 0.05), vec3(0.44, 0.10, 0.03), smoothstep(0.35, 0.6, aHue)), vec3(0.70, 0.50, 0.12), smoothstep(0.72, 0.9, aHue)); vCol = hue * (sunWhite() * 0.30 + skyWhite() * 0.22) * (0.6 + 0.6 * abs(cos(turn)));
+  float thin = min(1.0, size / (size + 0.4 * pull)) ; vCol = mix(vCol, vCol, thin); vUv.x *= 1.0; if (v.z > -1.5) return; gl_Position = projectionMatrix * vec4(v, 1.0);
+}`;
+export const LEAF_FRAG = 'precision highp float; varying vec2 vUv; varying vec3 vCol; void main() { float r = vUv.x * vUv.x + vUv.y * vUv.y * (1.0 + 1.2 * abs(vUv.x)); if (r > 1.0) discard; float a = smoothstep(1.0, 0.6, r); gl_FragColor = vec4(vCol * a, a * 0.92); }';
+export const SHADERS = [['beams', BEAM_VERT, BEAM_FRAG], ['leaves', LEAF_VERT, LEAF_FRAG]];
+
+export function* build(kit) {
+  if (!kit.land.u) return; const T = kit.THREE, u = kit.land.u, S = kit.scenery, own = t => { kit.later(() => t.dispose()); return t; }, hang = q => { own(q.geo); own(q.mesh.material); kit.group.add(q.mesh); return q; };
+  WIND.uWind.value = Object.assign(new T.Vector4(), { x: WIND.x, y: WIND.z, z: WIND.gust, w: WIND.t }); S.wind = WIND;
+  const bu = { ...u, uWind: WIND.uWind, uTop: { value: new T.Vector4() }, uFoot: { value: new T.Vector4() }, uWide: { value: 5000 } }, one = new Float32Array(N * 4); let s = 77; const die = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < N; i++) one.set([-1 + 2 * (i + 0.2 + 0.6 * die()) / N, die(), die(), 0.55 + 0.9 * die()], i * 4);
+  const beams = hang(softMesh({ T, u: bu, name: 'beams', vert: BEAM_VERT, frag: BEAM_FRAG, count: N, attrs: { aOne: [one, 4] }, order: 5, add: true, corners: { pos: Float32Array.of(-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0), idx: Uint16Array.of(0, 1, 2, 0, 2, 3) } })); yield;
+  const lu = { ...u, uWind: WIND.uWind, uLeaf: { value: new T.Vector4(0, 0.016, BOX, 0) }, uRun: { value: new T.Vector3() } }, leaf = new Float32Array(LEAVES * 4), hue = new Float32Array(LEAVES); for (let i = 0; i < LEAVES; i++) { leaf.set([die(), die(), die(), (i + 0.5) / LEAVES], i * 4); hue[i] = die(); }
+  const leaves = hang(softMesh({ T, u: lu, name: 'leaves', vert: LEAF_VERT, frag: LEAF_FRAG, count: LEAVES, attrs: { aLeaf: [leaf, 4], aHue: [hue, 1] }, order: 9 })); yield;
+  const flak = new BurstLook({ T, land: kit.land, group: kit.group, own, wind: WIND.uWind }); S.beams = { k: null, now: 0 }; S.leaves = { k: null, high: 130, now: 0 }; yield;
+  const booms = []; let F0 = null, roar = 0, skyWas = null; const hear = (b, d) => { if (d < 5200) { roar = Math.min(1, roar + 0.10 * (1 - d / 5200)); if (d < 420 || (d < 1500 && Math.random() < 0.35)) booms.push({ at: b.at + Math.min(3, d / 640), x: b.x, y: b.y, z: b.z, d }); } };
+  import('../fence-show.js').catch(e => console.warn('The Fences\' display did not come:', e.message));
+  kit.later(on('end', () => { booms.length = 0; roar = 0; S.leaves.k = S.beams.k = null; }) ?? (() => {}));
+  kit.each((camera, time, dt) => {
+    const name = kit.lend.sky?.() ?? game.scenery?.sky, sky = SKY[name], C = game.combat, F = C?.fence ?? null, c = camera.position; if (name !== skyWas) { skyWas = name; WIND.at(name); } if (!game.paused) WIND.update(dt); if (WIND.uWind.value.set) WIND.uWind.value.set(WIND.x, WIND.z, WIND.gust, WIND.t);
+    // the shafts
+    const B = sky?.beams, bk = S.beams.k ?? (B ? B.k : 0), was = S.beams.now; S.beams.now += clamp(bk - was, -dt / 5, dt / 5); if (!was && time < 4) S.beams.now = bk; const b1 = B ?? S.beams.at; if (S.beams.now > 0.01 && b1) { S.beams.at = b1; beams.mesh.visible = true; bu.uFoot.value.set(b1.x, 20, b1.z, 1); bu.uTop.value.set(b1.x + b1.lean[0], b1.top, b1.z + b1.lean[1], 0.10 * S.beams.now); bu.uWide.value = b1.wide; } else beams.mesh.visible = false;
+    // the leaves
+    const x = near(c.x - MID), z = near(c.z - MID), h = c.y - Math.max(0, kit.heightAt(x, z)), wood = smooth(-8200, -10500, x), L = S.leaves, want = (L.k ?? (0.22 + 0.70 * wood) * (name === 'firstfrost' ? 0.15 : name === 'breezy' || name === 'greensky' ? 1.3 : 1)) * smooth(L.high, L.high * 0.35, h); L.now += (want - L.now) * Math.min(1, 3 * dt);
+    leaves.mesh.visible = L.now > 0.01; if (leaves.mesh.visible) { lu.uLeaf.value.x = Math.min(1, L.now); const f = game.flight, v = game.started && !game.takeoff?.on ? f?.speed ?? 0 : 0; lu.uRun.value.set((f?.path?.x ?? f?.forward?.x ?? 0) * v, (f?.path?.y ?? 0) * v, (f?.path?.z ?? f?.forward?.z ?? 0) * v); }
+    // the Fences
+    flak.see(F); if (F !== F0) { F0 = F; booms.length = 0; } if (F && F.ear !== hear) F.ear = hear;
+    for (let i = booms.length - 1; i >= 0; i--) if (F && F.t >= booms[i].at) { const b = booms[i]; booms.splice(i, 1); game.sound?.play?.(b.d < 420 ? 'flakNear' : 'flakOff', { pos: b, gain: b.d < 420 ? 0.55 + 0.45 * (1 - b.d / 420) : 0.35 * (1 - b.d / 1700), ref: 700 }); }
+    roar = Math.max(0, roar - 0.22 * dt); const H = game.scenery?.heard; if (H) { H.flakFar = F ? roar : 0; H.autumn = smooth(260, 40, h) * 0.8; }
+  });
+  yield;
+}
