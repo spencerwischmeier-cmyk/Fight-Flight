@@ -37,7 +37,7 @@ void main() {
     float slab = px < 1.2 ? texture2D(uOwn, vec2(s, v) / 34.0).g - 0.5 : 0.0, crown = texture2D(uOwn, vec2(s, v) / 27.0).b; a = vec3(0.165, 0.155, 0.140) * (0.82 + 0.36 * n2) * (1.0 + 0.9 * slab); a = mix(a, vec3(0.235, 0.225, 0.205) * (0.85 + 0.3 * n1), 1.0 - smoothstep(1.4 - px, 1.4 + px, v));
     float tr = abs(v - 19.0), cell = (fract(s / 9.0) - 0.5) * 9.0, tree = 1.0 - smoothstep(2.6, 3.8, length(vec2(tr, cell)) + 2.2 * (crown - 0.4)); vec3 leaf = mix(vec3(0.010, 0.016, 0.006), vec3(0.045, 0.068, 0.020), crown); a = mix(a, leaf, mix(tree, 0.55 * (1.0 - smoothstep(3.0, 5.0, tr)), smoothstep(1.0, 3.0, px))); a *= 1.0 - 0.35 * (1.0 - smoothstep(0.3, 0.3 + px, abs(v - 2.6))) * (1.0 - smoothstep(0.2, 0.8, px));
     vec3 warm = vec3(1.0, 0.70, 0.36); irr = night * warm * (2.6 * pool(s, v - 5.0, 34.0, 11.0) + 0.9 * pool(s + 17.0, v - 27.0, 34.0, 10.0) + 0.22); float d = (fract(s / 34.0) - 0.5) * 34.0; glow = night * warm * 3.2 * exp(-(d * d + (v - 5.0) * (v - 5.0)) / pow(0.5 + 0.9 * px, 2.0)) * min(1.0, 0.8 / px); wet = 0.0; }
-  a *= 1.0 - 0.4 * uCityWet; vec3 col = a * ((vSunL + vSkyL) * mix(1.0, 0.45 * cityBlack(cityLit(vP), a), smoothstep(4.0, 9.0, uAmbK)) + irr * uCityLamp) + glow * uCityLamp; float g = 1.0 - max(-rd.y, 0.0); col += (0.5 * wet + uCityWet * 0.7) * (0.03 + 0.5 * g * g * g) * vMir * step(0.0, v + 9.0);
+  a *= 1.0 - 0.4 * uCityWet; vec3 col = a * ((vSunL + vSkyL) * mix(1.0, 0.45, smoothstep(4.0, 9.0, uAmbK)) * cityBlack(cityLit(vP), a) + irr * uCityLamp) + glow * uCityLamp; float g = 1.0 - max(-rd.y, 0.0); col += (0.5 * wet + uCityWet * 0.7) * (0.03 + 0.5 * g * g * g) * vMir * step(0.0, v + 9.0);
   gl_FragColor = vec4(mix(vAir1, col, vLeft), 1.0);
 }`;
 export const SHADERS = [['quays', VERT, FRAG]];
