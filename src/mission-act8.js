@@ -21,8 +21,7 @@ import { JUNKMAIL, JunkMail } from './mission-junkmail.js';
 import { TORNADOWATCH, TornadoWatch } from './mission-tornadowatch.js';
 
 // ---- 75 Loose Change: WORKS
-const LOOSECHANGE = stub('loose-change', 'Loose Change', 85, { island: 'Little Debt', place: 'The Payroll Line', sky: 'payday', hour: 'Late copper sun', kind: 'strike', blurb: 'Thirty cars, two hundred fifty miles an hour, and nine years of everybody\'s money.', from: [3000, 1500] });
-const LooseChange = Stub;
+import { LOOSECHANGE, LooseChange } from './mission-loosechange.js';
 
 // ---- 76 Class Reunion: COUNT
 const CLASSREUNION = stub('class-reunion', 'Class Reunion', 86, { island: 'Halfpenny Field', place: 'Over the mist', sky: 'harvestmoon', hour: 'Night, a huge moon', kind: 'duel', blurb: 'Five old friends. Two of them aren\'t mad anymore.', from: [-14000, 12000], high: 2400 });
