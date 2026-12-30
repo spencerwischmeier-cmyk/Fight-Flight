@@ -27,9 +27,9 @@ export const FALLING = {
   phases: [
     { goal: 'Break them up', plan: 'Break up the rocks before they land', mood: null, objective: { type: 'job' }, start: { toast: 'A rock as big as a house', say: 'a69Go' }, done: { toast: 'They\'re loading. Go look' }, rest: 0 },
     { goal: 'Look over the rim', plan: 'Look over the rim while it loads', mood: null, objective: { type: 'job' }, at: { ...S(3600, 3600), y: 900, toward: S(5450, -3650) }, start: { say: 'a69Rim' }, rest: 0 },
-    { goal: 'Run it down', plan: false, mood: 'boss', objective: { type: 'job' }, at: { ...S(4900, -1500), y: 1100, toward: S(2700, 9300) }, start: { toast: 'After it! It\'s going for the Morrow' }, done: { toast: 'Got it. Here come the rest' }, rest: 0 },
+    { goal: 'Run it down', plan: false, mood: 'boss', objective: { type: 'job' }, at: { ...S(4900, -1500), y: 1100, toward: S(2700, 9300) }, start: { toast: 'After it! Run it down' }, done: { toast: 'Got it. Here come the rest' }, rest: 0 },
     { goal: 'Keep them off her', plan: 'Keep the rest off the Morrow', mood: 'boss', objective: { type: 'job' }, at: { ...S(3000, 6800), y: 900, toward: S(4600, -2500) }, start: { say: 'a69Guns' }, rest: 0 },
-    { goal: 'The big one', plan: 'Break the last one, crack by crack', mood: 'boss', objective: { type: 'job' }, at: { ...S(3000, 6400), y: 1100, toward: S(4600, -2500) }, start: { toast: 'That\'s not a rock. That\'s a hill' }, done: { toast: 'It\'s raining gravel' }, rest: 0 },
+    { goal: 'The big one', plan: 'Break the last one, crack by crack', mood: 'boss', objective: { type: 'job' }, at: { ...S(3000, 6400), y: 1100, toward: S(4600, -2500) }, start: { toast: 'That one\'s a hill' }, done: { toast: 'It\'s raining gravel' }, rest: 0 },
     { goal: 'Stand clear', plan: false, mood: null, objective: { type: 'job' }, at: { ...S(3000, 6400), y: 1100, toward: S(4600, -2500) }, rest: 0 },
   ],
   plan: () => ({ centre: p2(S(4200, 1800)), span: 19500, aims: ['0.0', '1.0', '2.0', '2.1'], lines: [
