@@ -54,7 +54,7 @@ export function gapAt(g, a, e, out) {
   // (the lowest third of a degree is what haze is painted with (hazeColor in shaders.js), on hills and scud that stand far up out of the gap too: as bright as the gap they were white
   // paper before a dark sky, and the sea under it was pale to one's feet. So it has a part of it only, and the water ends dark against the light, as it does)
   const band = open * (1 - smooth(0.35 * top, 1.5 * top + 0.4, e)) * (g.haze + (1 - g.haze) * smooth(0.36, 0.9, e)), deep = g.dark + (g.over - g.dark) * smooth(9, 40, e);
-  for (let c = 0; c < 3; c++) out[c] *= deep * DARK[c] * (1 - band) + g.light * PALE[c] * band;
+  const D = g.deep ?? DARK, P = g.pale ?? PALE; for (let c = 0; c < 3; c++) out[c] *= deep * D[c] * (1 - band) + g.light * P[c] * band;      // (a country's own colours for the two: areas/fire-sky.js)
   return out;
 }
 
