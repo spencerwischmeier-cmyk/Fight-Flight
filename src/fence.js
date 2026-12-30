@@ -19,7 +19,7 @@ const NAMES = { first: 0, second: 1, third: 2 };
 export const LAW = {
   lag: { easy: 4, normal: 3, hard: 2.5 }, low: 90, high: 4500, reach: 3000,          // seconds old; metres over the ground under which they can't; metres; how far from its middle a stretch still has him
   walk: { easy: 7, normal: 5, hard: 3.6 }, loose: 1.1, band: 52,          // seconds of level flight until they have him; seconds until they've lost him again; metres his height may differ from theirs
-  near: 62, bite: { easy: 4.2, normal: 4.6, hard: 4.4 }, every: 0.62,          // metres a burst scratches from; the most of it (times the level's own); seconds between two that are meant for him, once they have him
+  near: 62, bite: { easy: 4.2, normal: 4.4, hard: 3.9 }, every: 0.72,          // metres a burst scratches from; the most of it (times the level's own); seconds between two that are meant for him, once they have him
 };
 export const pickOf = w => { const out = new Set(); for (const q of Array.isArray(w) ? w : [w]) if (q === 'all') FENCES.forEach(f => out.add(f.id)); else if (q in NAMES) FENCES.forEach(f => f.belt === NAMES[q] && out.add(f.id)); else if (q != null && FENCES[q]) out.add(+q); return [...out]; };
 const FINDER = { id: 'radar', name: 'Rangefinder', many: 'rangefinders', tag: 'RANGEFINDER', armour: 90, radius: 20, aim: 0, size: 1.4, score: 250, blast: 1.6, gunRange: 0, flakRange: 0, mslRange: 0 };

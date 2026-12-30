@@ -31,7 +31,7 @@ void main() {
   vec3 P = vec3(a.x + l.x * cs - l.y * sn, a.z + y, a.y + l.x * sn + l.y * cs), N = vec3(n.x * cs - n.z * sn, n.y, n.x * sn + n.z * cs);
   float wide, u; if (face > 4.5 && face < 5.5 || face > 13.5) { wide = 3.14159 * (hw + hd); u = uv.x * wide; } else { bool end1 = abs(n.x) > abs(n.z); wide = end1 ? 2.0 * hd : 2.0 * hw; u = uv.x * wide; }
   float tall1 = how > 0 ? max(h - rise, 0.5) : h; vec2 cell = CELLS[min(front, 5)]; float bays = max(1.0, floor(wide / cell.x + 0.5)), floors = max(1.0, floor(tall1 / cell.y + 0.5)); vGrid = vec4(wide / bays, tall1 / floors, bays, floors); vWall = vec2(u, y); vCell = vec2(u / vGrid.x, y / vGrid.y);
-  if (face > 3.5 && face < 4.5 || face > 12.5 && face < 13.5) { vWall = l; vCell = p.xz; vGrid = vec4(hw, hd, 1.0, 1.0); if (face > 12.5) vGrid.xy -= ${f(DEEP)}; }
+  if (face > 3.5 && face < 4.5 || face > 12.5 && face < 13.5) { vWall = l; vCell = p.xz; vGrid = vec4(hw, hd, 1.0, 1.0); }
   if (face > 7.5 && face < 8.5) vCell = uv;
   if (face > 5.5 && face < 6.5) vWall = vec2(u, (2.0 - p.y) * length(vec2(hd, rise))); else if (face > 9.5 && face < 10.5) vWall = vec2(p.z * hd, (2.0 - p.y) * length(vec2(hw, rise))); else if (face > 10.5 && face < 11.5) vWall = vec2(abs(n.x) > abs(n.z) ? l.y : l.x, (2.0 - p.y) * length(vec2(${f(DEEP)}, rise)));
   vWhat = vec4(float(front), float(kind), seed, face); vN = N; vTint = vec3(float(t & 255), float((t >> 8) & 255), float((t >> 16) & 255)) / 128.0; vP = P; vFrom = vec3(P.x - uEye.x, P.y - cameraPosition.y, P.z - uEye.z);
@@ -78,7 +78,7 @@ void main() {
   } else if (fa == 6 || fa == 10 || fa == 11 || fa == 14 || fa == 15 || fa == 13) {
     vec2 q = vWall; float s1 = seed; int r1 = roof; float house = floor(vWall.x / 11.0 + seed * 7.0), o = H1(vec2(house, seed * 91.0 + floor(N.x * 2.0 + 5.0) + floor(N.z * 2.0 + 5.0) * 3.0));
     if (fa == 13) {                                                                   // (a block from afar: its lid: the inner slopes of the roofs, and the court in their middle)
-      vec2 e2 = vGrid.xy - abs(vWall); float e = min(e2.x, e2.y); alb = roofOf(roof, vWall, seed, shiny) * mix(0.75, 1.15, H1(vec2(floor(vWall.x / 11.0), floor(vWall.y / 11.0) + seed * 31.0))) * 0.8; alb = mix(alb, vec3(0.048, 0.052, 0.034) * (0.7 + 0.8 * wash), smoothstep(5.0, 7.0, e)); shiny *= 0.4;
+      vec2 e2 = vGrid.xy - abs(vWall); float e = min(e2.x, e2.y); alb = roofOf(roof, vWall, seed, shiny) * mix(0.75, 1.15, H1(vec2(floor(vWall.x / 11.0), floor(vWall.y / 11.0) + seed * 31.0))) * 0.8; alb = mix(alb, vec3(0.048, 0.052, 0.034) * (0.7 + 0.8 * wash), smoothstep(12.0, 14.0, e) * smoothstep(0.0, 6.0, min(vGrid.x, vGrid.y) - 15.0)); shiny *= 0.4;
     } else {
       if ((fa == 11 || fa == 6) && vMid.w >= 0.0 && ki == 0 && vGrid.x * vGrid.z > 17.0) { s1 = o; if (o < 0.09) r1 = 2; else if (o > 0.97) r1 = 3; else r1 = o < 0.4 ? 0 : roof; }      // (a long roof is many: each house its own slates)
       alb = roofOf(r1, q, s1, shiny);

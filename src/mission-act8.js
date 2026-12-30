@@ -12,8 +12,7 @@ import { stub, Stub } from './mission-stub-8.js';
 import { FRONTDOOR, FrontDoor } from './mission-frontdoor.js';
 
 // ---- 72 Overtime: WORKS
-const OVERTIME = stub('overtime', 'Overtime', 82, { island: 'Overtime', sky: 'grindstone', hour: 'Gray noon', kind: 'strike', blurb: 'The shift\'s been in there for thirty hours. Somebody should clock them out.', from: [-13000, -9000] });
-const Overtime = Stub;
+import { OVERTIME, Overtime } from './mission-overtime.js';
 
 // ---- 73 Junk Mail: LAND
 import { JUNKMAIL, JunkMail } from './mission-junkmail.js';
@@ -31,7 +30,7 @@ const CLASSREUNION = stub('class-reunion', 'Class Reunion', 86, { island: 'Halfp
 const ClassReunion = Stub;
 
 // ---- 77 Hold Your Fire: SKIES
-const HOLDFIRE = stub('hold-your-fire', 'Hold Your Fire', 87, { island: 'The Third Fence', sky: 'firstfrost', hour: 'Morning, first frost', kind: 'low run', blurb: 'Four hundred guns, five miles, wheels down. Don\'t touch the trigger.' });
+const HOLDFIRE = stub('hold-your-fire', 'Hold Your Fire', 87, { island: 'Carry', place: 'The Third Fence', sky: 'firstfrost', hour: 'Morning, first frost', kind: 'low run', blurb: 'Four hundred guns, five miles, wheels down. Don\'t touch the trigger.' });
 const HoldFire = Stub;
 
 // ---- 78 Wake-Up Call: SIGNET
