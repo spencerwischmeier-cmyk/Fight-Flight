@@ -39,7 +39,7 @@ void main() {
 // the pictures in the sheet: how many cells each has, and where in a cell the glass is (left, right, foot, head)
 const TILE = [[13, 8, 0.03, 0.98, 0.01, 0.77], [12, 9, 0.105, 0.905, 0.20, 0.80], [9, 8, 0.19, 0.81, 0.19, 0.79], [11, 7, 0.295, 0.685, 0.18, 0.73], [3, 10, 0.175, 0.735, 0.07, 0.71], [9, 7, 0.21, 0.80, 0.10, 0.58], [4, 4, 0.12, 0.88, 0.12, 0.80], [2, 2, 0, 0, 0, 0]];
 export const FRAG = /* glsl */`
-precision highp float; precision highp int; precision highp sampler2DArray;
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
 uniform sampler2DArray uFronts; uniform sampler2D uSkyLut, uNoise; uniform vec2 uSunAz; uniform vec3 uSunDir, uSunLow, uSunHigh, uAmbSky; uniform float uTime, uAmbK, uSunK, uFill, uLamps, uAwake; uniform vec4 uDayK; uniform vec3 uJet, uJetF, uJetR; uniform float uJetFire;
 varying vec2 vCell, vWall; varying vec3 vP, vFrom; varying vec4 vAir; flat varying vec4 vWhat; flat varying vec3 vN, vTint; flat varying vec4 vGrid, vMid; flat varying vec3 vFacing; varying vec3 vHaze;
 #define DAY_K uDayK.z
