@@ -15,14 +15,14 @@ await new Promise(r => setTimeout(r, 6000));
 for (const id of ids) {
   const n = errors.length; let said = null;
   try {
-    await p.evaluate(id => window.__game.emit ? 0 : 0, id);
-    await p.evaluate(async id => { const G = window.__game; G.begin({ mode: 'mission', mission: id }); }, id);
+    await p.evaluate(id => window.__game.missions.brief(id), id); await p.waitForFunction(id => !document.getElementById('mission-brief').hidden && window.__game.missions.briefed?.id === id && !!window.__game.missions.briefed.phases, { timeout: 60000, polling: 200 }, id);
+    await new Promise(r => setTimeout(r, 1500)); await p.evaluate(() => document.getElementById('br-launch').click());
     await p.waitForFunction(id => window.__game.missions.run?.mission?.id === id && window.__game.started && window.__game.areas.at === 'fire', { timeout: 120000, polling: 250 }, id);
     await new Promise(r => setTimeout(r, secs * 1000));
     said = await p.evaluate(() => { const G = window.__game, C = G.combat; return { at: G.areas.at, goal: document.getElementById('goal')?.textContent ?? '', foes: C.enemies.filter(e => e.alive).length, boss: !!C.boss, y: Math.round(G.flight.pos.y), calls: G.renderer.info.programs.length }; });
     await p.screenshot({ path: `${root}/shots/joined-${id}.jpg`, type: 'jpeg', quality: 80 });
   } catch (e) { said = String(e.message).slice(0, 200); }
   check(id, said?.at === 'fire' && errors.length === n, JSON.stringify(said) + ' ' + errors.slice(n, n + 3).join(' | '));
-  await p.evaluate(() => { const G = window.__game; try { G.toTitle?.() ?? G.quit?.(); } catch (e) { /* the next begins from here */ } }).catch(() => {}); await new Promise(r => setTimeout(r, 1500));
+  await p.evaluate(() => { const G = window.__game; G.end?.(); }).catch(() => {}); await new Promise(r => setTimeout(r, 1500));
 }
 check('nothing was asked for that is not there', gone.size === 0, [...gone].slice(0, 8).join(' ')); check('no page errors', !errors.length, errors.slice(0, 4).join(' | ')); console.log(fails ? `${fails} FAILED` : 'all checks passed'); await b.close(); server.close(); process.exit(fails ? 1 : 0);
