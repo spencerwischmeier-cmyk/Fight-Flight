@@ -27,7 +27,7 @@ const L = {
 };
 export const chosen = only => (!only || only === 'all' ? Object.keys(L) : only.split(',')).flatMap(k => L[k] ?? []);
 // which of the frames of each is the picture (without a word: the first)
-const BEST = { 'window-cleaners': 'b', 'founders-night': 'j', 'wide-load': 'c', 'extension-cord': 'b', 'speed-limit': 'f', candlepower: 'd', timber: 'e', 'the-crown': 'd' };
+const BEST = { 'window-cleaners': 'b', 'founders-night': 'j', 'wide-load': 'c', 'extension-cord': 'b', 'speed-limit': 'f', candlepower: 'd', timber: 'd', 'the-crown': 'd' };
 if (globalThis.process?.argv?.[1]?.endsWith('act7pics.mjs') && process.argv[2] === 'save') {
   const { spawnSync } = await import('node:child_process'), fs = await import('node:fs');
   for (const id of (process.argv[3] ?? Object.keys(L).join()).split(',')) { const f = `shots/${process.env.TAG ?? 'pp'}-${id}${BEST[id] ? '-' + BEST[id] : ''}.jpg`, name = `${id}${process.env.NEW ?? '-2'}`; if (!fs.existsSync(f)) { console.log('no', f); continue; }
