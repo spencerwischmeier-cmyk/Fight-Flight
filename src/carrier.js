@@ -14,7 +14,7 @@ import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { hurtRoom } from './ships.js';
 import { friendSteps, shade, CASTS } from './carrier-escort.js';
 import { DeckClose } from './carrier-deck.js';
-import { DECK, DISHES, LAMPS, PARKED, deckAt, runX, solid, carrierSteps, buildCarrierHull, buildCarrierPiece } from './carrier-shape.js';
+import { DECK, DISHES, LAMPS, MAST_DOWN, PARKED, deckAt, runX, solid, carrierSteps, buildCarrierHull, buildCarrierPiece } from './carrier-shape.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 const NEAR = 2400, SMALL = 900, SEEN = 26000, REACH = 175;          // nearer than this to the camera: the full hull and its squadron; wires and shield; past this it is not drawn (m)
@@ -75,7 +75,7 @@ export class Carrier {
 
   place(o = {}) {
     this.build();
-    this.pos.set(o.x ?? 0, 0, o.z ?? 0); this.heading = wrapPi(o.heading ?? 0); this.speed = o.speed ?? 0; this.on = true; this.age = 0; this.up = 0; this.steam = -99; this.shield = null; this.easy = 4; this.last.set(0, 1e6, 0); this.hold(-1);
+    this.pos.set(o.x ?? 0, 0, o.z ?? 0); this.heading = wrapPi(o.heading ?? 0); this.speed = o.speed ?? 0; this.alone = !!o.alone; MAST_DOWN.value = 0; this.on = true; this.age = 0; this.up = 0; this.steam = -99; this.shield = null; this.easy = 4; this.last.set(0, 1e6, 0); this.hold(-1);
     this._place(); return this;
   }
   remove() { this.on = false; this.hide(); }
@@ -109,7 +109,7 @@ export class Carrier {
     if (!P.dead && !(P.invuln > 0) && !this.easy && was.lengthSq() < (REACH + 60) ** 2) {
       if (_b.lengthSq() < REACH ** 2) for (let i = 1; i <= n && what < 2; i++) { _l.lerpVectors(was, _b, i / n); if (solid(_l.x, _l.y, _l.z, 0.3)) what = 2; else if (solid(_l.x, _l.y, _l.z, 1.8)) what = 1; }
     }
-    if (!what && !P.dead && !(P.invuln > 0) && P.pos.y < 75) for (const [x, z, k] of ESCORTS) if (Math.abs(_b.x - x) < 7 * k && Math.abs(_b.z - z) < LONG_ESCORT * k && _b.y < (_b.z - z < -30 * k || _b.z - z > 40 * k ? 9 : 21) * k) what = 2;
+    if (!what && !P.dead && !(P.invuln > 0) && P.pos.y < 75 && !this.alone) for (const [x, z, k] of ESCORTS) if (Math.abs(_b.x - x) < 7 * k && Math.abs(_b.z - z) < LONG_ESCORT * k && _b.y < (_b.z - z < -30 * k || _b.z - z > 40 * k ? 9 : 21) * k) what = 2;
     was.copy(_b);
     if (what === 2) { C.emit('crash', Math.round(P.speed), 'ship'); C._hurt(100, 'crash'); }
     else if (what === 1 && C.now >= this.hurtT) { this.hurtT = C.now + 0.9; C.emit('crash', Math.round(P.speed), 'ship'); C._strike(P.pos, 2, P.vel); C._hurt(18 * (C.up?.hit ?? 1), 'crash'); }
@@ -157,7 +157,8 @@ export class Carrier {
     if (this.up !== was) this._lay(this.panel, () => this._panels());
     if (this.held >= 0 || this.wasHeld !== this.held) { this._lay(this.rope, () => this._ropes()); this.wasHeld = this.held; }
     this.wake.material.uniforms.uWay.value[0].set(this.run, this.speed, force(this.speed)); foamLight();
-    this.squad.visible = near; this.panel.visible = this.rope.visible = small; this.guard.visible = this.dish.visible = true;
+    this.squad.visible = near; this.panel.visible = this.rope.visible = small; this.guard.visible = !this.alone; this.dish.visible = true;          // (alone: in a river, without her escorts, mission 69)
+    { const G = this.wake.geometry, own = G.userData.own ??= buildWake([[0, -141, 19.2, 291, 1750]]).index.count; G.setDrawRange(0, this.alone ? own : Infinity); }
     for (const m of this.pieces) if (m.visible) m.matrixWorld.copy(this.body);
     if (this.close.on) {          // (an escort near the eye wears her finer shape: 4,000 triangles for 1,700)
       this.toShip(camera.position, _b); let by = 1e9; for (const [x, z] of ESCORTS) by = Math.min(by, Math.hypot(_b.x - x, _b.y, _b.z - z));
@@ -187,7 +188,7 @@ export class Carrier {
       // (the two rows of lamps along the landing run: carrier-deck.js draws them within 1,100 m. Beyond that there were none, and at night and in the storm she was four dots on a black sea to whoever looked for her from two kilometres, round 28)
       const dark = this.close.u.uLights.value; if (d > 1100 && d < 7000 && dark > 0.3) { const k = clamp(2400 / d, 0.4, 1) * (0.75 + 0.25 * dark), y = d * 0.0021; for (let i = 0; i < 10; i++) for (const s of [-1, 1]) { const zz = D.run.z0 - 4 - i * 21.5; lamp(runX(zz) + s * D.half, D.y + 0.3, zz, y, 8.5 * k, 7.8 * k, 6 * k); } }
       const w = z * 1.6; lamp(...LAMPS.right, w, 0.6, 7, 1.6); lamp(...LAMPS.left, w, 8, 0.7, 0.5); lamp(...LAMPS.tail, w, 7, 6.6, 5.6); if (now % 1.6 < 0.8) lamp(...LAMPS.top, w * 1.3, 11, 1, 0.5);
-      for (const [x, zz, k] of ESCORTS) {          // (her escorts: masthead, stern, red to port and green to starboard; from near by the lamps of her flight deck and over the hangar's doors)
+      if (!this.alone) for (const [x, zz, k] of ESCORTS) {          // (her escorts: masthead, stern, red to port and green to starboard; from near by the lamps of her flight deck and over the hangar's doors)
         lamp(x, 33.6 * k, zz - 11.9 * k, w * 1.2, 7, 6.6, 5.6); lamp(x, 9.2 * k, zz + 65.4 * k, w, 6, 5.6, 4.6); if (now % 2.2 < 0.2) lamp(x, 28.4 * k, zz - 11.9 * k, w, 9, 0.8, 0.4); lamp(x + 7.5 * k, 15.8 * k, zz - 18.4 * k, w, 0.5, 6, 1.4); lamp(x - 7.5 * k, 15.8 * k, zz - 18.4 * k, w, 7, 0.6, 0.4);
         const e = Math.hypot(_b.x - x, _b.y, _b.z - zz); if (e < 1500) { const q = Math.max(0.24, e * 0.0007); for (const s of [1, -1]) { lamp(x + s * 3.4 * k, 11.9 * k, zz + 43.6 * k, q, 5, 3.8, 2.2); for (let i = 0; i < 4; i++) lamp(x + s * 6.3 * k, 5.95 * k, zz + (46 + i * 5.6) * k, q * 0.7, 1.2, 2.6, 5.2); } }
       }
@@ -205,7 +206,7 @@ export class Carrier {
         if (K.on) soft(at, 1.1 + q * 3, a, 1 + 3 * q); else { S.add(at, 0.8 + q * 2.3, 0, 0, 0, a, i, 1, 1.05); S.streak?.(this.body.elements[8] * (1 + 3 * q), 0.1, this.body.elements[10] * (1 + 3 * q)); }
       }
     }
-    if (K.on && this.speed > 5) for (const [x, zz, k] of ESCORTS) if (Math.hypot(_b.x - x, _b.y, _b.z - zz) < 1500) {          // (the escorts are livelier: they put their noses in more often)
+    if (K.on && this.speed > 5 && !this.alone) for (const [x, zz, k] of ESCORTS) if (Math.hypot(_b.x - x, _b.y, _b.z - zz) < 1500) {          // (the escorts are livelier: they put their noses in more often)
       const dip = 0.5 + 0.5 * Math.sin(now * 0.9 + x); for (let i = 0; i < PLUMES; i++) {
         const q = (now * 0.8 + i / PLUMES) % 1, s = i % 2 ? 1 : -1, w = 0.6 + 0.4 * Math.sin(i * 5.3);
         soft(this.toWorld([x + s * (0.8 + q * (4 + 3 * w)), 0.9 + 4 * q * (1 - q) * (1.1 + 2.6 * w * dip), zz + (-61.5 + q * (11 + 8 * w)) * k], _a), 0.9 + q * 2.6, Math.sin(q * Math.PI) * (0.06 + 0.24 * dip) * w, 1 + 3 * q);

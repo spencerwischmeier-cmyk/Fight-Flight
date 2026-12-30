@@ -3,7 +3,7 @@
 // stands on it, and the people. Three shaders that share one sort of light: the same sun, sky and haze as the land's.
 import * as THREE from 'three';
 import { FAR_PARS } from './effects.js';
-import { DECK } from './carrier-shape.js';
+import { DECK, MAST_DOWN, MAST_GLSL } from './carrier-shape.js';
 import { AIR_GLSL } from './air.js';
 import { HELI } from './carrier-heli.js';
 
@@ -208,7 +208,7 @@ void main() {
 // ---------------------------------------------------------------- what stands on it
 // aCol: the colour (square roots, a byte each) and what it is: 0 matt, 1 gloss, 2 glass, 3 lit after dark, 4 tyre, 5 net, 6 the shuttle, 7 bare steel, 100 to 200 cloth, more toward its loose end
 export const FIT_VERT = /* glsl */`
-attribute vec4 aCol; attribute vec2 aPlan; varying vec3 vShip, vW, vN, vCol; varying vec2 vPlan; varying float vKind, vThin; uniform float uTime, uShuttle, uWet, uLights; uniform vec2 uVeilRes, uHinge; uniform vec4 uTow, uWingAt, uHeli;
+attribute vec4 aCol; attribute vec2 aPlan; ${MAST_GLSL}varying vec3 vShip, vW, vN, vCol; varying vec2 vPlan; varying float vKind, vThin; uniform float uTime, uShuttle, uWet, uLights; uniform vec2 uVeilRes, uHinge; uniform vec4 uTow, uWingAt, uHeli;
 #ifdef CREW
 attribute vec4 aLimb, iAt, iPose, iArms; attribute vec3 iTone, iLegs;
 vec2 turn2(vec2 a, float t) { float c = cos(t), s = sin(t); return vec2(a.x * c - a.y * s, a.x * s + a.y * c); }
@@ -251,6 +251,9 @@ void main() {
   // rails, wires and ladders (201 to 249: how thick, in millimetres over 200): never thinner than most of a pixel, or
   // they are drawn as dashes; and not at all where they would be a fifth of one
   if (vKind > 200.5 && vKind < 249.5) { float r = (vKind - 200.0) * 0.001, w = length((modelMatrix * vec4(p, 1.0)).xyz - cameraPosition) / (projectionMatrix[1][1] * uVeilRes.y); p += n * (r < 0.2 * w ? 0.0 : max(0.0, min(w, 5.0 * r) - r)); vThin = clamp(1.0 - r / max(w, 1e-4), 0.0, 0.75); if (r < 0.2 * w) p -= n * r; vKind = 0.0; }
+#endif
+#ifndef CREW
+  p = mastDown(p);
 #endif
   vShip = p;
 #ifndef CREW
@@ -340,7 +343,7 @@ void main() {
 export function deckUniforms(far, world, atmo) {
   const v = value => ({ value }), S = world?.shared ?? {};
   return {
-    ...far, uSkyLut: S.uSkyLut ?? v(atmo?.texture ?? null), uSunDir: S.uSunDir ?? v(new THREE.Vector3(0, 1, 0)), uSunAz: S.uSunAz ?? v(new THREE.Vector2(1, 0)), uNoise: v(world?.noise ?? null), uMask: v(null), uPhoto: v(null), uHas: v(0),
+    ...far, uMast: MAST_DOWN, uSkyLut: S.uSkyLut ?? v(atmo?.texture ?? null), uSunDir: S.uSunDir ?? v(new THREE.Vector3(0, 1, 0)), uSunAz: S.uSunAz ?? v(new THREE.Vector2(1, 0)), uNoise: v(world?.noise ?? null), uMask: v(null), uPhoto: v(null), uHas: v(0),
     uSunE: v(new THREE.Vector3(3, 2.6, 2)), uAmb: v(new THREE.Vector3(0.3, 0.4, 0.5)), uSunShip: v(new THREE.Vector3(0, 1, 0)), uTurn: v(new THREE.Matrix3()), uLights: v(1), uWet: v(0), uTime: v(0), uFire: v(0), uFireAt: v(new THREE.Vector3()), uFar: v(1300), uShuttle: v(0), uTow: v(new THREE.Vector4(11.8, 70, 0, 1.92)), uWingAt: v(new THREE.Vector4()), uHinge: v(new THREE.Vector2(3, 2)), uHeli: v(new THREE.Vector4()), uJet: v(new THREE.Vector4(0, 999, 0, 0)), uJetSize: v(new THREE.Vector3(16, 11, 0)), uHazeB: far?.uHazeB ?? v(0), uHaze: far?.uHaze ?? v(new THREE.Vector3(0.4, 0.45, 0.5)),
   };
 }
