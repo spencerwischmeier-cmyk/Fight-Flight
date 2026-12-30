@@ -93,7 +93,7 @@ void main() {
 }`;
 
 export class Boats {
-  constructor(kit) { this.kit = kit; this.list = []; this.kinds = {}; this.glow = 1; this.homely = true; this.T = kit.THREE; this.nth = 0; }
+  constructor(kit) { this.kit = kit; this.list = []; this.kinds = {}; this.glow = 1; this.homely = true; this.T = kit.THREE; this.nth = 0; this.sizes = BOATS; this.far = SEE; }
   // (made in steps with the country)
   *build() {
     const T = this.T, kit = this.kit;
@@ -103,12 +103,16 @@ export class Boats {
       const m = new T.Mesh(g, boatLook(kit, kind)); m.name = `boats: ${kind}`; m.frustumCulled = false; m.visible = false; kit.group.add(m); g.instanceCount = 0;
       this.kinds[kind] = { m, g, n: 0, most, at: many(T, g, 'iAt', 4, most), how: many(T, g, 'iHow', 4, most), look: many(T, g, 'iLook', 4, most), shade: many(T, g, 'aShade', 2, most, Uint8Array, true), triangles: b.idx.length / 3 }; yield;
     }
+    this._wakes();
+  }
+  _wakes() {
+    const T = this.T, kit = this.kit;
     const g = new T.BufferGeometry(), V = WAKES * (SEG + 1) * 2, idx = []; for (let w = 0; w < WAKES; w++) for (let i = 0; i < SEG; i++) { const o = (w * (SEG + 1) + i) * 2; idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); } const at = (n, s) => { const a = new T.BufferAttribute(new Float32Array(V * s), s); a.setUsage(T.DynamicDrawUsage); g.setAttribute(n, a); return a; };
     this.w = { p: at('position', 3), on: at('aOn', 4), like: at('aLike', 4), g, u: { ...lightFor(kit), uGlow: { value: 0 } } }; g.setIndex(new T.BufferAttribute(new Uint16Array(idx), 1)); g.setDrawRange(0, 0);
     const m = this.w.m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'wakes', vertexShader: WAKE_VERT, fragmentShader: WAKE_FRAG, uniforms: this.w.u, ...over(T) }))); m.name = 'wakes'; m.frustumCulled = false; m.renderOrder = 20; m.visible = false; kit.group.add(m);
   }
   put(kind, o = {}) {
-    const K = BOATS[kind]; if (!K) { console.warn(`No boat is called ${kind}`); kind = 'fisher'; }
+    const K = this.sizes[kind]; if (!K) { console.warn(`No boat is called ${kind}`); kind = Object.keys(this.sizes)[1]; }
     const own = (this.nth++ * 0.618034) % 1, b = { kind, x: 0, z: 0, y: 0, h: 0, v: 0, deep: 0.35, lamp: 0, nets: 1, wave: 0, load: 'catch', crew: 1, burn: 0, down: 0, show: true, ours: false, ...o, own: o.paint ?? own, _n: o.nets ?? 1, _w: 0, _t: 9, _l: 255, _o: 255, _trail: null, _fire: null, _seen: -1 }; this.list.push(b); return b;
   }
   drop(b) { const i = this.list.indexOf(b); if (i >= 0) this.list.splice(i, 1); if (b?._fire) { this.kit.scenery.fires?.drop(b._fire); b._fire = null; } }
@@ -118,12 +122,12 @@ export class Boats {
   update(camera, time, dt) {
     const kit = this.kit, h = kit.heightAt, L = kit.land, see = lens(camera), dark = clamp01(((kit.lamps?.value ?? 0) - 3.4) / 2.6) * (kit.night?.() ?? 1), G = this.w.u.uGlow.value = this.glow * dark * 1.25; let nw = 0; for (const k in this.kinds) this.kinds[k].n = 0;
     for (const b of this.list) {
-      if (!b.show || b.ours && !this.homely || b.down >= 1) { b._trail = null; continue; } const K = BOATS[b.kind], S = this.kinds[b.kind], far = SEE[b.kind];
-      const d = see(b.x, b.y + 2, b.z, K.long * 0.6, far); b._seen = d; b.y = Math.max(0, h(b.x, b.z)); b._n += (b.nets - b._n) * Math.min(1, dt * 6); b._w += (b.wave - b._w) * Math.min(1, dt * 6);
+      if (!b.show || b.ours && !this.homely || b.down >= 1) { b._trail = null; continue; } const K = this.sizes[b.kind], S = this.kinds[b.kind], far = this.far[b.kind];
+      const d = see(b.x, b.y + 2, b.z, K.long * 0.6, far); b._seen = d; b.y = b.lift ?? Math.max(0, h(b.x, b.z)); b._n += (b.nets - b._n) * Math.min(1, dt * 6); b._w += (b.wave - b._w) * Math.min(1, dt * 6);
       if (d >= 0 && S.n < S.most) {
         const n = S.n++, o = n * 4, t = time + b.own * 60, small = 9 / K.long; if ((b._t += dt) > 1.5) { b._t = 0; b._l = (L.litAt?.(b.x, b.z) ?? 1) * 255; b._o = (L.openAt?.(b.x, b.z) ?? 1) * 255; }
         const A = S.at.array, H = S.how.array, W = S.look.array; A[o] = b.x + MID; A[o + 1] = b.y + K.draught * (1 - b.deep) * 0.75 - K.draught * 0.45 - b.down * (K.high + 1.5) + 0.05 * Math.sin(t * 1.3); A[o + 2] = b.z + MID; A[o + 3] = b.h;
-        H[o] = (0.035 * Math.sin(t * 1.1) + 0.02 * Math.sin(t * 2.3)) * small + b.down * 0.5 * (b.own < 0.5 ? 1 : -1); H[o + 1] = 0.012 * Math.sin(t * 0.9 + 1) * small + (b.kind === 'longboat' || b.kind === 'gunboat' || b.kind === 'fisher' ? Math.min(b.v, 20) * 0.0032 : 0) + b.down * 0.35; H[o + 2] = b._n; H[o + 3] = b._w;
+        H[o] = (0.035 * Math.sin(t * 1.1) + 0.02 * Math.sin(t * 2.3)) * small + b.down * 0.5 * (b.own < 0.5 ? 1 : -1) + (b.heel ?? 0); H[o + 1] = 0.012 * Math.sin(t * 0.9 + 1) * small + (b.kind === 'longboat' || b.kind === 'gunboat' || b.kind === 'fisher' ? Math.min(b.v, 20) * 0.0032 : 0) + b.down * 0.35 + (b.tip ?? 0); H[o + 2] = b._n; H[o + 3] = b._w;
         W[o] = LOADS[b.load] ?? 0; W[o + 1] = b.own; W[o + 2] = clamp01(b.burn * 1.4); W[o + 3] = b.crew && b.burn < 0.4 && b.down < 0.05 ? 1 : 0; S.shade.array[n * 2] = b._l; S.shade.array[n * 2 + 1] = b._o;
       }
       if (b.burn > 0.02 && b.down < 0.9 || b._fire) { const F = kit.scenery.fires; if (F) { if (b.burn > 0.02 && b.down < 0.9) { const f = b._fire ??= F.put({ x: b.x, z: b.z, y: b.y + 1, wide: K.wide * 0.8 + 1.2, high: 5 + K.long * 0.22, smoke: 0.4 + K.long / 60 }); f.x = b.x; f.z = b.z; f.y = b.y + 1 - b.down * K.high; f.k = b.burn * (1 - b.down); } else { F.drop(b._fire); b._fire = null; } } }
