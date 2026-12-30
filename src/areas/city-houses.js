@@ -1,10 +1,11 @@
 // Every house of Halcyon as plain numbers (act 7, TOWERS): where it stands, how high, how wide, which front it wears, what lies on its roof. One long list, sixteen numbers a piece (a tower is one to eight pieces: foot, shaft, steps, crown, tanks). No page, no
 // three.js: runs in Node (what is hit: city-solid.js) and on the page (what is seen: city-towers.js). The same dice every time. Metres from the country's middle, x to the east, z to the south. The lots are LAND's (city-plan.js).   docs/CITY-TOWERS.md
-//   houses(ground) -> { P: Float32Array (N numbers each), n, chunks, lamps, tall, charter, hits (x, z, foot, height, half width, half depth, cos, sin, is it One Charter Place) }      all of them; ground(x, z): metres over the water
+//   houses(ground) -> { P: Float32Array (N numbers each), n, chunks, lamps, tall, hits (x, z, foot, height, half width, half depth, cos, sin, is it One Charter Place) }      all of them; ground(x, z): metres over the water
+//   housesIn(ground)     the same as a generator that stops for breath
 //   towers()                                                                                 the same form, only what a jet can meet: the Stacks, the Glasshouse, the Spire, One Charter Place
 import { BLOCKS, LEVEL, QUARTER, riverX } from './city-plan.js';
 export const N = 8;
-// a piece: x, z, foot, height | half its width and depth (each in whole steps of 5 cm: width + 4096 * depth), which way it lies (radians), look (front + 16 * quarter + 128 * roof + 512 * kind + 4096 * its seed, 0 to 255 + 2^20 if it is of One Charter Place), colour (three bytes, 128: as the picture has it)
+// a piece: x, z, foot, height | half its width and depth (each in whole steps of 5 cm: width + 4096 * depth), which way it lies (radians), look (front + 16 * quarter + 128 * roof + 512 * kind + 4096 * its seed, 0 to 255 + 2^20 if it is of One Charter Place, 2^21 if its foot), colour (three bytes, 128: as the picture has it)
 export const BOX = 0, ROUND = 1, GABLE = 2;                                      // shapes
 export const WALL = 0, MAST = 1, PLAIN = 2, CROWN = 3, TILES = 4, SHED = 5;      // kinds (WALL: windows; PLAIN: a painted box; CROWN: one that is lit from inside after dark; TILES: a gable with a tiled roof)
 export const FRONT = { glass: 0, bronze: 1, stone: 2, brick: 3, balconies: 4, concrete: 5, oldtown: 6, roofs: 7, mirror: 8, black: 9, ribbon: 10, fins: 11, plaster: 12 };
@@ -93,22 +94,26 @@ function known() {
   r1(0, 22, 170, 'glass', t, { roof: 3 }); r1(0, 300, 90, 'mirror', t); r1(300, 190, 76, 'mirror', t); r1(490, 120, 60, 'mirror', t); r1(610, 22, 88, 'ribbon', [1, 1, 1], { kind: CROWN }); r1(632, 78, 38, 'fins', t); r1(710, 14, 50, 'ribbon', [1, 1, 1], { kind: CROWN }); r1(724, 66, 16, 'plaster', [0.62, 0.64, 0.66], { kind: PLAIN }); r1(790, 90, 6, 'plaster', [0.5, 0.5, 0.52], { kind: MAST });
   for (const h of [300, 490, 632, 724, 800, 879]) for (let i = 0; i < (h > 750 ? 1 : 3); i++) lamps.push([s.x + (h > 750 ? 0 : Math.cos(i * 2.1) * 44 * (h < 600 ? 1 : 0.6)), y + h + 2, s.z + (h > 750 ? 0 : Math.sin(i * 2.1) * 44 * (h < 600 ? 1 : 0.6)), h > 850 ? 2 : 0]);
   tall.push({ x: s.x, z: s.z, h: y + 880, w: 90, d: 90, a: 0, q: Q, front: 'spire' });
-  Q = QUARTER.glasshouse; const c = CHARTER, k = [0.10, 0.105, 0.115], g = LEVEL.glasshouse - 1, CUT = 90; put(BOX, c.x, c.z, 0, g, CUT, c.w, c.d, 'black', k, { roof: 1, s: 0.2 }); const from = list.length, tier = (h0, h, w, d) => put(BOX, c.x + (c.w - w) / 2, c.z + (c.d - d) / 2, 0, g + h0, h, w, d, 'black', k, { roof: 1, s: 0.2 }); tier(CUT, 430 - CUT, c.w, c.d); tier(430, 190, c.w, 54); tier(620, 100, 44, 44); lamps.push([c.x + 38, g + 721, c.z + 38, 3], [c.x - 4, g + 721, c.z + 38, 3], [c.x + 38, g + 721, c.z - 4, 3]);      // (the lowest ninety metres are a piece of their own: they stay when it is felled, mission 67. Set back twice, and one corner sheer from the street to the top: the red line runs up it)
-  for (const q of list.slice(from)) q.charter = true; tall.push({ x: c.x, z: c.z, h: g + 720, w: c.w, d: c.d, a: 0, q: Q, front: 'black' });
+  Q = QUARTER.glasshouse; const c = CHARTER, k = [0.10, 0.105, 0.115], g = LEVEL.glasshouse - 1, CUT = 90; put(BOX, c.x, c.z, 0, g, CUT, c.w, c.d, 'black', k, { roof: 1, s: 0.2 }); list.at(-1).charter = 2; const from = list.length, tier = (h0, h, w, d) => put(BOX, c.x + (c.w - w) / 2, c.z + (c.d - d) / 2, 0, g + h0, h, w, d, 'black', k, { roof: 1, s: 0.2 }); tier(CUT, 430 - CUT, c.w, c.d); tier(430, 190, c.w, 54); tier(620, 100, 44, 44); lamps.push([c.x + 38, g + 721, c.z + 38, 3], [c.x - 4, g + 721, c.z + 38, 3], [c.x + 38, g + 721, c.z - 4, 3]);      // (the lowest ninety metres are a piece of their own: they go down under it when it is felled, mission 67. Set back twice, and one corner sheer from the street to the top: the red line runs up it)
+  for (const q of list.slice(from)) q.charter = 1; tall.push({ x: c.x, z: c.z, h: g + 720, w: c.w, d: c.d, a: 0, q: Q, front: 'black' });
 }
-function packed() {
+// (in steps: a second of a phone's time otherwise)
+function* packed() {
   // place by place, in each the shapes one after the other, in each shape what is seen from everywhere first
-  const key = q => Math.floor((q.x + 32768) / CHUNK) * 256 + Math.floor((q.z + 32768) / CHUNK); for (const q of list) q.key = key(q); list.sort((a, b) => a.key - b.key || a.shape - b.shape || a.cls - b.cls || a.x - b.x);
-  const P = new Float32Array(list.length * N), chunks = [], charter = [], hits = []; let c = null;
-  for (let i = 0; i < list.length; i++) {
-    const q = list[i], o = i * N, t = q.tint, by = v => Math.max(0, Math.min(255, Math.round(v * 128))); P[o] = q.x; P[o + 1] = q.z; P[o + 2] = q.y; P[o + 3] = q.h; P[o + 4] = Math.round(q.hw * 20) + 4096 * Math.round(q.hd * 20); P[o + 5] = q.a; P[o + 6] = q.look + (q.charter ? 1048576 : 0); P[o + 7] = by(t[0]) + 256 * by(t[1]) + 65536 * by(t[2]); if (q.hit) hits.push(q.x, q.z, q.y, q.h, q.hw, q.hd, q.c, q.s, q.charter ? 1 : 0);
-    if (q.charter) charter.push(i);
-    if (!c || c.key !== q.key) chunks.push(c = { key: q.key, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y0: 1e9, y1: 0, runs: [] }); const r = Math.hypot(q.hw, q.hd); c.x0 = Math.min(c.x0, q.x - r); c.x1 = Math.max(c.x1, q.x + r); c.z0 = Math.min(c.z0, q.z - r); c.z1 = Math.max(c.z1, q.z + r); c.y0 = Math.min(c.y0, q.y); c.y1 = Math.max(c.y1, q.y + q.h);
-    const l = c.runs.at(-1); if (l && l.shape === q.shape && l.cls === q.cls) l.to = i + 1; else c.runs.push({ shape: q.shape, cls: q.cls, from: i, to: i + 1 });
+  const by = new Map(), all = list; for (let i = 0; i < all.length; i++) { const q = all[i], k = Math.floor((q.x + 32768) / CHUNK) * 256 + Math.floor((q.z + 32768) / CHUNK); let l = by.get(k); if (!l) by.set(k, l = []); l.push(q); if (i % 4000 === 3999) yield; }
+  const P = new Float32Array(all.length * N), chunks = [], hits = [], keys = [...by.keys()].sort((a, b) => a - b); let i = 0, n = 0; yield;
+  for (const key of keys) {
+    const l = by.get(key).sort((a, b) => a.shape - b.shape || a.cls - b.cls || a.x - b.x), c = { key, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y0: 1e9, y1: 0, runs: [] }; chunks.push(c);
+    for (const q of l) {
+      const o = i * N, t = q.tint, by1 = v => Math.max(0, Math.min(255, Math.round(v * 128))); P[o] = q.x; P[o + 1] = q.z; P[o + 2] = q.y; P[o + 3] = q.h; P[o + 4] = Math.round(q.hw * 20) + 4096 * Math.round(q.hd * 20); P[o + 5] = q.a; P[o + 6] = q.look + 1048576 * (q.charter ?? 0); P[o + 7] = by1(t[0]) + 256 * by1(t[1]) + 65536 * by1(t[2]); if (q.hit) hits.push(q.x, q.z, q.y, q.h, q.hw, q.hd, q.c, q.s, q.charter ? 1 : 0);
+      const r = Math.hypot(q.hw, q.hd); c.x0 = Math.min(c.x0, q.x - r); c.x1 = Math.max(c.x1, q.x + r); c.z0 = Math.min(c.z0, q.z - r); c.z1 = Math.max(c.z1, q.z + r); c.y0 = Math.min(c.y0, q.y); c.y1 = Math.max(c.y1, q.y + q.h); const u = c.runs.at(-1); if (u && u.shape === q.shape && u.cls === q.cls) u.to = i + 1; else c.runs.push({ shape: q.shape, cls: q.cls, from: i, to: i + 1 }); i++;
+    }
+    c.x = (c.x0 + c.x1) / 2; c.z = (c.z0 + c.z1) / 2; c.y = (c.y0 + c.y1) / 2; c.r = Math.hypot(c.x1 - c.x0, c.z1 - c.z0, c.y1 - c.y0) / 2; if ((n += l.length) > 1500) { n = 0; yield; }
   }
-  for (const c of chunks) { c.x = (c.x0 + c.x1) / 2; c.z = (c.z0 + c.z1) / 2; c.y = (c.y0 + c.y1) / 2; c.r = Math.hypot(c.x1 - c.x0, c.z1 - c.z0, c.y1 - c.y0) / 2; }
-  const out = { P, n: list.length, chunks, lamps, tall, charter, hits: Float32Array.from(hits) }; list = []; lamps = []; tall = []; return out;
+  return { P, n: all.length, chunks, lamps, tall, hits: Float32Array.from(hits) };
 }
-const fill = names => { list = []; lamps = []; tall = []; known(); for (const n of names) { Q = QUARTER[n]; for (const b of BLOCKS[n]) BUILD[n](b); } return packed(); };
-let few = null; export const towers = () => few ??= fill(['stacks', 'glasshouse']);
-export const houses = ground => { land = ground; return fill(Object.keys(BUILD)); };
+function* fill(names) { list = []; lamps = []; tall = []; known(); for (const n of names) { const B = BLOCKS[n]; yield; for (let i = 0; i < B.length; i++) { Q = QUARTER[n]; BUILD[n](B[i]); if (i % 60 === 59) yield; } } const out = yield* packed(); list = []; lamps = []; tall = []; return out; }
+const whole = it => { let r; do r = it.next(); while (!r.done); return r.value; };
+let few = null; export const towers = () => few ??= whole(fill(['stacks', 'glasshouse']));
+export function* housesIn(ground) { land = ground; const all = yield* fill(Object.keys(BUILD)); few = all; return all; }      // (whoever asks for the towers from now on has them out of these)
+export const houses = ground => whole(housesIn(ground));

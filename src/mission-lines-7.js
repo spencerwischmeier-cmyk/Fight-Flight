@@ -49,7 +49,7 @@ Object.assign(LINES_SEVEN, {
 // ======================================================================== 72: Window Cleaners (TOWERS)
 Object.assign(LINES_SEVEN, {
   a72Brief1: a('Twelve towers have something crawling up the glass. Big as a bus, eight legs each.'),
-  v72Brief2: v('Every one of them carries a needle for the roof. I don\'t know what it\'s for yet, and I don\'t like that.'),
+  v72Brief2: v('Each one carries a needle for the roof. I don\'t know what for, and I don\'t like it.'),
   t72Brief3: t('They told the front desk they\'re window cleaners. I\'ve got the work order right here. It\'s laminated.'),
   t72Go: t('Three on the Crescent, hon. Streets are empty, everybody\'s down in the subway. Mind the glass.'),
   a72Lock: a('Your missiles can\'t tell them from the building. It\'s gonna have to be the gun.'),
@@ -251,10 +251,10 @@ Object.assign(LINES_SEVEN, {
   a77Twist: a('Wrong corner! It\'s twisting toward the street. Get the other one, quick!', 'urgent'),
   t77Twist: t('Not the street, not the street, not the street.', 'under her breath, tense'),
   t77Street: t('It\'s going the wrong way. Everybody off Harbor Street, now!', 'loud, shaken'),
-  w77Timber: w('Timber!', 'yelling, thrilled'),
+  w77Timber: w('Timber! Oh, I\'ve always wanted to say that!', 'yelling, thrilled'),
   t77Down: t('Twenty-nine years I\'ve been looking at that thing.', 'quiet, satisfied'),
-  w77Behind: w('Behind you! Dust! Go, go, go!', 'shouting'),
-  t77Dust: t('You\'re in it, hon. Step on it, straight up the river.', 'sharp'),
+  w77Behind: w('Behind you! A wave! A big one! Go, go, go!', 'shouting'),
+  t77Dust: t('It\'s right on your tail, hon. Step on it, straight up the river.', 'sharp'),
   t77Bridges: t('Bridges are closed, nobody\'s on them. Go under, go over, I don\'t care, just go.'),
   v77Cable: v('The Crown\'s cable is down. It\'s drinking from a dry glass now.'),
   a77Win: a('One Charter Place is one Charter reef. Nice cut, Ember One. Come on home.'),
