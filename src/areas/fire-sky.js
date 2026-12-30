@@ -38,7 +38,7 @@ export const SKY = {
     water: [0.026, 0.036, 0.026], glint: 0.6, sea: [0.7, 0], trails: 0.3, ice: 0, veil: [0.34, 0.70, 0.22, 0.76], veilK: 0.52, veilTint: [1.08, 0.98, 0.74], cloudSun: 1.0, cloudAmb: 0.95, lamps: 0.1,
     cloud: { kind: 'sheet', family: 1, rags: 0.9, lift: 1900, dense: 0.5, fill: 0.2, billow: 0.7, clear: 0.45, whole: 0.9, cover: 0.6, thick: [0.05, 0.11] } },
   // 57: the sun has just gone: crimson low in the west, violet over it, and the first dark in the east
-  dusk: { el: 3.0, az: 268, E0: 19, mie: 1.5, ms: 1.6, dust: 0.75, dustTo: [1.46, 0.66, 0.50], belt: 0.70, sat: 1.10, tint: [0.96, 0.78, 0.92], sunTint: [1.42, 0.62, 0.46], disc: 240, stars: 0.12, air: 1.05, landSun: 1.7, landAmb: 3.8, env: 2.7, caps: NONE, under: [0, 0, 0.6],
+  dusk: { el: 3.0, az: 268, E0: 19, mie: 1.5, ms: 1.6, dust: 0.75, dustTo: [1.46, 0.66, 0.50], belt: 0.70, sat: 1.10, tint: [0.96, 0.78, 0.92], sunTint: [1.42, 0.62, 0.46], disc: 240, stars: 0.12, air: 1.05, landSun: 1.7, landAmb: 3.0, env: 2.7, caps: NONE, under: [0, 0, 0.6],
     water: [0.014, 0.030, 0.050], glint: 0.9, sea: [0.7, 0], trails: 0.6, ice: 0, flakes: 0.7, veil: [0.46, 0.72, 0.38, 0.84], veilK: 0.46, veilTint: [1.16, 0.82, 0.92], cloudSun: 1.5, cloudAmb: 1.15, lamps: 0.85,
     cloud: { kind: 'sheet', family: 1, rags: 0.8, lift: 2000, dense: 0.7, fill: 0.25, billow: 0.8, clear: 0.46, whole: 0.84, cover: 0.8, thick: [0.05, 0.13] } },
   // 58: inside the plume, by night. Nothing has a color; the sea and the ground are just paler than what stands on them, and that is all there is between two flashes
