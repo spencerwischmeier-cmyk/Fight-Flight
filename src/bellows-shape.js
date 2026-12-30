@@ -39,10 +39,14 @@ export function platesOf(simple = false) {
 }
 
 // ---------------------------------------------------------------- building: triangles into one bag
-const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _w = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
+const _mt = new THREE.Matrix4(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _w = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
 export class Bag {
   constructor() { this.p = []; this.n = []; this.l = []; this.w = []; this.m = new THREE.Matrix4(); this.nm = new THREE.Matrix3(); this.kind = IRON; this.bone = 0; this.tag = 0; this.ex = 0; this.shade = 1; }
   at(x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) { this.m.compose(_v.set(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1)); this.nm.setFromMatrix4(this.m); return this; }
+  // from where it is, so far along its own ways
+  by(x, y, z) { this.m.multiply(_mt.makeTranslation(x, y, z)); return this; }
+  // a lamp: three faces and a lid
+  lamp(w, h) { const r = w * 0.62, c = k => [Math.sin(k * 2.0944) * r, 0, Math.cos(k * 2.0944) * r]; for (let k = 0; k < 3; k++) { const a = c(k), b = c(k + 1); this.flat(a, b, [b[0], h, b[2]], [a[0], h, a[2]]); } return this; }
   as(kind, bone = this.bone, tag = this.tag, ex = 0, shade = 1) { this.kind = kind; this.bone = bone; this.tag = tag; this.ex = ex; this.shade = shade; return this; }
   _put(v, n, u, w, s) { _v.set(v[0], v[1], v[2]).applyMatrix4(this.m); _n.set(n[0], n[1], n[2]).applyMatrix3(this.nm).normalize(); this.p.push(_v.x, _v.y, _v.z); this.n.push(_n.x, _n.y, _n.z); this.l.push(this.kind, u, w, s); this.w.push(this.bone, this.tag, this.ex); }
   // a triangle whose corners are [place, normal, u, v, shade]: its face looks the way its normals do
@@ -107,26 +111,26 @@ function lungs(G, simple) {
     const L = LUNGAT[k]; G.at(); G.as(SKIN, 0, FIRST_LUNG + k + 1, k); const n = simple ? 12 : 22, m = simple ? 7 : 12, A = (a, e, g) => lungAt(k, a, e, g), N = (a, e) => { const p = A(a, e, 1), q = [p[0] - L.x, (p[1] - L.y) * 0.8, p[2] - L.z], l = Math.hypot(...q); return q.map(v => v / l); };
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 1) / n * TAU, e0 = lerp(-1.35, 1.5, j / m), e1 = lerp(-1.35, 1.5, (j + 1) / m), c = (a, e) => [A(a, e, 0.93), N(a, e), a * 150, e * 190, 1]; G.quad(c(a0, e0), c(a1, e0), c(a1, e1), c(a0, e1)); }
     if (simple) continue; G.as(IRON, 0, 0, 0, 0.8);          // (the iron ribs between the skin and the scales: what is left when it has burst)
-    for (let i = 0; i < 9; i++) { const a = lerp(-2.2, 2.2, i / 8), P = []; for (let j = 0; j <= 9; j++) P.push([...A(a, lerp(-1.3, 1.45, j / 9), 0.965), 5.2]); G.tube(P, 5); }
+    for (let i = 0; i < 9; i++) { const a = lerp(-2.2, 2.2, i / 8), P = []; for (let j = 0; j <= 7; j++) P.push([...A(a, lerp(-1.3, 1.45, j / 7), 0.965), 5.4]); G.tube(P, 4); }
     for (const e of [-0.55, 0.12, 0.8]) { const P = []; for (let j = 0; j <= 14; j++) P.push([...A(lerp(-2.4, 2.4, j / 14), e, 0.955), 4]); G.tube(P, 4); }
   }
 }
 function body(G, simple) {
-  const S = simple ? 0.5 : 1, seg = n => Math.max(8, Math.round(n * S));
+  const S = simple ? 0.36 : 1, seg = n => Math.max(8, Math.round(n * S));
   // the hearth it stands on: a stepped drum with fire behind its arches; the crucible in its hoops; the collar
   G.at().as(IRON); G.lathe([[286, -20], [286, 16], [262, 24], [262, 40, WALL], [250, 66], [214, 78], [206, 80, HEAT, 0.8], [200, 98], [204, 102]], seg(40), { keep: false });
   G.as(CRUST, 0, 0, 0); G.lathe([[176, 92, null, 0.7], [186, 130], [192, 176], [190, 226], [176, 272], [150, 310], [142, 338]], seg(40));
   G.as(IRON); for (const [r, y, h] of [[196, 122, 13], [203, 172, 15], [201, 222, 15], [183, 268, 13]]) G.lathe([[r - 14, y], [r + 6, y + 1], [r + 6, y + h - 1], [r - 14, y + h]], seg(40));
   if (!simple) for (let i = 0; i < 24; i++) { const w = i / 24 * TAU; G.at(Math.sin(w) * 197, 100, -Math.cos(w) * 197, Math.PI - w); G.block(9, 176, 12, 0.8, 0.8, 0, 8); }
   G.at().as(IRON); G.lathe([[140, 312], [168, 320], [176, 330, WALL], [176, 342], [192, 344], [192, 347], [168, 348], [160, 362], [146, 364], [140, 372, JOINT], [128, 386]], seg(32));
-  G.as(LAMP, 0, 0, 0.5); for (let i = 0; i < (simple ? 8 : 26); i++) { const w = i / (simple ? 8 : 26) * TAU; G.at(Math.sin(w) * 190, 351, Math.cos(w) * 190); G.block(2.6, 3.4, 2.6); }
+  G.as(LAMP, 0, 0, 0.5); for (let i = 0; i < (simple ? 6 : 22); i++) { const w = i / (simple ? 6 : 22) * TAU; G.at(Math.sin(w) * 190, 347, Math.cos(w) * 190); G.lamp(3, 4); }
   // the windpipes: out of the top of each lung, up over its shoulder and into the collar
   for (const L of LUNGAT) { G.at().as(JOINT, 0, 0, 0.02); const s = Math.sin(L.w), c = -Math.cos(L.w), P = []; for (let i = 0; i <= (simple ? 5 : 11); i++) { const t = i / (simple ? 5 : 11), r = lerp(266, 152, t), y = 352 + 58 * Math.sin(t * Math.PI) - 16 * t; P.push([s * r, y, c * r, lerp(34, 23, t) * (simple ? 1 : i % 2 ? 1.08 : 0.94)]); } G.tube(P, simple ? 6 : 12); if (!simple) { G.as(IRON); for (let i = 1; i < 11; i += 2) { const t = i / 11, r = lerp(266, 152, t), y = 352 + 58 * Math.sin(t * Math.PI) - 16 * t; G.tube([[s * (r + 4), y - 1, c * (r + 4), lerp(39, 28, t)], [s * (r - 5), y + 1, c * (r - 5), lerp(39, 28, t)]], 12); } } }
   // four feet, between the lungs: built up in blocks, windows in their sides, three claws at the end of each
   for (let k = 0; k < 4; k++) {
     const w = k * Math.PI / 2, s = Math.sin(w), c = -Math.cos(w), put = (r, y, dy = 0) => G.at(s * r, y, c * r, -w, 0, 0) && dy;
     const F = [[205, 0, 92, 128, 118, 0.80, 0.72, -24], [300, 0, 82, 84, 116, 0.84, 0.66, -20], [378, 0, 70, 46, 92, 0.86, 0.62, -14], [206, 128, 74, 92, 86, 0.78, 0.70, -16], [292, 84, 62, 42, 64, 0.84, 0.7, -10], [196, 220, 54, 72, 62, 0.66, 0.6, -22]];
-    for (const [r, y, wide, h, long, t, tz, lean] of F) { put(r, y); G.as(IRON); G.block(wide, h, long, t, tz, 0, -lean * -1); if (simple) continue; const tw = wide * t, tl = long * tz; put(r, y + h); G.as(IRON); G.block(tw + 7, 3.4, tl + 7, 1, 1, 0, lean); G.as(LAMP, 0, 0, 0.3 + 0.1 * k); for (const q of [-1, 1]) for (let i = -2; i <= 2; i++) { put(r, y + h + 3.4); G.block(1.8, 2.6, 1.8, 1, 1, q * (tw / 2 + 2.4), lean + i * tl / 4.4); } }
+    for (const [r, y, wide, h, long, t, tz, lean] of F) { put(r, y); G.as(IRON); G.block(wide, h, long, t, tz, 0, -lean * -1); if (simple) continue; const tw = wide * t, tl = long * tz; put(r, y + h); G.by(0, 0, lean); G.as(IRON); G.block(tw + 7, 3.4, tl + 7); G.as(LAMP, 0, 0, 0.3 + 0.1 * k); for (const q of [-1, 1]) for (let i = -1; i <= 1; i++) { put(r, y + h + 3.4); G.by(q * (tw / 2 + 2.4), 0, lean + i * tl / 2.3); G.lamp(2.2, 3); } }
     if (!simple) for (const q of [-1, 1]) { put(300, 22); G.as(WALL); G.at(s * 300 + c * -q * 40.6, 20, c * 300 - s * -q * 40.6, -w + (q > 0 ? Math.PI / 2 : -Math.PI / 2)); G.block(74, 30, 5, 0.9, 1); G.at(s * 212 + c * -q * 41, 40, c * 212 - s * -q * 41, -w + (q > 0 ? Math.PI / 2 : -Math.PI / 2)); G.block(70, 56, 8, 0.86, 1); }
     G.as(IRON); for (const q of [-1, 0, 1]) { const g = w + q * 0.085, P = []; for (let i = 0; i <= (simple ? 3 : 7); i++) { const t = i / (simple ? 3 : 7), r = 400 + (q ? 58 : 66) * t, y = 34 + 20 * Math.sin(t * 2.4) - 58 * t * t; P.push([Math.sin(g) * r, y, -Math.cos(g) * r, lerp(17, 3, Math.pow(t, 1.6))]); } G.at(); G.tube(P, simple ? 4 : 8); }
     // slag: over a lip on either side of the foot, and down into the lava
@@ -141,7 +145,7 @@ function cranes(G, simple) {
     if (simple) { G.girder(P.filter((q, j) => j % 2 === 1 || j === 0), { up: [s, 0, c], deep: 1.25 }); } else {
       G.girder(P, { up: [s, 0, c], deep: 1.3 }); for (const [ds, dt] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const Q = P.map(([x, y, z, d], j) => { const a = P[Math.max(0, j - 1)], b = P[Math.min(P.length - 1, j + 1)], tr = (b[0] - a[0]) * s + (b[2] - a[2]) * c, ty = b[1] - a[1], l = Math.hypot(tr, ty) || 1, nr = ty / l, ny = -tr / l, e = d * 0.65 * ds, f = d * 0.5 * dt; return [x + s * nr * e - c * f, y + ny * e, z + c * nr * e + s * f, 1.0 + d * 0.055]; }); G.as(IRON, bone, 0); G.tube(Q, 5); }          // (its four chords: what is seen of it from a mile away)
       // the platform on its knee, its lamps, the hook's block and chain at its end
-      const k = P[KNEE]; G.at(k[0] + s * 24, k[1] + 3, k[2] + c * 24, -w); G.block(58, 5, 52, 0.94); G.block(30, 9, 30, 0.9, 0.9, 0, -4, 5); G.as(TRUSS, bone, 0); G.at(); G.girder([[k[0] + s * 44, k[1] + 3, k[2] + c * 44, 10], [k[0] + s * 8, k[1] - 46, k[2] + c * 8, 8]], { up: [s, 0, c] }); G.as(LAMP, bone, 0, 0.7); for (const q of [-1, 1]) for (const f of [-1, 0, 1]) { G.at(k[0] + s * 24 - c * q * 27, k[1] + 8, k[2] + c * 24 + s * q * 27, -w); G.block(1.6, 3, 1.6, 1, 1, 0, f * 22); }
+      const k = P[KNEE]; G.at(k[0] + s * 24, k[1] + 3, k[2] + c * 24, -w); G.block(58, 5, 52, 0.94); G.block(30, 9, 30, 0.9, 0.9, 0, -4, 5); G.as(TRUSS, bone, 0); G.at(); G.girder([[k[0] + s * 44, k[1] + 3, k[2] + c * 44, 10], [k[0] + s * 8, k[1] - 46, k[2] + c * 8, 8]], { up: [s, 0, c] }); G.as(LAMP, bone, 0, 0.7); for (const q of [-1, 1]) for (const f of [-1, 0, 1]) { G.at(k[0] + s * 24 - c * q * 27, k[1] + 8, k[2] + c * 24 + s * q * 27, -w); G.by(0, 0, f * 22); G.lamp(2, 3.4); }
       const e = P.at(-1); G.as(IRON, bone, 0); G.at(e[0], e[1] - 14, e[2], -w); G.block(13, 18, 17, 0.8);
     }
     const e = P.at(-1), long = 74 + 46 * h1(i * 3.7); G.at().as(CHAIN, bone, 0, 5); for (const [dx, dz] of [[2.6, 0], [0, 2.6]]) { const n = [dz ? 1 : 0, 0, dx ? 1 : 0]; G.quad([[e[0] - dx, e[1] - 12, e[2] - dz], n, 0, 0], [[e[0] + dx, e[1] - 12, e[2] + dz], n, 1, 0], [[e[0] + dx, e[1] - 12 - long, e[2] + dz], n, 1, long], [[e[0] - dx, e[1] - 12 - long, e[2] - dz], n, 0, long]); }
@@ -154,7 +158,7 @@ function cranes(G, simple) {
   }
 }
 function neck(G, simple) {
-  const n = simple ? 12 : 24;
+  const n = simple ? 9 : 24;
   for (let i = 0; i < RINGS; i++) {
     const R = ringR(i), bone = B.ring + i, p = i / (RINGS - 1), H = STEP; G.at().as(JOINT, bone, 0, p); G.lathe([[R * 0.86, -13], [R * 0.86, 3]], n); G.as(IRON, bone, 0, p);
     if (simple) { G.lathe([[R * 0.88, 0], [R * 1.05, 1], [R * 1.05, 7], [R * 0.95, 9], [R * 0.95, H - 9], [R * 1.03, H - 7], [R * 1.03, H - 1], [R * 0.82, H]], n); }
@@ -163,7 +167,7 @@ function neck(G, simple) {
       // bolts as large as houses round its foot
       for (let k = 0; k < 12; k++) { const w = k / 12 * TAU; G.at(Math.sin(w) * R * 1.04, 0.5, Math.cos(w) * R * 1.04, w); G.block(5.6, 9.5, 5.6, 0.8); }
       // a gallery on every third, and its lamps
-      if (i % 3 === 1) { G.at().as(IRON, bone, 0, p); G.lathe([[R * 0.95, 24], [R + 11, 24.4], [R + 11, 26], [R * 0.95, 26.4]], n); G.as(TRUSS, bone, 0, 3.2); G.lathe([[R + 11, 26], [R + 11, 29.2]], n); G.as(LAMP, bone, 0, 0.2 + p); for (let k = 0; k < 14; k++) { const w = k / 14 * TAU; G.at(Math.sin(w) * (R + 10.6), 29, Math.cos(w) * (R + 10.6)); G.block(1.7, 2.4, 1.7); } }
+      if (i % 3 === 1) { G.at().as(IRON, bone, 0, p); G.lathe([[R * 0.95, 24], [R + 11, 24.4], [R + 11, 26], [R * 0.95, 26.4]], n); G.as(TRUSS, bone, 0, 3.2); G.lathe([[R + 11, 26], [R + 11, 29.2]], n); G.as(LAMP, bone, 0, 0.2 + p); for (let k = 0; k < 14; k++) { const w = k / 14 * TAU; G.at(Math.sin(w) * (R + 10.6), 27, Math.cos(w) * (R + 10.6)); G.lamp(2, 4); } }
     }
     // its spine: a fin on the back of each ring, two ducts beside it; two pistons under its throat
     const f = lerp(54, 24, p) * (i % 2 ? 0.78 : 1.12); G.as(IRON, bone, 0, p); G.at(0, 3, R * 0.9); G.block(15 - 5 * p, H - 6, 2 * f * 0.9, 0.62, 0.55, 0, f * 0.35); if (simple) continue; G.at(0, 13, R * 0.9 + f * 1.05); G.block(6, 15, 9, 0.7, 0.4, 0, 2);
@@ -193,8 +197,8 @@ export function buildBellows(simple = false) { const s = bellowsSteps(simple); l
 // One scale of a lung: a shield a metre by a metre (its instance says how large), hanging from its upper edge; its back is hot
 export function buildPlate(simple = false) {
   const G = new Bag(), nx = simple ? 2 : 4, ny = simple ? 1 : 3, half = v => 0.5 * (v < 0.55 ? 1 : 1 - 0.62 * Math.pow((v - 0.55) / 0.45, 2.2)), z = (s, v) => (0.5 - 2 * s * s) * 9 - 7 + 4 * Math.sin(v * 2.6) + (Math.abs(s) < 0.01 ? 2.2 : 0);
-  for (const [face, kind] of simple ? [[1, SCALEIRON]] : [[1, SCALEIRON], [-1, HEAT]]) { G.as(kind, 0, 0, 0.6); const mx = face > 0 ? nx : 2, my = face > 0 ? ny : 1; for (let j = 0; j < my; j++) for (let i = 0; i < mx; i++) { const c = (a, b) => { const s = a / mx - 0.5, v = b / my, w = 2 * half(v); return [[s * w, -v, z(s, v) + (face > 0 ? 3.4 : 0)], [s * 1.6 * face, 0.10 * face, face], s, v, face > 0 ? lerp(0.45, 1, clamp(v * 2.4)) : 1]; }; G.quad(c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1)); } }
-  if (!simple) { G.as(SCALEIRON, 0, 0, 1, 1.5); for (let i = 0; i < nx; i++) { const e = a => { const s = a / nx - 0.5; return [s * 2 * half(1), -1, z(s, 1)]; }, A = e(i), C = e(i + 1), f = p => [p[0], p[1], p[2] + 3.4], n = [0, -1, 0.2]; G.quad([A, n, 0, 1], [C, n, 0.1, 1], [f(C), n, 0.1, 1], [f(A), n, 0, 1]); } for (const s of [-1, 1]) for (let j = 0; j < ny; j++) { const e = b => { const v = b / ny; return [s * half(v), -v, z(s * 0.5, v)]; }, A = e(j), C = e(j + 1), f = p => [p[0], p[1], p[2] + 3.4], n = [s, 0, 0.2]; G.quad([A, n, s * 0.5, j / ny], [C, n, s * 0.5, (j + 1) / ny], [f(C), n, s * 0.5, (j + 1) / ny], [f(A), n, s * 0.5, j / ny]); } }
+  for (const [face, kind] of simple ? [[1, SCALEIRON]] : [[1, SCALEIRON], [-1, HEAT]]) { G.as(kind, 0, 0, 0.6); const mx = face > 0 ? nx : 2, my = face > 0 ? ny : 1; for (let j = 0; j < my; j++) for (let i = 0; i < mx; i++) { const c = (a, b) => { const s = a / mx - 0.5, v = b / my, w = 2 * half(v); return [[s * w, -v, z(s, v) + (face > 0 ? 3.4 * (1 - (2 * s) ** 4) : 0)], [s * 1.6 * face, 0.10 * face, face], s, v, face > 0 ? lerp(0.45, 1, clamp(v * 2.4)) : 1]; }; G.quad(c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1)); } }
+  if (!simple) { G.as(SCALEIRON, 0, 0, 1, 1.5); for (let i = 0; i < nx; i++) { const e = a => { const s = a / nx - 0.5; return [s * 2 * half(1), -1, z(s, 1)]; }, A = e(i), C = e(i + 1), f = p => [p[0], p[1], p[2] + 3.4], n = [0, -1, 0.2]; G.quad([A, n, 0, 1], [C, n, 0.1, 1], [f(C), n, 0.1, 1], [f(A), n, 0, 1]); } }
   return G.mesh();
 }
 
