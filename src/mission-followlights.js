@@ -211,9 +211,9 @@ export class FollowLights extends Holm {
   // the beams: two before him, one before each of theirs (only where there is a picture: src/follow-lamps.js)
   _beams() {
     if (typeof globalThis.innerWidth !== 'number') return; if (this.beams === undefined) { this.beams = null; import('./follow-lamps.js').then(m => { if (!this.over9) this.beams = m.headLamps(this.C.jet, 5); }, e => console.warn('No beams:', e.message)); } const L = this.beams; if (!L) return;
-    const P = this.C.player, k = this.lit ? Math.max(0, 1 - this.lit.t / 1.5) : 1; L.start(); if (!P.dead) for (const s of [-1, 1]) L.put(P.pos, P.fwd, 3, s * 2.4, -0.4, 430, 46); for (const b of this.boats) if (b && b.lamp && b.f && b.state !== 'down') L.put(b.f.pos, b.f.fwd, 13, 0, -0.5, 240, 26, 0.08); L.end(this.beamK * k);
+    const P = this.C.player, k = this.lit ? Math.max(0, 1 - this.lit.t / 1.5) : 1; L.start(); if (!P.dead) for (const s of [-1, 1]) L.put(P.pos, P.fwd, 3, s * 2.4, -0.4, 620, 52); for (const b of this.boats) if (b && b.lamp && b.f && b.state !== 'down') L.put(b.f.pos, b.f.fwd, 13, 0, -0.5, 240, 26, 0.08); L.end(this.beamK * k);
   }
-  get beamK() { return 3.2; }
+  get beamK() { return 0.62; }
   update(dt, run) { super.update(dt, run); this._beams(); if (this.film) { this._eye(); if (!this.film.film) this.film = null; } }
 
   points(put, n) {
