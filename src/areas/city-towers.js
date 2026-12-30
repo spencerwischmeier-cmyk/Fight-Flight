@@ -2,8 +2,8 @@
 // stands behind a wall is not painted). Near by a lot has its houses, one by one, and what lies on the roofs; from afar one lump. What stands where: city-houses.js; what is hit: city-solid.js; who is in whose shadow: city-shade.js.   docs/CITY-TOWERS.md
 //   build(kit)      the generator that city.js runs.   It puts on kit.scenery.city: houses (this), shade (city-shade.js: its uniforms are for everybody's shaders), charter (One Charter Place: below)
 import { VERT, FRAG, LAMP_VERT, LAMP_FRAG, WIDE } from './city-towers-look.js';
-import { houses, N, BOX, ROUND, GABLE, CHARTER } from './city-houses.js';
-import { CHARTER_STANDS } from './city-solid.js';
+import { housesIn, BOX, ROUND, GABLE, CHARTER } from './city-houses.js';
+import { CHARTER_STANDS, topAt } from './city-solid.js';
 import { Shade } from './city-shade.js';
 import { CityLight } from '../city-light.js';
 import { seenAt } from '../in-sight.js';
@@ -37,10 +37,10 @@ function* fronts(T, u, kit) {
 export class Houses {
   constructor(kit) { this.kit = kit; this.T = kit.THREE; this.drawn = { pieces: 0, triangles: 0, places: 0 }; this.awake = 1; }
   *making() {
-    const { kit, T } = this, K = this.K = houses((x, z) => kit.heightAt(x, z)); yield; const H = Math.ceil(K.n / WIDE), D = new Float32Array(WIDE * 2 * H * 4); D.set(K.P); K.P = null; yield;
+    const { kit, T } = this, K = this.K = yield* housesIn((x, z) => kit.heightAt(x, z)); yield; const H = Math.ceil(K.n / WIDE), D = new Float32Array(WIDE * 2 * H * 4); D.set(K.P); K.P = null; topAt(0, 0); yield;
     const parts = this.parts = new T.DataTexture(D, WIDE * 2, H, T.RGBAFormat, T.FloatType); parts.minFilter = parts.magFilter = T.NearestFilter; parts.needsUpdate = true; parts.onUpdate = () => { parts.image.data = null; parts.onUpdate = null; }; kit.use(parts); yield;
     const city = kit.scenery.city ??= {}; city.lights ??= new CityLight(); city.houses = this; const shade = this.shade = city.shade = new Shade(T); kit.use(shade); kit.use({ dispose() { } });
-    const v = (x = 0, y = 0, z = 0) => ({ value: new T.Vector3(x, y, z) }), u = this.u = { ...kit.uniforms, uEye: kit.land.u.uEye, uLamps: kit.lamps, ...city.lights.uniforms, ...shade.uniforms, uParts: { value: parts }, uFronts: { value: null }, uAwake: { value: 1 }, uJet: v(0, -999, 0), uJetF: v(0, 0, -1), uJetR: v(1, 0, 0), uJetFire: { value: 0 }, uTimber: { value: new T.Vector4(1, 0, 0, 1) }, uTimberAt: v(CHARTER.x, 11, CHARTER.z) };
+    const v = (x = 0, y = 0, z = 0) => ({ value: new T.Vector3(x, y, z) }), u = this.u = { ...kit.uniforms, uEye: kit.land.u.uEye, uLamps: kit.lamps, ...city.lights.uniforms, ...shade.uniforms, uParts: { value: parts }, uFronts: { value: null }, uAwake: { value: 1 }, uJet: v(0, -999, 0), uJetF: v(0, 0, -1), uJetR: v(1, 0, 0), uJetFire: { value: 0 }, uTimber: { value: new T.Vector4(1, 0, 0, 1) }, uTimberAt: v(CHARTER.x, 11, CHARTER.z), uStump: { value: 1 } };
     yield* fronts(T, u, kit); const mat = this.mat = kit.use(new T.ShaderMaterial({ name: 'houses', vertexShader: VERT, fragmentShader: FRAG, uniforms: u })); yield;
     const many = [0, 0, 0]; for (const c of K.chunks) for (const r of c.runs) many[r.shape] += r.to - r.from;
     this.draws = [BOX, ROUND, GABLE].map(k => { const g = kit.use(shape(T, k)), a = new T.InstancedBufferAttribute(new Float32Array(Math.min(many[k], 26000)), 1); a.setUsage(T.DynamicDrawUsage); g.setAttribute('aWhich', a); g.instanceCount = 0; const m = new T.Mesh(g, mat); m.name = ['houses', 'round houses', 'gables'][k]; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = -1; m.visible = false; kit.group.add(m); return { m, g, a, n: 0, tri: g.index.count / 3 }; }); yield;
@@ -52,9 +52,9 @@ export class Houses {
     // (it is felled in mission 67: after that one, and in a free flight once he has done it, its stump stands there; in 67 the mission has it in hand)
     { const AFTER = ['candlepower', 'wide-load', 'the-crown'], done = () => !!game.missions?.list?.find?.(m => m.id === 'timber')?.best, set = id => { if (id !== 'timber') this.charter(id ? !AFTER.includes(id) : !done()); }; set(game.missions?.run?.mission?.id ?? null); const off = [on('mission:start', m => set(m?.id)), on('begin', o => { if (o?.mode !== 'mission') set(null); })]; kit.later(() => { for (const f of off) f?.(); }); }
   }
-  // One Charter Place: stands (true), is gone but for its stump (false); or as it leans: fell(which way it goes: x, z; how far, radians; at: its hinge, metres from the middle)
-  charter(stands) { const v = stands ? 1 : 0, T = this.u.uTimber.value; T.set(1, 0, 0, stands ? 1 : 0.7); if (CHARTER_STANDS.value !== v) { CHARTER_STANDS.value = v; this.shade.again(); } }
-  fell(x, z, angle, at) { this.u.uTimber.value.set(x, z, angle, 1); if (at) this.u.uTimberAt.value.set(...at); }
+  // One Charter Place: stands (true), is gone but for its stump (false); or as it leans: fell(which way it goes: x, z; how far, radians; at: its hinge, metres from the middle; foot: how much of its lowest ninety metres still stands)
+  charter(stands) { const v = stands ? 1 : 0, T = this.u.uTimber.value; T.set(1, 0, 0, stands ? 1 : 0.7); this.u.uStump.value = stands ? 1 : 0.2; if (CHARTER_STANDS.value !== v) { CHARTER_STANDS.value = v; this.shade.again(); } }
+  fell(x, z, angle, at, foot = 1) { this.u.uStump.value = foot; this.u.uTimber.value.set(x, z, angle, 1); if (at) this.u.uTimberAt.value.set(...at); }
   see(camera, dt) {
     const K = this.K, L = K.chunks, F = this.far, O = this.order, c = camera.position; this.shade.follow(this.kit.lend.sun()); this.u.uAwake.value = this.awake; this.roofs.visible = this.kit.lamps.value > 0.05;
     // which places are in the picture, and how far off (the order hardly changes from frame to frame: sorted by moving each to its place)
