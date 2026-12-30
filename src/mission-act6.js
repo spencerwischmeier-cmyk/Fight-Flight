@@ -15,8 +15,7 @@ import { BLACKSAND, BlackSand } from './mission-blacksand.js';
 import { HOUSECALL, HouseCall } from './mission-housecall.js';
 
 // ---- 53 The Red Burn: LAND
-const REDBURN = stub('the-red-burn', 'The Red Burn', 63, { island: 'Second Fork', sky: 'night', hour: 'Night', kind: 'strike', blurb: 'Tonight you decide where the fire goes.' });
-const RedBurn = Stub;
+import { REDBURN, RedBurn } from './mission-redburn.js';
 
 // ---- 54 Follow My Lights: WORKS
 import { FOLLOWLIGHTS, FollowLights } from './mission-followlights.js';
