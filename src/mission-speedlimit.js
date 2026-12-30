@@ -23,7 +23,7 @@ export const SPEEDLIMIT = {
   brief: ['a75Brief1', 'a75Brief2', 't75Brief3'],
   expect: 'Follow the arrows. When they turn red you\'re too fast for the next bend, so brake. Fly close to walls and under bridges: it fills the slipstream bar, and that\'s free speed.',
   suits: { by: 'turn', text: 'One that turns well. Top speed won\'t help you at the Spire.' },
-  lives: 4, par: 300, ranks: { S: 9100, A: 8300, B: 6000, easy: { S: 8000, A: 7000, B: 5000 }, hard: { S: 9800, A: 8600, B: 6200 } },
+  lives: 4, par: 300, ranks: { S: 9000, A: 8200, B: 6000, easy: { S: 7400, A: 6600, B: 5000 }, hard: { S: 10900, A: 9000, B: 6400 } },
   hints: { down: 'Brake before the bend, not in it. Red arrows mean you\'re too fast.' },
   goal: { island: 'The Rond', reach: 9000 },
   start: { at: { ...G(START[0], START[1]), y: 95, toward: G(-1500, -700) } },
@@ -31,7 +31,7 @@ export const SPEEDLIMIT = {
   phases: [
     { goal: 'Race Jaybird: lap one', plan: 'Two laps, no guns. Follow the arrows', mood: 'race', objective: { type: 'job' }, start: { toast: 'Two laps, no guns' }, done: { toast: 'One lap to go' }, rest: 0 },
     { goal: 'Race Jaybird: lap two', plan: false, mood: 'race', objective: { type: 'job' }, at: { ...G(-1500, 600), y: 92, toward: G(-1500, -700) }, rest: 0.1 },
-    { goal: 'Beat Jaybird and her brother', plan: 'She cheats. So does her brother', mood: 'boss', objective: { type: 'job' }, at: { ...G(-500, -900), y: 420, toward: G(3400, -3300) }, start: { toast: 'She\'s heading for the Crescent' }, done: { toast: 'Okay, okay! You win' }, rest: 0.1 },
+    { goal: 'Beat them both', plan: 'She cheats. So does her brother', mood: 'boss', objective: { type: 'job' }, at: { ...G(-500, -900), y: 420, toward: G(3400, -3300) }, start: { toast: 'She\'s heading for the Crescent' }, done: { toast: 'Okay, okay! You win' }, rest: 0.1 },
     { goal: 'Look up', plan: false, mood: 'low', objective: { type: 'job' }, at: { ...G(1200, -1500), y: 700, toward: G(-600, -2800) }, rest: 1.5 },
   ],
   plan: () => { const way = []; for (let s = 0; s < R.all; s += 420) { const o = R.at(s, {}); way.push(p2(G(o.x, o.z))); } return { centre: p2(G(-900, 900)), span: 13800, aims: ['0.0', '0.0', '1.0', '1.0'], lines: [
