@@ -66,7 +66,7 @@ export function* build(kit) {
   const leaves = hang(softMesh({ T, u: lu, name: 'leaves', vert: LEAF_VERT, frag: LEAF_FRAG, count: LEAVES, attrs: { aLeaf: [leaf, 4], aHue: [hue, 1] }, order: 9 })); yield;
   const flak = new BurstLook({ T, land: kit.land, group: kit.group, own, wind: WIND.uWind }); S.beams = { k: null, now: 0 }; S.leaves = { k: null, high: 130, now: 0 }; yield;
   // the tornado (src/tornado.js): whoever makes one puts it into game.scenery.twister.list; the cloud it hangs from: .storm = { x, z, k, y } (metres from the middle). Its picture is fetched with the first
-  const W1 = S.twister = { list: [], storm: null, flash: null }; let twist = null, askedT = false; kit.later(on('end', () => { W1.list.length = 0; W1.storm = null; }) ?? (() => {}));
+  const W1 = S.twister = { list: [], storm: null, barn: null, flash: null }; let twist = null, askedT = false; kit.later(on('end', () => { W1.list.length = 0; W1.storm = W1.barn = null; }) ?? (() => {}));
   const booms = []; let F0 = null, roar = 0, skyWas = null; const hear = (b, d) => { if (d < 5200) { roar = Math.min(1, roar + 0.10 * (1 - d / 5200)); if (d < 420 || (d < 1500 && Math.random() < 0.35)) booms.push({ at: b.at + Math.min(3, d / 640), x: b.x, y: b.y, z: b.z, d }); } };
   import('../fence-show.js').catch(e => console.warn('The Fences\' display did not come:', e.message));
   kit.later(on('end', () => { booms.length = 0; roar = 0; S.leaves.k = S.beams.k = null; }) ?? (() => {}));
@@ -79,8 +79,8 @@ export function* build(kit) {
     const x = near(c.x - MID), z = near(c.z - MID), h = c.y - Math.max(0, kit.heightAt(x, z)), wood = smooth(-8200, -10500, x), L = S.leaves, want = (L.k ?? (0.22 + 0.70 * wood) * (name === 'firstfrost' ? 0.15 : name === 'breezy' || name === 'greensky' ? 1.3 : 1)) * smooth(L.high, L.high * 0.35, h); L.now += (want - L.now) * Math.min(1, 3 * dt);
     leaves.mesh.visible = L.now > 0.01; if (leaves.mesh.visible) { lu.uLeaf.value.x = Math.min(1, L.now); const f = game.flight, v = game.started && !game.takeoff?.on ? f?.speed ?? 0 : 0; lu.uRun.value.set((f?.path?.x ?? f?.forward?.x ?? 0) * v, (f?.path?.y ?? 0) * v, (f?.path?.z ?? f?.forward?.z ?? 0) * v); }
     // the tornado
-    if (!askedT && (W1.list.length || W1.storm)) { askedT = true; import('../tornado-look.js').then(m => { if (kit.land.u) { twist = new m.TornadoLook({ T, land: kit.land, group: kit.group, own, wind: WIND.uWind }); twist.flash = k => { if (k > 0.8) game.sound?.play?.('thunderFar', { gain: 0.35 * k }); }; } }).catch(e => console.warn('The tornado did not come:', e)); }
-    twist?.see(W1.list, W1.storm, camera, dt);
+    if (!askedT && (W1.list.length || W1.storm || W1.barn)) { askedT = true; import('../tornado-look.js').then(m => { if (kit.land.u) { twist = new m.TornadoLook({ T, land: kit.land, group: kit.group, own, wind: WIND.uWind }); twist.flash = k => { if (k > 0.8) game.sound?.play?.('thunderFar', { gain: 0.35 * k }); }; } }).catch(e => console.warn('The tornado did not come:', e)); }
+    twist?.see(W1.list, W1.storm, camera, dt, W1.barn);
     // the Fences
     flak.see(F); if (F !== F0) { F0 = F; booms.length = 0; } if (F && F.ear !== hear) F.ear = hear;
     for (let i = booms.length - 1; i >= 0; i--) if (F && F.t >= booms[i].at) { const b = booms[i]; booms.splice(i, 1); game.sound?.play?.(b.d < 420 ? 'flakNear' : 'flakOff', { pos: b, gain: b.d < 420 ? 0.55 + 0.45 * (1 - b.d / 420) : 0.35 * (1 - b.d / 1700), ref: 700 }); }
