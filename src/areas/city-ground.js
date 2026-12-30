@@ -74,7 +74,7 @@ void avenue9(float c, float s, float H, vec2 up, float look, float fill, inout v
 }
 `;
 const WORDS = /* glsl */`
-  fine8 = fine; mid8 = mid; float dark9 = smoothstep(4.0, 9.0, uAmbK), night9 = clamp(uCityNight / 7.0, 0.0, 1.0) * mix(0.16, 1.0, dark9), lit9 = 1.0;      // (uCityNight comes as the game tells its lamps, up to 7. While there is day left in the sky lamps are points of light and light up nothing)
+  fine8 = fine; mid8 = mid; float dark9 = smoothstep(4.0, 9.0, uAmbK), night9 = uCityNight, lit9 = 1.0;      // (uCityNight comes as the game tells its lamps, up to 7. While there is day left in the sky lamps are points of light and light up nothing)
   if (w.y > 0.02 && inside > 0.0 && steep < 0.6) {
     lit9 = night9 > 0.01 ? cityLit(land) : 1.0; float n9 = night9 * lit9; vec3 a9 = vec3(0.1); float smooth9 = 0.0; vec2 look9 = normalize(rd.xz + 1e-5);
     vec2 q9 = (land - vec2(${f(MAP.x0)}, ${f(MAP.z0)})) / ${f(MAP.cell)}; bool on9 = q9.x > 1.0 && q9.y > 1.0 && q9.x < ${f(MAP.n - 1)} && q9.y < ${f(MAP.n - 1)}; int kind9 = 0; float d9 = 32.0, dice1 = 0.5, way9 = 0.0;
