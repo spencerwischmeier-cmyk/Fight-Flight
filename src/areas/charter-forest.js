@@ -54,7 +54,7 @@ void main() {
   vUv = position.xy; vPic = vec4(float(make1 % 4), down1, float(make1 / 4), own.y < 0.5 ? 1.0 : -1.0); vSun = vec3(dot(uSunDir, right), dot(uSunDir, up), dot(uSunDir, cross(right, up))); vTop = vec3(0.0, up.y, cross(right, up).y); vFrom = from;
   { float a = fract(own.z * 7.31), b = fract(own.x * 5.7); vTint = (a < 0.34 ? mix(vec3(0.66, 0.70, 0.72), vec3(0.80, 0.78, 0.74), a * 2.9) : a < 0.60 ? vec3(0.70, 0.98, 0.80) : mix(vec3(0.92, 0.90, 0.90), vec3(1.14, 1.04, 0.84), (a - 0.6) * 2.5)) * (0.72 + 0.50 * b); if (make1 == 4 || make1 == 5) vTint = vec3(0.80 + 0.4 * b);
 #if HOW == 3
-    if (make1 == 2) vTint = vec3(1.95, 1.42, 0.55) * (0.72 + 0.5 * b);
+    if (make1 == 2) vTint = mix(vec3(1.62, 1.26, 0.62), vec3(1.30, 1.24, 0.66), fract(own.y * 9.7)) * (0.66 + 0.5 * b);
 #endif
   } if (make1 == 1) vTint *= vec3(0.66, 0.68, 0.9); if (make1 == 6) vTint *= vec3(0.8, 0.8, 0.8); if (make1 == 7) vTint *= mix(vec3(0.72, 0.82, 0.62), vec3(1.05, 0.88, 0.74), fract(own.x * 11.3));
   vec3 w = cameraPosition + from; float dist = length(from); vec2 uv = at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w; float open = textureLod(uOpen, uv + 0.5 / uGrid.w, 0.0).r, sun = clamp((textureLod(uShade, uv, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0); vec2 sea1 = seaOver(w, cloudSun(w.xz)); sun *= sea1.x; if (uBigAt.w > 0.0) sun *= bigShade(w, uSunDir).x;
