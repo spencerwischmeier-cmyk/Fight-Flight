@@ -21,7 +21,7 @@ export const FOLLOWLIGHTS = {
   medal: { name: 'Follow My Lights', text: 'Lead Greyling\'s people out of the ash.' },
   checkpoints: true,
   brief: ['a64Brief1', 'd64Brief2', 'a64Brief3'],
-  expect: 'Stay in front of the flying boats and don\'t rush. There\'s a lantern in every gap. If you leave them, they\'ll hold their heading for a few seconds. After that they\'re blind.',
+  expect: 'Stay in front of the flying boats and don\'t rush. There\'s a lantern in every gap. Leave them, and they\'ll fly straight on for a few seconds. Then they\'re blind.',
   suits: { by: 'turn', text: 'One that likes to go slow. They\'re not in a hurry.' },
   lives: 4, par: 250, ranks: { S: 9200, A: 7800, B: 5600, easy: { S: 7000, A: 6000, B: 4400 }, hard: { S: 10200, A: 8600, B: 6200 } },
   hints: { down: 'Stay out of the thick ash, and under two thousand feet.', boats: 'Ease off. If they lose your lights, turn around and get back in front of them.' },
@@ -33,21 +33,21 @@ export const FOLLOWLIGHTS = {
   calls: { win: 'd64Win' },
   phases: [
     {
-      goal: 'Get in front of them', plan: 'Get in front of the flying boats with your lights on', mood: 'ashes',
+      goal: 'Get in front of them', plan: 'Get in front of them with your lights on', mood: 'ashes',
       objective: { type: 'job' }, start: { toast: 'They follow your lights', say: 'a64Go' }, done: { toast: 'They see you. Nice and easy' }, rest: 0.1,
     },
     {
-      goal: 'Lead them through the gaps', plan: 'Lead them from lantern to lantern, not too fast', mood: 'ashes',
+      goal: 'Lead them through the gaps', plan: 'Lead them from lantern to lantern', mood: 'ashes',
       objective: { type: 'job' }, at: { ...gap(0, 260), toward: gap(1) },
       done: { toast: 'Two walls behind you' }, rest: 0.1,
     },
     {
-      goal: 'Keep them off the boats', plan: 'Keep the fighters off them, and don\'t leave them alone for long', mood: 'boss',
+      goal: 'Keep them off the boats', plan: 'Keep the fighters off them', mood: 'boss',
       objective: { type: 'job' }, at: { ...gap(1, 280), toward: gap(2) },
       start: { toast: 'Fighters: they\'re after the lights' }, done: { toast: 'That\'s all of them' }, rest: 0.1,
     },
     {
-      goal: 'Find Drover Three', plan: 'Find the one that got lost: look for her flares', mood: 'low',
+      goal: 'Find Drover Three', plan: false, mood: 'low',
       objective: { type: 'job' }, at: { ...gap(2, 280), toward: gap(3) },
       done: { toast: 'Three again' }, rest: 0.1,
     },
@@ -61,7 +61,7 @@ export const FOLLOWLIGHTS = {
       objective: { type: 'job' }, at: { ...G(...cw(10500, 8000), 260), toward: g2(cw(...OUT)) }, rest: 1.5,
     },
   ],
-  plan: () => ({ centre: p2(g2(cw(6300, 5600))), span: 19500, aims: ['0.0', '0.1', '1.0', '1.1', '2.0'], lines: [
+  plan: () => ({ centre: p2(g2(cw(6300, 5600))), span: 19500, aims: ['0.0', '0.1', '1.0', '2.0'], lines: [
     [{ t: 0, side: 'friend', ring: { at: p2(G(-12155, 12703)), r: 700, name: 'Greyling' }, look: { at: p2(G(-12155, 12703)), d: 1.0, yaw: -18, pitch: 30 } }, { t: 0.4, ...pal('transport', 3, 'Drover', p2(g2(cw(0, 0))), p2(gap(0)), 500) }],
     [{ t: 0, ...me([p2(g2(cw(0, 0))), ...GAPS.map((q, i) => p2(gap(i))), p2(g2(cw(...OUT)))], 500), look: { at: p2(g2(cw(5200, 3600))), d: 1.7, yaw: 10, pitch: 40 } }, { t: 0.5, side: 'foe', ring: { at: p2(g2(cw(5300, 4300))), r: 900, name: 'Ash' } }],
     [{ t: 0.1, ...foe('fighter', 2, 'After the lights', p2(g2(cw(4400, 9000))), p2(gap(2)), 1500), look: { at: p2(gap(2)), d: 1.3, yaw: 30, pitch: 32 } }, { t: 0.6, side: 'goal', ring: { at: p2(g2(cw(12300, 10900))), r: 700, name: 'Out' } }],
