@@ -649,7 +649,7 @@ export class Hud {
     if (FR) for (let i = 0; i < FR.length; i++) {
       const f = FR[i];
       f.on = false;
-      if (!f.alive) continue;
+      if (!f.alive || f.lost) continue;          // (lost: nobody knows where it is, src/mission-followlights.js)
       const p = this._project(f.pos, camera);
       if (!p.on) continue;
       f.on = true; f.sx = p.x; f.sy = p.y;
@@ -839,7 +839,7 @@ export class Hud {
     // friends: a hollow blue ring (an enemy is a solid blip, so the two never read alike)
     if (FR) for (let i = 0; i < FR.length; i++) {
       const f = FR[i];
-      if (!f.alive) continue;
+      if (!f.alive || f.lost) continue;
       this._place(f.pos);
       g.strokeStyle = BLUE; g.lineWidth = 1.5; g.beginPath(); g.arc(R.x, R.y, 3.2 * (big ? 1.4 : 1), 0, 7); g.stroke();
       this.friendBlips++;
