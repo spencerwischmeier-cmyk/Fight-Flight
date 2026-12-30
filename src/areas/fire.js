@@ -5,16 +5,18 @@ import { groundOf } from './fire-ground.js';
 import { SKY } from './fire-sky.js';
 import { lava, uniforms } from './fire-lava.js';
 import { over } from './fire-rocks-shape.js';
+import { VOLCANO } from '../eruption.js';
+import { over as thingsOver } from './fire-solid.js';
 
 // (what builds in it: each file has `build(kit)`, a function, a promise or a generator. One that is not there yet, or fails, leaves the rest standing)
 const PARTS = [() => import('./fire-lava.js'), () => import('./fire-rocks.js'), () => import('./fire-things.js'), () => import('./fire-air.js'), () => import('../bellows-far.js')];
 export const AREA = {
   id: 'fire', name: 'Smokeholm', size: 40960, cell: 20, range: [-80, 2200],
   height, far, shape: Shape, ...groundOf(), uniforms: { ...uniforms, uBorn: BORN }, grown, growing: { x: NEWBORN.x, z: NEWBORN.z, r: NEWBORN.far, low: NEWBORN.bank, get k() { return BORN.value.w; } },
-  sky: SKY, rim: 'sea', high: 2200, over,
+  sky: SKY, rim: 'sea', high: 2200, over: (x, z, y) => Math.max(over(x, z, y), thingsOver(x, z, y)),
   tall: [...STOKERS.map(([x, z, w]) => [x, z, w * 1.5]), [EYELET.pillar[0], EYELET.pillar[1], EYELET.pillar[2] * 1.5]],
   places: PLACES, ways: LAVA.filter(L => L.open === 1).map(L => ({ kind: 'river', line: L.line.map(p => [p[0], p[1]]) })),
-  scenery: { hot: lava.hot, lava, newborn },
+  scenery: { hot: lava.hot, lava, newborn, volcano: VOLCANO },
   things: function* (kit) {
     for (const part of PARTS) { let it = null; yield part().then(m => { it = m; }, e => console.warn('Smokeholm without a part of it:', e.message)); if (!it?.build) continue; try { const b = it.build(kit); if (b?.then) yield b; else if (b?.next) yield* b; } catch (e) { console.error('A part of Smokeholm fell over:', e); } yield; }
   },

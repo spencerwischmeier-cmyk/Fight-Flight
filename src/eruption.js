@@ -11,10 +11,13 @@
 //     .bombAt(b, t, out)                                      where a rock is at a time;  .falling(within, x, z)   the rocks still to land within so many metres of a place, the next first
 //     .inside(p)                                              0 to 1: how deep p is in a column of ash (or over a fountain): it shakes, chokes and burns him
 //     .on(f)                                                  f(what, thing): 'rumble', 'puff', 'blow', 'shock' (as it reaches the player), 'land' (a rock), 'near' (one passes him), 'jet', 'swell', 'bolt'. Gives back a function that ends it
+//     .mine                                                   true: what the mountain destroys counts as his (56); else nobody's
+//     .safe                                                   true: it hurts nobody (a picture, a title)
 //     .hot                                                    0 to 1, how much it has blown lately (light on the smoke, the ground, his wings)
 //     .reset()                                                as if nothing had ever happened (each flight begins so)
 // All places are the WORLD's metres (the country's middle is 32768, 32768), y over the sea.
 import { WIND } from './areas/fire-sky.js';
+import { game } from './game.js';
 
 export const MID = 32768, WORLD = 65536;
 export const near = d => d - WORLD * Math.round(d / WORLD);
@@ -33,9 +36,10 @@ export const wideOf = (P, age) => P.r0 * (0.62 + 0.38 * Math.min(1, age / 2.5)) 
 export const BLOW = { high: 4900, slow: 16, wind: 15, hold: 44, r0: 270, grow: 0.25, spread: 0.10 };
 export const QUIET = { high: 900, slow: 30, wind: 15, hold: 26, r0: 120, grow: 0.16, spread: 0.095 };
 
+const _q = {}, BY = { name: 'Old Smoke', kills: 0, pos: { x: 0, y: 0, z: 0 } };
 export class Volcano {
   constructor() { this.heightAt = () => 0; this.world = null; this.ears = []; this.vent = { ...SMOKE }; this.wind = WIND; this.quiet = 1; this.seed = 5; this.t = 0; this.reset(); }
-  reset() { this.blows = []; this.bombs = []; this.fountains = []; this.curtains = []; this.jets = []; this.bolts = []; this.steams = this.steams?.filter(s => s.stays) ?? []; this.hits = []; this.hot = 0; this.version = (this.version ?? 0) + 1; this.nextBolt = 0; this.quiet = 1; }
+  reset() { this.blows = []; this.bombs = []; this.fountains = []; this.curtains = []; this.jets = []; this.bolts = []; this.steams = this.steams?.filter(s => s.stays) ?? []; this.hits = []; this.hot = 0; this.version = (this.version ?? 0) + 1; this.nextBolt = 0; this.quiet = 1; this.mine = false; this.safe = false; this.burnt = 0; this.passed = 0; }
   _rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
   on(f) { this.ears.push(f); return () => { this.ears = this.ears.filter(g => g !== f); }; }
   tell(what, thing) { for (const f of this.ears) f(what, thing); }
@@ -85,8 +89,25 @@ export class Volcano {
   static lengths(c) { if (c.S) return c.S; const S = [0]; for (let i = 1; i < c.points.length; i++) S.push(S[i - 1] + Math.hypot(c.points[i][0] - c.points[i - 1][0], c.points[i][1] - c.points[i - 1][1])); return c.S = S; }
   wallAt(c, along) { if (c.k <= 0) return 0; let h = c.high * c.k; for (const [s, half] of c.gaps) h *= smooth(half * 0.82, half * 1.12, Math.abs(along - s)); return h; }
 
+  // ---- what it does to whoever is there: a rock that comes down, one that meets somebody on its way, the column, a jet of the sea, a fountain
+  _bites(dt) {
+    const C = game.combat, P = C?.player; if (!P || this.safe || !game.started) return; const by = this.mine ? null : BY, t = this.t; let k = P.dead ? 0 : this.inside(P.pos);
+    if (k > 0.35) { this.burnt += dt; if (this.burnt > 0.25) { this.burnt = 0; C._hurt(5.5 * k * C.level.hit, 'ash'); } } else this.burnt = 0;
+    for (const b of this.bombs) {
+      if (b.fell || t < b.t0) continue; const q = this.bombAt(b, t, _q), d = Math.hypot(near(P.pos.x - q.x), P.pos.y - q.y, near(P.pos.z - q.z)); if (d < 420 && !b.near && !P.dead) { b.near = true; this.tell('near', b); }
+      if (d < b.r * 1.2 + 14 && !b.met && !P.dead) { b.met = true; C._hurt(48 * C.level.hit, 'hit'); }
+      for (const e of C.enemies) if (e.alive && !e.site && !e.ship && !b.met && Math.hypot(near(e.pos.x - q.x), e.pos.y - q.y, near(e.pos.z - q.z)) < b.r * 1.2 + 16 * (e.size ?? 1)) { b.met = true; C._hitEnemy(e, 90, 'missile', by); }
+    }
+    if ((this.passed += dt) > 0.3 && (this.blows.length || this.jets.length)) { this.passed = 0; for (const e of C.enemies) if (e.alive && !e.site && !e.ashproof && !e.fort) { const q = this.inside(e.pos); if (q > 0.45) C._hitEnemy(e, Math.max(30, e.maxHp * 0.34), 'missile', by); } }
+  }
+  _lands(b) {
+    const C = game.combat, P = C?.player; if (!P || this.safe || !game.started) return; const by = this.mine ? null : BY; this._v ??= P.pos.clone(); C.groundBlast?.(this._v.set(b.x1, b.y1 + 2, b.z1), 1.6, b.y1 < 1);
+    const d = Math.hypot(near(P.pos.x - b.x1), P.pos.y - b.y1, near(P.pos.z - b.z1)); if (!P.dead && d < b.blast) C._hurt(62 * smooth(b.blast, b.blast * 0.35, d) * C.level.hit, 'hit');
+    for (const e of C.enemies) if (e.alive && !e.fort) { const q = Math.hypot(near(e.pos.x - b.x1), (e.pos.y - b.y1) * 0.8, near(e.pos.z - b.z1)); if (q < b.blast) C._hitEnemy(e, 40 + 130 * smooth(b.blast, b.blast * 0.3, q), 'missile', by); }
+  }
+
   update(dt) {
-    if (!(dt > 0)) return; this.t += dt; const t = this.t; let hot = 0;
+    if (!(dt > 0)) return; this.t += dt; this._bites(dt); const t = this.t; let hot = 0;
     for (const B of this.blows) {
       const s = t - B.t0; if (!B.puffed && s > -1.5) { B.puffed = true; this.tell('puff', B); } if (!B.gone && s >= 0) { B.gone = true; this.tell('blow', B); }
       if (s > 0) hot = Math.max(hot, B.k * Math.exp(-Math.max(0, s - 6) / 9)); else if (s > -B.wait) hot = Math.max(hot, 0.25 * (1 + s / B.wait));
@@ -94,7 +115,7 @@ export class Volcano {
         this.bolt({ x: x + c * w, y: B.y + up, z: z + q * w }, { x: x + Math.cos(a + 0.7) * w * 0.9, y: B.y + Math.max(20, up - 500 - 500 * this._rnd()), z: z + Math.sin(a + 0.7) * w * 0.9 }); }
     }
     this.hot = hot;
-    for (const b of this.bombs) if (!b.fell && t >= b.t1) { b.fell = true; b.when = t; this.tell('land', b); }
+    for (const b of this.bombs) if (!b.fell && t >= b.t1) { b.fell = true; b.when = t; this._lands(b); this.tell('land', b); }
     for (let i = this.bombs.length - 1; i >= 0; i--) if (t > this.bombs[i].t1 + 16) { this.bombs[i].gone = true; this.bombs.splice(i, 1); }
     for (let i = this.blows.length - 1; i >= 0; i--) if (t > this.blows[i].stop + 72) this.blows.splice(i, 1);
     for (const j of this.jets) if (!j.blown && t >= j.t0) { j.blown = true; this.tell('jet', j); } for (let i = this.jets.length - 1; i >= 0; i--) if (t > this.jets[i].t0 + 34) this.jets.splice(i, 1);
