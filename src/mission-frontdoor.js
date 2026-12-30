@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { Charterlands, at, me, foe, clamp } from './mission-charterlands.js';
 import { COMMON, RIDE, FENCES } from './areas/charter-plan.js';
 
-const HERE = 'The First Fence', O = at(HERE), B = (x, z, y) => ({ ...O(x, z), y }), M = p => { const q = O(p[0], p[1]); return [q.x, q.z]; };
+const HERE = 'The Margin', O = at(HERE), B = (x, z, y) => ({ ...O(x, z), y }), M = p => { const q = O(p[0], p[1]); return [q.x, q.z]; };
 export const BEND = [-12700, -5000], EXIT = [-9850, 1250], MAT = [-7950, 1750];          // the river's bend under the first guns; where the Long Ride comes out; the doormat
 export const EYES = [12, 13, 11];          // the stretches whose rangefinders he takes (FENCES in areas/charter-plan.js), the one before the Ride first
 export const FRONTDOOR = {
