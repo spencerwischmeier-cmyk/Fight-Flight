@@ -49,9 +49,10 @@ export class LooseChange extends Charterlands {
   _train(n) {
     const g = Math.max(this.gone, [0, 0, 4, 9, 9][n]), s = this.s0 ?? [S0, K.from + 1150, HALF, LAST, LAST + 600][n]; this.s0 = null; this.gone = g; this.T = new Payroll({ s, v: n ? this.want : 78, want: this.want, gone: g }, (what, c) => this._told(what, c)); this.look?.show(this.T); this.rails?.own(true);
     // its four guns: numbers of the fight that ride along
-    const cars = this.T.cars.filter(c => c.kind === 'gun'); this.guns = this.stand(cars.map(c => ({ kind: 'gun', as: 'afloat', ...G(c.x, c.z), y: c.y + 2, k: { name: 'Gun car', tag: 'GUNS', armour: 90, score: 250, radius: 13, aim: 1.5, burn: 3, blast: 0.9, chain: 0, chainHit: 0, gunRange: 1000, gunEvery: 0.16, gunHit: this.pick({ easy: 0.9, normal: 1.5, hard: 2.1 }), gunSpread: 0.03, flakRange: 0, mslRange: 0 } }))).map((r, i) => { r.car = cars[i]; r.i = 3 - i; r.a = null; return r; });
-    for (const r of this.guns) { if (r.car.gone) { r.dead = true; this.C.remove?.(r.e); } else this.sleep(r); }
+    this.guns = this.T.cars.filter(c => c.kind === 'gun').map((car, i) => ({ car, i: 3 - i, a: null, r: null, dead: car.gone }));
   }
+  // (a gun is there for the fight only while its car is one of the last two groups: places for targets are few)
+  _gun(q) { const c = q.car; q.r = this.stand([{ kind: 'gun', as: 'afloat', ...G(c.x, c.z), y: c.y + 2, k: { name: 'Gun car', tag: 'GUNS', armour: 90, score: 250, radius: 13, aim: 1.5, burn: 3, blast: 0.9, chain: 0, chainHit: 0, gunRange: 1000, gunEvery: 0.16, gunHit: this.pick({ easy: 0.7, normal: 1.2, hard: 2.0 }), gunSpread: 0.026, flakRange: 0, mslRange: 0 } }])[0] ?? null; }
   get rails() { return this.thing('rails'); }
   // the coupling that hangs on last: a target of its own, soft enough for a second or two of the gun
   _pin() {
@@ -91,9 +92,12 @@ export class LooseChange extends Charterlands {
     const f = this.facts, C = this.C, P = C.player, T = this.T, L = this.look; if (L && !L.on) L.show(T); this.age += dt; { const b = this.behind ?? 999; T.want = this.want + (n > 0 && n < 4 && b < 165 && b > -2600 && Math.abs(this.pv ?? 0) < 900 ? Math.min(46, (165 - b) * 0.17) : 0); } T.update(dt); this._wet(true); this._pace(n, dt); this.sure = clamp((K.to - T.s) / (K.to - K.from), 0, 1);
     // the targets ride along
     const c = this.c, vx = K.dx * T.v, vz = K.dz * T.v; if (c && !c.dead) { c.t += dt; T.pin(Q, c.g); const p = this.world(Q.x, Q.z, Q.y, _w), e = c.e; if (e.alive) { e.base = Q.y; e.pos.set(p.x, Q.y + 0.6, p.z); e.vel?.set?.(vx, 0, vz); } else { c.dead = true; this._cut(c); } }
-    for (const r of this.guns) { if (r.dead) continue; const e = r.e, q = r.car; if (!e.alive || q.free) { if (e.alive) C.remove?.(e); r.dead = true; continue; } const p = this.world(q.x, q.z, q.y + 2, _w); e.base = q.y + 1; e.pos.set(p.x, q.y + 3, p.z); e.vel?.set?.(vx, 0, vz); const wake = q.g <= T.last + 1 && n > 0 && n < 4; this.hide(r, !wake); if (!wake) continue;
+    for (const g of this.guns) {
+      if (g.dead) continue; const q = g.car, wake = !q.free && q.g <= T.last + 1 && n > 0 && n < 4; if (!wake || g.r && !g.r.e.alive) { if (g.r) { if (g.r.e.alive && !g.r.dead) C.remove?.(g.r.e); g.r.dead = true; g.dead = true; } continue; } if (!g.r) this._gun(g); if (!g.r) continue;
+      const e = g.r.e, p = this.world(q.x, q.z, q.y + 2, _w); e.base = q.y + 1; e.pos.set(p.x, q.y + 3, p.z); e.vel?.set?.(vx, 0, vz);
       // (it turns after him, slowly: whoever goes over to the other side has a few seconds)
-      const to = Math.atan2(P.pos.z - p.z, P.pos.x - p.x); r.a ??= to; const d = Math.atan2(Math.sin(to - r.a), Math.cos(to - r.a)), w = this.pick({ easy: 0.35, normal: 0.5, hard: 0.75 }) * dt; r.a += clamp(d, -w, w); L?.gun(r.i, r.a); this.sleep(r, Math.abs(d) > 0.22 || P.dead); }
+      const to = Math.atan2(P.pos.z - p.z, P.pos.x - p.x); g.a ??= to; const d = Math.atan2(Math.sin(to - g.a), Math.cos(to - g.a)), w = this.pick({ easy: 0.35, normal: 0.5, hard: 0.75 }) * dt; g.a += clamp(d, -w, w); L?.gun(g.i, g.a); this.sleep(g.r, Math.abs(d) > 0.3 || P.dead);
+    }
     if (n === 0) { const d = Math.hypot(this.behind, this.pv); f.far = Math.max(0, this.behind); f.complete = this.near && this.behind < 760 && Math.abs(this.pv) < 200 && this.up1 < 190 && this.T.s > K.from + 350 || this.pt > 40 && d < 2500; if (this.pt > 26) this.once('w85Low', 7, 0, 6); return; }
     // what comes down the line, and what's in the way
     if (T.s > K.from + 5600) this._pair(0, 'a85Jets'); if (T.s > K.from + 14300) this._pair(1, 'a85Jets2'); if (n < 4) this._hops(); for (const q of this.jets9) if (q.t < this.t) { for (const e of q.list) if (e.alive && !this.leaving.has(e)) this.home(e, -1, 0.4); q.t = 1e9; }
