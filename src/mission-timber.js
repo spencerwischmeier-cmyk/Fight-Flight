@@ -9,7 +9,7 @@ import { CHARTER } from './areas/city-houses.js';
 const A = at('One Charter Place'), H = CHARTER.w / 2, CUT = 101;          // (CUT: how high the hinge is, metres over the sea)
 // its four corners; s: 1 on the bay side
 export const CORNERS = [{ name: 'southwest', x: -1, z: 1, bay: true }, { name: 'southeast', x: 1, z: 1, bay: true }, { name: 'northwest', x: -1, z: -1 }, { name: 'northeast', x: 1, z: -1 }];
-const PANEL = { id: 'panel', name: 'Panel', many: 'panels', tag: 'PANEL', site: true, ship: true, armour: 70, score: 0, size: 1.4, radius: 21, aim: 0, burn: 0.1, blast: 0.9, gunRange: 0, gunEvery: 0, gunHit: 0, gunSpeed: 0, gunSpread: 0, flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0, mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false }, COLUMN = { ...PANEL, id: 'column', name: 'Column', many: 'columns', tag: 'COLUMN', armour: 150, radius: 19, blast: 1.5 };
+const PANEL = { id: 'panel', name: 'Panel', many: 'panels', tag: 'PANEL', site: true, ship: true, armour: 70, score: 0, size: 1.4, radius: 21, aim: 0, burn: 0.1, blast: 0.9, gunRange: 0, gunEvery: 0, gunHit: 0, gunSpeed: 0, gunSpread: 0, flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0, mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false }, COLUMN = { ...PANEL, id: 'column', name: 'Column', many: 'columns', tag: 'COLUMN', armour: 190, radius: 19, blast: 1.5 };
 const LEDGES = [{ kind: 'gun', x: 2034, z: -789, y: 441 }, { kind: 'missile', x: 2072, z: -789, y: 441 }, { kind: 'gun', x: 2024, z: -760, y: 631 }, { kind: 'gun', x: 2024, z: -732, y: 631 }];
 export const TIMBER = {
   id: 'timber', name: 'Timber', place: 'One Charter Place', sky: 'leaden', hour: 'Gray noon', kind: 'strike', act: 7, area: 'city',
@@ -26,12 +26,12 @@ export const TIMBER = {
   words: { Ledge: 'LEDGE GUN', Notch: 'NOTCH', First: 'THIS ONE FIRST', Back: 'BACK CUT', Now: 'NOW THIS ONE', River: 'UP THE RIVER' },
   calls: { win: 'a77Win' },
   phases: [
-    { goal: 'Clear the guns off its ledges', plan: 'Clear its ledges first', objective: { type: 'job' }, start: { toast: 'Guns on the ledges', say: 'a77Go' }, rest: 1, mood: 'city' },
-    { goal: 'Cut the notch, on the bay side', plan: 'Then the notch, on the bay side', objective: { type: 'job' }, at: { ...A(1700, 1500), y: 300, toward: A(CHARTER.x, CHARTER.z) }, start: { toast: 'The two columns on the bay side', say: 'a77Notch' }, rest: 0.6, mood: 'city' },
+    { goal: 'Clear the ledge guns', plan: 'Clear its ledges first', objective: { type: 'job' }, start: { toast: 'Guns on the ledges', say: 'a77Go' }, rest: 1, mood: 'city' },
+    { goal: 'The notch: the bay side', plan: 'Then the notch, on the bay side', objective: { type: 'job' }, at: { ...A(1700, 1500), y: 300, toward: A(CHARTER.x, CHARTER.z) }, start: { toast: 'The two columns on the bay side', say: 'a77Notch' }, rest: 0.6, mood: 'city' },
     { goal: 'Now the back cut', plan: 'And the back cut', objective: { type: 'job' }, at: { ...A(300, 700), y: 340, toward: A(CHARTER.x, CHARTER.z) }, start: { toast: 'Watch which way it leans', say: 't77Back' }, rest: 0.1, mood: 'boss' },
-    { goal: 'Outrun the dust: up the river', plan: 'Then get out of there', objective: { type: 'job' }, at: { ...A(1000, 300), y: 300, toward: A(1000, -4000) }, start: { toast: 'It\'s going!' }, rest: 2, mood: 'boss' },
+    { goal: 'Up the river, fast!', plan: 'Then get out of there', objective: { type: 'job' }, at: { ...A(1000, 300), y: 300, toward: A(1000, -4000) }, start: { toast: 'It\'s going!' }, rest: 2, mood: 'boss' },
   ],
-  plan: () => ({ centre: [-500, 1600], span: 8600, aims: ['1.0', '1.1|1.2', '2.0'], lines: [
+  plan: () => ({ centre: [-500, 1600], span: 8600, aims: ['1.0', '1.1', '1.0', '2.0'], lines: [
     [{ t: 0, ...me([p2(A(700, 4700)), [-60, 500]], 500), look: { at: [0, 0], d: 0.75, yaw: -26, pitch: 28 } }],
     [{ t: 0, side: 'goal', ring: { at: [0, 0], r: 260, name: 'One Charter Place' }, look: { at: [0, 200], d: 0.55, yaw: 20, pitch: 34 } }, { t: 0.4, side: 'goal', ring: { at: [0, 520], r: 330, name: 'That way' } }],
     [{ t: 0.05, ...me([p2(A(1000, -500)), p2(A(1000, -2400)), p2(A(1400, -4400))], 200), look: { at: p2(A(1100, -2400)), d: 0.9, yaw: -18, pitch: 34 } }],
