@@ -171,7 +171,7 @@ ${FAR_PARS}${HOT_GLSL}
 void main() {
   if (vAt.z < 0.03) discard; float up = vAt.y * vAt.w, y = max(vAt.y - 0.28, 0.0) / 0.72, near8 = smoothstep(1500.0, 500.0, vDist);      // (three sheets, one behind the other. The lowest quarter of it stands down in the crack, where nobody sees it: what looks over the edge is still its foot, whole and white; the tongues begin above that)
   vec4 a1 = texture2D(uBoil, vec2(vAt.x / 230.0 + vLay * 0.37, up / 520.0 - uNow * 0.17)), b1 = texture2D(uBoil, vec2(vAt.x / 88.0 + 0.4 + vLay * 0.61 + (a1.b - 0.5) * 0.30, up / 215.0 - uNow * 0.40)), c1 = near8 > 0.0 ? texture2D(uBoil, vec2(vAt.x / 31.0 + vLay * 0.23 + (b1.b - 0.5) * 0.35, up / 83.0 - uNow * 0.85)) : vec4(0.5);
-  float n = a1.a * 0.50 + b1.a * 0.50, tall = texture2D(uBoil, vec2(vAt.x / 1700.0 + 0.2 + vLay * 0.09, uNow * 0.006)).a, top = (0.36 + 0.78 * n) * (0.66 + 0.66 * tall) * (1.0 - 0.26 * abs(vLay)), q = y / max(top, 0.05), foot = 1.0 - smoothstep(0.05, 0.60, q);
+  float n = a1.a * 0.50 + b1.a * 0.50, tall = texture2D(uBoil, vec2(vAt.x / 1700.0 + 0.2 + vLay * 0.09, uNow * 0.006)).a, top = (0.42 + 0.80 * n) * (0.74 + 0.70 * tall) * (1.0 - 0.26 * abs(vLay)), q = y / max(top, 0.05), foot = 1.0 - smoothstep(0.05, 0.60, q);
   float k = clamp((1.0 - q) * 0.92 + ((b1.b - 0.5) * 1.15 + (n - 0.5) * 0.70 + near8 * (c1.b - 0.5) * 0.85) * (1.0 - 0.50 * foot) + 0.08 * foot, 0.0, 1.0), a = smoothstep(top, top - 0.45, y) * smoothstep(0.03, 0.25, vAt.z); a *= mix(smoothstep(0.02, 0.42, k), 1.0, 0.85 * foot); if (a < 0.01) discard;
   vec3 c = hotAs(0.22 + 0.80 * k * k, uFireK) * (0.60 + 0.75 * k); gl_FragColor = vec4((c * vLeft + uHaze * (1.0 - vLeft)) * a, a * 0.90) * (1.0 - cloudInFront(vDist));
 }`;
