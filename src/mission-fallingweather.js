@@ -18,7 +18,7 @@ export const FALLING = {
   expect: 'Meet each rock early and shoot it till it breaks. One piece keeps coming: it\'s marked. Get that one too. The rest just fall in the sea.',
   suits: { by: 'missiles', text: 'Something quick, with plenty of missiles.' },
   ship: { ...S(...SHIP), toward: S(-600, 11200), speed: 7 },
-  lives: 5, leaks: 5, par: 330, ranks: { S: 10800, A: 8400, B: 5200, easy: { S: 8400, A: 6600, B: 4200 }, hard: { S: 13200, A: 10200, B: 6400 } },
+  lives: 5, leaks: 6, par: 330, ranks: { S: 10800, A: 8400, B: 5200, easy: { S: 8400, A: 6600, B: 4200 }, hard: { S: 13200, A: 10200, B: 6400 } },
   through: { one: 'A rock', many: 'rocks', row: 'Rocks', why: 'The Morrow was hit too often' },
   hints: { leak: 'Meet them far out, over the land. Then there\'s time for the piece that\'s left.', down: 'Don\'t fly into the smoke right behind a rock. Come at it from the side.' },
   goal: { island: 'Hissing Bay', reach: 16000 },
@@ -33,9 +33,9 @@ export const FALLING = {
     { goal: 'Stand clear', plan: false, mood: null, objective: { type: 'job' }, at: { ...S(3000, 6400), y: 1100, toward: S(4600, -2500) }, rest: 0 },
   ],
   plan: () => ({ centre: p2(S(4200, 1800)), span: 19500, aims: ['0.0', '1.0', '2.0', '2.1'], lines: [
-    [{ t: 0, side: 'foe', path: [p2(S(...GUN)), p2(S(4300, 1500)), p2(S(...SHIP))], h: 1500, units: { shape: 'missile', n: 1, name: 'A rock', at: p2(S(...GUN)), to: p2(S(...SHIP)), h: 1500 }, look: { at: p2(S(3600, 4000)), d: 1.2, yaw: -22, pitch: 28 } }],
+    [{ t: 0, side: 'foe', path: [p2(S(...GUN)), p2(S(4300, 1500)), p2(S(...SHIP))], h: 1500, note: 'A rock', at: p2(S(4300, 1500)), look: { at: p2(S(3600, 4000)), d: 1.2, yaw: -22, pitch: 28 } }],
     [{ t: 0.1, side: 'goal', ring: { at: p2(S(...GUN)), r: 1600, name: 'The Hearth' }, look: { at: p2(S(5000, -4000)), d: 0.9, yaw: 16, pitch: 30 } }, { t: 0.3, ...me([p2(S(3600, 3600)), p2(S(...RIM))], 950) }],
-    [{ t: 0, side: 'mine', ring: { at: p2(S(...SHIP)), r: 900, name: 'The Morrow' }, look: { at: p2(S(2700, 8000)), d: 1.1, yaw: -30, pitch: 26 } }, { t: 0.4, side: 'foe', path: [p2(S(...GUN)), p2(S(...SHIP))], h: 2200, units: { shape: 'missile', n: 3, name: 'More of them', at: p2(S(...GUN)), to: p2(S(...SHIP)), h: 2200 } }],
+    [{ t: 0, side: 'mine', ring: { at: p2(S(...SHIP)), r: 900, name: 'The Morrow' }, look: { at: p2(S(2700, 8000)), d: 1.1, yaw: -30, pitch: 26 } }, { t: 0.4, side: 'foe', path: [p2(S(...GUN)), p2(S(...SHIP))], h: 2200, note: 'More of them', at: p2(S(3500, 4200)) }],
   ] }),
   *ahead(C) { wantBehind('bellows'); let n = 0; while (!behind('bellows') && n++ < 1800) yield 'wait'; if (C?.jet) yield* behind('bellows')?.bellows?.(C)?.ahead?.() ?? []; },
 };
@@ -65,7 +65,7 @@ export class Falling extends Holm {
   _gone(R, how = true) { if (how) { this.L.break(R.q, 0.8); this.smashed = (this.smashed ?? 0) + 1; } this._free(R.r); const i = this.rocks.indexOf(R); if (i >= 0) this.rocks.splice(i, 1); }
   // on her deck, or right beside her
   _lands(R) {
-    const q = R.q, i = this.rocks.indexOf(R); if (i < 0) return true; this.rocks.splice(i, 1); this._free(R.r); if (this.C.player.dead && this.phase < 0) return true; const p = this._ship(_v), C = this.C; for (let k = 0; k < (R.big ? 3 : 1); k++) this.tell.leaked(); this.hits++; C.explode?.(_w.copy(p).setY(26), R.big ? 6 : 3.4); for (let k = 0; k < 3; k++) C._geyser?.(_w.set(p.x + rnd(90), 3, p.z + rnd(120)), 3 + 3 * Math.random()); C.scars?.add?.(_w.copy(p).setY(20), 16, 22, 1, 40); this._sound('bombHit', p, 1.4); game.rig?.knock?.(0.02);
+    const q = R.q, i = this.rocks.indexOf(R); if (i < 0) return true; this.rocks.splice(i, 1); this._free(R.r); if (this.C.player.dead && this.phase < 0) return true; const p = this._ship(_v), C = this.C; for (let k = 0; k < (R.big ? this.pick({ easy: 3, normal: 3, hard: 2 }) : 1); k++) this.tell.leaked(); this.hits++; C.explode?.(_w.copy(p).setY(26), R.big ? 6 : 3.4); for (let k = 0; k < 3; k++) C._geyser?.(_w.set(p.x + rnd(90), 3, p.z + rnd(120)), 3 + 3 * Math.random()); C.scars?.add?.(_w.copy(p).setY(20), 16, 22, 1, 40); this._sound('bombHit', p, 1.4); game.rig?.knock?.(0.02);
     this.tell.toast(R.big ? 'A whole rock hit the Morrow' : 'The Morrow is hit', 'bad'); this.once('a69Hit', 8, 0.3, 6); void q; return false;
   }
   _sound(name, pos, gain = 1) { try { game.sound?.play?.(name, { pos, gain, ref: 5000 }); } catch { /* only a sound */ } }
@@ -124,7 +124,7 @@ export class Falling extends Holm {
     }
     if (n === 2) { f.total = 0; f.complete = !this.up() && this.pt > 2; return; }
     if (n === 3) {          // (the next one comes when its time has come and he has a hand free for it: who is slow has never more in the air than he can look after)
-      if (this.queue?.length && this.pt >= Math.max(this.queue[0][0], this.nextT) && this.up() < this.pick({ easy: 1, normal: 2, hard: 3 })) { const [, fl] = this.queue.shift(); this.nextT = this.pt + 4; this._fires({ flown: fl }); }
+      if (this.queue?.length && this.pt >= Math.max(this.queue[0][0], this.nextT) && this.up() < this.pick({ easy: 1, normal: 2, hard: this.hits > 3 ? 1 : 2 })) { const [, fl] = this.queue.shift(); this.nextT = this.pt + 4; this._fires({ flown: fl }); }
       f.total = this.sent; f.done = Math.max(0, Math.min(this.sent, (this.thrown ?? 0) - (this.t3 ??= (this.thrown ?? 0) - 1) - this.up())); f.complete = !this.queue?.length && !this.up() && this.pt > 6; return; }
     if (n === 4) { f.total = 5; f.done = 5 - (this.left5 ?? 5); if (!this.big && this.pt > 2) this._hill(); return; }
     if (this.burst && !this.seen) { this.seen = true; const b = this.burst, eye = b.ship.clone().add(_v.set(-150, 26, 250)), a = b.p.clone().lerp(b.ship, 0.25); a.y = Math.max(a.y * 0.8, 260); game.boss?.glimpse?.({ s: 6.2, eye, at: a, fov: 62 }); } f.complete = this.pt > 15;
