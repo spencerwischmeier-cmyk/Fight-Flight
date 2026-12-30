@@ -3,6 +3,7 @@
 // their engines choke. Theirs come for the lamps too: while he's off after them the boats hold their heading, but only so long. Then the lightning puts out the third one's instruments, and he goes into the ash to find her by her flares. And at
 // the end they come out of the black wall into a blue noon, all at once.   `FollowLights` runs it. No page in it: it runs in Node.
 import * as THREE from 'three';
+import { headLamps } from './follow-lamps.js';
 import { Holm, at, p2, me, pal, foe, clamp, rnd, smooth } from './mission-holm.js';
 
 const G = at('Greyling');
@@ -20,7 +21,7 @@ export const FOLLOWLIGHTS = {
   medal: { name: 'Follow My Lights', text: 'Lead Greyling\'s people out of the ash.' },
   checkpoints: true,
   brief: ['a64Brief1', 'd64Brief2', 'a64Brief3'],
-  expect: 'Stay in front of the flying boats and don\'t rush. There\'s a lantern in every gap. If you leave them, they\'ll hold their heading for a few seconds. After that they\'re blind.',
+  expect: 'Stay in front of the flying boats and don\'t rush. There\'s a lantern in every gap. Leave them, and they\'ll fly straight on for a few seconds. Then they\'re blind.',
   suits: { by: 'turn', text: 'One that likes to go slow. They\'re not in a hurry.' },
   lives: 4, par: 250, ranks: { S: 9200, A: 7800, B: 5600, easy: { S: 7000, A: 6000, B: 4400 }, hard: { S: 10200, A: 8600, B: 6200 } },
   hints: { down: 'Stay out of the thick ash, and under two thousand feet.', boats: 'Ease off. If they lose your lights, turn around and get back in front of them.' },
@@ -32,21 +33,21 @@ export const FOLLOWLIGHTS = {
   calls: { win: 'd64Win' },
   phases: [
     {
-      goal: 'Get in front of them', plan: 'Get in front of the flying boats with your lights on', mood: 'ashes',
+      goal: 'Get in front of them', plan: 'Get in front of them with your lights on', mood: 'ashes',
       objective: { type: 'job' }, start: { toast: 'They follow your lights', say: 'a64Go' }, done: { toast: 'They see you. Nice and easy' }, rest: 0.1,
     },
     {
-      goal: 'Lead them through the gaps', plan: 'Lead them from lantern to lantern, not too fast', mood: 'ashes',
+      goal: 'Lead them through the gaps', plan: 'Lead them from lantern to lantern', mood: 'ashes',
       objective: { type: 'job' }, at: { ...gap(0, 260), toward: gap(1) },
       done: { toast: 'Two walls behind you' }, rest: 0.1,
     },
     {
-      goal: 'Keep them off the boats', plan: 'Keep the fighters off them, and don\'t leave them alone for long', mood: 'boss',
+      goal: 'Keep them off the boats', plan: 'Keep the fighters off them', mood: 'boss',
       objective: { type: 'job' }, at: { ...gap(1, 280), toward: gap(2) },
       start: { toast: 'Fighters: they\'re after the lights' }, done: { toast: 'That\'s all of them' }, rest: 0.1,
     },
     {
-      goal: 'Find Drover Three', plan: 'Find the one that got lost: look for her flares', mood: 'low',
+      goal: 'Find Drover Three', plan: false, mood: 'low',
       objective: { type: 'job' }, at: { ...gap(2, 280), toward: gap(3) },
       done: { toast: 'Three again' }, rest: 0.1,
     },
@@ -60,7 +61,7 @@ export const FOLLOWLIGHTS = {
       objective: { type: 'job' }, at: { ...G(...cw(10500, 8000), 260), toward: g2(cw(...OUT)) }, rest: 1.5,
     },
   ],
-  plan: () => ({ centre: p2(g2(cw(6300, 5600))), span: 19500, aims: ['0.0', '0.1', '1.0', '1.1', '2.0'], lines: [
+  plan: () => ({ centre: p2(g2(cw(6300, 5600))), span: 19500, aims: ['0.0', '0.1', '1.0', '2.0'], lines: [
     [{ t: 0, side: 'friend', ring: { at: p2(G(-12155, 12703)), r: 700, name: 'Greyling' }, look: { at: p2(G(-12155, 12703)), d: 1.0, yaw: -18, pitch: 30 } }, { t: 0.4, ...pal('transport', 3, 'Drover', p2(g2(cw(0, 0))), p2(gap(0)), 500) }],
     [{ t: 0, ...me([p2(g2(cw(0, 0))), ...GAPS.map((q, i) => p2(gap(i))), p2(g2(cw(...OUT)))], 500), look: { at: p2(g2(cw(5200, 3600))), d: 1.7, yaw: 10, pitch: 40 } }, { t: 0.5, side: 'foe', ring: { at: p2(g2(cw(5300, 4300))), r: 900, name: 'Ash' } }],
     [{ t: 0.1, ...foe('fighter', 2, 'After the lights', p2(g2(cw(4400, 9000))), p2(gap(2)), 1500), look: { at: p2(gap(2)), d: 1.3, yaw: 30, pitch: 32 } }, { t: 0.6, side: 'goal', ring: { at: p2(g2(cw(12300, 10900))), r: 700, name: 'Out' } }],
@@ -199,7 +200,7 @@ export class FollowLights extends Holm {
     if (n === 3) { this._find(dt); return; }
     if (n === 4) { f.complete = (c > GAPS[4][0] + 260 || this.next > 4 && c > GAPS[4][0] + 150) && !this.blind; return; }
     // out: behind a white moment the sun is there; then a look back at the wall they came out of
-    if (!this.lit) return; this.lit.t += dt; if (this.lit.t > 1.5 && !this.lit.air) { this.lit.air = true; if (this.S.ashes) { this.S.ashes.over = 0; this.S.ashes.ask(false); } }
+    if (!this.lit) return; this.lit.t += dt; if (this.lit.t > 1.5 && !this.lit.air) { this.lit.air = true; if (this.S.ashes) { this.S.ashes.over = 0; this.S.ashes.ask(false); } for (const q of this.banks) q.k = 0; }
     if (this.lit.t > 2.5 && !this.lit.shown) { this.lit.shown = true; this._look(); const h = this.tell.ship?.()?.pos; if (h) this.tell.boom?.(h.clone?.() ?? h, 1, 'shipHorn'); } if (this.S.ashWalls) { this.S.ashWalls.clear9 = 0.16; if (this.lit.t > 1.5) this.S.ashWalls.day = true; } f.complete = this.lit.t > 13;
   }
   _light() { this.lit = { t: 0 }; this.held = 0; this.blind = this.wait = false; this.once('d64Sun', 9, 2.6, 9); this.after3(9, () => this.once('a64Morrow', 6, 0, 8)); for (const e of this.foes) if (e.alive) this.home(e, 1, -1); }
@@ -211,7 +212,7 @@ export class FollowLights extends Holm {
   _eye() { const P = this.C.player, l = Math.hypot(P.fwd.x, P.fwd.z) || 1, x = P.fwd.x / l, z = P.fwd.z / l; this.eye9.set(P.pos.x + x * 46 - z * 13, P.pos.y - 5, P.pos.z + z * 46 + x * 13); this.eyeAt.set(P.pos.x - x * 120 + z * 10, P.pos.y + 13, P.pos.z - z * 120 - x * 10); if (this.film?.film?.eye) this.film.film.eye.copy(this.eye9); }
   // the beams: two before him, one before each of theirs (only where there is a picture: src/follow-lamps.js)
   _beams() {
-    if (typeof globalThis.innerWidth !== 'number') return; if (this.beams === undefined) { this.beams = null; import('./follow-lamps.js').then(m => { if (!this.over9) this.beams = m.headLamps(this.C.jet, 5); }, e => console.warn('No beams:', e.message)); } const L = this.beams; if (!L) return;
+    if (typeof globalThis.innerWidth !== 'number') return; if (this.beams === undefined) this.beams = this.over9 ? null : headLamps(this.C.jet, 5); const L = this.beams; if (!L) return;
     const P = this.C.player, k = this.lit ? Math.max(0, 1 - this.lit.t / 1.5) : 1; L.start(); if (!P.dead) for (const s of [-1, 1]) L.put(P.pos, P.fwd, 3, s * 2.4, -0.4, 620, 52); for (const b of this.boats) if (b && b.lamp && b.f && b.state !== 'down') L.put(b.f.pos, b.f.fwd, 13, 0, -0.5, 240, 26, 0.08); L.end(this.beamK * k);
   }
   get beamK() { return 0.9; }
