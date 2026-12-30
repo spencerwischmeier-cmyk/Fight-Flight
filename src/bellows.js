@@ -21,7 +21,7 @@ import { lumps, Tongue, Wave, Column, Flood } from './bellows-fire.js';
 
 const DEG = Math.PI / 180, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k, ease = t => t * t * (3 - 2 * t), wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a)), smooth = (a, b, x) => ease(clamp((x - a) / (b - a))), lerp = (a, b, t) => a + (b - a) * t;
 const hear = (name, pos, gain = 1, ref = 5000, more) => { try { return game.sound?.play?.(name, { pos, gain, ref, ...more }) ?? null; } catch (e) { return null; } }, NOW = { lag: 0 }, has = n => !!SFX[n]?.files?.length, cry = (a, b, pos, gain, ref = 8000, more = NOW) => hear(has(a) ? a : b, pos, gain, ref, more);
-const SOUNDS = { rise: ['bellowsRise', 'scaffoldsFall', 'bellowsVoice', 'bellowsIn'], 0: ['bellowsIn', 'bellowsShot', 'bellowsVoice', 'lumpBreaks'], 1: ['bellowsIn', 'bellowsShot', 'bellowsVoice', 'lungBursts', 'bombFall', 'bombHit'], 2: ['bellowsIn', 'bellowsVoice', 'bellowsShot', 'bellowsSwallow', 'whiteColumn', 'lungBursts'] };
+const SOUNDS = { rise: ['jawsOpen', 'bellowsRise', 'scaffoldsFall', 'bellowsVoice', 'bellowsIn'], 0: ['bellowsIn', 'bellowsShot', 'bellowsVoice', 'lumpBreaks'], 1: ['bellowsIn', 'bellowsShot', 'bellowsVoice', 'lungBursts', 'bombFall', 'bombHit'], 2: ['jawsOpen', 'bellowsIn', 'bellowsVoice', 'bellowsShot', 'bellowsSwallow', 'whiteColumn', 'lungBursts'] };
 const warmAll = k => { const S = game.sound?.clips; if (S?.warm) for (const n of SOUNDS[k] ?? SOUNDS[0]) for (const f of SFX[n]?.files ?? []) S.warm('sfx', f); };
 export const FALLS = 17.5, SEA = 11.0, DOWN = 9.0, GASP = 8, TONGUE = { reach: 1750, wide: 150, burns: 4.6, turn: 180 * DEG / 4.6, run: 780 }, HEAT_V = 330, LUMP_V = 520, RING = 150;          // (seconds; metres; radians and metres a second; how far from where a piece of the rain comes down it takes him)
 const part = (k, id, o) => ({ ...BIG[k], id: 'bellows-' + id, worth: 0, ...o });
@@ -141,6 +141,7 @@ export class Bellows extends Fortress {
     for (const e of this.slots) this.hpWas[e.fortI] = e.hp; this.kick *= Math.exp(-dt * 2.4); this.flinch *= Math.exp(-dt * 0.9); this.flash = Math.max(0, this.flash - dt / 0.8);
     const n = this.phase === 'open' ? 2 : G?.F === this ? Math.min(1, G.now) : LUNGS.every(i => !this.left[i]) ? 2 : 0; if (n > this.step) { this.step = n; this.C.emit('bellows:step', { step: n }); if (n === 1) this._say('fwLungs', 4.5, 7); } if (this.phase === 'armoured' && !this.count('engine') && !(this.lookIn > 0)) this.lookIn = 2.2; if (this.lookIn > 0 && this.phase === 'armoured' && (this.lookIn -= dt) <= 0) this.unfold();
     const c = this.slots[CORE]; if (this.phase === 'open' && !this.cried && c.hp < c.maxHp * 0.45) { this.cried = true; this._say('fwHands', 0.2, 7); this.flinch = 1; cry('bellowsVoice', 'bossGroan', this.pos, 1, 9000); }
+    if (this.jaw >= 0.36 && (this.jawWas ?? 1) < 0.36 && this.age > (this.jawT ?? 0)) { this.jawT = this.age + 5; cry('jawsOpen', 'hullGroan', this.mouthAt, 1.1, 6000); } this.jawWas = this.jaw;
     this.leadAt = null;
   }
   // It gets up: the scaffolding falls like a curtain, the neck comes off its shoulder and goes on getting up

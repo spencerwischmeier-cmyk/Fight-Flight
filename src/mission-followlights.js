@@ -48,7 +48,7 @@ export const FOLLOWLIGHTS = {
     {
       goal: 'Find Drover Three', plan: 'Find the one that got lost: look for her flares', mood: 'low',
       objective: { type: 'job' }, at: { ...gap(2, 280), toward: gap(3) },
-      start: { toast: 'Lightning! Drover Three is gone' }, done: { toast: 'Three again' }, rest: 0.1,
+      done: { toast: 'Three again' }, rest: 0.1,
     },
     {
       goal: 'Get them out of here', plan: 'Lead them out into the light', mood: 'ashes',
@@ -159,18 +159,19 @@ export class FollowLights extends Holm {
     if (n === 0) { this.after3(2.2, () => this._go(0)); this.after3(4.4, () => this._go(1)); this.after3(6.8, () => this._go(2)); this.after3(5, () => this.once('d64Up', 6, 0, 8)); this.after3(2.6, () => { const [x, z] = cw(560, 0); this.tell.boom?.(this.world(x, z, 25, new THREE.Vector3()), 1, 'gullsUp'); }); }
     if (n === 1) { this.after3(4.6, () => this.once('a64Lantern', 8, 0, 9)); this.after3(11.5, () => this.once('d64Kid', 8, 0, 9)); this.after3(17, () => this._strike(3750, 2500)); }
     if (n === 2) { this.after3(1, () => this._foes(this.pick({ easy: 1, normal: 2, hard: 2 }), 5200, 9400)); this.after3(this.pick({ easy: 26, normal: 20, hard: 15 }), () => this._foes(this.pick({ easy: 1, normal: 1, hard: 2 }), 7200, -200)); this.sent = 0; }
-    if (n === 3) this._stray(); if (n === 5) this._light(); if (n === 4) { this.S.prepareSky?.('noon'); this.after3(4, () => this.once('t64Quiet', 7, 0, 9)); this.after3(12, () => this._strike(9150, 7650)); }
+    if (n === 3) this.after3(2.8, () => this._stray()); if (n === 5) this._light(); if (n === 4) { this.S.prepareSky?.('noon'); this.after3(4, () => this.once('t64Quiet', 7, 0, 9)); this.after3(12, () => this._strike(9150, 7650)); }
   }
   _go(i) { const b = this.boats[i]; if (b?.state === 'moored') { b.state = 'run'; b.t = 0; b.v = 0; } }
   _foes(n, c, w) { this.sent = (this.sent ?? 0) + 1; const [x, z] = cw(c, w), l = this._line(), prey = l[l.length - 1]?.f ?? null, p = l[0] ? this.map(l[0].f.pos, {}) : { x, z }, a = G(x, z), b = G(p.x, p.z), list = this.come(n, 'fighter', a.x, a.z, 420, b, { hold: 6, prey }); for (const e of list) { e.low = 90; this.foes.push(e); } this.tell.toast(n > 1 ? 'Two of them, for the lights' : 'Another one, for the lights', 'bad'); this.once('v64Lights', 7, 0.3, 9); }
   // the third one is hit by lightning: no lamps, no compass; she goes off down the wind, into the thick of it, and fires a flare when she can
   _stray() {
-    const b = this.boats[2]?.state !== 'down' && !this.gone[2] ? this.boats[2] : this._line().at(-1); if (!b || this._line().length < 2) { this.found = true; return; } const m = this.map(b.f.pos, {}); this._bolt([m.x + 60, m.z], 1); const [x, z] = cw(8040, 4700); this.lost = { x, z }; b.state = 'stray'; b.t = 0; b.lamp = 0; b.f.hp = Math.max(b.f.hp, b.f.maxHp * 0.7); this.strayB = b; this.flareT = 2.5; this.flare = null; this.left = this.pick({ easy: 95, normal: 78, hard: 64 }); this.once('d64Third', 8, 0.5, 8); this.after3(7, () => this.once('a64Flare', 7, 0, 9));
+    this.strayed = true; const b = this.boats[2]?.state !== 'down' && !this.gone[2] ? this.boats[2] : this._line().at(-1); if (!b || this._line().length < 2) { this.found = true; return; } const m = this.map(b.f.pos, {}); this._bolt([m.x + 60, m.z], 1); this.tell.toast('Lightning! Drover Three is gone', 'bad'); const [x, z] = cw(8040, 4700); this.lost = { x, z }; b.state = 'stray'; b.t = 0; b.lamp = 0; b.f.hp = Math.max(b.f.hp, b.f.maxHp * 0.7); this.strayB = b; this.flareT = 2.5; this.flare = null; this.left = this.pick({ easy: 95, normal: 78, hard: 64 }); this.once('d64Third', 8, 0.5, 8); this.after3(7, () => this.once('a64Flare', 7, 0, 9));
     // the others wait: round and round where they are
     { const l = this._line()[0]; let c = 7000, w = 4600; if (l) { const q = this.map(l.f.pos, {}), dx = q.x - H0[0], dz = q.z - H0[1], c1 = dx * C1[0] + dz * C1[1], g = GAPS.reduce((a, b) => (Math.abs(b[0] - c1) < Math.abs(a[0] - c1) ? b : a)); c = c1 > g[0] ? g[0] + 1000 : g[0] - 1000; w = dx * W[0] + dz * W[1]; } const [x, z] = cw(c, w); this.calm = { x, z }; }          // (between two walls, where the air is clear)
     this.wait = true; this.blind = true; this.held = 0; this.blindT = -200;
   }
   _find(dt) {
+    if (!this.strayed) { this.facts.left = undefined; return; }
     const b = this.strayB, f = this.facts, P = this.C.player; if (!b || this.found) { f.complete = true; return; } f.left = Math.max(0, this.left -= dt);
     if (b.state === 'stray') {
       if ((this.flareT -= dt) <= 0) { this.flareT = 3.6; this.flare = b.f.pos.clone(); this.C._flares?.(b.f.pos, b.f.vel, 1); this.flareAt = this.t; this.tell.boom?.(this.flare, 1.2, 'flareUp'); }
@@ -219,14 +220,14 @@ export class FollowLights extends Holm {
   points(put, n) {
     const P = this.C.player, b = this.lead;
     if (n <= 0) { if (b) { _w.copy(b.f.pos).addScaledVector(b.f.fwd, 450); put(_w.x, Math.max(60, b.f.pos.y + 30), _w.z, 'In front'); } return; }
-    if (n === 3 && !this.found) { if (this.strayB?.state === 'stray') { if (this.flare) put(this.flare.x, this.flare.y, this.flare.z, 'Flare'); } else { const o = this.boats.find(q => q && q !== this.strayB && q.state === 'follow'); if (o) put(o.f.pos.x, o.f.pos.y, o.f.pos.z, 'The others'); } return; }
+    if (n === 3 && this.strayed && !this.found) { if (this.strayB?.state === 'stray') { if (this.flare) put(this.flare.x, this.flare.y, this.flare.z, 'Flare'); } else { const o = this.boats.find(q => q && q !== this.strayB && q.state === 'follow'); if (o) put(o.f.pos.x, o.f.pos.y, o.f.pos.z, 'The others'); } return; }
     if (this.blind && b) { _w.copy(b.f.pos).addScaledVector(b.f.fwd, 350); put(_w.x, _w.y + 20, _w.z, 'In front'); return; }
     if (this.lit) { const s = this.tell.ship?.()?.pos; if (s) put(s.x, 40, s.z, 'Morrow'); return; }
     if (this.next < 5) { const p = this.world(...cw(...GAPS[this.next]), 0, _w); put(p.x, 90, p.z, 'Lantern'); } else { const p = this.world(...cw(...OUT), 0, _w); put(p.x, 160, p.z, 'Out'); } for (const q of this.bolts) if (!q.done) { const p = this.world(q.x, q.z, 0, _w); put(p.x, 260, p.z, 'Lightning'); break; } void P;
   }
   // his lamps and theirs: he shows them two white ones and a red beacon, they have one in the nose and one at each wing
   glow(S, cam, now) {
-    const P = this.C.player, dark = this.lit ? Math.max(0, 1 - this.lit.t / 3) : 1; if (dark <= 0) return; const lamp = (p, d0, r, g, b, k = 1) => { const d = p.distanceTo(cam); if (d > 7000) return; S.add(p, Math.max(d0, d * 0.0042), r * dark * k, g * dark * k, b * dark * k, 0, 0, 0); };
+    const P = this.C.player, dark = this.lit ? Math.max(0, 1 - this.lit.t / 3) : 1; if (dark <= 0) return; const lamp = (p, d0, r, g, b, k = 1) => { const d = p.distanceTo(cam); if (d > 7000) return; S.add(p, Math.max(d0, d * 0.0056), r * dark * k, g * dark * k, b * dark * k, 0, 0, 0); };
     for (const q of this.boats) if (q && q.lamp && q.f) { const f = q.f, sx = -f.fwd.z, sz = f.fwd.x; lamp(_w.copy(f.pos).addScaledVector(f.fwd, 13), 1.6, 11, 9.5, 7); for (const s of [-1, 1]) lamp(_w.set(f.pos.x + sx * s * 17, f.pos.y + 1.5, f.pos.z + sz * s * 17), 1.0, s > 0 ? 0.6 : 8, s > 0 ? 7 : 0.6, 0.8); if ((now * 1.1 + q.i * 0.3) % 1 < 0.12) lamp(_w.copy(f.pos).setY(f.pos.y + 5), 1.8, 12, 1.2, 0.7); }
     // the fishermen's lanterns, one on either side of the next two gaps: seen long before the gap is
     if (!this.lit) for (let i = this.next; i < Math.min(5, this.next + 2); i++) for (const e of [-1, 1]) { const [c, w] = GAPS[i], [x, z] = cw(c + 40 * e, w + e * 150), p = this.world(x, z, 8, _w), d = p.distanceTo(cam), k = (i === this.next ? 1 : 0.4) * (0.85 + 0.15 * Math.sin(now * 5 + i * 2 + e)); if (d < 6500) S.add(p, Math.max(3.2, d * 0.0062), 15 * dark * k, 7.2 * dark * k, 2.2 * dark * k, 0, 0, 0); }
