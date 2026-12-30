@@ -13,8 +13,7 @@ const RUSHHOUR = stub('rush-hour', 'Rush Hour', 71, { island: 'The Rond', place:
 const RushHour = Stub;
 
 // ---- 62 Window Cleaners: TOWERS
-const CLEANERS = stub('window-cleaners', 'Window Cleaners', 72, { island: 'The Glasshouse', sky: 'noon', hour: 'Noon', kind: 'strike', blurb: 'Iron spiders as big as a bus, and the only way up is straight up.' });
-const Cleaners = Stub;
+import { CLEANERS, Cleaners } from './mission-windowcleaners.js';
 
 // ---- 63 Founders' Night: LAMPS
 const FOUNDERS = stub('founders-night', 'Founders\' Night', 73, { island: 'Halcyon Bay', sky: 'festival', hour: 'A warm night', kind: 'defence', blurb: 'A million people, eight barges of fireworks, and something black in between.' });
