@@ -14,9 +14,10 @@ const FROM = {
   keeper: () => import('./keeper.js'),                  // the fifth act's boss
   bellows: () => import('./bellows.js'),                // the sixth act's boss
   crown: () => import('./crown.js'),                    // the seventh act's boss
+  count: () => import('./count.js'),                    // the eighth act's boss
   act3: () => import('./act3-show.js'),                // and what the third act does: the land-ship, the old aircraft, the lorries
 };
-const FILE = { parked: 'base-yard-jets.js', great: 'great-foes.js', act2: 'mission-show.js', act3: 'act3-show.js', ferry: 'ferryman.js', keeper: 'keeper.js', bellows: 'bellows.js', crown: 'crown.js' };
+const FILE = { parked: 'base-yard-jets.js', great: 'great-foes.js', act2: 'mission-show.js', act3: 'act3-show.js', ferry: 'ferryman.js', keeper: 'keeper.js', bellows: 'bellows.js', crown: 'crown.js', count: 'count.js' };
 const got = new Map(), asked = new Map(), later = ms => new Promise(r => setTimeout(r, ms));
 const node = globalThis.process?.versions?.node ? globalThis.process.getBuiltinModule('node:module').createRequire(import.meta.url) : null;
 
