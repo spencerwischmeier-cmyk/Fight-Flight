@@ -11,6 +11,7 @@ import { ACT_THREE, CLOSING3 } from './mission-act3.js';
 import { CARDS_FOUR } from './act4-cards.js';
 import { CARDS_FIVE } from './act5-cards.js';
 import { CARDS_SIX } from './act6-cards.js';
+import { CARDS_SEVEN } from './act7-cards.js';
 import { listFor, campaign as sumUp } from './mission-logic.js';
 import { CLOSING, CLOSING2 } from './mission-lines.js';
 
@@ -27,13 +28,13 @@ export const ACTS = [
   { act: 4, id: 'delta', boss: 'The Ferryman', name: 'The Thousand Mouths', country: 'The Thousand Mouths', line: 'Airstrips under the trees, barges by night, and a camp far up the river.', missions: CARDS_FOUR, closing: [], ready: true },          // (ready: false keeps an act in the making out of everybody's reach)
   { act: 5, id: 'peaks', boss: 'The Stairkeeper', name: 'The Highstair', country: 'The Highstair', line: 'One road, one railway, and the dams that light the factories. Thin air, and no room to turn.', missions: CARDS_FIVE, closing: [], ready: true },
   { act: 6, id: 'fire', boss: 'The Bellows', name: 'Smokeholm', country: 'Smokeholm', line: 'What the factories were making stands among the volcanoes, nearly finished.', missions: CARDS_SIX, closing: [], ready: true },
-  { act: 7, id: 'city', boss: 'The Crown', name: 'Halcyon', country: 'Halcyon', line: 'A city of four million who never signed anything. We come to keep it standing.', missions: [], closing: [] },
+  { act: 7, id: 'city', boss: 'The Crown', name: 'Halcyon', country: 'Halcyon', line: 'A city of four million who never signed anything. We come to keep it standing.', missions: CARDS_SEVEN, closing: [], ready: false },
   { act: 8, id: 'charter', boss: 'The Countinghouse', name: 'The Charterlands', country: 'The Charterlands', line: 'Their own country. Most of the people in it are tired of this as well.', missions: [], closing: [] },
 ];
 // The fourth act and those after it are not there when the game starts: the lists know their missions as small cards (src/act4-cards.js), and everything else of the act, its phases, classes and radio, is fetched with the
 // first of its briefings and laid into the same cards. `whole(4)`: a promise of the act with all of it; `lateOf(id)`: that promise while a mission is only a card yet, else null.
 // An act in the making (`ready: false`) has no missions for anybody; `rough(4)` lets one in all the same (?rough in the address, and the tests).
-const REST = { 4: () => import('./mission-act4.js').then(m => [m.ACT_FOUR, m.CLOSING4]), 5: () => import('./mission-act5.js').then(m => [m.ACT_FIVE, m.CLOSING5]), 6: () => import('./mission-act6.js').then(m => [m.ACT_SIX, m.CLOSING6]) }, asked = new Map();
+const REST = { 4: () => import('./mission-act4.js').then(m => [m.ACT_FOUR, m.CLOSING4]), 5: () => import('./mission-act5.js').then(m => [m.ACT_FIVE, m.CLOSING5]), 6: () => import('./mission-act6.js').then(m => [m.ACT_SIX, m.CLOSING6]), 7: () => import('./mission-act7.js').then(m => [m.ACT_SEVEN, m.CLOSING7]) }, asked = new Map();
 for (const a of ACTS) if (a.ready === false) { a.cards = a.missions; a.missions = []; }
 export function whole(n) {
   if (!asked.has(n)) asked.set(n, REST[n]().then(([list, closing]) => { const a = ACTS[n - 1]; a.closing = closing; for (const m of list) { const c = (a.cards ?? a.missions).find(x => x.id === m.id); if (c) Object.assign(c, m); } return a; }).catch(e => { asked.delete(n); throw e; }));
