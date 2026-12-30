@@ -73,8 +73,8 @@ export class Falling extends Holm {
   _fires(o) { const R = this._rock(o); if (!R) return null; const O = this.O; if (O) { O.flash = 1; O.climb = 1; } this._sound('eruptionFar', R.q.from, 0.9); return R; }
 
   begin(n) {
-    this.sendT = []; const O = this.O, E = this.pick({ easy: 1, normal: 0, hard: -1 }); if (O) O.wake = n === 0 ? 0.4 : 1; this.done0 = 0; this.n0 = n;
-    const at3 = (s, f) => this.after3(s, f); if (n === 0) { this.need = 3; this._fires({ flown: T * 0.50 }); at3(9, () => this.once('w69Look', 6, 0, 6)); at3(15 + 5 * E, () => this._fires({ flown: 12 })); at3(31 + 7 * E, () => { this._fires({ flown: 13 }); this.once('v69Notes', 5, 1.5, 8); }); }
+    this.sendT = []; const O = this.O, E = this.pick({ easy: 1, normal: 0, hard: -1 }); if (O) O.wake = n < 2 ? 0.35 : 1; if (n === 1) for (const R of [...this.rocks]) { R.q.alive = false; this._gone(R, false); } this.done0 = 0; this.n0 = n;
+    const at3 = (s, f) => this.after3(s, f); if (n === 0) { this.need = 3; this._fires({ flown: T * 0.50 }); at3(6.4, () => this.once('w69Look', 7, 0, 4)); at3(15 + 5 * E, () => this._fires({ flown: 12 })); at3(31 + 7 * E, () => { this._fires({ flown: 13 }); this.once('v69Notes', 5, 1.5, 8); }); }
     if (n === 1) { this.look0 = false; }
     if (n === 2) { if (!this.chase0) { this.chase0 = true; const R = this._fires({ flown: this.was?.phase === 2 ? 6 : 1.5, secs: this.pick({ easy: 78, normal: 72, hard: 66 }), high: 900, size: 66, hp: this.pick({ easy: 110, normal: 150, hard: 190 }) }); this.chased = R; } this.once('a69Chase', 8, 0.2, 6); }
     if (n === 3) { this.need = this.pick({ easy: 3, normal: 4, hard: 5 }); const list = this.pick({ easy: [[0, 14], [17, 12], [36, 12]], normal: [[0, 16], [12, 12], [27, 12], [31, 10]], hard: [[0, 18], [9, 14], [20, 12], [25, 12], [36, 12]] }); for (const [s, fl] of list) at3(s, () => this._fires({ flown: fl, aside: 0 })); this.sent = list.length; }
@@ -113,9 +113,9 @@ export class Falling extends Holm {
   }
   step(dt, n, run) {
     void run; const f = this.facts, P = this.C.player; this._step(dt); if (n === 4) this._hillStep(dt); const O = this.O; if (O) { O.flash = Math.max(0, (O.flash ?? 0) - dt * 0.7); O.climb = Math.max(0, (O.climb ?? 0) - dt * 0.4); }
-    if (n === 0) { f.total = 3; f.done = Math.min(3, (this.thrown ?? 0) - this.up()); f.complete = (this.thrown ?? 0) >= 3 && !this.up(); if (this.smashed && !this.heard.has('w69Splash')) this.once('w69Splash', 5, 2.4, 6); return; }
+    if (n === 0) { f.total = 3; f.done = Math.min(3, (this.thrown ?? 0) - this.up()); f.complete = (this.thrown ?? 0) >= 3 && !this.up(); if (this.smashed && this.pt > 18 && !this.heard.has('w69Splash')) this.once('w69Splash', 5, 2.4, 6); return; }
     if (n === 1) {
-      this.world(...RIM, 0, _v); const d = this.far(_v); f.far = Math.max(0, d - 700); if (O) O.wake = 1; if (!this.look0 && (d < 1150 || this.pt > 95) && !P.dead) { this.look0 = true; this.lookT = 0; this._looks(); this.once('w69Breathe', 8, 0.8, 6); this.after3(3.2, () => this.once('f69Hello', 8, 0, 7)); this.after3(8.4, () => this.once('v69Draw', 8, 0, 5)); }
+      this.world(...RIM, 0, _v); const d = this.far(_v); f.far = Math.max(0, d - 700); if (O && this.look0) O.wake = 1; if (!this.look0 && (d < 1150 || this.pt > 95) && !P.dead) { this.look0 = true; this.lookT = 0; this._looks(); this.once('w69Breathe', 8, 0.8, 6); this.after3(3.2, () => this.once('f69Hello', 8, 0, 7)); this.after3(8.4, () => this.once('v69Draw', 8, 0, 5)); }
       if (this.look0) { this.lookT += dt; if (O) O.gather = smooth(7.0, 10.6, this.lookT); if (this.lookT > 10.8) { if (O) O.gather = 0; f.complete = true; } } return;
     }
     if (n === 2) { f.total = 0; f.complete = !this.up() && this.pt > 2; return; }
@@ -124,7 +124,7 @@ export class Falling extends Holm {
     if (this.burst && !this.seen) { this.seen = true; const b = this.burst, eye = b.ship.clone().add(_v.set(-150, 26, 250)), a = b.p.clone().lerp(b.ship, 0.25); a.y = Math.max(a.y * 0.8, 260); game.boss?.glimpse?.({ s: 6.2, eye, at: a, fov: 62 }); } f.complete = this.pt > 15;
   }
   // over the rim, whole, for the first time: the eye stands on the crater's edge behind his jet; then it breathes in, and looks at him
-  _looks() { const B = game.boss; if (!B?.glimpse) return; const P = this.C.player.pos; this.world(GUN[0], GUN[1], 560, _w); _u.subVectors(P, _w).setY(0).normalize(); const eye = _w.clone().addScaledVector(_u, 2450); eye.y = Math.max(980, this.land(eye.x, eye.z) + 90); eye.addScaledVector(new THREE.Vector3(-_u.z, 0, _u.x), 160); B.glimpse({ s: 6.4, eye, at: _w.clone(), fov: 46 }); }
+  _looks() { const B = game.boss; if (!B?.glimpse) return; const P = this.C.player.pos; this.world(GUN[0], GUN[1], 560, _w); _u.subVectors(P, _w).setY(0).normalize(); const eye = _w.clone().addScaledVector(_u, 1840); eye.addScaledVector(new THREE.Vector3(-_u.z, 0, _u.x), 160); eye.y = Math.max(840, this.land(eye.x, eye.z) + 60); B.glimpse({ s: 6.4, eye, at: _w.clone(), fov: 50 }); }
   points(put, n) {
     if (n === 1 && !this.look0) { this.world(...RIM, 0, _w); put(_w.x, this.land(_w.x, _w.z) + 180, _w.z, 'The rim'); return; } if (n === 4 && this.big && !this.big.done) { const q = this.big.q.pos; if (!this.C.target?.alive) put(q.x, q.y, q.z, 'The big one'); return; }
     const L = [...this.rocks].sort((a, b) => (a.q.secs - a.q.age) - (b.q.secs - b.q.age)); for (const R of L.slice(0, 3)) if (this.C.target !== R.r.e) put(R.q.pos.x, R.q.pos.y, R.q.pos.z, R.big ? 'Rock' : 'This one hits');

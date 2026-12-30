@@ -64,7 +64,7 @@ export class Sixty extends Holm {
     if (n === 1) { this.after3(this.pick({ easy: 40, normal: 58, hard: 85 }), () => this._wings()); }
     if (n === 2) { this.after3(14, () => this._wings()); this.after3(48, () => this.once('v70City', 6, 0, 9)); }
     if (n === 3) { this.after3(30, () => this.once('f70Where', 5, 0, 12)); this.after3(39, () => this.once('v70Map', 5, 0, 10)); }
-    if (n === 4) { this.after3(24, () => this.once('t70Snow', 7, 0, 9)); this.after3(33, () => this.once('v70Over', 7, 0, 10)); this.C.friends?.forEach?.(f => { if (f.alive) f.after = 'jets'; }); }
+    if (n === 4) { this.after3(25, () => this.once('t70Snow', 7, 0, 9)); this.after3(33, () => this.once('v70Over', 7, 0, 10)); this.C.friends?.forEach?.(f => { if (f.alive) f.after = 'jets'; }); }
   }
   // Whistler and Ember Two come when it has been going on for a while
   _wings() { if (this.winged) return; this.winged = true; const l = this.C.spawnFriends?.(2, { bearing: 170, distance: 1100, hold: 4, quiet: true }) ?? []; l.forEach((f, i) => { f.name = i ? 'Ember Two' : 'Whistler'; f.hp = f.maxHp = 700; f.after = 'jets'; }); if (l.length) { this.tell.toast('Whistler and Ember Two are with you', 'good'); this.once('i70With', 6, 0.3, 9); } this.mates = l; }
@@ -93,7 +93,7 @@ export class Sixty extends Holm {
     if (n === 1) { f.total = 5; f.done = Math.min(5, this.count(...GUNS)); f.complete = f.done >= 5 || at0 > 0 || falling; }
     else if (n === 2) { f.total = 4; f.done = Math.min(4, this.count('engine')); f.complete = f.done >= 4 && K.phase === 'open' || at0 > 1 || falling; }
     else if (n === 3) { f.total = 0; f.complete = falling; }
-    else { f.left = undefined; const t = K.phase === 'falling' ? K.fallT : 99; if (t > 9.4 && !this.turned) { this.turned = true; const S = this.tell.scenery?.(); try { S?.changeSky?.('forgemorning', 11); } catch (e) { S?.setSky?.('forgemorning'); } } f.complete = this.pt > 45; }
+    else { f.left = undefined; const t = K.phase === 'falling' ? K.fallT : 99; if (t > 12 && !this.turned) { this.turned = true; const S = this.tell.scenery?.(); try { S?.changeSky?.('forgemorning', 11); } catch (e) { S?.setSky?.('forgemorning'); } } f.complete = this.pt > 46; }
   }
   // The hot air in the crater is thick: with the throttle left alone the jet eases off to some 360 knots, so that there is time to look at it, and the way round to it again is a short one. (Boost is boost as ever)
   _near(dt, K, P) { const F = game.flight; if (!F || P.dead || !K.busy || game.boss?.film) return; _v.subVectors(K.pos, F.pos); const d = _v.length(), off = _v.dot(F.forward) < 0.35 * d; if (d < 3400 && (F.boost ?? 0) < 0.15) { const v = Math.max(off ? 172 : 188, (F.stallSpeed ?? 90) * 1.45); if (F.speed > v) F.speed = Math.max(v, F.speed - (off ? 64 : 34) * dt); } }
