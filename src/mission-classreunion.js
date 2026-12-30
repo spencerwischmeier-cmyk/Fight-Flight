@@ -27,7 +27,7 @@ export const CLASSREUNION = {
     { goal: 'Rime and Clinker', plan: 'Rime climbs, Clinker turns: both at once', mood: 'duel', objective: { type: 'job' }, at: { ...toMoon(-4600), y: 1900, toward: toMoon(3000) }, done: { toast: 'They\'ve stopped shooting' }, rest: 0 },
     { goal: 'Beside you', plan: false, mood: null, objective: { type: 'job' }, at: { ...toMoon(-3000), y: 1900, toward: toMoon(4000) } },
   ],
-  plan: () => { const o = p2(toMoon(-5600)), m = p2(toMoon(2600)), a = p2(toMoon(-900)); return { centre: [0, 0], span: 9800, aims: ['0.1', '1.0', '2.0', '3.0', '3.1'], lines: [
+  plan: () => { const o = p2(toMoon(-4500)), m = p2(toMoon(2600)), a = p2(toMoon(-900)); return { centre: [0, 0], span: 9800, aims: ['0.1', '1.0', '1.1', '2.0|2.1'], lines: [
     [{ t: 0, side: 'goal', ring: { at: [0, 0], r: 2600, name: 'The Flats' }, look: { at: [0, 0], d: 1.1, yaw: -24, pitch: 30 } }, { t: 0.15, ...foe('cj3', 1, 'Magpie', m, a, 1800, { jet: true }) }, { t: 0.35, ...me([o, a], 1500), draws: 3 }],
     [{ t: 0.05, ...foe('tb12', 1, 'Wren', [m[0] + 900, m[1] - 1500], a, 300, { jet: true }) }, { t: 0.45, ...foe('fs17', 1, 'Lamplighter', [m[0] - 1300, m[1] + 900], a, 1500, { jet: true }) }],
     [{ t: 0.05, ...foe('gw34', 1, 'Rime', [m[0], m[1] - 2400], a, 3000, { jet: true }) }, { t: 0.4, ...foe('th92', 1, 'Clinker', [m[0] - 2200, m[1]], a, 1700, { jet: true }) }],

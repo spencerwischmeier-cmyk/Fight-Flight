@@ -14,7 +14,7 @@ export const COUNTINGHOUSE = {
   brief: ['a90Brief1', 'v90Brief2', 'b90Brief3'],
   expect: 'Four gun towers on its corners first. Get out of the line when they all turn. What comes after that, nobody knows. She kept the plans.',
   suits: { by: 'turn', text: 'One that turns tight and has a good gun.' },
-  lives: 3, par: 420, ranks: { S: 12400, A: 10000, B: 6800, easy: { S: 10800, A: 8600, B: 5400 }, hard: { S: 13600, A: 11400, B: 8300 } },
+  lives: 3, par: 400, ranks: { S: 13800, A: 11000, B: 7400, easy: { S: 11300, A: 9000, B: 5800 }, hard: { S: 17000, A: 13500, B: 9500 } },
   hints: { down: 'Do what the words across the picture say, right away. You can climb over everything it does.' },
   goal: { island: 'The Plinth', reach: 2600 },
   start: { at: { ...H(1200, -300), y: 900, toward: H(M[0], M[1]) } },
@@ -28,7 +28,7 @@ export const COUNTINGHOUSE = {
   ],
   plan: () => ({ centre: [-3600, 500], span: 11800, aims: ['0.0', '1.0', '1.1', '2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: p2(H(M[0], M[1])), r: 900, name: 'The Plinth' }, look: { at: p2(H(6400, -1700)), d: 1.0, yaw: -24, pitch: 32 } }, { t: 0.3, ...me([p2(H(1200, -300)), p2(H(4850, -1500)), p2(H(7800, -1850))], 800), draws: 3 }],
-    [{ t: 0.05, ...foe('fort', 1, 'The Plinth', p2(H(M[0], M[1])), p2(H(...FIELD)), 60), look: { at: p2(H(6000, -1650)), d: 0.85, yaw: 30, pitch: 30 } }],
+    [{ t: 0.05, ...foe('fort', 1, 'The Plinth', p2(H(M[0], M[1])), p2(H(...FIELD)), 60), look: { at: p2(H(6000, -1650)), d: 0.85, yaw: 30, pitch: 30 } }, { t: 0.5, side: 'foe', ring: { at: p2(H(5600, -1590)), r: 420, name: 'Its knees' } }],
     [{ t: 0.05, side: 'foe', beacon: { at: p2(H(...FIELD)), r: 200 }, look: { at: p2(H(...FIELD)), d: 0.6, yaw: 120, pitch: 26 } }],
   ] }),
   *ahead(C) { wantBehind('count'); let n = 0; while (!behind('count') && n++ < 1800) yield 'wait'; if (C?.jet) yield* behind('count')?.count?.(C)?.ahead?.() ?? []; },
