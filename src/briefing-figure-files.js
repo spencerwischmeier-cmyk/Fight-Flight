@@ -108,4 +108,6 @@ export const FIGURES = {
   'mini-bellows': 'art/holo-mini-bellows-16e11474.bin',
   'crown': 'art/holo-crown-9fa27eb8.bin',
   'mini-crown': 'art/holo-mini-crown-2786ad06.bin',
+  'count': 'art/holo-count-e9d97f32.bin',
+  'mini-count': 'art/holo-mini-count-f2529856.bin',
 };

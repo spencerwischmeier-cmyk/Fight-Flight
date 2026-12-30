@@ -28,7 +28,7 @@ export const COUNTINGHOUSE = {
   ],
   plan: () => ({ centre: [-3600, 500], span: 11800, aims: ['0.0', '1.0', '1.1', '2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: p2(H(M[0], M[1])), r: 900, name: 'The Plinth' }, look: { at: p2(H(6400, -1700)), d: 1.0, yaw: -24, pitch: 32 } }, { t: 0.3, ...me([p2(H(1200, -300)), p2(H(4850, -1500)), p2(H(7800, -1850))], 800), draws: 3 }],
-    [{ t: 0.05, ...foe('fort', 1, 'The Countinghouse', p2(H(M[0], M[1])), p2(H(...FIELD)), 60), look: { at: p2(H(6000, -1650)), d: 0.85, yaw: 30, pitch: 30 } }],
+    [{ t: 0.05, ...foe('fort', 1, 'The Plinth', p2(H(M[0], M[1])), p2(H(...FIELD)), 60), look: { at: p2(H(6000, -1650)), d: 0.85, yaw: 30, pitch: 30 } }],
     [{ t: 0.05, side: 'foe', beacon: { at: p2(H(...FIELD)), r: 200 }, look: { at: p2(H(...FIELD)), d: 0.6, yaw: 120, pitch: 26 } }],
   ] }),
   *ahead(C) { wantBehind('count'); let n = 0; while (!behind('count') && n++ < 1800) yield 'wait'; if (C?.jet) yield* behind('count')?.count?.(C)?.ahead?.() ?? []; },
