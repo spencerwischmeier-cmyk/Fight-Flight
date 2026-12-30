@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Atmosphere } from './atmosphere.js';
 import { World } from './world.js';
+import { noiseAhead } from './textures.js';
 import { Post } from './post.js';
 import { Flight, CameraRig, CAMERA_MODES, sizeScale, FIRST_SIZE } from './flight.js';
 import { Sound } from './audio.js';
@@ -1060,6 +1061,7 @@ async function boot() {
     for (let i = 0; i < 7; i++) { const t = await new Promise(r => requestAnimationFrame(r)); beats.push(t - was); was = t; }
     gov.idleList(beats.sort((a, b) => a - b).slice(0, 5));      // (the quickest: scripts still arriving may hold up the others, and in Low Power Mode none is quick)
   }
+  if (!NOORDER) noiseAhead(renderer);
   atmo = new Atmosphere({ sunElevationDeg: num('sunel', 1.4), sunAzimuthDeg: num('sunaz', 20), mieScale: num('mie', 1.6), msStrength: num('ms', 1.5) });
   step('Growing the clouds…', 0.2);
   await nextFrame();
