@@ -52,7 +52,7 @@ void main() {
   // (the seas where everybody knows them: rain, serenity, tranquility, crises, storms, clouds)
   float seas = max(max(max(sea(q, -0.30, 0.48, 0.30, 0.25), sea(q, 0.18, 0.40, 0.19, 0.18)), max(sea(q, 0.36, 0.12, 0.23, 0.19), sea(q, 0.70, 0.27, 0.09, 0.12))), max(max(sea(q, -0.60, 0.12, 0.24, 0.42), sea(q, -0.22, -0.38, 0.22, 0.16)), max(sea(q, 0.58, -0.08, 0.13, 0.20), sea(q, -0.10, 0.20, 0.28, 0.10))));
   float c = texture2D(uNoise, vUv * 0.55 + 0.4).b, b = texture2D(uNoise, vUv * 0.17 + 0.1).g; seas = clamp(seas * (0.75 + 0.6 * b), 0.0, 1.0); float ray = smoothstep(0.30, 0.0, length(vUv - vec2(-0.08, -0.68))) + 0.5 * smoothstep(0.14, 0.0, length(vUv - vec2(-0.34, 0.10)));
-  float shade = (1.0 - 0.34 * seas) * (0.93 + 0.22 * (c - 0.5) + 0.10 * ray) * (0.78 + 0.26 * z), foot = smoothstep(-0.95, 0.70, vUv.y); vec3 hue = mix(vec3(1.0, 0.50, 0.20), vec3(1.0, 0.83, 0.56), foot);
+  float shade = (1.0 - 0.24 * seas) * (0.93 + 0.22 * (c - 0.5) + 0.10 * ray) * (0.78 + 0.26 * z), foot = smoothstep(-0.95, 0.70, vUv.y); vec3 hue = mix(vec3(1.0, 0.40, 0.13), vec3(1.0, 0.76, 0.44), foot);
   float glow = 0.20 * exp(-max(r - 1.0, 0.0) * 3.2) * smoothstep(2.6, 1.4, r); gl_FragColor = vec4((hue * shade * uMoon.y * mix(0.66, 1.0, foot) + vAir * 0.25) * disc + vec3(1.0, 0.62, 0.30) * glow * uMoon.y * (1.0 - disc), disc); }`;
 export const SHADERS = [['the harvest moon', MOON_VERT, MOON_FRAG], ['beams', BEAM_VERT, BEAM_FRAG], ['leaves', LEAF_VERT, LEAF_FRAG]];
 
