@@ -195,10 +195,12 @@ for (const q of QUARTERS) { Object.defineProperty(BLOCKS, q.id, { enumerable: tr
 // ---- the suburbs: streets 18 m wide round blocks of 204 x 92 m, two rows of houses back to back; the blocks lie another way in each parish of 1,600 m. The ground's picture has the same streets, the same roofs
 export const PARISH = 1600, YARD = { block: [204, 92], street: 18, lot: 24 };
 const hash = (i, j, k = 0) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+// (here and there a wood or a common has been left between the houses)
+const wave = (x, z) => { const u = x / 760, v = z / 760, i = Math.floor(u), j = Math.floor(v), a = smooth(0, 1, u - i), b = smooth(0, 1, v - j), h = (p, q) => hash(p, q, 9); return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b - 0.10; };
 /** which way the blocks lie in the parish of that place, radians */
 export const parishTurn = (x, z) => (hash(Math.floor(x / PARISH), Math.floor(z / PARISH), 5) - 0.5) * 1.1;
 /** is it built over with small houses there? 0 to 1 (none in the other quarters, the water, the park, the high hills) */
-export function suburb(x, z) { if (quarterAt(x, z) !== 7 || shore(x, z) > -60) return 0; if (x > -3700 && x < 100 && z > -8700 && z < -5950) return 0; const out = Math.max(Math.abs(x) - 11500, -14500 - z, 0); return smooth(3000, 300, out) * smooth(0.02, 0.14, hash(Math.floor(x / 400), Math.floor(z / 400), 9)); }
+export function suburb(x, z) { if (quarterAt(x, z) !== 7 || shore(x, z) > -60) return 0; if (x > -3700 && x < 100 && z > -8700 && z < -5950) return 0; const out = Math.max(Math.abs(x) - 11500, -14500 - z, 0); return smooth(3000, 300, out) * smooth(0.055, 0.11, wave(x, z)); }
 /** Lull Park */
 export const PARK = { name: 'Lull Park', x0: -3600, z0: -8600, x1: 0, z1: -6000 };
 export const BASE = { name: 'Sandbar Field', x: -11800, z: 6200, heading: 90, length: 3000 };
