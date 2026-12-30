@@ -15,7 +15,7 @@ export const CLASSREUNION = {
   checkpoints: true, brief: ['a86Brief1', 'v86Brief2', 'b86Brief3'],
   expect: 'One runs, one hides, one\'s slow, one climbs, one never stops turning. Watch what they do first. They always do it again.',
   suits: { by: 'turn', text: 'The one you like to dogfight in.' },
-  lives: 3, par: 300, ranks: { S: 11200, A: 9200, B: 6400, easy: { S: 10200, A: 8300, B: 5400 }, hard: { S: 12200, A: 10200, B: 7600 } },
+  lives: 3, par: 300, ranks: { S: 10300, A: 9300, B: 7600, easy: { S: 8700, A: 8000, B: 6600 }, hard: { S: 11900, A: 11000, B: 9200 } },
   hints: { down: 'Don\'t chase them the way they want. Watch what each one does, and wait for the other half of it.' },
   goal: { island: 'The Flats', reach: 6000 },
   start: { at: { ...toMoon(-5600), y: 1500, toward: toMoon(3000) } },
@@ -35,11 +35,11 @@ export const CLASSREUNION = {
 };
 // who: name, his aircraft, his paint, his tricks; k: numbers over the ace's own; the rest is his habit, below
 const WHO = {
-  magpie: { name: 'Magpie', aircraft: 'cj3', paint: '#1d2127', trick: 'over', last: 'curtain', skill: 2.4, armour: 400, flares: 4, height: 260 },
-  wren: { name: 'Wren', aircraft: 'tb12', paint: '#7a6148', trick: 'roll', last: 'headon', skill: 2.8, armour: 360, flares: 3, height: -500 },
-  lamplighter: { name: 'Lamplighter', aircraft: 'fs17', paint: '#1b2740', trick: 'cut', last: 'headon', skill: 3.0, armour: 430, flares: 4, style: 'stop', height: 60 },
-  rime: { name: 'Rime', aircraft: 'gw34', paint: '#dfe8ee', trick: 'over', last: 'curtain', skill: 3.0, armour: 340, flares: 3, height: 900, side: -14 },
-  clinker: { name: 'Clinker', aircraft: 'th92', paint: '#1c1a19', trick: 'cut', last: 'headon', skill: 2.8, armour: 340, flares: 3, height: 0, side: 14 },
+  magpie: { name: 'Magpie', aircraft: 'cj3', paint: '#1d2127', trick: 'over', last: 'curtain', skill: 2.4, armour: 330, flares: 4, height: 260 },
+  wren: { name: 'Wren', aircraft: 'tb12', paint: '#7a6148', trick: 'roll', last: 'headon', skill: 2.8, armour: 290, flares: 3, height: -500 },
+  lamplighter: { name: 'Lamplighter', aircraft: 'fs17', paint: '#1b2740', trick: 'cut', last: 'headon', skill: 3.0, armour: 350, flares: 4, style: 'stop', height: 60 },
+  rime: { name: 'Rime', aircraft: 'gw34', paint: '#dfe8ee', trick: 'over', last: 'curtain', skill: 3.0, armour: 290, flares: 3, height: 900, side: -14 },
+  clinker: { name: 'Clinker', aircraft: 'th92', paint: '#1c1a19', trick: 'cut', last: 'headon', skill: 2.8, armour: 290, flares: 3, height: 0, side: 14 },
 };
 const TURNS = ['magpie', 'wren', 'lamplighter', 'rime'], MIST = 150, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _g = new THREE.Vector3(), _v = new THREE.Vector3();          // (MIST: metres over the ground under which nothing locks)
 
@@ -53,7 +53,7 @@ export class Reunion extends Charterlands {
   _home(p, out) { const h = this.here(0, 0, 0, out); out.set(h.x - p.x, 0, h.z - p.z); const l = out.length() || 1; return out.multiplyScalar(clamp((l - 4000) / 4000) / l); }
   // one of them comes, out of the moon if there's room, else from where the middle is
   _comes(id, more = {}) {
-    const C = this.C, W = WHO[id], P = C.player.pos, L = this.pick({ easy: 0.72, normal: 1, hard: 1.28 }), e = C.spawnAce?.({ name: W.name, tag: W.name, aircraft: W.aircraft, paint: W.paint, trick: W.trick, last: W.last, style: W.style, skill: clamp(W.skill * this.pick({ easy: 0.8, normal: 1, hard: 1.2 }), 1, 5), armour: Math.round(W.armour * L), flares: Math.max(1, Math.round(W.flares * this.pick({ easy: 0.6, normal: 0.9, hard: 1.2 }))), voice: id, hold: more.hold ?? 4, bearing: this._from(W.side ?? 0), distance: more.distance ?? 6200, height: Math.max(this.land(P.x, P.z) + 700, P.y + W.height) }); if (!e) return null;
+    const C = this.C, W = WHO[id], P = C.player.pos, L = this.pick({ easy: 0.72, normal: 1, hard: 1.12 }), e = C.spawnAce?.({ name: W.name, tag: W.name, aircraft: W.aircraft, paint: W.paint, trick: W.trick, last: W.last, style: W.style, skill: clamp(W.skill * this.pick({ easy: 0.8, normal: 1, hard: 1.2 }), 1, 5), armour: Math.round(W.armour * L), flares: Math.max(1, Math.round(W.flares * this.pick({ easy: 0.6, normal: 0.9, hard: 1.2 }))), voice: id, hold: more.hold ?? 4, bearing: this._from(W.side ?? 0), distance: more.distance ?? 6200, height: Math.max(this.land(P.x, P.z) + 700, P.y + W.height) }); if (!e) return null;
     e.reunion = id; e.leaves = false; e.fired = false; const S = this.q[id] = { e, id, t: 0, st: 'free', n: 0, k: e.k }; if (id === 'magpie') Object.assign(e.k, { fireRange: 6400, fireCone: 0.9, placed: 0, name: 'Magpie' }); if (id === 'lamplighter') { e.k.speed *= 0.60; e.k.jink = 1.1; e.turn *= 1.38; e.speed *= 0.7; } if (id === 'clinker') e.k.fire *= 1.35; if (id === 'rime') e.k.fire *= 1.3; return S;
   }
   _from(side) { const P = this.C.player, h = this._home(P.pos, _v); if (h.lengthSq() < 0.02) return side; return Math.atan2(h.x * -P.fwd.z + h.z * P.fwd.x, h.x * P.fwd.x + h.z * P.fwd.z) * 180 / Math.PI + side; }
@@ -102,7 +102,7 @@ export class Reunion extends Charterlands {
     for (const id of ['rime', 'clinker']) if (this.q[id]?.e.alive) this._stops(this.q[id]); else { const S = this._comes(id, { distance: 900, hold: 99 }); if (S) { S.e.pos.copy(this.C.player.pos).addScaledVector(this.C.player.fwd, -400); S.e.pos.x += id === 'rime' ? -260 : 260; S.e.vel.copy(this.C.player.vel); this._stops(S); } } for (const id of ['rime', 'clinker']) if (this.q[id]) this.q[id].t = 0;
     this.after3(1.0, () => this.once('a86Stop', 8, 0, 7)); this.after3(6.5, () => { this.once('k86Why', 8, 0, 9); const S = this.q.clinker; if (S) S.nodT = 1.9; }); this.after3(10.2, () => this.once('w86Same', 8, 0, 9)); this.after3(13.4, () => this.once('k86Nothing', 8, 0, 9)); this.after3(18, () => { this.once('r86City', 8, 0, 9); const S = this.q.rime; if (S) S.nodT = 1.9; }); this.after3(24.5, () => this.once('k86Later', 8, 0, 9));
   }
-  _wear(dt) { if (this.C.player.dead) return; this.wearT += dt; const most = this.pick({ easy: 45, normal: 75, hard: 130 }); if (this.wearT < most) return; for (const id in this.q) { const S = this.q[id], e = S.e; if (!e.alive || S.cold) continue; const next = [1, 0.62, 0.27, 0][e.ace?.phase ?? 3] * e.maxHp, floor = Math.max(45, next + 2); if (e.hp > floor) e.hp = Math.max(floor, e.hp - (id === 'rime' || id === 'clinker' ? 3 : 4) * dt); if (this.wearT > most + 30 && e.ace && e.ace.flares > 1) e.ace.flares = 1; } }
+  _wear(dt) { if (this.C.player.dead) return; this.wearT += dt; const most = this.pick({ easy: 45, normal: 62, hard: 95 }); if (this.wearT < most) return; for (const id in this.q) { const S = this.q[id], e = S.e; if (!e.alive || S.cold) continue; const next = [1, 0.62, 0.27, 0][e.ace?.phase ?? 3] * e.maxHp, floor = Math.max(45, next + 2); if (e.hp > floor) e.hp = Math.max(floor, e.hp - (id === 'rime' || id === 'clinker' ? 3 : 4) * dt); if (this.wearT > most + 30 && e.ace && e.ace.flares > 1) e.ace.flares = 1; } }
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player; this._habits(dt); this._wear(dt); f.total = 0;
     if (n < 3) { const S = this.q[TURNS[n]]; if (S && !S.e.alive && !S.out) { S.out = true; S.e = { alive: false, hp: 0, maxHp: 1, pos: S.e.pos.clone(), reunion: null }; this.beaten++; this.once(['g86Down', 'y86Down', 'l86Down'][n], 9, 0.5, 8); if (n === 2) this.once('w86Easy', 5, 5.5, 10); } f.complete = !!S?.out && (S.done = (S.done ?? 0) + dt) > (n === 2 ? 3.2 : 2.2); return; }
@@ -116,7 +116,7 @@ export class Reunion extends Charterlands {
   // (while they talk he's held level, softly: whoever steers, steers; and the eye goes back a little, so that all three are in the picture)
   _level(dt) { const F = this.C.flight, I = stick; talk = this; this.eyeK = clamp((this.eyeK ?? 0) + (this.pt < 31 ? dt : -dt) / 2.5); if (!F || F.pitch == null) return; const still = !(Math.abs(I?.x ?? 0) > 0.15 || Math.abs(I?.y ?? 0) > 0.15); if (!still) return; const low = this.land(F.pos.x, F.pos.z) + 500; F.pitch += clamp((F.pos.y < low ? 0.12 : 0) - F.pitch, -0.35 * dt, 0.35 * dt); if (F.speed > 215 && !(F.boost > 0.2)) F.speed = Math.max(215, F.speed - 30 * dt); }
   // (nobody aims at them any more, and nothing he does by mistake hurts them)
-  _keepCold() { const C = this.C; for (const id of ['rime', 'clinker']) { const S = this.q[id]; if (!S?.cold || !S.e.alive) continue; if (S.e.hp < S.hp - 0.5) { S.e.hp = S.hp; if (!this.shotAt) { this.shotAt = true; this.tell.toast('They\'ve stopped. Hold your fire', 'bad'); } } S.e.on = false; if (C.target === S.e) { C.target = null; C.lock = 0; C.locked = false; } } }
+  _keepCold() { const C = this.C; for (const id of ['rime', 'clinker']) { const S = this.q[id]; if (!S?.cold || !S.e.alive) continue; if (S.e.hp < S.hp - 0.5) { S.e.hp = S.hp; if (!this.shotAt) { this.shotAt = true; this.tell.toast('They\'ve stopped. Hold your fire', 'bad'); } } S.e.on = false; S.e.unseen = true; if (C.target === S.e) { C.target = null; C.lock = 0; C.locked = false; } } }
   // his lamp: Lamplighter's, white, lit so that he's seen
   glow(S, cam, now) { this._sheet(cam, now); const L = this.q?.lamplighter?.e; if (L?.alive) { _v.copy(L.pos).addScaledVector(L.fwd, 7); const d = _v.distanceTo(cam); S.add(_v, Math.max(2.6, d * 0.0042), 9, 8.4, 6.6, 0, 0, 0); } }
   // the mist on the ground, from edge to edge (src/mist-sheet.js), fetched the first time it's wanted
@@ -126,6 +126,6 @@ export class Reunion extends Charterlands {
   rows() { const out = []; const n = Math.min(3, this.beaten); void n; if (this.cold) out.push(['Let two of them be', String(Math.min(2, this.cold)), this.pay]); return [...out, ...(this.mercy?.() ?? [])]; }
   keep() { return { ...super.keep?.(), beaten: this.beaten, pay: this.phase >= 4 ? this.pay : 0 }; }
   tellTest() { return Object.values(this.q).map(S => `${S.id} ${S.e.alive ? Math.round(S.e.hp) + '/' + S.e.maxHp : 'out'} ${S.st}${S.cold ? ' cold' : ''} ${Math.round(S.e.dist ?? 0)}`).join(', ') || 'nobody yet'; }
-  release() { super.release(); this.over9 = true; if (talk === this) talk = null; this.sheet?.gone(); this.sheet = null; if (this.C.hush === this.mist) this.C.hush = null; for (const id in this.q) { const e = this.q[id].e; if (e.reunion === id) { e.reunion = null; e.truce = false; if (e.k?.own === this.flies) delete e.k.own; if (e.alive) this.C.remove?.(e); } } this.q = {}; }
+  release() { super.release(); this.over9 = true; if (talk === this) talk = null; this.sheet?.gone(); this.sheet = null; if (this.C.hush === this.mist) this.C.hush = null; for (const id in this.q) { const e = this.q[id].e; if (e.reunion === id) { e.reunion = null; e.truce = false; e.unseen = false; if (e.k?.own === this.flies) delete e.k.own; if (e.alive) this.C.remove?.(e); } } this.q = {}; }
 }
 let talk = null, stick = null; on('tick', (dt, input) => { stick = input; }); const _z = new THREE.Vector3(); on('camera', camera => { const k = talk?.eyeK; if (!k || !camera || game.missions?.job !== talk || game.rig?.mode === 'cockpit' || game.rig?.mode === 'nose') return; _z.set(0, 0, 1).applyQuaternion(camera.quaternion); camera.position.addScaledVector(_z, 9 * k * k * (3 - 2 * k)); camera.position.y += 1.5 * k; camera.updateMatrixWorld?.(); });

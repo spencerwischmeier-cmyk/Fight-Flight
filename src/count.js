@@ -27,7 +27,7 @@ export const RISE = 12.8, KNEELS = 5.2, FALLS = 19.5, PINS = 3, SALVO = { r: 85,
 const part = (k, id, o) => ({ ...BIG[k], id: 'count-' + id, worth: 0, gunRange: 0, flakRange: 0, mslRange: 0, mslMin: 0, ...o });
 export const KINDS = {
   turret: part('turret', 'tower', { name: 'Gun tower', many: 'gun towers', tag: 'GUN TOWER', armour: 300, score: 600, radius: 48, blast: 3, gunRange: 2300, gunEvery: 0.17, gunHit: 3, gunSpread: 0.040, flakRange: 4300, flakEvery: 3.6, flakHit: 8, flakNear: 62 }),
-  engine: part('engine', 'knee', { name: 'Knee', many: 'knees', tag: 'KNEE', armour: 210, score: 600, radius: 56, blast: 2.6 }),
+  engine: part('engine', 'knee', { name: 'Knee', many: 'knees', tag: 'KNEE', armour: 180, score: 600, radius: 56, blast: 2.6 }),
   core: part('core', 'pin', { name: 'The Balance', many: 'pins', tag: 'PIN', armour: 540, score: 3000, radius: 34, blast: 1.2 }),
 };
 const SHUT = { turret: KINDS.turret, engine: { ...KINDS.engine, tag: 'KNEE, SHUT' }, core: KINDS.core };
@@ -117,7 +117,7 @@ export class Countinghouse extends Fortress {
     } else if (this.mode === 'walks') {
       // (a step takes the time it takes; the Total stops it on both halves of its legs)
       const H = HALFSTEP, vMax = H / SWING * (1 - 0.05 * (6 - this.count('engine'))) * (this.leaving ? 1.35 : 1), end = Math.ceil((this.w - 1) / H) * H, stop = this.halt > 0 || (this.leaving && this.w >= OUTSIDE - H) || this.w >= LASTSTEP; const q0 = Math.floor(this.w / H + 1e-6); let v = vMax; if (stop) v = Math.min(vMax, Math.max(0, (end - this.w) * 1.1 + 5)); this.v = toward(this.v, v, 40 * dt); const was = this.w; this.w = stop ? Math.min(end, this.w + this.v * dt) : this.w + this.v * dt; if (stop && this.w >= end) this.v = 0; void q0; this._steps9(was, this.w);
-      if (this.leaving && this.v === 0 && this.w >= OUTSIDE && !this.regard) this._kneels();
+      if (this.leaving && this.v === 0 && this.w >= OUTSIDE - H - 1 && !this.regard) this._kneels();
     } else if (this.mode === 'kneels') { this.kneelT += dt; const t = this.kneelT; s.lift = lerp(LIFT, KNEEL, smooth(0.2, 3.6, t) ** 1.3); if (t - dt < 3.3 && t >= 3.3) { cry('countKneels', 'bigBoom', this.pos, 1.5, 12000); game.rig?.knock?.(0.03); this._ring(80); } s.leaf = Math.max(s.leaf, smooth(3.4, KNEELS, t)); this._dusts(dt, t < 5); if (t - dt < KNEELS && t >= KNEELS && this.phase === 'armoured') this.unfold(); }
     const g = this._under(this.w); this.gy += (g - this.gy) * Math.min(1, dt * 0.6); const y = this._stand(this.w) + s.lift; this.vel.set(WAY[0] * this.v, dt > 0 ? clamp((y - this.pos.y) / dt, -150, 150) : 0, WAY[1] * this.v); this.pos.set(this.base.x + WAY[0] * this.w, y, this.base.z + WAY[1] * this.w); this.speed = this.v; this.heading = HEADING;
   }
@@ -198,12 +198,15 @@ export class Countinghouse extends Fortress {
     if (d > 7 || C.now < this.hurtT) return; const hard = into > 0.86 && _o.what === 'balance' && C.level?.id !== 'easy' && d < 1; this.hurtT = C.now + 0.9; C.emit('crash', Math.round(P.speed), 'ship'); C._strike?.(P.pos, 2, P.vel); if (hard) { C._hurt(100, 'crash'); return; } C._hurt(Math.min((_o.what === 'bead' ? 16 : 11) * C.up.hit * (C.level?.id === 'easy' ? 0.6 : 1), Math.max(1, 96 - P.damage)), 'crash'); game.rig?.hit?.(0.03); if (_o.what === 'bead') C.toast('Bead. Wait for the gap', 'bad');
   }
   _touch() {
-    if (this.inn) { this._touchIn(); this.last.set(1e6, 0, 0); return; } const C = this.C, P = C.player; _b.copy(P.pos).applyMatrix4(this.inv); const was = this.last, n = Math.min(6, Math.ceil(was.distanceTo(_b) / 3)); let what = 0; const near = Math.abs(_b.x) < 900 && Math.abs(_b.z) < 1150 && _b.y > -720 && _b.y < TOP + SPIRE + 10;
+    if (this.inn) { this._touchIn(); this.last.set(1e6, 0, 0); return; } const C = this.C, P = C.player; _b.copy(P.pos).applyMatrix4(this.inv);
+    // (under it the air leans on him: the nearer its underside, the less he can climb, until he's out from under it)
+    { const F = game.flight; if (F?.pitch != null && this.st.lift > 300 && !P.dead && Math.abs(_b.x) < HALF - 5 && Math.abs(_b.z) < HALF - 5 && _b.y > -330 && _b.y < 100) { const k = smooth(-330, -120, _b.y), most = lerp(1.1, -0.06, k); if (F.pitch > most) { F.pitch = Math.max(most, F.pitch - 0.055); F._sync?.(); } } } const was = this.last, n = Math.min(6, Math.ceil(was.distanceTo(_b) / 3)); let what = 0; const near = Math.abs(_b.x) < 900 && Math.abs(_b.z) < 1150 && _b.y > -720 && _b.y < TOP + SPIRE + 10;
     if (near && was.distanceToSquared(_b) < 200 ** 2 && !P.dead && !(P.invuln > 0)) for (let i = 1; i <= n && what < 2; i++) { _t.lerpVectors(was, _b, i / n); if (solid(_t.x, _t.y, _t.z, 0.3, this.st)) what = 2; else if (solid(_t.x, _t.y, _t.z, 3, this.st)) what = 1; } was.copy(_b); if (!what) return;
     // (along a leg, along a wall: a scrape, and he's off it. Straight into it: the end)
-    const F = game.flight; _u.copy(P.fwd ?? F?.forward).applyQuaternion(_q.copy(this.quat).invert()); let out = null; for (const e of [6, 16, 34]) { for (const [x, y, z] of WAYS9) if (!solid(_b.x + x * e, _b.y + y * e, _b.z + z * e, 3, this.st)) { out = [x, y, z, e]; break; } if (out) break; } const head = out ? -(out[0] * _u.x + out[1] * _u.y + out[2] * _u.z) : 1; if (what === 2 && (C.now < (C.mercyT ?? 0) || head < 0.72)) what = 1;
+    const F = game.flight; _u.copy(P.fwd ?? F?.forward).applyQuaternion(_q.copy(this.quat).invert()); let out = null; for (const e of [6, 16, 34]) { for (const [x, y, z] of WAYS9) if (!solid(_b.x + x * e, _b.y + y * e, _b.z + z * e, 3, this.st)) { out = [x, y, z, e]; break; } if (out) break; } const head = out ? -(out[0] * _u.x + out[1] * _u.y + out[2] * _u.z) : 1; const roof = this.st.lift > 300 && _b.y < 130 && Math.abs(_b.x) < HALF && Math.abs(_b.z) < HALF; if (what === 2 && (C.now < (C.mercyT ?? 0) || head < 0.72 || roof)) what = 1;          // (roof: he has come up under it: it's a ceiling, and he's sent down from it)
+    if (roof && F && F.pitch > -0.08) { F.pitch = Math.max(-0.16, F.pitch - 0.30); F.pos.y -= 9; F._sync?.(); P.pos.copy(F.pos); }
     if (what === 2) { C.emit('crash', Math.round(P.speed), 'ship'); C._hurt(100, 'crash'); return; } if (F && out) { _c.set(out[0], out[1], out[2]).applyQuaternion(this.quat); F.pos.addScaledVector(_c, 4 + out[3] * 0.5); if (F.heading != null && Math.abs(out[1]) < 0.5) { const h = Math.atan2(-F.forward.x, -F.forward.z), s = F.forward.x * -_c.z + F.forward.z * _c.x >= 0 ? 1 : -1; F.heading += clamp(wrapPi(Math.atan2(_c.z * s - _c.x * 0.4, -_c.x * s - _c.z * 0.4) - h), -0.2, 0.2); } else if (F.pitch != null) F.pitch = clamp(F.pitch + 0.1 * out[1], -1, 1); F._sync?.(); P.pos.copy(F.pos); }
-    if (C.now >= this.hurtT) { this.hurtT = C.now + 0.9; C.emit('crash', Math.round(P.speed), 'ship'); C._strike(P.pos, 2, P.vel); C._hurt(20 * C.up.hit, 'crash'); }
+    if (C.now >= this.hurtT) { this.hurtT = C.now + 0.9; C.emit('crash', Math.round(P.speed), 'ship'); C._strike(P.pos, 2, P.vel); C._hurt((roof ? 7 : 20) * C.up.hit, 'crash'); }
   }
 
   // ---------------------------------------------------------------- which of it can be hit for all it is worth
@@ -253,7 +256,7 @@ export class Countinghouse extends Fortress {
     if (this.waveR > TOTAL.reach) { this.waveR = -1; return false; } return b.t < 10;
   }
   // is he over it, or is there a leg between him and the middle of it?
-  _covered(ahead = 0) { const P = this.C.player, p = _t.copy(P.pos); if (ahead) p.addScaledVector(P.vel, ahead); const dx = p.x - this.pos.x, dz = p.z - this.pos.z, d = Math.hypot(dx, dz); if (p.y - this._groundAt(p.x, p.z) > TOTAL.high(d)) return true; for (const K of this.st.feet) { _u.copy(K).applyMatrix4(this.body); const fx = _u.x - this.pos.x, fz = _u.z - this.pos.z, s = (fx * dx + fz * dz) / (d || 1); if (s < 100 || s > d - 10 || d - s > 900) continue; if (Math.abs(fx * dz - fz * dx) / (d || 1) < 92) return true; } return false; }
+  _covered(ahead = 0) { const P = this.C.player, p = _t.copy(P.pos); if (ahead) p.addScaledVector(P.vel, ahead); const dx = p.x - this.pos.x, dz = p.z - this.pos.z, d = Math.hypot(dx, dz); if (d < 560 && p.y < this.pos.y || p.y - this._groundAt(p.x, p.z) > TOTAL.high(d)) return true; for (const K of this.st.feet) { _u.copy(K).applyMatrix4(this.body); const fx = _u.x - this.pos.x, fz = _u.z - this.pos.z, s = (fx * dx + fz * dz) / (d || 1); if (s < 100 || s > d - 10 || d - s > 900) continue; if (Math.abs(fx * dz - fz * dx) / (d || 1) < 92) return true; } return false; }
   blown() { this.gunsTo = false; this.halt = 0; this.gap = this.gapFull = 8; this.waveR = -1; for (const q of this.away.salvo) q.on = false; }
   // on the display: is he in it?
   marksBlow(b) {
@@ -282,7 +285,7 @@ export class Countinghouse extends Fortress {
     if (q.own === 'belly') { if (cut) (this.bellyAt ??= new THREE.Vector3()).set(this.pos.x - 560, 0, this.pos.z + 60); eye.copy(this.bellyAt); eye.y = this._groundAt(eye.x, eye.z) + 60; at.copy(this.pos); at.x += lerp(-120, 330, e); at.y += lerp(-40, -100, e); return 74; }          // (and what hangs under it goes over the lens: rods, beads, a bell)
     if (q.own === 'speck') { const P = this.C.player.pos; _a.subVectors(this.pos, P).setY(0); const d = _a.length() || 1; _a.divideScalar(d); eye.copy(P).addScaledVector(_a, -120 + 34 * e); eye.x += _a.z * 26 * (1 - e); eye.z -= _a.x * 26 * (1 - e); eye.y -= 4 - 8 * e; over(20); at.copy(this.pos); at.y -= 40; return 60; }
     if (q.own === 'inside') { _a.set(lerp(-250, -200, e), lerp(60, 90, e), lerp(60, 40, e)).applyMatrix4(this.body); eye.copy(_a); _a.set(0, lerp(190, 370, e), HALLMID[1]).applyMatrix4(this.body); at.copy(_a); return 70; }
-    if (q.own === 'out') { _a.set(lerp(-330, -300, e), lerp(720, 790, e), lerp(-60, -100, e)).applyMatrix4(this.body); eye.copy(_a); const J = game.flight?.pos; _a.set(0, lerp(440, 640, e), HALLMID[1] - 60).applyMatrix4(this.body); at.copy(_a); if (J) at.lerp(J, 0.35 + 0.55 * e); return lerp(58, 40, e); }          // (he comes up out of the light between its spires)
+    if (q.own === 'out') { _a.set(lerp(-330, -300, e), lerp(720, 790, e), lerp(-60, -100, e)).applyMatrix4(this.body); eye.copy(_a); const J = game.flight?.pos; _a.set(0, lerp(440, 640, e), HALLMID[1] - 60).applyMatrix4(this.body); at.copy(_a); if (J) at.lerp(J, 0.30 + 0.34 * e); return lerp(60, 50, e); }          // (he comes up out of the light between its spires)
     W(lerp(-150, 30, e), lerp(185, 120, e), lerp(-1650, -1480, e), eye); over(30); W(0, lerp(215, 190, e) + (this.st.lift - KNEEL) * 0.7, -500, at); return lerp(50, 60, e);
   }
 
