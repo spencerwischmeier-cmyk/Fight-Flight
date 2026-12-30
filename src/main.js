@@ -547,7 +547,7 @@ const tip = new THREE.Vector3();
 let sparkIn = 0, grindIn = 0;
 function scraping(dt) {
   sparkIn -= dt; grindIn -= dt;
-  const what = game.scenery?.heightAt && !combat.player.dead ? rock.step(dt, flight, game.scenery.heightAt) : '';
+  const what = game.scenery?.heightAt && !combat.player.dead ? rock.step(dt, flight, game.scenery.tops ?? game.scenery.heightAt) : '';      // (tops: a city's houses with it, src/areas/city-solid.js)
   if (!what && !(rock.clear < 0.2 && !combat.player.dead)) return;      // (the wall is not flat: between one bump and the next the sparks go on)
   if (what === 'crash') { combat.emit('crash', Math.round(rock.closing), 'land'); combat._hurt(100, 'crash'); return; }
   const r = flight.rub, first = what === 'touch', hard = Math.min(1, 0.35 + rock.closing / 160);
@@ -632,7 +632,7 @@ function lowDown() {
   return lowIs;
 }
 function lowOverLand() {
-  const ground = game.scenery?.heightAt;
+  const ground = game.scenery?.tops ?? game.scenery?.heightAt;
   if (!ground || combat.player.dead) return false;
   const p = flight.pos, f = flight.forward, v = flight.speed; if (game.scenery.cave?.ahead?.(p, f)) return false;          // (falling water one flies through is no hillside: src/areas/delta-cave.js)
   // between the gorge's walls three seconds straight ahead is always rock: one second along the bend is what counts there
