@@ -86,9 +86,9 @@ export const SKY = {
     water: [0.008, 0.038, 0.058], glint: 1, sea: [0.5, 0], trails: 1, ice: 0.4, flakes: 0.6, veil: [0.54, 0.80, 0.42, 0.88], veilK: 0.3, veilTint: [1.03, 0.99, 0.96], cloudSun: 1.25, cloudAmb: 1.0, lamps: 0,
     cloud: { kind: 'heaps', lay: layTowers, lift: 500, dense: 1, fill: 0.25, billow: 1, drift: 5, cover: 0.97, thick: [0.10, 0.42] } },
   // 80: a storm in the evening, violet, with one red strip of the day left under it
-  laststorm: { el: 9, az: 266, E0: 9.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.16, tint: [0.99, 0.98, 0.98], lift: 0.2, sunTint: [0.72, 0.40, 0.27], disc: 0, stars: 0, air: 0.6, landSun: 2.6, landAmb: 6.6, env: 2.5, caps: NONE, under: [0.4, 0, 0], damp: 0.3,
+  laststorm: { el: 9, az: 266, E0: 9.5, mie: 0.5, ms: 1.6, dust: 0, sat: 0.16, tint: [0.88, 1.0, 1.06], lift: 0.2, sunTint: [0.72, 0.40, 0.27], disc: 0, stars: 0, air: 0.28, landSun: 2.6, landAmb: 5.4, env: 2.5, caps: NONE, under: [0.4, 0, 0], damp: 0.3,
     water: [0.018, 0.018, 0.030], glint: 0.8, sea: [0.7, 0.1], trails: 0, ice: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.95, veilTint: [0.27, 0.27, 0.30], cloudSun: 0.42, cloudAmb: 0.98, lamps: 0.95,
-    gap: { dark: 0.36, light: 2.0, over: 0.36, haze: 0.14, top: 2.3, torn: 0.6, wide: [26, 74], pale: [2.5, 0.40, 0.12], deep: [0.99, 0.96, 1.05] },
+    gap: { dark: 0.36, light: 2.0, over: 0.36, haze: 0.14, top: 2.3, torn: 0.6, wide: [26, 74], pale: [2.5, 0.40, 0.12], deep: [0.94, 1.0, 1.06] },
     cloud: { kind: 'storm', lift: 300, dense: 1, fill: 0.5, billow: 1, ragged: 0.05, drift: 9, clear: 0.0, whole: 0.22, cover: 0.99, thick: [0.12, 0.19], towers: [0.82, 0.96], tall: 0.7 } },
   // (and what is left when it is over: clear, gold, leaves in the air, the first star: game.scenery.changeSky('goldenend', 40))
   goldenend: { el: 4, az: 262, E0: 17, mie: 1.0, ms: 1.6, dust: 0.65, dustTo: [1.24, 0.95, 0.84], belt: 0.35, sat: 1.10, tint: [1.05, 0.97, 0.92], sunTint: [1.34, 0.86, 0.50], disc: 340, stars: 0.22, air: 0.52, landSun: 1.6, landAmb: 2.5, env: 2.7, caps: NONE, under: [0, 0, 0.5],
