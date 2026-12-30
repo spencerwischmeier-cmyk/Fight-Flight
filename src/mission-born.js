@@ -18,7 +18,7 @@ export const BORN = {
   brief: ['a65Brief1', 'v65Brief2', 't65Brief3'],
   expect: 'A wall of flak: keep turning. And watch the water. Where it goes white, get out: four seconds later it goes up, a mile high.',
   suits: { by: 'strike', text: 'One that hits ships hard. Bombs and rockets are worth bringing.' },
-  lives: 4, par: 260, ranks: { S: 8500, A: 6400, B: 5000, easy: { S: 6700, A: 5800, B: 4400 }, hard: { S: 8500, A: 6400, B: 4400 } },
+  lives: 4, par: 260, ranks: { S: 8500, A: 6400, B: 5000, easy: { S: 6700, A: 5800, B: 4400 }, hard: { S: 8300, A: 6200, B: 3900 } },
   hints: { down: 'Never fly over white water. And don\'t come at the ships in a straight line.' },
   goal: { island: 'The Shallows', reach: 9000 },
   start: { at: { ...U(-6200, 5200), y: 900, toward: U(-1500, 0) } },
@@ -71,12 +71,12 @@ export class Born extends Holm {
   _lay(n) {
     const B = this.S.boats, C = this.C, s = this.ship; if (n >= 1) { s.a = n >= 2 ? 0 : -260; s.b = n >= 2 ? REST : REST * 0.8; } if (n >= 3) { this._born(1); this._settle(1); this.lift = 1; } else this._born(0);
     try { this.boat = B?.put?.('freighter', { x: 0, z: 0, h: HEAD, v: n ? 0 : SAIL, ramp: 0 }) ?? null; this.hoopB = B?.put?.('ring', { x: 0, z: 0, h: HEAD, v: 0 }) ?? null; } catch (e) { console.warn('No freighter:', e.message); }
-    if (n === 0 && !this.ships.length) { const list = [[1050, -80], [-250, 780], [-250, -780], [-1150, 90]].map(([a, b]) => { const p = U(FROM + a, b), q = this.here(p.x, p.z, 0, _v); return { kind: 'escort', x: q.x, z: q.z, heading: HEAD * 180 / Math.PI, speed: SAIL }; }); this.ships = (C.spawnShips?.(list) ?? []).map(e => { e.k = { ...e.k, name: 'Escort', flakHit: this.pick({ easy: 4, normal: 6, hard: 8 }), gunHit: this.pick({ easy: 1.6, normal: 2.2, hard: 3 }), mslEvery: this.pick({ easy: 26, normal: 19, hard: 14 }) }; e.hp = e.maxHp = Math.round(e.maxHp * this.pick({ easy: 0.62, normal: 0.78, hard: 0.95 })); return { e, hp: e.hp, state: 'sail' }; }); }
+    if (n === 0 && !this.ships.length) { const list = [[1050, -80], [-250, 780], [-250, -780], [-1150, 90]].map(([a, b]) => { const p = U(FROM + a, b), q = this.here(p.x, p.z, 0, _v); return { kind: 'escort', x: q.x, z: q.z, heading: HEAD * 180 / Math.PI, speed: SAIL }; }); this.ships = (C.spawnShips?.(list) ?? []).map(e => { e.k = { ...e.k, name: 'Escort', flakHit: this.pick({ easy: 4, normal: 5.6, hard: 6.8 }), gunHit: this.pick({ easy: 1.6, normal: 2.2, hard: 3 }), mslEvery: this.pick({ easy: 26, normal: 19, hard: 14 }) }; e.hp = e.maxHp = Math.round(e.maxHp * this.pick({ easy: 0.62, normal: 0.78, hard: 0.95 })); return { e, hp: e.hp, state: 'sail' }; }); }
     if (n <= 1 || n >= 3) this._guns(n); if (n === 3) this._chainsUp();
   }
   _guns(n) {
     const N = this.pick({ easy: [0, 3, 4, 7], normal: [0, 1, 2, 3, 4], hard: [0, 1, 2, 3, 4, 7] }), pick = n >= 3 ? this.pick({ easy: [5], normal: [5, 6], hard: [5, 6, 7] }) : N, H = (HEAD + Math.PI) % (2 * Math.PI);
-    this.guns = this.stand(pick.map(i => { const [u, v, y] = GUNS[i], p = U(this.ship.a + u, this.ship.b + v); return { kind: 'gun', x: p.x, z: p.z, y: this.ship.y + y, i, h: H, k: { name: 'Deck gun', many: 'deck guns', tag: 'DECK GUN', armour: this.pick({ easy: 60, normal: 85, hard: 110 }), gunHit: this.pick({ easy: 1.4, normal: 2, hard: 2.8 }), flakHit: this.pick({ easy: 4, normal: 6, hard: 8 }), flakEvery: 1.6, chain: 30, chainHit: 40, blast: 0.8, score: 300 } }; })); if (n === 0) for (const r of this.guns) this.hide(r);
+    this.guns = this.stand(pick.map(i => { const [u, v, y] = GUNS[i], p = U(this.ship.a + u, this.ship.b + v); return { kind: 'gun', x: p.x, z: p.z, y: this.ship.y + y, i, h: H, k: { name: 'Deck gun', many: 'deck guns', tag: 'DECK GUN', armour: this.pick({ easy: 60, normal: 85, hard: 110 }), gunHit: this.pick({ easy: 1.4, normal: 2, hard: 2.8 }), flakHit: this.pick({ easy: 4, normal: 5.6, hard: 6.8 }), flakEvery: 1.6, chain: 30, chainHit: 40, blast: 0.8, score: 300 } }; })); if (n === 0) for (const r of this.guns) this.hide(r);
   }
   _chainsUp() { this.chains = this.stand(CHAINS.map(([u, v, y], i) => { const p = U(this.ship.a + u, this.ship.b + v); return { kind: 'fuel', as: 'light', x: p.x, z: p.z, y: this.ship.y + y, i, k: { id: 'light', name: 'Chain', many: 'chains', tag: 'CHAIN', armour: this.pick({ easy: 80, normal: 110, hard: 150 }), score: 350, radius: 15, aim: 6, burn: 6, blast: 1.1, chain: 0, chainHit: 0 } }; })); }
   // everything that stands on her goes with her
