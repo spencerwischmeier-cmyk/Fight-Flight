@@ -119,9 +119,9 @@ const FRAG = `
 const LIGHT = `
   { vec3 N = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float h = max(vFarWorld.y - uFloor.x, 0.0), fl = 0.90 + 0.10 * sin(uGlow.w * 2.3 + vFarWorld.x * 0.011) * sin(uGlow.w * 1.7 + vFarWorld.z * 0.013), low = exp(-h / 330.0), under = 0.5 - 0.5 * N.y;
     vec3 rel = vec3(vFarWorld.x - uFloor.y, 0.0, vFarWorld.z - uFloor.z); float outw = clamp(dot(N, normalize(rel + 1e-3)), 0.0, 1.0); vec3 lava = vec3(1.0, 0.255, 0.045) * uFloor.w * fl * (low * (0.10 + 1.25 * under * under + 0.42 * outw * (0.35 + under)) + 0.20 * under * under);
-    totalEmissiveRadiance += diffuseColor.rgb * vLook.w * lava * 4.6;
+    totalEmissiveRadiance += diffuseColor.rgb * vLook.w * lava * 4.6 * uFall.z;
     // (and its edges against the smoke behind: a little light that comes round it)
-    float edge = 1.0 - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += vec3(1.0, 0.36, 0.13) * edge * edge * edge * 0.105 * uFloor.w * (0.55 + low) * bare9; totalEmissiveRadiance += glow9; }`;
+    float edge = 1.0 - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += vec3(1.0, 0.36, 0.13) * edge * edge * edge * 0.105 * uFloor.w * uFall.z * (0.55 + low) * bare9; totalEmissiveRadiance += glow9 * uFall.z; }`;
 
 export function bellowsMaterial(far, U, kind) {
   const mat = withFar(new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.22, side: kind === 'lace' || kind === 'scaffoldlace' ? THREE.DoubleSide : THREE.FrontSide }), far), first = mat.onBeforeCompile; mat.defines = { ...mat.defines, ...(kind === 'plates' ? { PLATES: 1 } : kind === 'lace' ? { LACE: 1 } : kind === 'scaffold' ? { SCAFFOLD: 1 } : kind === 'scaffoldlace' ? { SCAFFOLD: 1, LACE: 1 } : {}) };
@@ -141,8 +141,8 @@ const v4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, 
 export class BellowsMeshes {
   constructor(far) {
     this.life = { value: new Float32Array(PART_SLOTS).fill(1) }; this.lights = { value: 1 }; this.bones = makeBones();
-    // glow: [how far up the neck the fire has got, how strong, how hot its joints are at rest, the time]; heat: [the crucible, the throat, the coal's beat, lamps behind the tarpaulins]; floor: [the lava's height, the middle x, z, how bright]; lung: [drawn full, hot, seconds since it burst or -1, -]; fall: [seconds since the scaffold let go, over how many]
-    this.glow = v4(0, 0, 0.35, 0); this.heat = v4(0.5, 0.4, 0, 1); this.floor = v4(60, 0, 0, 1); this.fall = v4(-1, 3.4, 0, 0); this.lung = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0.2, -1, 0)) }; this.thin = { value: 0.5 };
+    // glow: [how far up the neck the fire has got, how strong, how hot its joints are at rest, the time]; heat: [the crucible, the throat, the coal's beat, lamps behind the tarpaulins]; floor: [the lava's height, the middle x, z, how bright]; lung: [drawn full, hot, seconds since it burst or -1, -]; fall: [seconds since the scaffold let go, over how many, how bright all its fire is to an eye that is used to this sky]
+    this.glow = v4(0, 0, 0.35, 0); this.heat = v4(0.5, 0.4, 0, 1); this.floor = v4(60, 0, 0, 1); this.fall = v4(-1, 3.4, 1, 0); this.lung = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0.2, -1, 0)) }; this.thin = { value: 0.5 };
     const rows = this.rows = Array.from({ length: BONES * 3 }, () => new THREE.Vector4());
     const grit = far?.uGrit ?? { value: null }, U = this.uniforms = { uBone: { value: rows }, uLife: this.life, uLights: this.lights, uGlow: this.glow, uHeat: this.heat, uFloor: this.floor, uFall: this.fall, uLung: this.lung, uThin9: this.thin, uGrit: grit };
     const speck = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['aLook', 4], ['aWho', 3]]) speck.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n)); this.mats = {}; const mat = k => this.mats[k] ??= bellowsMaterial(far, U, k);

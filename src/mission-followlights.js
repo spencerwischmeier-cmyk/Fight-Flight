@@ -28,7 +28,7 @@ export const FOLLOWLIGHTS = {
   goal: { island: 'Greyling', reach: 9000 },
   start: { at: { ...G(-13250, 8300), y: 640, toward: G(-12000, 13600) } },
   ship: { ...g2(cw(12300, 10900)), toward: g2(cw(13800, 14000)), speed: 5 },
-  bear: { easy: 700, normal: 600, hard: 480 },          // (what a flying boat takes)
+  bear: { easy: 760, normal: 740, hard: 560 },          // (what a flying boat takes)
   calls: { win: 'd64Win' },
   phases: [
     {
@@ -60,7 +60,7 @@ export const FOLLOWLIGHTS = {
       objective: { type: 'job' }, at: { ...G(...cw(10500, 8000), 260), toward: g2(cw(...OUT)) }, rest: 1.5,
     },
   ],
-  plan: () => ({ centre: p2(g2(cw(5800, 4200))), span: 17500, aims: ['0.0', '0.1', '1.0', '1.1', '2.0'], lines: [
+  plan: () => ({ centre: p2(g2(cw(6300, 5600))), span: 19500, aims: ['0.0', '0.1', '1.0', '1.1', '2.0'], lines: [
     [{ t: 0, side: 'friend', ring: { at: p2(G(-12155, 12703)), r: 700, name: 'Greyling' }, look: { at: p2(G(-12155, 12703)), d: 1.0, yaw: -18, pitch: 30 } }, { t: 0.4, ...pal('transport', 3, 'Drover', p2(g2(cw(0, 0))), p2(gap(0)), 500) }],
     [{ t: 0, ...me([p2(g2(cw(0, 0))), ...GAPS.map((q, i) => p2(gap(i))), p2(g2(cw(...OUT)))], 500), look: { at: p2(g2(cw(5200, 3600))), d: 1.7, yaw: 10, pitch: 40 } }, { t: 0.5, side: 'foe', ring: { at: p2(g2(cw(5300, 4300))), r: 900, name: 'Ash' } }],
     [{ t: 0.1, ...foe('fighter', 2, 'After the lights', p2(g2(cw(4400, 9000))), p2(gap(2)), 1500), look: { at: p2(gap(2)), d: 1.3, yaw: 30, pitch: 32 } }, { t: 0.6, side: 'goal', ring: { at: p2(g2(cw(12300, 10900))), r: 700, name: 'Out' } }],
@@ -70,7 +70,7 @@ export const FOLLOWLIGHTS = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _a = new THREE.Vector3(), Q = {}, Q2 = {};
 export class FollowLights extends Holm {
   constructor(...a) {
-    super(...a); const w = this.was ?? {}; this.heat.off = true; this.N = { sight: this.pick({ easy: 1950, normal: 1600, hard: 1350 }), hold: this.pick({ easy: 14, normal: 11, hard: 8 }), fast: this.pick({ easy: 262, normal: 246, hard: 236 }), gap: this.pick({ easy: 640, normal: 560, hard: 480 }) };
+    super(...a); const w = this.was ?? {}; this.heat.off = true; this.N = { sight: this.pick({ easy: 1950, normal: 1600, hard: 1350 }), hold: this.pick({ easy: 14, normal: 12, hard: 9 }), fast: this.pick({ easy: 262, normal: 246, hard: 236 }), gap: this.pick({ easy: 640, normal: 560, hard: 480 }) };
     this.gone = w.gone ?? [false, false, false]; this.times = w.times ?? 0; this.boats = []; this.way = []; this.next = w.next ?? 0; this.held = 0; this.blindT = 0; this.banks = []; this.bolts = []; this.lampK = 1; this.took = w.took ?? 0; this.foes = []; this.pilot = (f, dt) => this._fly(f, dt); this.C._friendKind?.('transport');
   }
   get S() { return this.tell.scenery?.() ?? {}; }
@@ -110,7 +110,7 @@ export class FollowLights extends Holm {
     if (b.state === 'moored' || b.state === 'run' || b.state === 'down' && f.pos.y < 40) { this._water(b, f, dt); return; }
     if (b.state === 'down') { C._fly(f, _a.set(f.pos.x + f.fwd.x * 900, 8, f.pos.z + f.fwd.z * 900), 0.12, 110, dt); f.pos.y = Math.max(5, f.pos.y - 14 * dt); C._pose?.(f); return; }
     // the ash: it eats their engines
-    const a = this.ash(m, f.pos.y); b.ash = a > 0.35 ? b.ash + dt : Math.max(0, b.ash - 0.7 * dt); if (b.ash > 2.5 && !this.wait) { f.hp -= f.maxHp * this.pick({ easy: 0.014, normal: 0.020, hard: 0.026 }) * a * dt; if ((b.sm = (b.sm ?? 0) - dt) <= 0) { b.sm = 0.25; this.smoke(_w.copy(f.pos), 0.6, 2); } if (b.state !== 'stray' && (this.phase > 1 || this.pt > 19)) this.once('d64Ash', 7, 0, 7); }
+    const a = this.ash(m, f.pos.y); b.ash = a > 0.35 ? b.ash + dt : Math.max(0, b.ash - 0.7 * dt); if (b.ash > 2.5 && !this.wait) { f.hp -= f.maxHp * this.pick({ easy: 0.009, normal: 0.013, hard: 0.019 }) * a * dt; if ((b.sm = (b.sm ?? 0) - dt) <= 0) { b.sm = 0.25; this.smoke(_w.copy(f.pos), 0.6, 2); } if (b.state !== 'stray' && (this.phase > 1 || this.pt > 19)) this.once('d64Ash', 7, 0, 7); }
     let v = 190, to = _a;
     if (b.state === 'up') { const [x, z] = cw(3000, 60 * (b.i - 1)); this.world(x, z, 230 + 16 * b.i, to); v = clamp(b.t * 9 + 70, 70, 180); if (b.t > 14 && !this.seen) v = 150; }
     else if (b.state === 'stray') { const o = this.lost, q = b.t * 0.10; this.world(o.x + Math.cos(q) * 520, o.z + Math.sin(q) * 420, 330 + 40 * Math.sin(b.t * 0.3), to); v = b.t < 16 ? 250 : 150; f.hp = Math.max(f.hp, f.maxHp * 0.25); }
@@ -143,7 +143,7 @@ export class FollowLights extends Holm {
     if (sees && this.blind) { if (front > 0 && d < 1050 || d < 420) { this.blind = false; this.held = 0; for (const q of this._line()) q.q = undefined; this._again(); this.tell.toast('They\'ve got you again', 'good'); this.once('d64There', 7, 0, 7); } return; }
     if (P.dead) return; if (this.held <= 0 && !this.blind) { this.away = (this.away ?? 0) + dt; if (this.away < 0.5) return; this.held = this.N.hold; this.times++; const s = this.way.at(-1), r = this.way.at(-4) ?? this.way[0]; void s; void r; const l = Math.hypot(f.fwd.x, f.fwd.z) || 1; this.head = { x: f.fwd.x / l, z: f.fwd.z / l }; if (this.guide) { const m = this.map(f.pos, {}), gx = this.guide[0] - m.x, gz = this.guide[1] - m.z, q = Math.hypot(gx, gz) || 1; if ((gx * f.fwd.x + gz * f.fwd.z) / q > 0.2) this.head = { x: gx / q, z: gz / q }; } this.tell.toast('They lost you: holding their heading', 'bad'); this.tell.say(this.phase === 2 ? 'd64Hold' : 'd64Lost', 6, 0, 5); return; }
     if (this.held > 0 && (this.held -= dt) <= 0) { this.held = 0; this.blind = true; this.blindT = 0; this.tell.toast('They\'re blind: get in front of them', 'bad'); this.tell.say('d64Blind', 8, 0, 6); }
-    if (this.blind) { this.blindT += dt; if (this.blindT > 14) for (const q of this._line()) q.f.hp -= q.f.maxHp * 0.012 * dt; }
+    if (this.blind) { this.blindT += dt; if (this.blindT > 14) for (const q of this._line()) q.f.hp -= q.f.maxHp * 0.009 * dt; }
   }
 
   // ---- lightning: somewhere in the walls all the time; and now and then on the way ahead, four seconds after the air begins to crackle there
