@@ -25,7 +25,7 @@ const PLACE = `vec3 own9, face9; vWho = aWho; vLook = aLook; vLit9 = 1.0;
     vec3 out9 = normalize(at - MID9[k]); at += out9 * (15.0 * L.x);
     if (L.z >= 0.0) {          // (it has burst: three in four of its scales are blown off, the rest hang)
       if (r < 0.80) { float t = L.z - r * 0.32; if (t > 0.0) { at += out9 * (70.0 + 150.0 * r) * t + vec3(0.0, 46.0 * t * (0.4 + r) - 21.0 * t * t, 0.0); th += t * (1.4 + 4.0 * r); tw = t * (r * 7.0 - 3.0); big = 1.0 - smoothstep(4.2, 5.2, t); if (at.y < -20.0) big = 0.0; } }
-      else { th = 0.75 + 0.9 * (r - 0.80) * 5.0; tw = (r - 0.9) * 5.0; } vLit9 = 0.55; }
+      else { th = 0.75 + 0.9 * (r - 0.80) * 5.0; tw = (r - 0.9) * 5.0; } if (L.w > 0.5 && r < 0.50) big = 0.0; vLit9 = 0.55; }
     float c = cos(th), s = sin(-th); p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c); c = cos(tw); s = sin(tw); p.xy = vec2(p.x * c - p.y * s, p.x * s + p.y * c); n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c); p *= big;
     own9 = at + X * p.x + Y * p.y + Z * p.z; face9 = normalize(X * n.x + Y * n.y + Z * n.z); vWho = vec3(0.0, float(k) + ${(FIRST_LUNG + 1).toFixed(1)}, float(k)); vLook.w *= mix(1.0, 0.55, 0.0); vOwn = vec3(position.x * sx, position.y * sy, r * 91.0); vLit9 *= 0.85 + 0.3 * r; vLook.x = aLook.x; if (aLook.x > 10.5 && aLook.x < 11.5) vWho.z = float(k);
   }
