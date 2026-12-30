@@ -60,6 +60,6 @@ export function* build(kit) {
   // (made beside the game where the browser can; until it is there the water is as it was)
   let dead = false; const R = kit.land.lend.renderer; for (const w of used) { const probe = new T.Mesh(w.mesh.geometry, w.m); probe.frustumCulled = false; const s = new T.Scene(); s.add(probe); const was = R.getRenderTarget(); if (world.hdr) R.setRenderTarget(world.hdr); try { const p = R.compileAsync?.(s, kit.land.lend.camera, s); (p ?? Promise.resolve()).then(() => { if (!dead) { w.mesh.material = w.m; w.on = true; } }, e => console.warn('The city is not in the water:', e.message)); } finally { R.setRenderTarget(was); } yield; }
   kit.later(() => { dead = true; for (const w of ways) { if (w.mesh.material === w.m) w.mesh.material = w.old; w.m.dispose(); } delete U.uCityRef; delete U.uCityAt; delete U.uCityDim; });
-  const L = C.lights; kit.each(() => { { const d = Math.min(1, Math.max(0, (kit.uniforms.uAmbK.value - 4) / 5)), dark = d * d * (3 - 2 * d); at.set(1, Math.min(1, L.night / 7) * (0.16 + 0.84 * dark), dark, 0); }; dim.set(L.of('oldwater') * L.all, L.of('stacks') * L.all, L.of('glasshouse') * L.all, L.of('ironside') * L.all); });
+  const L = C.lights; kit.each(() => { { const d = Math.min(1, Math.max(0, (kit.uniforms.uAmbK.value - 4) / 5)), dark = d * d * (3 - 2 * d); at.set(1, L.night, dark, 0); }; dim.set(L.of('oldwater') * L.all, L.of('stacks') * L.all, L.of('glasshouse') * L.all, L.of('ironside') * L.all); });
 }
 function* fetched(p) { let m = null; yield p.then(v => { m = v; }); return m; }

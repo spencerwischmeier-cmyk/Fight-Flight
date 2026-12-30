@@ -18,8 +18,7 @@ import { CLEANERS, Cleaners } from './mission-windowcleaners.js';
 import { FOUNDERS, Founders } from './mission-foundersnight.js';
 
 // ---- 64 The Extension Cord: LAND
-const CORD = stub('extension-cord', 'The Extension Cord', 74, { island: 'Mercy Hill', sky: 'downpour', hour: 'Evening, pouring', kind: 'escort', blurb: 'Four hundred beds, five minutes of battery, and two miles of cable.' });
-const Cord = Stub;
+import { CORD, Cord } from './mission-extensioncord.js';
 
 // ---- 65 Speed Limit: WORKS
 const SPEEDLIMIT = stub('speed-limit', 'Speed Limit', 75, { island: 'The Rond', place: 'Founders\' Avenue', sky: 'goldenhour', hour: 'Late sun', kind: 'duel', blurb: 'Jaybird wants a race. She cheats.' });
