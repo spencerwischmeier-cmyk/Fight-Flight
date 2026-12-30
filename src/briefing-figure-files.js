@@ -104,4 +104,6 @@ export const FIGURES = {
   'jet-hr61': 'art/holo-jet-hr61-2e0dfaa9.bin',
   'jet-ms87': 'art/holo-jet-ms87-95212a2c.bin',
   'jet-qt90': 'art/holo-jet-qt90-fa2587fe.bin',
+  'bellows': 'art/holo-bellows-730c775d.bin',
+  'mini-bellows': 'art/holo-mini-bellows-16e11474.bin',
 };
