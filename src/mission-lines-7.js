@@ -61,6 +61,7 @@ Object.assign(LINES_SEVEN, {
   t72Order: t('Work order says two coats of polish and a rinse. Nothing in here about machine guns.'),
   v72Needle: v('I\'ve read their manual now. Once a needle\'s in, the building stops belonging to the people in it.'),
   w72Up: w('Straight up a wall, over the top, down the next one. You\'re enjoying this.', 'laughing, out of breath'),
+  w72Mine: w('Got one on my side. Don\'t ask how many passes that took.', 'pleased, out of breath'),
   a72Top: a('One\'s on the roof! You\'ve got ten seconds before it plants that thing.', 'quick, urgent'),
   v72In: v('That one\'s in. We\'ll have to live with it. Don\'t let them have many more.'),
   t72Desk: t('Front desk on Sable Tower wants to know who\'s paying for the window. I said the Charter.'),
