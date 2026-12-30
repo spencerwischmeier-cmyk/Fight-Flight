@@ -32,7 +32,7 @@ void main() {
   if (charter && uTimber.w < 0.9) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   vec2 cell = CELLS[front]; float bays = max(1.0, floor(wide / cell.x + 0.5)), floors = max(1.0, floor(h / cell.y + 0.5)); vGrid = vec4(wide / bays, h / floors, bays, floors); vWall = vec2(u, y); vCell = vec2(u / vGrid.x, y / vGrid.y);
   bool top1 = face > 3.5 && face < 4.5; if (top1) { vWall = (p.xz * 0.5 + 0.5) * vec2(2.0 * hw, 2.0 * hd); vCell = p.xz * 0.5 + 0.5; vGrid = vec4(2.0 * hw, 2.0 * hd, 1.0, 1.0); } if (face > 5.5 && face < 6.5) { vWall = vec2(u, p.y > 0.9 ? 0.0 : length(vec2(hd, min(hd * (kind == 5 ? 0.34 : 0.72), h * 0.5)))); }
-  vWhat = vec4(float(front), float(kind), seed, face); vN = N; vTint = vec3(float(t & 255), float((t >> 8) & 255), float((t >> 16) & 255)) / 128.0; if (kind == 4 && (face < 5.5 || face > 6.5)) vTint = front == 6 ? vec3(1.02 + 0.30 * fract(seed * 7.0), 1.0 + 0.22 * fract(seed * 7.0), 0.98 + 0.10 * fract(seed * 5.0)) * 0.92 : vec3(0.98, 0.94, 0.86) * (0.8 + 0.3 * seed); vP = P; vFrom = vec3(P.x - uEye.x, P.y - cameraPosition.y, P.z - uEye.z);
+  vWhat = vec4(float(front), float(kind), seed, face); vN = N; vTint = vec3(float(t & 255), float((t >> 8) & 255), float((t >> 16) & 255)) / 128.0; if (kind == 4 && !top1 && (face < 5.5 || face > 6.5)) vTint = front == 6 ? vec3(1.02 + 0.30 * fract(seed * 7.0), 1.0 + 0.22 * fract(seed * 7.0), 0.98 + 0.10 * fract(seed * 5.0)) * 0.92 : vec3(0.98, 0.94, 0.86) * (0.8 + 0.3 * seed); vP = P; vFrom = vec3(P.x - uEye.x, P.y - cameraPosition.y, P.z - uEye.z);
   vMid = vec4(cityLitOf(quarter, a.xy) * uCityNight, float((k >> 7) & 3), a.z, h); vAir = vec4(uHazeB * airShare(cameraPosition.y, P.y), cloudSun(a.xy + 32768.0), 0.0, 0.0); vFacing = min(skyLow(N.xz + 1e-4, 0.0997), vec3(0.4)); vHaze = airColor(skyLow(vFrom.xz, 0.004), uAmbSky, length(vFrom), uSunDir.y);
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vFrom, 1.0);
 }`;
@@ -51,6 +51,13 @@ float H1(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.
 vec2 H2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 vec3 skyLow(vec2 d, float e) { float u = acos(clamp(dot(d * inversesqrt(max(dot(d, d), 1e-8)), uSunAz), -1.0, 1.0)) * 0.31830989; return textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb; }
 float cover1(float x, float a, float b, float w) { return mix(clamp((x - a) / w + 0.5, 0.0, 1.0) * clamp((b - x) / w + 0.5, 0.0, 1.0), b - a, smoothstep(0.35, 0.9, w)); }
+// Oldwater from afar (LAND): a box is a whole lot, so its lid is painted as what stands there: two rows of houses, each with a roof of its own, a ridge, and a yard between the rows
+vec3 oldRoofs(vec2 c, float seed, vec3 tint) {
+  float two = step(27.0, vGrid.y), v = two > 0.5 ? abs(c.y - 0.5) * 2.0 : c.y, px = max(fwidth(vWall.x), fwidth(vWall.y)), row = two * step(0.5, c.y), x = vWall.x / 23.0 + 3.7 * H1(vec2(seed * 91.0, row)), o = H1(vec2(floor(x) + seed * 53.0, row + 7.0)), e = min(fract(x), 1.0 - fract(x)) * 23.0;
+  vec3 a = o < 0.22 ? vec3(0.23, 0.120, 0.078) : o < 0.38 ? vec3(0.105, 0.112, 0.128) : o < 0.52 ? vec3(0.080, 0.077, 0.076) : o < 0.68 ? vec3(0.20, 0.150, 0.118) : o < 0.80 ? vec3(0.27, 0.215, 0.165) : o < 0.89 ? vec3(0.100, 0.175, 0.145) : vec3(0.150, 0.095, 0.068); a = mix(a, tint, 0.35);
+  a *= 1.0 + 0.30 * (smoothstep(0.52, 0.60, v) - smoothstep(0.52, 0.44, v)) * smoothstep(9.0, 4.0, px); a *= 1.0 - 0.5 * (1.0 - smoothstep(0.4, 0.4 + max(px, 0.4), e)) * smoothstep(8.0, 3.0, px);
+  return mix(a, vec3(0.045, 0.052, 0.034), two * (1.0 - smoothstep(0.16, 0.20, v)));
+}
 // a lamp's colour: warm rooms, white offices, now and then a screen
 vec3 lampOf(float d) { return d < 0.52 ? vec3(1.0, 0.52, 0.20) : d < 0.84 ? vec3(1.0, 0.74, 0.44) : d < 0.97 ? vec3(0.82, 0.93, 1.0) : vec3(0.38, 0.56, 1.0); }
 void main() {
@@ -58,7 +65,7 @@ void main() {
   if (face > 3.5 && face < 4.5) {                                                     // ---- a flat roof: four photographs from above, a parapet round it
     vec2 m = min(vWall, vGrid.xy - vWall); float e = min(m.x, m.y), px = max(fwidth(vWall.x), fwidth(vWall.y));
     if (kind < 0.5 && vGrid.x > 14.0 && vGrid.y > 14.0) { float r = vMid.y; vec2 q = clamp(c, 0.01, 0.99); if (seed > 0.5) q.x = 1.0 - q.x; if (fract(seed * 7.0) > 0.5) q = q.yx; alb = texture(uFronts, vec3((q + vec2(mod(r, 2.0), floor(r * 0.5))) * 0.5, 7.0)).rgb; alb *= alb * (0.75 + 0.5 * wash); }
-    else if (kind > 3.5) alb = vTint * (0.70 + 0.7 * wash); else alb = vec3(0.17, 0.165, 0.16) * (0.7 + 0.6 * wash) * (front > 11.5 ? min(vTint * 2.2, vec3(2.6)) : vec3(1.0));
+    else if (kind > 3.5) alb = oldRoofs(c, seed, vTint) * (0.80 + 0.4 * wash); else alb = vec3(0.17, 0.165, 0.16) * (0.7 + 0.6 * wash) * (front > 11.5 ? min(vTint * 2.2, vec3(2.6)) : vec3(1.0));
     if (vGrid.x > 9.0) { float rim = clamp((0.7 - e) / px + 0.5, 0.0, 1.0) * min(1.0, 1.4 / px); alb = mix(alb, vec3(0.30, 0.295, 0.28) * mix(vec3(1.0), vTint, 0.5), rim); alb *= 1.0 - 0.45 * (1.0 - rim) * smoothstep(2.6, 0.7, e) * min(1.0, 2.0 / px); }
     if (kind > 2.5 && kind < 3.5) glowing = vec3(1.0, 0.86, 0.62) * 0.04 * lit0;
   } else if (face > 5.5 && face < 6.5) {                                              // ---- a roof of tiles, or of ribbed steel

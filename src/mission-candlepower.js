@@ -19,7 +19,7 @@ export const CANDLEPOWER = {
   whys: { quiet: 'Dispatch went off the air' },
   goal: { island: 'The Rond', reach: 9000 },
   start: { at: { ...R(-1500, 4600), y: 820, toward: R(-1500, -3000) } },
-  dark: { reach: { easy: 1600, normal: 1250, hard: 950 }, cost: { easy: 0.7, normal: 1.0, hard: 1.7 }, tough: { easy: 1.0, normal: 1.15, hard: 1.5 }, many: { easy: 2, normal: 3, hard: 3 } },
+  dark: { reach: { easy: 1600, normal: 1250, hard: 950 }, cost: { easy: 0.7, normal: 1.0, hard: 1.5 }, tough: { easy: 1.0, normal: 1.15, hard: 1.5 }, many: { easy: 2, normal: 3, hard: 3 } },
   calls: { win: 'a78Win' },
   phases: [
     {

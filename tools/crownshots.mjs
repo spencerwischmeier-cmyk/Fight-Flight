@@ -9,7 +9,7 @@ const SHOTS = {
   hand: [...at(B, 2), { pilot: true }, ...every('ha', [6, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4])],
   room: [...at(B, 3), { pilot: true }, ...every('ro', [2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4])],
   seat: [...at(B, 1), { js: "G.rig.mode = 'cockpit'" }, { pilot: true }, ...every('se', [8, 6, 6]), ...at(B, 2), { js: "G.rig.mode = 'cockpit'" }, { pilot: true }, ...every('sl', [5, 5, 5]), ...at(B, 3), { js: "G.rig.mode = 'cockpit'" }, { pilot: true }, ...every('sr', [5, 5, 5])],
-  dawn: [...at(B, 3), { pilot: true }, { until: ["J.K?.phase === 'falling'", 90, 'it falls'] }, { js: "console.log('AT falls, turned ' + J.turned)" }, ...[8, 3, 3, 3, 3, 3, 3, 4, 6, 8].flatMap((t, i) => [{ pass: t }, { js: "console.log('AT fallT ' + J.K.fallT + ' turned ' + J.turned + ' phase ' + J.K.phase + ' part ' + J.phase + ' pt ' + J.pt.toFixed(1))" }, { pic: `dw-${i}`, k: 8 }])],
+  dawn: [...at(B, 3), { pilot: true }, { pic: 'dw-a', k: 90 }, { until: ["J.K?.phase === 'falling'", 90, 'it falls'] }, ...[2, 3, 3, 3, 3, 2, 2, 2, 2, 2, 3, 3, 6, 9].map((t, i) => ({ pic: `dw-${String(i).padStart(2, '0')}`, k: t * 60 }))],          // (all of it drawn: a sky only turns in frames that are drawn)
   w66: whole(W), w70: whole(B),
 };
 export const chosen = only => (only ? only.split(',') : ['wake']).flatMap(k => SHOTS[k] ?? []);
