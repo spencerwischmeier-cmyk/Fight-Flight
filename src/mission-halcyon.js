@@ -24,7 +24,7 @@ export const LOOP = [[-3850, -650, 40], [-3850, -5600, 40], [-1500, -5950, 40], 
 // The streets one can fly in (from wall to wall `wide`), where they cross (squares 420 m across), and the six bridges over the Lull with the way through under each
 export const AVENUES = { 'First Avenue': { x: -3000, wide: 200 }, 'Founders\' Avenue': { x: -1500, wide: 240 }, 'Third Avenue': { x: 0, wide: 200 }, 'Market Street': { z: -1500, wide: 200 }, 'Cross Street': { z: -3000, wide: 200 }, 'North Street': { z: -4500, wide: 200 } };
 export const CRESCENT = { x: 3400, z: -3300, r: 1100, wide: 220 };
-export const SIX = [{ name: 'First', z: -1100, x: 1000, clear: 30 }, { name: 'Second', z: -2200, x: 955, clear: 62 }, { name: 'Third', z: -3500, x: 1130, clear: 48 }, { name: 'Fourth', z: -4900, x: 1450, clear: 60 }, { name: 'Fifth', z: -6300, x: 975, clear: 50 }, { name: 'Sixth', z: -9700, x: 1100, clear: 70 }];
+export const SIX = [{ name: 'First', z: -1100, x: 1000, clear: 14 }, { name: 'Second', z: -2200, x: 955, clear: 62 }, { name: 'Third', z: -3500, x: 1130, clear: 52 }, { name: 'Fourth', z: -4900, x: 1450, clear: 52 }, { name: 'Fifth', z: -6300, x: 975, clear: 50 }, { name: 'Sixth', z: -9700, x: 1100, clear: 70 }];
 export const MORROW = [-1000, 12500], CROWN = [-600, -2800];
 // A mission's data has its places in metres from its goal: this takes them from the map as it is written.  at('The Rond')(x, z, y)
 export const at = name => { const [gx, gz] = HALCYON[name]; return (x, z, y) => (y == null ? { x: x - gx, z: z - gz } : { x: x - gx, y, z: z - gz }); };

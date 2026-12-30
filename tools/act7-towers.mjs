@@ -32,5 +32,17 @@ export function pilots(T) {
     const l = j.joints.filter(r => !r.dead); if (!l.length) return; const r = s1.r && !s1.r.dead ? s1.r : (s1.r = l[0]), g = j.glass; if (g && how !== 'careless' && g.t < 5.5 && P.y < g.y && flat(r.e.pos.x, r.e.pos.z) < 420 && g.t > (1 - stick()) * 3) { toward({ x: P.x + wrap(P.x - r.e.pos.x) * 3, y: P.y + 60, z: P.z + 900 }); inp.boost = 1; s1.w = null; return; }
     wall({ x: r.e.pos.x, y: r.e.pos.y, z: r.e.pos.z, id: 'j' + r.i }, 0, 1, 560, how);
   };
+  // Timber: a run at whatever is marked, from out over the water or along the front; 'wrong': the east column first; 'lazy': he never hurries from the dust
+  by.timber = how => {
+    const j = J(), run = M().run; if (!j) return; const jet = T.near(T.jets(), P, 1500); const shot = (at, nx, nz) => {
+      const W = s1.w ??= { st: 'out' }; if (W.of !== at.id) { W.of = at.id; W.st = 'out'; W.t = 0; } W.t += 1 / 60; const d = flat(at.x, at.z), gx = at.x + nx * 1500, gz = at.z + nz * 1500, out = wrap(P.x - at.x) * nx + wrap(P.z - at.z) * nz; tell(at.id, W.st, 'd', d, 'y', P.y, 'at', at.y, 'dmg', T.c.player.damage);
+      if (W.st === 'out') { const a = toward({ x: gx, y: Math.max(roofs(gx, gz) + 70, at.y + 60), z: gz }); inp.boost = flat(gx, gz) > 1300 && Math.abs(a.ex) < 0.4 ? 0.6 : 0; inp.brake = Math.abs(a.ex) > 0.7 && f.speed > 190 ? 0.6 : 0; if (flat(gx, gz) < 420 || (out > 1000 && Math.hypot(d * d - out * out > 0 ? Math.sqrt(d * d - out * out) : 0) < out * 0.45 && f.forward.x * nx + f.forward.z * nz < -0.3)) { W.st = 'in'; W.t = 0; } safe(90); return; }
+      const e = toward({ x: at.x, y: at.y, z: at.z }); inp.brake = f.speed > 210 ? 0.8 : 0; inp.boost = 0; inp.gun = Math.hypot(e.ex, e.ey) < 0.05 && e.d < 1000; if (T.c.locked && T.c.target && Math.hypot(wrap(T.c.target.pos.x - at.x), wrap(T.c.target.pos.z - at.z)) < 30) fire(); if (d < 210 + f.speed * 0.4) { W.st = 'by'; W.t = 0; } if (W.st === 'by' || W.t > 15) { W.st = 'by'; const s = wrap(P.x - at.x) * nz - wrap(P.z - at.z) * nx > 0 ? 1 : -1; toward({ x: P.x + f.forward.x * 500 + nz * s * 700 + nx * 300, y: P.y + 320, z: P.z + f.forward.z * 500 - nx * s * 700 + nz * 300 }); inp.gun = false; if (d > 520 || W.t > 4) { W.st = 'out'; W.t = 0; } } if (d > 500) safe(60);
+    };
+    const { fire } = T, near = l => { T.pick?.(l); return l; };
+    if (run.phase === 0) { const g = j.guns.filter(r => !r.dead); if (jet && !g.length) { T.dog(jet); T.hills(); return; } const r = g[0]; if (!r) { T.mark(); return; } near(r.e); shot({ x: r.e.pos.x, y: r.e.pos.y, z: r.e.pos.z, id: 'g' + r.i }, r.i < 2 ? 0.25 : -0.9, r.i < 2 ? -0.97 : 0.44); return; }
+    if (run.phase < 3) { const l = j.K.filter(c => !!c.bay === (run.phase === 1) && !c.out && c.panel), c = (how === 'wrong' ? l.find(c => c.x > 0) : l.find(c => c.x < 0)) ?? l[0]; if (!c) { T.mark(); return; } const e = c.panel.dead ? c.column.e : c.panel.e; near(e); shot({ x: e.pos.x, y: e.pos.y, z: e.pos.z, id: 'k' + c.i }, run.phase === 1 ? c.x * 0.5 : c.x * 0.96, run.phase === 1 ? 0.87 : c.x < 0 ? 0.28 : 0.20); return; }
+    const k = j.map(P, {}), z = k.z - 700, x = z > -2900 ? 1000 : z > -4200 ? 1200 : 1430, p = j.world(x, z, 0); toward({ x: p.x, y: 175, z: p.z }); inp.boost = how === 'lazy' ? 0 : 1; inp.brake = 0; safe(80);
+  };
   return by;
 }

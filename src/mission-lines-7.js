@@ -124,9 +124,43 @@ Object.assign(LINES_SEVEN, {
 
 // ======================================================================== 75: Speed Limit (WORKS)
 Object.assign(LINES_SEVEN, {
-  a75Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a75Brief2: a('Look around, and come home.'),
-  a75Win: a('That\'s it for today. Come on home.'),
+  a75Brief1: a('Somebody\'s been buzzing the Long One all afternoon, and she\'s asking for you by name.'),
+  a75Brief2: a('She wants a race. Two laps, no guns. Winner gets whatever\'s in her pocket.'),
+  t75Brief3: t('For the record, the limit\'s thirty. I\'m not stopping you. I\'m just gonna write it all down.'),
+  j75Hello: j('Ember One! Finally. I\'m Jaybird. I\'ve got something shiny, and you can\'t have it.'),
+  j75Rules: j('Up Founders\', round the needle, down the river, round the Wheel. Twice. Don\'t scratch my paint.'),
+  j75Three: j('Ready? Three, two...'),
+  j75Go: j('One! Oops, I already went.', 'shouting, laughing'),
+  t75Corner: t('Big right at the Spire, hon. The brake\'s there for a reason.'),
+  j75Under: j('Ooh, close to the wall! It pushes, right? Free speed!'),
+  t75Bridge: t('I put the First Bridge up for you. Go through the middle. Don\'t thank me.'),
+  t75Ticket1: t('That\'s four hundred in a thirty. I\'m gonna need a bigger pad.'),
+  t75Ticket2: t('Going around the wrong side of a bridge tower. That\'s a new one. Eighty bucks.'),
+  w75Close: w('You\'re keeping up with her! Did she just wave?'),
+  j75Wait: j('Fine, I\'ll wait. I\'m doing my nails. Take your time.', 'bored, teasing'),
+  j75Passed: j('Hey! That\'s my spot! I was sitting there!', 'outraged, delighted'),
+  j75Back: j('And I\'m back in front. Bye!'),
+  j75Ahead: j('Are you coming, or did you stop for a hot dog?', 'teasing'),
+  t75Route: t('You\'re off the route, hon. Follow the arrows.'),
+  j75Lap: j('That\'s one! And now I\'m actually gonna try.'),
+  j75Short: j('Shortcut! What? It\'s a street. I\'m on a street.', 'giggling'),
+  w75Short: w('She skipped the whole Spire. Is she allowed to do that?', 'indignant'),
+  t75Half: t('The bridge is coming down, I\'ve got a bus waiting. Stay low, and stay in the middle.'),
+  t75Ticket3: t('No turn signal. Either one of you. Unbelievable.'),
+  t75Ticket4: t('The bus driver says hi. He used other words.'),
+  j75Last: j('Last stretch! Ooh, you\'re close. Nobody\'s ever close!', 'breathless, thrilled'),
+  j75Lost: j('You beat me? Nobody beats me. Okay, do-over. Catch me!', 'stunned, then laughing'),
+  j75Won: j('I win, I win! Okay, okay, double or nothing. Catch me!', 'gloating, laughing'),
+  t75Fight: t('Not over the avenues, please. The Crescent\'s closed for paving. Use that.'),
+  j75Cheat: j('So, funny thing. I never said no missiles.', 'sweet, guilty'),
+  e75Brother: e('Her brother here. She does this every time. It\'s nothing personal.', 'deep, bored, polite'),
+  j75Alone: j('He went home? He always goes home! Fine. Just us, then.', 'annoyed'),
+  j75Hit: j('Ow! That was my good side!', 'yelping, laughing'),
+  j75Give: j('Okay! Uncle! You\'re good, you know that? Here. A deal\'s a deal.', 'out of breath, happy'),
+  j75Look: j('It\'s a call code. For something up there. You ever look up, Ember One?', 'suddenly quiet'),
+  w75Look: w('That cloud over downtown. It hasn\'t moved all week, has it?', 'slow, uneasy'),
+  v75Code: v('That isn\'t a code for an aircraft. It\'s for something much, much bigger.', 'tired, quiet'),
+  a75Win: a('Nice driving, Ember One. Dispatch would like a word about the tickets.'),
 });
 
 // ======================================================================== 76: Don't Wake It (CROWN)
@@ -171,18 +205,43 @@ Object.assign(LINES_SEVEN, {
 
 // ======================================================================== 77: Timber (TOWERS)
 Object.assign(LINES_SEVEN, {
-  a77Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a77Brief2: a('Look around, and come home.'),
-  a77Win: a('That\'s it for today. Come on home.'),
+  a77Brief1: a('That black tower\'s holding the Crown\'s cable. The tower comes down today, Ember One.'),
+  v77Brief2: v('It has to fall into the bay. Anywhere else and it lands on somebody\'s street.'),
+  t77Brief3: t('It\'s empty. I had the night janitor walk all hundred and sixty floors. He wants overtime.'),
+  a77Go: a('Guns on the ledges first. Then we play lumberjack.'),
+  t77Empty: t('One more time, for the record: nobody\'s in there. Not even the goldfish. I checked.'),
+  v77Empty: v('I\'ve listened to every phone in the building. It\'s empty. Go ahead.'),
+  b77Hello: b('You do know what that building cost, right? I picked the marble myself.'),
+  a77Jets: a('Jets coming in from the east. They\'d like to keep their lobby.'),
+  a77Notch: a('Now the notch. Two corner columns, on the bay side. It falls where you cut first.'),
+  a77Panel: a('Panels first, then the column behind them. Low over the water\'s the easy way in.'),
+  w77Axe: w('My grandpa did this with an axe. Smaller tree, though.', 'amused'),
+  t77One: t('Every coffee cup on the waterfront just rattled. Keep going, hon.'),
+  a77Leans: a('It\'s leaning toward the bay. That\'s your notch.'),
+  t77Back: t('Okay, back cut. The streets are clear for eight blocks. I\'d still like it to go the other way.'),
+  v77Wind: v('Wind\'s picking up from the west. It\'s pushing the whole thing over toward the street.'),
+  a77Plumb: a('Watch the plumb line. Cut the side it\'s leaning away from. That\'s the west one.'),
+  b77Offer: b('Last chance, friend. Walk away, and the penthouse is yours. Great view of what\'s coming.'),
+  t77Good: t('Oh, that\'s pretty. Straight out over the water. Now the last one.'),
+  a77Twist: a('Wrong corner! It\'s twisting toward the street. Get the other one, quick!', 'urgent'),
+  t77Twist: t('Not the street, not the street, not the street.', 'under her breath, tense'),
+  t77Street: t('It\'s going the wrong way. Everybody off Harbor Street, now!', 'loud, shaken'),
+  w77Timber: w('Timber!', 'yelling, thrilled'),
+  t77Down: t('Twenty-nine years I\'ve been looking at that thing.', 'quiet, satisfied'),
+  w77Behind: w('Behind you! Dust! Go, go, go!', 'shouting'),
+  t77Dust: t('You\'re in it, hon. Step on it, straight up the river.', 'sharp'),
+  t77Bridges: t('Bridges are closed, nobody\'s on them. Go under, go over, I don\'t care, just go.'),
+  v77Cable: v('The Crown\'s cable is down. It\'s drinking from a dry glass now.'),
+  a77Win: a('One Charter Place is one Charter reef. Nice cut, Ember One. Come on home.'),
 });
 
 // ======================================================================== 78: Candlepower (LAMPS)
 Object.assign(LINES_SEVEN, {
   a78Brief1: a('Halcyon\'s dark, Ember One. All of it. Four million people, and not one lamp.', 'quiet'),
-  v78Brief2: v('One voice is still on the air: Dispatch, on a battery, up in the Spire. So that\'s where they\'re going.'),
+  v78Brief2: v('One voice is still on the air. Dispatch carried a battery up the Spire, by the stairs. They\'re going there.'),
   a78Brief3: a('You\'ll have no radar, no lock, and no lights. Just the gun and your eyes.'),
   a78Go: a('No radar. No lock. From here on you\'re on your own, Ember One.', 'low'),
-  t78Hello: t('Evening, hon. Dispatch. I\'ve got a battery, a thermos, and a really good view of nothing.'),
+  t78Hello: t('Evening, hon. Dispatch. Two thousand steps, one battery, one thermos, and a great view of nothing.'),
   w78Dark: w('I can see stars. I\'ve never seen stars over a city.', 'hushed'),
   t78Shot: t('That\'s my window. Somebody\'s shooting at my window.', 'indignant, a little scared'),
   w78Roof: w('There\'s a light. Somebody\'s on a roof with a flashlight. They\'re pointing it at him!', 'disbelieving'),
@@ -195,7 +254,7 @@ Object.assign(LINES_SEVEN, {
   t78Roofs: t('Hear that? That\'s people banging pots, all the way down to the water.'),
   a78Weak: a('Dispatch is breaking up. Keep them off the Spire!', 'sharp'),
   t78Low: t('I\'m losing the... hon, if I drop out, it\'s been a pleasure.', 'breaking up, brave'),
-  b78Offer: b('Friends, this is a one-time offer. Whoever turns their light off tonight has power back tomorrow. Hot showers. Coffee.', 'velvet, patient'),
+  b78Offer: b('Friends, a one-time offer. Turn your light off tonight, have power back tomorrow. Hot showers. Coffee.', 'velvet, patient'),
   w78Going: w('They\'re... they\'re going out.', 'small'),
   t78Figured: t('Yeah. ... I don\'t blame them. It\'s cold out there.', 'very quiet, after a pause'),
   t78Who: t('Wait. ... Who\'s that? Who\'s still up?', 'barely a whisper'),
@@ -261,6 +320,8 @@ Object.assign(LINES_SEVEN, {
 
 // ======================================================================== the page at the end of the act (LAMPS)
 Object.assign(LINES_SEVEN, {
-  a80End1: a('Halcyon\'s lit. All of it. You can see it from here.'),
+  t80End1: t('Morning, hon. Power\'s back, coffee\'s on, and the Loop\'s backed up for miles. It\'s beautiful.', 'worn out, happy'),
+  v80End2: v('There was an address on the wall up there, Ember One. The same one that\'s on every bill I ever read.', 'tired, certain'),
+  a80End3: a('It\'s their front door. Get some sleep. Then we\'re gonna go knock.', 'very quiet'),
 });
-export const CLOSING_SEVEN = ['a80End1'];
+export const CLOSING_SEVEN = ['t80End1', 'v80End2', 'a80End3'];
