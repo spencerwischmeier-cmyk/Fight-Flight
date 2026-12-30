@@ -9,7 +9,7 @@
 //  10 clinker embers: soot, and cracks in it that glow, toward the tips of the wings and fins and round the tail
 import * as THREE from 'three';
 export const LIVERY = {
-  Flint: [5, '#a9b6bd'], Tinder: [4, '#1b1816'], Sexton: [2, '#cfc6ae'], Bellwether: [3, '#23211e'], Gannet: [1, '#1c1d20', '#b98a3a'], Pike: [7, '#7d9089'], Mortar: [6, '#b3a994'], Thimble: [8, '#8f919c'], Rime: [9, '#7fa6bf'], Clinker: [10, '#ff6a1e'],
+  Flint: [5, '#a9b6bd'], Tinder: [4, '#1b1816'], Sexton: [2, '#cfc6ae'], Bellwether: [3, '#23211e'], Gannet: [1, '#1c1d20', '#b98a3a'], Pike: [7, '#7d9089'], Mortar: [6, '#b3a994'], Thimble: [8, '#8f919c'], Rime: [9, '#7fa6bf'], Clinker: [10, '#b8340c'],
 };
 const SKIN = [0.265, 0.31, 0.37];          // (what the shapes' friendly paint was: src/duels.js divides by it)
 const PLAIN = [2, '#b8b4a8'], _c = new THREE.Color();
@@ -34,9 +34,11 @@ vec2 coated(vec3 p, vec3 n, float px) {
   else if (k < 6.5) { vec2 q = side > 0.5 ? p.yz : p.xz, g = abs(fract(q / 0.76) - 0.5); float s = clamp((g.x - 0.25) / (e * 1.6), -1.0, 1.0) * clamp((g.y - 0.25) / (e * 1.6), -1.0, 1.0); m = (0.5 + 0.5 * s) * max(fin * step(uSpan.w - 0.9, p.y), step(0.80, X) * step(0.4, abs(n.y))); }
   else if (k < 7.5) { float w = fract((p.z + x * 0.55 + rag * 0.5) / 1.7); float slim = 0.20 - 0.17 * smoothstep(0.10, 0.62, X) - 0.05 * rag; m = smoothstep(-e, e, slim - abs(w - 0.5)) * step(0.22, Z) * step(Z, 0.90) * step(0.0, n.y + 0.35); m = max(m, fin * smoothstep(-e, e, p.y - uSpan.w)); }
   else if (k > 9.5) {      // (embers: thin cracks where two broad noises cross, wider toward the ends)
-    vec2 q10 = side > 0.5 ? p.zy : p.xz; float n10 = worn2(q10 * 0.31 + 0.37) + worn2(q10 * 0.87 + 0.11) * 0.30, at10 = max(max(smoothstep(0.55, 1.0, X), smoothstep(0.80, 1.0, Z)), fin * smoothstep(-0.9, 0.2, p.y - uSpan.w)), w10 = 0.012 + 0.050 * at10 * at10 + px * 0.6;
-    // (as wide as is meant in metres, whatever the noise does there)
-    float thick10 = abs(n10) / max(length(vec2(dFdx(n10), dFdy(n10))), 1.0e-5) * px; m = smoothstep(w10, w10 * 0.35, thick10) * smoothstep(0.10, 0.6, at10); m = max(m, smoothstep(0.990 - e * 0.04, 1.0, X)); }
+    // cracks in soot: the borders of cells as cooled lava has them, thin, wider and more of them toward the tips and the tail
+    vec2 q10 = (side > 0.5 ? p.zy : p.xz) * 1.7 + rag * 0.6, c10 = floor(q10), f10 = fract(q10); float d1 = 8.0, d2 = 8.0;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g10 = vec2(float(i), float(j)), o10 = fract(sin(vec2(dot(c10 + g10, vec2(127.1, 311.7)), dot(c10 + g10, vec2(269.5, 183.3)))) * 43758.5453), r10 = g10 + o10 - f10; float dd = dot(r10, r10); if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd; }
+    float gap10 = sqrt(d2) - sqrt(d1), at10 = max(max(smoothstep(0.62, 1.0, X), smoothstep(0.82, 1.02, Z)), fin * smoothstep(-0.6, 0.3, p.y - uSpan.w)), w10 = 0.010 + 0.030 * at10 * at10 + px * 0.45;
+    m = (1.0 - smoothstep(w10 * 0.35, w10, gap10)) * smoothstep(0.05, 0.7, at10) * smoothstep(-0.10, 0.12, worn2(p.xz * 0.17 + p.y * 0.3 + 0.7)); m = max(m, 0.55 * smoothstep(0.990 - e * 0.04, 1.0, X)); }
   else if (k > 8.5) {      // (icicles from the tip inward, each as long as chance has it, a fine fringe between them)
     float z9 = p.z + rag * 0.22, a9 = z9 * 1.15, b9 = z9 * 3.1 + 0.3, long9 = fract(sin(floor(a9) * 12.99 + 4.1) * 437.5), fine9 = fract(sin(floor(b9) * 7.31 + 1.7) * 215.3), in9 = (1.0 - 2.0 * abs(fract(a9) - 0.5)) * (0.06 + 0.24 * long9) + (1.0 - 2.0 * abs(fract(b9) - 0.5)) * 0.07 * fine9 + rag * 0.05;
     m = max(smoothstep(-e, e, (X - 0.90 + in9) * uSpan.x) * step(0.3, abs(n.y)), fin * smoothstep(-e, e, p.y - uSpan.w + 0.10 + in9 * 3.0)); }
@@ -49,5 +51,5 @@ if (vFoe > 0.5 && vCoat.w > 0.9 && glassy < 0.5 && bare < 0.5) {
   vec2 on2 = coated(vBody.xyz, normalize(vSide), px); float left2 = 0.80 + 0.20 * smoothstep(-0.16, 0.06, worn2(vBody.xz * 0.31 + vBody.y * 0.2));      // (rubbed through in places)
   float worn3 = dot(diffuseColor.rgb, vec3(0.333)) / max(dot(coat0, vec3(0.333)), 0.004); worn3 = mix(worn3, 1.0, 0.35);
   diffuseColor.rgb = mix(diffuseColor.rgb, vCoat.rgb * 0.80 * worn3, on2.x * left2); diffuseColor.rgb = mix(diffuseColor.rgb, vCoatNose * 0.80 * worn3, on2.y * left2);
-  if (vCoat.w > 9.5) totalEmissiveRadiance += vec3(2.6, 0.62, 0.07) * on2.x * left2;      // (Clinker's edges glow by themselves)
+  if (vCoat.w > 9.5) totalEmissiveRadiance += vec3(2.1, 0.36, 0.03) * on2.x * left2;      // (Clinker's edges glow by themselves)
 }`;
