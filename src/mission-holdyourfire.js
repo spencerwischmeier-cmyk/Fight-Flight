@@ -56,7 +56,7 @@ export class HoldFire extends Charterlands {
     if (n === 0) { F.hold = true; F.side = 'theirs'; this.gear = 0; }
     if (n > 0) { F.hold = false; F.side = 'ours'; F.wary = n === 2; F.strength = e => (e.kind === 'heavy' ? 0.12 : this.pick({ easy: 0.20, normal: 0.15, hard: 0.075 })); this.up = 1; }
     // (her last word on it, then the order, and four hundred guns go up and round: ten seconds of it before the first bomber is near)
-    if (n === 1) { const late = this.trust < 100 || this.done0 ? 3.4 : 0.6; this.after3(late, () => this.once('f87Up', 10, 0, 8)); F.look = null; this.after3(late + 1.2, () => { F.look = { x: 9000, y: 2400, z: -2600 }; this.tell.boom?.(this.C.player.pos, 1, 'barrelsTurn'); }); this.after3(late + 10, () => { F.look = null; }); this.after3(late + 6.2, () => this.once('f87Bomb', 9, 0, 9)); this.after3(late + 12.5, () => this.once('a87Same', 8, 0, 9)); }
+    if (n === 1) { const late = this.done0 ? 8.6 : 0.6; this.after3(late, () => this.once('f87Up', 10, 0, 8)); F.look = null; this.after3(late + 1.2, () => { F.look = { x: 9000, y: 2400, z: -2600 }; this.tell.boom?.(this.C.player.pos, 1, 'barrelsTurn'); }); this.after3(late + 10, () => { F.look = null; }); this.after3(late + 6.2, () => this.once('f87Bomb', 9, 0, 9)); this.after3(late + 12.5, () => this.once('a87Same', 8, 0, 9)); }
     if (n === 2) { F.look = null; this.after3(6, () => this.once('f87Follow', 8, 0, 9)); }
   }
   step(dt, n) { if (n === 0) this._lane(dt); else if (n === 1) this._bombers(dt); else this._guard(dt); if (this.flight && this.up) { this.gear = Math.max(0, this.gear - dt / 2.6); this.flight.gear = this.gear; } }
