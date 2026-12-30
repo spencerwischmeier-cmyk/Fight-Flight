@@ -60,7 +60,7 @@ const STAGE = {
 };
 for (const b of Object.values(STAGE.blow.by)) b.after = 'It\'s out of breath: go in now';
 export const BELLOWS = {
-  name: NAME, news: 'bellows', stage: null, scale: 1, parts: PARTS, core: CORE, kinds: KINDS, lines: BELLOWS_LINES, solid, opens: 1e9, guns: { easy: 1, normal: 2, hard: 3 }, pay: 2000, reach: 1080, muzzle: [42, 4.2], falls: FALLS,
+  name: NAME, news: 'bellows', stage: null, scale: 1, parts: PARTS, core: CORE, kinds: KINDS, lines: BELLOWS_LINES, solid, opens: 1e9, guns: { easy: 1, normal: 2, hard: 4 }, pay: 2000, reach: 1080, muzzle: [42, 4.2], falls: FALLS,
   say: { found: `${NAME}: take it apart`, open: 'It\'s breathing through its mouth', falls: 'It can\'t let go', down: `${NAME} is gone`, bare: 'DOWN ITS THROAT' }, make: (far, many, C) => new Look(far, C),
   rows: null, beams: null,
 };
