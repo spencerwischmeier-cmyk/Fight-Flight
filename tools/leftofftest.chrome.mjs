@@ -40,7 +40,7 @@ try {
   check('and begins again by itself', await again); n = await note(); check('with the note still there', n?.id === ID && n.c?.phase === 1, n);
   await toMenu(); check('on the main menu he is asked', await asked()); await sleep(300); let f = await fits(); await page.screenshot({ path: 'shots/left-2-asked.jpg', type: 'jpeg', quality: 80 });
   check('the question names the mission and its part, fits the glass, its buttons are a thumb high, the ring is on the way back in', /Slow Freight, part 2/.test(f.words) && f.in && f.tall && /checkpoint/i.test(f.ring), f);
-  await tap('#left-ask .main'); await page.waitForFunction('window.__game.started && !window.__game.takeoff?.on', { timeout: 120000, polling: 200 }).catch(() => {}); await sleep(1500);
+  await tap('#left-ask .main'); await page.waitForFunction('window.__game.started && !window.__game.takeoff?.on && window.__game.missions.run?.phase >= 1', { timeout: 120000, polling: 200 }).catch(() => {}); await sleep(1500);
   const R = await page.evaluate(() => { const G = window.__game, r = G.missions.run; return { started: G.started, id: r?.mission.id, phase: r?.phase, resumed: !!r?.resumed, page: !!document.getElementById('left-ask'), lost: G.renderer.getContext().isContextLost() }; });
   check('"From the checkpoint": he is in part 2 again, drawn, and the question is gone', R.started && R.id === ID && R.phase === 1 && R.resumed && !R.page && !R.lost, R); await page.screenshot({ path: 'shots/left-3-back-in.jpg', type: 'jpeg', quality: 80 });
   // ---- the page simply begins again in the middle (a crash), the phone held upright; this time he says no

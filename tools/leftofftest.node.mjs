@@ -21,7 +21,8 @@ if (process.argv[2]) {
   } else {
     await run(200, () => !!g().leftOff); out.installed = !!g().leftOff; g().leftOff?.look(); await run(10); out.behind = !!page();      // (what he has won since last time has its page first: the question waits behind it)
     { const h = doc.getElementById('honours'); if (h && !h.hidden) { out.honours = true; doc.getElementById('hn-menu')?.click(); await run(60); } } g().leftOff?.look(); await run(10); const p = page(); out.asked = !!p; out.words = p ? p.textContent : '';
-    if (how === 'yes') { p?.querySelector('.main')?.click(); await fly(); const r = g().missions.run; out.flying = g().started; out.mission = r?.mission.id; out.phase = r?.phase; out.resumed = !!r?.resumed; out.note = note(); out.gone = !page(); g().leftOff?.look(); await run(5); out.again = !!page(); g().end(); await run(200); out.after = note(); }
+    if (how === 'yes') { p?.querySelector('.main')?.click(); await fly(); await run(900, () => (g().missions.run?.phase ?? -1) >= (g().missions.run?.resumed ? 1 : 0)); const r = g().missions.run;      // (a flight taken up again stands one part back for a moment, then steps into its own)
+      out.flying = g().started; out.mission = r?.mission.id; out.phase = r?.phase; out.resumed = !!r?.resumed; out.note = note(); out.gone = !page(); g().leftOff?.look(); await run(5); out.again = !!page(); g().end(); await run(200); out.after = note(); }
     if (how === 'no') { p?.querySelector('[data-back]')?.click(); await run(60); out.flying = g().started; out.note = note(); out.gone = !page(); g().leftOff?.look(); await run(5); out.again = !!page(); }
     if (how === 'free') { if (p) out.early = true; g().begin(); await fly(); out.note = note(); out.gone = !page(); g().end(); await run(100); }
     if (how === 'bad') { out.note = note(); }
