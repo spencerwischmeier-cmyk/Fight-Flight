@@ -21,7 +21,7 @@ export const FRONTDOOR = {
   hints: { down: 'Don\'t fly level. Climb, dive, climb, or get down over the treetops.' },
   goal: { island: HERE, reach: 14000 }, fence: { stretches: 'first', level: 1 },
   start: { at: { ...B(-19300, -7750, 520), toward: O(9000, -2000) } },
-  words: { Bend: 'THE RIVER', Clearing: 'THIS WAY', Fence: 'THIS WAY', Arrow: 'THE ARROW', Ride: 'THIS WAY', Eye: 'RANGEFINDER', Mat: 'DOWN THERE' }, calls: { win: 'a81Win' },
+  words: { Bend: 'THE RIVER', Clearing: 'THIS WAY', Fence: 'THIS WAY', Arrow: 'THE ARROW', Ride: 'THIS WAY', Mat: 'DOWN THERE' }, calls: { win: 'a81Win' },
   phases: [
     { goal: 'Follow the river in', plan: 'Down the river, over the woods', objective: { type: 'job' }, rest: 0.1, mood: 'low' },
     { goal: 'Shake off their aim', plan: 'South along the Fence, up and down', objective: { type: 'job' }, at: { ...B(-13500, -5300, 620), toward: O(COMMON.x, COMMON.z) }, start: { toast: 'Climb, dive, climb: never level', say: 'a81Open' }, rest: 0.1, mood: 'fight' },
@@ -40,12 +40,13 @@ const _v = new THREE.Vector3(), _q = {}, DODGES = 4;
 export class FrontDoor extends Charterlands {
   constructor(...a) {
     super(...a); const w = this.was ?? {}; this.fence.take?.(w.fence); this.shook = w.shook ?? 0; this.low = w.low ?? 0; this.inRide = w.inRide ?? 0; this.blind = w.blind ?? 0; this.jets2 = []; this.sent = false; this.stage = 0; this.hot = false; this.dodged = 0;
-    this.eyes = this.level === 'easy' ? EYES.slice(0, 2) : EYES; this.geese = { on: false, x: -17350, z: -7360, y: 330, t: 0 };
+    this.eyes = this.level === 'easy' ? EYES.slice(0, 2) : EYES; this.geese = { on: false, x: -16400, z: -6680, y: 430, t: 0 };
     if (globalThis.document?.body && !globalThis.process?.versions?.node) import('./frontdoor-show.js').then(m => { if (!this.gone) this.show = m.hang?.(this); }).catch(e => console.warn('The geese did not come:', e));
   }
   _signs(on = true) { const S = this.thing('charter'); if (!S?.sign) return false; for (const n of ['arrow', 'sheets', 'welcome']) S.sign(n, on); return true; }
   begin(n) {
-    if (n === 0) { this.geese.on = true; this.wing = this.C.spawnFriends?.(1, { bearing: 60, distance: 170, hold: 16, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } this.after3(4.5, () => this.once('a81Address', 7, 0, 6)); this.after3(11, () => this.once('w81Wow', 5, 0, 6)); this.after3(17.5, () => this.once('v81Geese', 5, 0, 5)); }
+    this.fence.noFinders = n < 3;          // (nobody needs a box round them before he's inside)
+    if (n === 0) { this.geese.on = true; this.wing = this.C.spawnFriends?.(1, { bearing: 60, distance: 170, hold: 16, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } this.after3(4.5, () => this.once('a81Address', 7, 0, 6)); this.after3(9.5, () => this.once('w81Wow', 5, 0, 5)); this.after3(15.6, () => this.once('v81Geese', 5, 0, 4)); }
     if (n === 1) { this.dodged = 0; this.after3(5, () => this.once('v81Law', 9, 0, 9)); this.after3(13, () => this.once('w81Flight', 5, 0, 5)); this.after3(19, () => this.once('v81Low', 6, 0, 6)); }
     if (n === 2) this.sawT = 0;
     if (n === 3) { this.stage = 0; this.after3(16, () => this.once('x81Night', 5, 0, 5)); this.after3(1.2, () => this.once('w81Sheets', 6, 0, 5)); this.after3(11, () => this.once('v81Eyes', 7, 0, 7)); }
