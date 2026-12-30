@@ -29,7 +29,7 @@ export const WAKEUP = {
   calls: { win: 'v88Win' },
   phases: [
     { goal: 'Ring the first two bells', plan: 'Two bells, close and fast', objective: { type: 'job' }, start: { toast: 'Past the tower, faster than sound', say: 'v88Home' }, rest: 1, mood: 'charter' },
-    { goal: 'Three more. Mind the lights', plan: 'Three more, under the searchlights', objective: { type: 'job' }, at: { ...A(lead(2, 3000).x, lead(2, 3000).z - 500), y: 300, toward: A(T(2).x, T(2).z) }, start: { toast: 'Searchlights: stay low', say: 'v88Light' }, rest: 1, mood: 'charter' },
+    { goal: 'Three more. Stay low', plan: 'Three more, under the searchlights', objective: { type: 'job' }, at: { ...A(lead(2, 3000).x, lead(2, 3000).z - 500), y: 300, toward: A(T(2).x, T(2).z) }, start: { toast: 'Searchlights: stay low', say: 'v88Light' }, rest: 1, mood: 'charter' },
     { goal: 'The Sixth, then Margaret', plan: 'The Sixth, and Big Margaret', objective: { type: 'job' }, at: { ...A(lead(5, 4200).x, lead(5, 4200).z), y: 300, toward: A(T(5).x, T(5).z) }, start: { toast: 'Two left', say: 'v88Two' }, rest: 1, mood: 'charter' },
   ],
   plan: () => { const q = i => p2(A(T(i).x, T(i).z)), way = (a, b) => TUNE.slice(a, b).map((_, k) => q(a + k)); return { centre: [0, 600], span: 13500, aims: ['1.0', '1.1', '1.2'], lines: [
@@ -56,8 +56,9 @@ export class WakeUp extends Charterlands {
     for (let i = 0; i < a; i++) if (!this.rung[i]) { this.rung[i] = true; this.at7[TUNE[i]] = 9000; this.city?.wake?.(TUNE[i], 9000, 4700); }      // (taken up again: whoever is awake is down in the cellar already)
     if (n === 0) { for (let i = 0; i < 7; i++) this.city?.wake?.(i, -1, 0); const c = this.city?.city; if (c) c.awake = 1; this.after3(8, () => this.once('a88How', 7, 0, 9)); this.after3(1.5, () => { if (!this.rung[0]) this.tell.toast('Hold the burner. Go close.', 'info'); }); }
     if (n === 1) { this.after3(15, () => this.once('c88Noise', 5, 0, 10)); this.after3(30, () => this.once('e88Who', 6, 0, 8)); if (this.level === 'hard') this.after3(34, () => { if (this.next >= PARTS[1][1]) return; this.guards = this.come(2, 'fighter', -4600, 2600, 700, { x: 0, z: -2600 }, { hold: 7, gap: 110 }); }); }
-    if (n === 2) this.after3(9, () => this.once('x88Cellar', 5, 0, 9));
+    if (n === 2) this.tell.scenery?.()?.prepareSky?.('firstgold'); if (n === 2) this.after3(9, () => this.once('x88Cellar', 5, 0, 9));
   }
+  get tower() { return this.next < 7 ? TUNE[this.next] : null; }      // (which of the seven is next)
   need() { const f = this.C.flight, top = 500 * (f?.tune?.top ?? 1) / 340; return Math.min(1, 0.90 * top) * this.pick({ easy: 0.96, normal: 1, hard: 1 }); }      // (the speed of sound; for who can hardly reach it a little less)
   // metres from his jet to a tower's wall (over its top: farther)
   _off(b, m, y) { const d = Math.max(0, Math.hypot(m.x - b.x, m.z - b.z) - b.half), up = y - (b.level + b.high); return up > 0 ? Math.hypot(d, up > OVER ? up * 3 : up) : d; }
@@ -106,9 +107,10 @@ export class WakeUp extends Charterlands {
   // ---- all of them, by themselves: the sky turns, the lamps are down, nobody is in the streets
   _dawn(dt) {
     const was = this.end; this.end += dt; const e = this.end, at = s => was < s && e >= s, c = this.city?.city; this.near = this.fast = 0;
-    if (at(1.2)) this.tell.scenery?.()?.changeSky?.('firstgold', 13); if (at(2.4)) { this.tell.boom?.(this.C.player.pos, 1, 'bellsAll'); for (let i = 0; i < 7; i++) this.city?.ring?.(i, 1); this.tell.toast('All of them, all by themselves', 'good'); this.show?.all?.(); } if (at(3.2)) this.once('w88All', 7, 0, 9); if (at(6.4)) this.once('v88AllAnswer', 7, 0, 9);
-    if (at(2.0) && !this.C.player.dead) { const B = this.tell.boss?.(); if (B?.glimpse) { const eye = this.world(7900, 2950, 330, new THREE.Vector3()), to = this.world(8800, 200, 110, new THREE.Vector3()); B.glimpse({ s: 7.5, eye, at: to, fov: 52, drift: 5 }); } }
-    if (c) c.awake = clamp(1 - (e - 4) / 8, 0, 1); if (e > 15 && !this.C.player.dead) this.facts.complete = true;
+    if (at(1.2)) { const S = this.tell.scenery?.(); try { S?.changeSky?.('firstgold', 12); } catch (e) { S?.setSky?.('firstgold'); } } if (at(2.4)) { this.tell.boom?.(this.C.player.pos, 1, 'bellsAll'); for (let i = 0; i < 7; i++) this.city?.ring?.(i, 1); this.tell.toast('All of them, all by themselves', 'good'); this.show?.all?.(); } if (at(3.2)) this.once('w88All', 7, 0, 9); if (at(6.4)) this.once('v88AllAnswer', 7, 0, 9);
+    if (at(2.0) && !this.C.player.dead) { const B = this.tell.boss?.(); if (B?.glimpse) { const eye = this.world(7650, 2060, 175, new THREE.Vector3()), to = this.world(9400, 1380, 118, new THREE.Vector3()); this.pan = B.glimpse({ s: 13, eye, at: to, fov: 56 }) ? { eye: B.film?.eye, to, t: 0 } : null; } }
+    if (this.pan?.eye) { this.pan.eye.y += dt * 5; this.pan.eye.x -= dt * 14; this.pan.eye.z += dt * 6; }      // (the eye goes back and up a little, while it gets light)
+    if (c) c.awake = clamp(1 - (e - 4) / 8, 0, 1); if (e > 16 && !this.C.player.dead) this.facts.complete = true;
   }
   points(put, n) { if (this.end || n < 0) return; const i = this.next; if (i > 6) return; const t = T(i), p = this.world(t.x, t.z, 0, _v); put(p.x, t.level + t.high * 0.68, p.z, this.swing > 0 ? 'Again' : 'Bell'); }
   rows() { const free1 = Math.round(this.seenT) === 0; return [...super.rows(), ['Bells on the first pass', `${this.clean} of 7`, this.clean * 400], ...(this.sour ? [['Sour notes', String(this.sour), 0]] : [['No sour note', '', 700]]), ...(free1 ? [['Never in the light', '', 1000]] : [])]; }

@@ -107,7 +107,7 @@ void main() {
     // ---- behind the glass: a few lamps in the night; when its quarter wakes nearly every window, and then floor by floor they go down into the cellars
     if (night > 0.001) {
       float wk = vWake.x, up9 = clamp(vWall.y / h, 0.0, 1.0), d1 = H1(vec2(col, row) + cs * 1.7), on0 = step(d1, 0.055 * uAwake), late = 260.0 * H1(vec2(cs, 8.0)) + 130.0 * d1; float on2 = step(0.0, wk - late) * step(d1, 0.80), down = wk - vWake.y; on2 *= 1.0 - smoothstep(0.0, 1.0, (down - 500.0 * (1.0 - up9) - 200.0 * d1) * 0.05) * step(0.5, vWake.y); on0 *= 1.0 - step(0.5, vWake.y) * step(0.0, down - 600.0);
-      float far1 = smoothstep(0.22, 0.60, wm), on1 = max(on0, on2), mean = max(0.055 * uAwake * (1.0 - step(0.5, vWake.y)), step(0.0, wk - late) * 0.62 * (1.0 - step(0.5, vWake.y) * smoothstep(0.0, 700.0, down))); if (far1 > 0.0) { vec2 g0 = floor(c / vec2(3.0, 1.0)); on1 = mix(on1, step(H1(g0 + cs), mean) * 0.8 + mean * 0.15, far1); pane = mix(pane, 0.30, far1); }
+      float far1 = smoothstep(0.22, 0.60, wm), on1 = max(on0, on2), mean = max(0.055 * uAwake * (1.0 - step(0.5, vWake.y)), step(0.0, wk - late) * 0.62 * (1.0 - step(0.5, vWake.y) * smoothstep(0.0, 700.0, down))); if (far1 > 0.0) { vec2 g0 = floor(c / vec2(3.0, 1.0)); on1 = mix(on1, (step(H1(g0 + cs), mean) * 0.8 + mean * 0.15) * (1.0 - 0.62 * smoothstep(0.1, 0.5, mean)), far1); pane = mix(pane, 0.26, far1); }
       glowing += mix(vec3(1.0, 0.52, 0.20), vec3(1.0, 0.76, 0.46), fract(d1 * 31.0)) * (on1 * pane * (0.55 + 0.9 * fract(d1 * 17.0)));
       if (vWake.y > 0.5) glowing += vec3(1.0, 0.50, 0.18) * 0.9 * step(0.0, down - 700.0) * step(vWall.y, 2.6) * step(1.4, vWall.y) * step(abs(g.x - 0.5), 0.2);      // (the cellars' small windows)
     }
@@ -118,7 +118,7 @@ void main() {
   vec3 amb = (uAmbSky * (0.78 + 1.82 * up) + vFacing * ((0.52 + 0.676 * low) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open); amb = dayShade(amb, sunE, up, open, vAir.y);
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb); if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vP + vec3(32768.0, 0.0, 32768.0), N) * 0.3183;
   if (shiny > 0.01) { vec3 r = reflect(rd, N); float fr = 0.04 + 0.5 * pow(1.0 - clamp(-dot(rd, N), 0.0, 1.0), 4.0); vec3 env = skyLow9(r.xz, asin(clamp(r.y, 0.02, 1.0))); col += (env * (0.35 + 1.4 * uWetRoof) * open + sunE * sun * (pow(max(dot(r, uSunDir), 0.0), 26.0) * 0.30 + pow(max(dot(r, uSunDir), 0.0), 300.0) * 1.6 * uWetRoof)) * fr * shiny; }
-  if (night > 0.001) { col *= 1.0 - 0.80 * smoothstep(2.0, 5.5, uLamps); col += alb * vec3(1.0, 0.60, 0.28) * (uLamps * 0.030 * exp(-max(vP.y - vMid.y, 0.0) / 8.0) * (1.0 - 0.7 * up)); }
+  if (night > 0.001) { col *= 1.0 - 0.70 * smoothstep(2.0, 5.5, uLamps); col += alb * vec3(1.0, 0.60, 0.28) * (uLamps * 0.030 * exp(-max(vP.y - vMid.y, 0.0) / 8.0) * (1.0 - 0.7 * up)); }
   if (vWake.z > 0.5 && vWake.x > 0.0 && vWake.x < 160.0) col += (vec3(0.42, 0.52, 0.66) * (0.35 + 0.9 * up) + vec3(0.30, 0.22, 0.12) * (1.0 - up)) * exp(-abs(vWake.x - 24.0) / 26.0) * 0.16;      // (the ring runs over the roofs: slates shiver, dust and dew jump off them)
   col += glowing * (uLamps * 0.34); col = mix(vHaze, col, airLeft(vAir.x * dist, thinAir(dist, cameraPosition.y)));
   gl_FragColor = vec4(col, 1.0);
