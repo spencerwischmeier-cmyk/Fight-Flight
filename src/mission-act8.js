@@ -9,7 +9,7 @@ import { LINES_EIGHT, CLOSING_EIGHT } from './mission-lines-8.js';
 import { stub, Stub } from './mission-stub-8.js';
 
 // ---- 71 Front Door: LAND
-const FRONTDOOR = stub('front-door', 'Front Door', 81, { island: 'The First Fence', place: 'The Margin', sky: 'frontdoor', hour: 'Dawn, mist', kind: 'low run', blurb: 'That\'s the address. The way to it goes through eighteen kilometers of flak.', from: [-18500, -5000] });
+const FRONTDOOR = stub('front-door', 'Front Door', 81, { island: 'The Margin', sky: 'frontdoor', hour: 'Dawn, mist', kind: 'low run', blurb: 'That\'s the address. The way to it goes through eighteen kilometers of flak.', from: [-18500, -5000] });
 const FrontDoor = Stub;
 
 // ---- 72 Overtime: WORKS
@@ -21,8 +21,7 @@ const JUNKMAIL = stub('junk-mail', 'Junk Mail', 83, { island: 'Upper Debt', plac
 const JunkMail = Stub;
 
 // ---- 74 Tornado Watch: SKIES
-const TORNADOWATCH = stub('tornado-watch', 'Tornado Watch', 84, { island: 'The Flats', sky: 'greensky', hour: 'Afternoon, green sky', kind: 'dogfight', blurb: 'Twelve of them, one of you, and some weather.' });
-const TornadoWatch = Stub;
+import { TORNADOWATCH, TornadoWatch } from './mission-tornadowatch.js';
 
 // ---- 75 Loose Change: WORKS
 const LOOSECHANGE = stub('loose-change', 'Loose Change', 85, { island: 'Little Debt', place: 'The Payroll Line', sky: 'payday', hour: 'Late copper sun', kind: 'strike', blurb: 'Thirty cars, two hundred fifty miles an hour, and nine years of everybody\'s money.', from: [3000, 1500] });
@@ -33,8 +32,7 @@ const CLASSREUNION = stub('class-reunion', 'Class Reunion', 86, { island: 'Halfp
 const ClassReunion = Stub;
 
 // ---- 77 Hold Your Fire: SKIES
-const HOLDFIRE = stub('hold-your-fire', 'Hold Your Fire', 87, { island: 'The Third Fence', sky: 'firstfrost', hour: 'Morning, first frost', kind: 'low run', blurb: 'Four hundred guns, five miles, wheels down. Don\'t touch the trigger.' });
-const HoldFire = Stub;
+import { HOLDFIRE, HoldFire } from './mission-holdyourfire.js';
 
 // ---- 78 Wake-Up Call: SIGNET
 import { WAKEUP, WakeUp } from './mission-wakeupcall.js';

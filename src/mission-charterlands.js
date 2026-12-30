@@ -11,12 +11,11 @@ import { WIND } from './wind.js';
 export { foe, pal, me, clamp, rnd, turned, DEG, O, Road, WIND };
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-// Metres from the middle of the country, x to the east and z to the south, and about how high the ground is there: docs/AREAS.md, "The map". LAND's AREA.places have the same names (a mission's `goal: { island: 'The Plinth' }`)
+// Metres from the middle of the country, x to the east and z to the south, and about how high the ground is there: docs/AREAS.md, "The map". LAND's AREA.places have the same names and places (a mission's `goal: { island: 'The Plinth' }`)
 export const CHARTER = {
-  'The Plinth': [9000, -2000, 240], Signet: [9000, -2000, 30], 'The Palace': [9000, -2350, 240], 'The Great Gate': [4850, -1500, 26], 'Treasury Station': [6600, -5000, 30], Overtime: [-2400, -7600, 34], 'The Line': [-3600, -7600, 34],
+  'The Plinth': [9000, -2000, 240], Signet: [9000, -2000, 30], 'The Great Gate': [4850, -1500, 26], 'Treasury Station': [6600, -5000, 30], Overtime: [-2450, -7600, 34], 'The Line': [-3600, -7600, 34],
   Carry: [2450, -6700, 32], 'The Long Division': [-9000, -3300, 20], 'The Slot': [-17000, 13800, 90], 'Little Debt': [-6800, 3200, 40], 'Upper Debt': [-3200, 6600, 40], 'Lower Debt': [-600, 9800, 40], Tuppence: [4200, 10800, 40],
-  'The Flats': [-2750, 15250, 36], 'Halfpenny Field': [-10400, 7600, 42], Halfpenny: [-9400, 6600, 42], 'Parade Field': [5200, 5400, 36], 'The Blotter': [13500, 8500, 24], 'The Mast': [-1500, -14500, 700], 'The Margin': [-15000, 1000, 160],
-  'The First Fence': [-9400, -2600, 40], 'The Second Fence': [-3900, -2600, 40], 'The Third Fence': [1100, -2600, 34], 'Big Margaret': [8800, 1600, 26],
+  'The Flats': [-2750, 15250, 36], 'Halfpenny Field': [-10400, 7600, 42], Halfpenny: [-9400, 6600, 42], 'Parade Field': [5200, 5400, 36], 'The Blotter': [13500, 8500, 24], 'The Mast': [-1500, -14500, 700], 'The Margin': [-14500, 0, 160],
 };
 // The Quill from the forest to the plains, with its two arms round the island; the Main Line and the Payroll Line: [x, z, height of the water, or of the rail]
 export const QUILL = [[-20480, -9800, 0], [-16500, -7600, 0], [-12500, -5200, 0], [-9000, -3300, 0], [-5600, -3600, 0], [-2200, -4400, 0], [1400, -3400, 0], [4400, -1700, 0], [6400, -1900, 0]];
@@ -36,7 +35,7 @@ export const line = (pts, goal) => pts.map(p => [p[0] - CHARTER[goal][0], p[1] -
 
 const _v = new THREE.Vector3();
 export class Charterlands extends Sand {
-  constructor(...a) { super(...a); this.mid = CHARTER[this.m.goal.island]; this.own = []; this.fence = new Fence(this, this.m.fence ?? null); this.wind = WIND; }
+  constructor(...a) { super(...a); this.mid = CHARTER[this.m.goal.island]; this.own = []; this.fence = new Fence(this, this.m.fence ?? null); if (this.was?.fence) this.fence.take(this.was.fence); this.wind = WIND; }
   _smoke() { this.smoked = true; }          // (the burning wells are the desert's)
   // metres from the country's middle, of a place in the world; and the other way
   map(p, out = {}) { out.x = p.x - this.goal.x + this.mid[0]; out.z = p.z - this.goal.z + this.mid[1]; out.x -= 65536 * Math.round(out.x / 65536); out.z -= 65536 * Math.round(out.z / 65536); return out; }
@@ -60,5 +59,6 @@ export class Charterlands extends Sand {
   mark(marks, pool, phase) { const r = super.mark(marks, pool, phase), W = this.m.words; this.pool0 = pool; for (const k of marks) k.word = W?.[k.name] ?? null; return r; }
   smoke(p, k = 1, up = 9) { const C = this.C; C._spawn?.(Math.random() < 0.3 ? 'fire' : 'soot', p, 2 * Math.random(), up, 1, 3.2, 4 * k, 17 * k); }
   update(dt, run) { super.update(dt, run); this.fence.update(dt, !run.over); }
+  keep() { return { ...super.keep(), ...(this.fence.dark.size || this.fence.felled ? { fence: this.fence.keep() } : {}) }; }
   release() { super.release(); this.fence.release(); for (const k of this.pool0 ?? []) k.word = null; for (const r of this.own) { if (r.hid) { r.hid = false; r.e.alive = !r.dead; } if (r.e.alive) this.C.remove?.(r.e); } this.own.length = 0; }
 }
