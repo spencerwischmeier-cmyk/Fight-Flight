@@ -36,7 +36,7 @@ Object.assign(LINES_SIX, {
   a61Hit: a('A boat\'s hit. They\'re still coming.', 'tense'),
   w61Lost: w('We lost one. Get the rest of them in.', 'quiet, hard'),
   a61Ashore: a('First boat\'s on the sand. They\'re out, and they\'re running.', 'relieved'),
-  f61Hello: f('Visitors! Come in, come in! Mind the lava, would you? It\'s brand new.', 'big, warm, delighted, over a loudspeaker'),
+  f61Hello: f('Visitors! Come in, come in! Mind the lava, would you? It\'s brand new.', 'big, warm, delighted, on an open radio'),
   a61Win: a('Everybody\'s ashore. And that thing behind the ridge? It just moved.', 'relieved, then very flat'),
 });
 
@@ -162,7 +162,7 @@ Object.assign(LINES_SIX, {
 // ======================================================================== 66: On the Hour (SMOKE)
 Object.assign(LINES_SIX, {
   a66Brief1: a('Heavy bombers in armor are on their way to our boats on the beach. Missiles just bounce off.'),
-  t66Brief2: t('Old Smoke\'s going off like a clock now, down to the second. I\'ve never seen that. It\'s awful. I love it.'),
+  t66Brief2: t('Old Smoke goes off like a clock now. To the second. It\'s awful. I love it.'),
   a66Brief3: a('So you\'re the bait. Bring them over the mountain on time, and don\'t be there yourself.'),
   a66Go: a('Bombers from the north, headed for the beach. Get in front of them and let them see you.'),
   a66Nose: a('Missiles won\'t do it, Ember One. Fly right across their noses.', 'calm, urging'),
@@ -186,15 +186,34 @@ Object.assign(LINES_SIX, {
 
 // ======================================================================== 67: The Curtain (LAND)
 Object.assign(LINES_SIX, {
-  a67Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a67Brief2: a('Look around, and come home.'),
-  a67Win: a('That\'s it for today. Come on home.'),
+  a67Brief1: a('There\'s a crack in the plain, three miles long. Rocket trucks sit behind it and pound our beach.'),
+  t67Brief2: t('And it\'s about to blow! Like a curtain. Made of fire. With holes in it! The holes move.', 'fast, thrilled, hands flying'),
+  a67Brief3: a('Nobody can shoot through it, them or you. So go through a hole, and come back through another.', 'dry, as if that were normal'),
+  a67Go: a('Quiet evening. Tremor says that won\'t last.', 'dry'),
+  t67Opens: t('Here it comes, here it comes! Oh, wow. Oh, that\'s all of it. All of it at once!', 'shouting, thrilled'),
+  t67How: t('Watch the fire. Where it sinks and flickers, a gap\'s coming. Then you\'ve got about eight seconds.', 'fast, precise'),
+  w67You: w('After you. No, really.', 'dry, nervous'),
+  t67Wow: t('You went through it! You actually went through it! I\'m writing that down.', 'delighted'),
+  w67Hot: w('You\'re smoking, One. Try the part with no fire in it.', 'dry, worried'),
+  w67Three: w('I can\'t believe we\'re getting good at this.', 'laughing, out of breath'),
+  a67Trucks: a('Two rocket trucks, right ahead. They can\'t see you coming out of that.', 'quick'),
+  a67High: a('Not over the top! The guns on the mountain see everything up there.', 'sharp'),
+  a67Back: a('Two more, back on the beach side. You know the way.', 'dry, pleased'),
+  e67Back: e('He came out of the fire! What do you mean, out of the fire?', 'shouting, frightened'),
+  t67Restless: t('It\'s getting restless. They\'ll wander more now. Aim for where it\'s going, not where it is.', 'fast, warning'),
+  v67Smoke: v('Clinker\'s listening. They\'re laughing. I don\'t like it when they laugh.', 'quiet, tired'),
+  c67Hi: c('You\'re pretty good with our curtain. Wanna see how it\'s really done?', 'amused, lazy, a grin'),
+  w67They: w('They fly right at the fire, and it just opens for them!', 'baffled'),
+  c67Knock: c('You don\'t wait for a gap, buddy. You knock.', 'laughing'),
+  c67One: c('Okay, he followed me through. He followed me through! I like this guy.', 'surprised, laughing'),
+  c67Bye: c('Fine. Next time, no light at all. See you in the dark.', 'the grin nearly gone, then a laugh'),
+  a67Win: a('No more rockets on the beach. Tremor, how long\'s that thing gonna burn?', 'relieved, dry'),
 });
 
 // ======================================================================== 68: Dry Lightning (SMOKE)
 Object.assign(LINES_SIX, {
   a68Brief1: a('Clinker\'s in the ash cloud, right where our boats have to go through. No moon, no radar.'),
-  t68Brief2: t('But there\'s lightning in there, tons of it. When it flashes you see everything. For like half a second.'),
+  t68Brief2: t('But there\'s lightning in there, tons of it. When it flashes you see everything. For half a second.'),
   v68Brief3: v('They live in that smoke. They\'ll laugh at you. Let them, it tells me where they are.'),
   a68Go: a('You\'re in it. Keep flying, wait for a flash, and remember where they were.'),
   c68Hello: c('Look who came in. He can\'t see a thing. Not a thing.', 'three voices in one, amused'),
@@ -215,16 +234,48 @@ Object.assign(LINES_SIX, {
 
 // ======================================================================== 69: Falling Weather (FORGE)
 Object.assign(LINES_SIX, {
-  a69Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a69Brief2: a('Look around, and come home.'),
-  a69Win: a('That\'s it for today. Come on home.'),
+  a69Brief1: a('They tried the big gun out this morning, Ember One. On us.', 'very dry'),
+  v69Brief2: v('Every shot\'s a rock the size of a house, still melted. They\'re aiming at the Morrow.', 'quiet, reading it off'),
+  a69Brief3: a('Break them up out there. Then get the piece that\'s still coming. Let the rest fall.', 'plain, brisk'),
+  a69Go: a('First one\'s in the air. Big, slow, and on fire. Go meet it halfway.', 'dry, quick'),
+  w69Look: w('That\'s a rock. Somebody threw a rock at us.', 'astonished, almost offended'),
+  a69Piece: a('It broke! One piece is still coming. The marked one. Forget the others.', 'quick'),
+  w69Splash: w('Did you see that splash? It was taller than the ship!', 'half laughing, shaken'),
+  v69Notes: v('They\'re writing it all down. "A little to the left," he said. He sounds happy.', 'dry, uneasy'),
+  a69Rim: a('It takes them a minute to load. Go look over that rim, Ember One. Quick.', 'low, urging'),
+  w69Breathe: w('That\'s not a gun. Guns don\'t breathe.', 'whispering, scared'),
+  f69Hello: f('There you are! Come closer! Isn\'t she something? Wave to the man, sweetheart!', 'overjoyed, over a loudspeaker'),
+  v69Draw: v('Get away from there. It\'s breathing in.', 'quick, alarmed'),
+  a69Chase: a('That one went right over your head! Go get it, Ember One. Run it down!', 'shouting'),
+  a69Guns: a('We\'re turning, and our guns are warm. We\'ll help you with the close ones.', 'steady'),
+  a69Hit: a('We\'re hit. Still floating. Let\'s not make it a habit.', 'gritted teeth, dry'),
+  a69Hit2: a('Hit again! She can\'t take many more of those.', 'tense'),
+  f69Big: f('This next one\'s my favorite. Took us all night to pour!', 'proud, jolly'),
+  w69Hill: w('That\'s not a rock. That\'s a hill.', 'very flat, awed'),
+  a69Cracks: a('It\'s got cracks in it. See them glow? Hit those, all the way around.', 'quick, thinking aloud'),
+  a69Half: a('It\'s coming apart! Keep hitting it!', 'shouting'),
+  a69Win: a('It\'s raining gravel on my flight deck, and I\'ve never been happier.', 'relieved, dry'),
+  f69End: f('She was only clearing her throat, friends. Tomorrow we do it for real.', 'warm, cheerful, chilling'),
 });
 
-// ======================================================================== 70: The Bellows (FORGE)
+// ======================================================================== 70: The Bellows (FORGE). (What the boss says himself, and what is said about it in the fight: keys bw..., BELLOWS_LINES in src/bellows.js)
 Object.assign(LINES_SIX, {
-  a70Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a70Brief2: a('Look around, and come home.'),
-  a70Win: a('That\'s it for today. Come on home.'),
+  a70Brief1: a('It\'s finished, Ember One. One shot, two hundred and fifty miles, so that a city signs a contract.', 'flat, angry underneath'),
+  v70Brief2: v('The city\'s called Halcyon. Four million people. Nobody there knows this thing exists.', 'quiet'),
+  t70Brief3: t('It breathes! I\'ve got it on my drum. In, hold, out. In, hold, out. All night long.', 'fast, thrilled and frightened'),
+  a70Go: a('In through the gap in the south wall, nice and slow. Let\'s see what we\'ve got.', 'low, calm'),
+  t70Birds: t('Um. The birds left. All of them. Like an hour ago.', 'small, for once not thrilled'),
+  v70Aim: v('They\'re reading out where it\'s aimed. Two hundred and fifty miles, zero four four. That\'s Halcyon.', 'reading, then very quiet'),
+  t70Lean: t('The smoke\'s leaning. The whole crater. It\'s all leaning in.', 'whispering, fast'),
+  w70Chimney: w('That chimney in the middle. Did it just move?', 'slowly, not wanting to know'),
+  t70Now: t('In! It\'s breathing in! Now, now, now!', 'squealing'),
+  i70With: i('Whistler and Ember Two, coming over the rim. What in the... okay. Okay. We\'re with you.', 'breezy, then not at all'),
+  v70City: v('They\'re skipping the countdown. They want it loaded for Halcyon right now.', 'quick, tense'),
+  f70Where: f('Where does it point? I... nobody ever asked me that. I just build things.', 'thrown, for the first time unsure'),
+  v70Map: v('He means it. He\'s never once looked at the map.', 'sad, tired'),
+  t70Snow: t('It\'s snowing. I know it\'s ash. It\'s just so quiet. I never heard it quiet before.', 'soft, amazed'),
+  v70Over: v('Halcyon\'s still there. But something\'s hanging over it, Ember One. It\'s been there for days.', 'very quiet, worried'),
+  a70Win: a('You put out a volcano, Ember One. Come on home. We\'ll worry about the rest tomorrow.', 'tired, proud, dry'),
 });
 
 // ======================================================================== shared by the ten (STRAND): the heat, and what they may all say

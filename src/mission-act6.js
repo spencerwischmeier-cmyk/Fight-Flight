@@ -27,19 +27,16 @@ import { BORN, Born } from './mission-born.js';
 import { ONTHEHOUR, OnTheHour } from './mission-onthehour.js';
 
 // ---- 57 The Curtain: LAND
-const CURTAIN = stub('the-curtain', 'The Curtain', 67, { island: 'The Seam', sky: 'dusk', hour: 'Dusk', kind: 'strike', blurb: 'A wall of fire three miles long, and the gaps in it move.' });
-const Curtain = Stub;
+import { CURTAIN, Curtain } from './mission-curtain.js';
 
 // ---- 58 Dry Lightning: SMOKE
 import { DRYLIGHTNING, DryLightning } from './mission-drylightning.js';
 
 // ---- 59 Falling Weather: FORGE
-const FALLING = stub('falling-weather', 'Falling Weather', 69, { island: 'The Hearth', place: 'Over the Morrow', sky: 'dusk', hour: 'Sunset, through ash', kind: 'defence', blurb: 'Rocks as big as houses, and all of them are meant for the Morrow.', from: [-2000, 9000] });
-const Falling = Stub;
+import { FALLING, Falling } from './mission-fallingweather.js';
 
 // ---- 60 The Bellows: FORGE
-const BELLOWS = stub('the-bellows', 'The Bellows', 70, { island: 'The Hearth', sky: 'night', hour: 'Night, then morning', kind: 'last battle', blurb: 'The thing in the crater stands up.', from: [5000, 5000] });
-const Bellows = Stub;
+import { BELLOWS, Sixty as Bellows } from './mission-bellows.js';
 
 export const ACT_SIX = [BLACKSAND, HOUSECALL, REDBURN, FOLLOWLIGHTS, BORN, ONTHEHOUR, CURTAIN, DRYLIGHTNING, FALLING, BELLOWS];
 export const JOBS_SIX = {

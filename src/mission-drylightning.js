@@ -15,11 +15,11 @@ export const DRYLIGHTNING = {
   brief: ['a68Brief1', 't68Brief2', 'v68Brief3'],
   expect: 'A flash shows you everything for a second: lock him then. No flash? Shoot a missile at nothing and you get one. And don\'t be the highest: that\'s who it hits.',
   suits: { by: 'turn', text: 'One that turns on a dime. You\'ve got two seconds after every flash.' },
-  lives: 4, par: 280, ranks: { S: 9500, A: 7900, B: 5900, easy: { S: 7800, A: 6500, B: 4800 }, hard: { S: 11500, A: 9600, B: 7200 } },
+  lives: 4, par: 280, ranks: { S: 10600, A: 8900, B: 6600, easy: { S: 8600, A: 7200, B: 5400 }, hard: { S: 13000, A: 10900, B: 8200 } },
   hints: { down: 'Stay lower than they are and let the lightning do the work. A flash you call yourself comes when you want it.', job: 'Shoot a missile without a lock: it calls the lightning. Lock while you can see them.' },
   goal: { island: 'First Fork', reach: 9000 },
   start: { at: { ...D(5600, 4600), y: 1500, toward: D(600, -2200) } },
-  dark: { hold: { easy: 3.4, normal: 2.5, hard: 2.0 }, every: { easy: [4.5, 7], normal: [5, 8.5], hard: [5.5, 9] }, tough: { easy: 1.25, normal: 1.75, hard: 2.1 }, lead: { easy: 480, normal: 640, hard: 800 }, slip: { easy: 5, normal: 8, hard: 10 }, hurt: { easy: 14, normal: 22, hard: 30 }, struck: { easy: 0.55, normal: 0.42, hard: 0.36 } },
+  dark: { hold: { easy: 3.4, normal: 2.5, hard: 2.0 }, every: { easy: [4.5, 7], normal: [5, 8.5], hard: [5.5, 9] }, tough: { easy: 1.3, normal: 2.0, hard: 2.6 }, lead: { easy: 560, normal: 840, hard: 1050 }, slip: { easy: 5, normal: 8, hard: 10 }, hurt: { easy: 14, normal: 22, hard: 30 }, struck: { easy: 0.55, normal: 0.42, hard: 0.36 } },
   calls: { win: 'a68Win' },
   phases: [
     {
@@ -57,7 +57,7 @@ export class DryLightning extends Holm {
   begin(n) {
     for (const r of this.men) if (r.e.alive && !r.dead) this.C.remove?.(r.e); this.men.length = 0; this.ghosts.length = 0; this.idle = 0; this.over = 0; this.nextT = n ? 3 : 5; this.per = this.nextT; this.warned = false;
     const P = this.map(this.C.player.pos), way = Math.atan2(HOLM['First Fork'][1] - P.z, HOLM['First Fork'][0] - P.x), put = (i, a, d, h) => { const x = P.x + Math.cos(way + a) * d, z = P.z + Math.sin(way + a) * d, e = this.come(1, 'ace', x - this.mid[0], z - this.mid[1], 0, { x: P.x - this.mid[0], z: P.z - this.mid[1] }, { hold: 6 })[0]; if (!e) return; e.pos.y = Math.max(h, this.land(e.pos.x, e.pos.z) + 500); this._make(e, i); };
-    if (n === 0) { put(2, 0.25, 4200, 1900); this.after3(7, () => this.once('c68Hello', 7, 0, 8)); this.after3(15, () => { this.once('t68Fire', 7, 0, 8); this.tell.toast('No lock? Shoot anyway: it calls a flash', 'info'); }); }
+    if (n === 0) { put(2, 0.25, 4200, 1900); this.after3(7, () => this.once('c68Hello', 7, 0, 8)); this.after3(15, () => { this.once('t68Fire', 7, 0, 8); this.tell.toast('No lock? Fire anyway: calls a flash', 'info'); }); }
     if (n === 1) { put(1, 0.5, 4000, 2200); put(2, -0.6, 4600, 1900); for (const r of this.men) r.who = r.i === 2 ? 0 : 1; }
     if (n === 2) { const q = RUN[1], e = this.come(1, 'ace', q[0] - this.mid[0], q[1] - this.mid[1], 0, { x: RUN[2][0] - this.mid[0], z: RUN[2][1] - this.mid[1] }, { hold: 9 })[0]; if (e) { e.pos.y = this.land(e.pos.x, e.pos.z) + 150; const r = this._make(e, LEAD); r.leg = 2; e.hp = e.maxHp = this.pick(this.K.lead); e.k = { ...e.k, own: this.fly, evade: false }; } }
   }
@@ -66,7 +66,8 @@ export class DryLightning extends Holm {
   }
   // hit: he's off into the thick of it, flat out and across, and for some seconds nobody has him; then he comes back from somewhere else
   _slips(r) {
-    const e = r.e, P = this.C.player; r.slip = this.pick(this.K.slip) * (0.8 + 0.4 * Math.random()); r.lit = Math.min(r.lit, 1.2); const s = Math.random() < 0.5 ? -1 : 1, x = e.pos.x - P.pos.x, z = e.pos.z - P.pos.z, l = Math.hypot(x, z) || 1; r.wx = x / l * 0.4 - z / l * s; r.wz = z / l * 0.4 + x / l * s; r.wy = rnd(350); r.k0 ??= e.k; e.k = { ...r.k0, own: this.gone0 ??= (C, q, dt) => this._slip(q, dt) }; if ((this.slips = (this.slips ?? 0) + 1) <= 2) this.tell.toast('He\'s off into the ash', 'info');
+    const e = r.e, P = this.C.player; r.slip = this.pick(this.K.slip) * (0.8 + 0.4 * Math.random()); r.lit = Math.min(r.lit, 1.2); const s = Math.random() < 0.5 ? -1 : 1, x = e.pos.x - P.pos.x, z = e.pos.z - P.pos.z, l = Math.hypot(x, z) || 1; r.wx = x / l * 0.4 - z / l * s; r.wz = z / l * 0.4 + x / l * s; r.wy = rnd(350); for (const m of this.C.missiles) if (m.alive && m.mine && m.target === e) { m.target = null; m.life = Math.min(m.life, 0.7); }          // (what else was after him has lost him as well)
+    r.k0 ??= e.k; e.k = { ...r.k0, own: this.gone0 ??= (C, q, dt) => this._slip(q, dt) }; if ((this.slips = (this.slips ?? 0) + 1) <= 2) this.tell.toast('He\'s off into the ash', 'info');
   }
   _slip(e, dt) {
     const r = this.men.find(x => x.e === e), C = this.C; if (!r) return; e.dist = e.pos.distanceTo(C.player.pos); r.slip -= dt; _w.set(e.pos.x + r.wx * 1500, clamp(C.player.pos.y + 150 + r.wy, this.land(e.pos.x, e.pos.z) + 450, 2600), e.pos.z + r.wz * 1500); C._fly(e, _w, e.turn * 1.3, r.slip > 3 ? 400 : 260, dt); C._wear(e); if (r.slip <= 0 || e.dist > 4600) { r.slip = 0; e.k = r.k0; r.k0 = null; e.state = 'attack'; }
@@ -92,7 +93,7 @@ export class DryLightning extends Holm {
   // ---- the last one, low along the fire
   _run(e, dt) {
     const r = this.men.find(x => x.e === e), C = this.C, P = C.player; if (!r) return; e.dist = e.pos.distanceTo(P.pos); if (r.home) { const q = this.world(-14000, -9000); q.y = 1800; C._fly(e, q, e.turn, 300, dt); C._wear(e); return; }
-    const w = RUN[r.leg % RUN.length], q = this.world(w[0], w[1], 0, _w), d = this.far(q, e.pos); if (d < 420) { r.leg++; r.stuck = 0; } r.stuck = (r.stuck ?? 0) + dt; if (r.stuck > 14) { r.leg++; r.stuck = 0; } const u = clamp(520 / Math.max(520, d), 0, 1), g = Math.max(this.land(q.x, q.z), this.land(e.pos.x + e.fwd.x * 420, e.pos.z + e.fwd.z * 420)); q.x = e.pos.x + (q.x - e.pos.x) * u; q.z = e.pos.z + (q.z - e.pos.z) * u; r.beat = (r.beat ?? 0) + dt; const down = r.beat % 12 > 5.5; if (down && !r.down && (r.dips = (r.dips ?? 0) + 1) <= 2) this.tell.toast('He\'s in the hot air: no lock till he\'s out', 'info'); r.down = down; q.y = g + (down ? 118 : 225); e.low = 80;          // (down in the hot air nobody can lock on him, src/heat.js; every few seconds he has to come up out of it)
+    const w = RUN[r.leg % RUN.length], q = this.world(w[0], w[1], 0, _w), d = this.far(q, e.pos); if (d < 420) { r.leg++; r.stuck = 0; } r.stuck = (r.stuck ?? 0) + dt; if (r.stuck > 14) { r.leg++; r.stuck = 0; } const u = clamp(520 / Math.max(520, d), 0, 1), g = Math.max(this.land(q.x, q.z), this.land(e.pos.x + e.fwd.x * 420, e.pos.z + e.fwd.z * 420)); q.x = e.pos.x + (q.x - e.pos.x) * u; q.z = e.pos.z + (q.z - e.pos.z) * u; r.beat = (r.beat ?? 0) + dt; const down = r.beat % 12 > 5.5; if (down && !r.down && (r.dips = (r.dips ?? 0) + 1) <= 2) this.tell.toast('He\'s in the hot air. Wait for him', 'info'); r.down = down; q.y = g + (down ? 118 : 225); e.low = 80;          // (down in the hot air nobody can lock on him, src/heat.js; every few seconds he has to come up out of it)
     C._fly(e, q, e.turn * 1.25, this.pick({ easy: 205, normal: 225, hard: 250 }) + (e.dist > 3600 ? -45 : 0), dt); C._wear(e);
     // now and then he throws a handful of sparks behind him and shoots over his shoulder
     if (e.dist < 1500 && !P.dead && (r.gun = (r.gun ?? 2) - dt) <= 0) { r.gun = r.gun < -0.9 ? this.pick({ easy: 3.6, normal: 2.6, hard: 1.8 }) : r.gun; if ((r.gt = (r.gt ?? 0) - dt) <= 0) { r.gt = 0.13; this.shoot(e.pos, P, 0, 24); if (Math.random() < 0.22) C._hurt?.(this.pick({ easy: 2, normal: 3, hard: 4 }), 'gun'); } }

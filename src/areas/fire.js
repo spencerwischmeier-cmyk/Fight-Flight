@@ -16,6 +16,8 @@ export const AREA = {
   sky: SKY, rim: 'sea', high: 2200, over: (x, z, y) => Math.max(over(x, z, y), thingsOver(x, z, y)),
   tall: [...STOKERS.map(([x, z, w]) => [x, z, w * 1.5]), [EYELET.pillar[0], EYELET.pillar[1], EYELET.pillar[2] * 1.5]],
   places: PLACES, ways: LAVA.filter(L => L.open === 1).map(L => ({ kind: 'river', line: L.line.map(p => [p[0], p[1]]) })),
+  // (on the radar and the big map: black ground, one green island, and where the fire runs)
+  charts: (x, z, h, l, d, o) => { const up = Math.min(1, h / 1500), green = x < -9400 && z > 8900, pale = x < -12600 && z < -10000, hot = !green && !pale && lava.at(x, z) > 0.35; const c = hot ? [255, 118, 34] : green ? [104, 132, 78] : pale ? [198, 190, 170] : [86 + 60 * up, 82 + 58 * up, 82 + 56 * up], k = hot ? 1 : l; d[o] = c[0] * k; d[o + 1] = c[1] * k; d[o + 2] = c[2] * k; d[o + 3] = hot ? 255 : 165 + 60 * up; },
   scenery: { hot: lava.hot, lava, newborn, volcano: VOLCANO },
   things: function* (kit) {
     for (const part of PARTS) { let it = null; yield part().then(m => { it = m; }, e => console.warn('Smokeholm without a part of it:', e.message)); if (!it?.build) continue; try { const b = it.build(kit); if (b?.then) yield b; else if (b?.next) yield* b; } catch (e) { console.error('A part of Smokeholm fell over:', e); } yield; }

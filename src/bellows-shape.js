@@ -13,7 +13,7 @@ export const NAME = 'The Bellows', HIGH = 970, WIDE = 455, FLOOR = 60, HEARTH = 
 export const IRON = 0, CRUST = 1, SKIN = 2, TRUSS = 3, WALL = 4, SLAG = 5, JOINT = 6, THROAT = 7, LAMP = 8, CHAIN = 9, CLOTH = 10, HEAT = 11, STAR = 12, SCALEIRON = 13;
 export const RINGS = 14, STEP = 40, ROOT = 352, JAWS = 8, CRANES = 8, GUNS = 6;          // (STEP: metres from ring to ring; ROOT: how high the first stands)
 export const B = { body: 0, ring: 1, jaw: 1 + RINGS, crane: 1 + RINGS + JAWS, heart: 1 + RINGS + JAWS + CRANES, house: 2 + RINGS + JAWS + CRANES, barrel: 2 + RINGS + JAWS + CRANES + CRANES }, BONES = 2 + RINGS + JAWS + 3 * CRANES;
-export const HEART_RING = 11, HEART_R = 43, THROAT_R = 60, ringR = i => { const p = i / (RINGS - 1); return 112 - 47 * Math.min(1, p * 1.45) + 25 * Math.max(0, (p - 0.62) / 0.38) ** 1.6; };          // (a trumpet: wide at its root, narrow in its neck, and wide again at the head)
+export const HEART_RING = 11, HEART_R = 47, THROAT_R = 66, ringR = i => { const p = i / (RINGS - 1); return 138 - 58 * Math.min(1, p * 1.45) ** 0.85 + 26 * Math.max(0, (p - 0.62) / 0.38) ** 1.6; };          // (a trumpet: wide at its root, narrow in its neck, and wide again at the head)
 const TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t), h1 = x => { const q = Math.sin(x * 12.9898) * 43758.5453; return q - Math.floor(q); };
 
 // ---------------------------------------------------------------- the lungs
@@ -115,13 +115,13 @@ function body(G, simple) {
   const S = simple ? 0.5 : 1, seg = n => Math.max(8, Math.round(n * S));
   // the hearth it stands on: a stepped drum with fire behind its arches; the crucible in its hoops; the collar
   G.at().as(IRON); G.lathe([[286, -20], [286, 16], [262, 24], [262, 40, WALL], [250, 66], [214, 78], [206, 80, HEAT, 0.8], [200, 98], [204, 102]], seg(40), { keep: false });
-  G.as(CRUST, 0, 0, 0); G.lathe([[176, 92, null, 0.7], [186, 130], [192, 176], [190, 226], [176, 272], [150, 310], [128, 338]], seg(40));
+  G.as(CRUST, 0, 0, 0); G.lathe([[176, 92, null, 0.7], [186, 130], [192, 176], [190, 226], [176, 272], [150, 310], [142, 338]], seg(40));
   G.as(IRON); for (const [r, y, h] of [[196, 122, 13], [203, 172, 15], [201, 222, 15], [183, 268, 13]]) G.lathe([[r - 14, y], [r + 6, y + 1], [r + 6, y + h - 1], [r - 14, y + h]], seg(40));
   if (!simple) for (let i = 0; i < 24; i++) { const w = i / 24 * TAU; G.at(Math.sin(w) * 197, 100, -Math.cos(w) * 197, Math.PI - w); G.block(9, 176, 12, 0.8, 0.8, 0, 8); }
-  G.at().as(IRON); G.lathe([[126, 314], [150, 320], [156, 330, WALL], [156, 342], [170, 344], [170, 347], [146, 348], [138, 362], [124, 364], [117, 372, JOINT], [104, 384]], seg(32));
-  G.as(LAMP, 0, 0, 0.5); for (let i = 0; i < (simple ? 8 : 26); i++) { const w = i / (simple ? 8 : 26) * TAU; G.at(Math.sin(w) * 169, 351, Math.cos(w) * 169); G.block(2.6, 3.4, 2.6); }
+  G.at().as(IRON); G.lathe([[140, 312], [168, 320], [176, 330, WALL], [176, 342], [192, 344], [192, 347], [168, 348], [160, 362], [146, 364], [140, 372, JOINT], [128, 386]], seg(32));
+  G.as(LAMP, 0, 0, 0.5); for (let i = 0; i < (simple ? 8 : 26); i++) { const w = i / (simple ? 8 : 26) * TAU; G.at(Math.sin(w) * 190, 351, Math.cos(w) * 190); G.block(2.6, 3.4, 2.6); }
   // the windpipes: out of the top of each lung, up over its shoulder and into the collar
-  for (const L of LUNGAT) { G.at().as(JOINT, 0, 0, 0.02); const s = Math.sin(L.w), c = -Math.cos(L.w), P = []; for (let i = 0; i <= (simple ? 5 : 11); i++) { const t = i / (simple ? 5 : 11), r = lerp(262, 128, t), y = 352 + 58 * Math.sin(t * Math.PI) - 16 * t; P.push([s * r, y, c * r, lerp(34, 23, t) * (simple ? 1 : i % 2 ? 1.08 : 0.94)]); } G.tube(P, simple ? 6 : 12); if (!simple) { G.as(IRON); for (let i = 1; i < 11; i += 2) { const t = i / 11, r = lerp(262, 128, t), y = 352 + 58 * Math.sin(t * Math.PI) - 16 * t; G.tube([[s * (r + 4), y - 1, c * (r + 4), lerp(39, 28, t)], [s * (r - 5), y + 1, c * (r - 5), lerp(39, 28, t)]], 12); } } }
+  for (const L of LUNGAT) { G.at().as(JOINT, 0, 0, 0.02); const s = Math.sin(L.w), c = -Math.cos(L.w), P = []; for (let i = 0; i <= (simple ? 5 : 11); i++) { const t = i / (simple ? 5 : 11), r = lerp(266, 152, t), y = 352 + 58 * Math.sin(t * Math.PI) - 16 * t; P.push([s * r, y, c * r, lerp(34, 23, t) * (simple ? 1 : i % 2 ? 1.08 : 0.94)]); } G.tube(P, simple ? 6 : 12); if (!simple) { G.as(IRON); for (let i = 1; i < 11; i += 2) { const t = i / 11, r = lerp(266, 152, t), y = 352 + 58 * Math.sin(t * Math.PI) - 16 * t; G.tube([[s * (r + 4), y - 1, c * (r + 4), lerp(39, 28, t)], [s * (r - 5), y + 1, c * (r - 5), lerp(39, 28, t)]], 12); } } }
   // four feet, between the lungs: built up in blocks, windows in their sides, three claws at the end of each
   for (let k = 0; k < 4; k++) {
     const w = k * Math.PI / 2, s = Math.sin(w), c = -Math.cos(w), put = (r, y, dy = 0) => G.at(s * r, y, c * r, -w, 0, 0) && dy;
@@ -166,7 +166,7 @@ function neck(G, simple) {
       if (i % 3 === 1) { G.at().as(IRON, bone, 0, p); G.lathe([[R * 0.95, 24], [R + 11, 24.4], [R + 11, 26], [R * 0.95, 26.4]], n); G.as(TRUSS, bone, 0, 3.2); G.lathe([[R + 11, 26], [R + 11, 29.2]], n); G.as(LAMP, bone, 0, 0.2 + p); for (let k = 0; k < 14; k++) { const w = k / 14 * TAU; G.at(Math.sin(w) * (R + 10.6), 29, Math.cos(w) * (R + 10.6)); G.block(1.7, 2.4, 1.7); } }
     }
     // its spine: a fin on the back of each ring, two ducts beside it; two pistons under its throat
-    const f = lerp(40, 16, p) * (i % 2 ? 0.8 : 1.1); G.as(IRON, bone, 0, p); G.at(0, 3, R * 0.9); G.block(15 - 5 * p, H - 6, 2 * f * 0.9, 0.62, 0.55, 0, f * 0.35); if (simple) continue; G.at(0, 13, R * 0.9 + f * 1.05); G.block(6, 15, 9, 0.7, 0.4, 0, 2);
+    const f = lerp(54, 24, p) * (i % 2 ? 0.78 : 1.12); G.as(IRON, bone, 0, p); G.at(0, 3, R * 0.9); G.block(15 - 5 * p, H - 6, 2 * f * 0.9, 0.62, 0.55, 0, f * 0.35); if (simple) continue; G.at(0, 13, R * 0.9 + f * 1.05); G.block(6, 15, 9, 0.7, 0.4, 0, 2);
     for (const q of [-1, 1]) { const w = q * 0.62, x = Math.sin(w) * (R + 3), z = Math.cos(w) * (R + 3), d = 6.4 - 2 * p; G.at(); G.tube([[x, -7, z, d], [x, 9, z, d], [x, 10, z, d * 1.25], [x, 15, z, d * 1.25], [x, 16, z, d], [x, H + 4, z, d]], 8); const u = Math.PI - q * 0.5, X = Math.sin(u) * (R + 4), Z = Math.cos(u) * (R + 4); G.tube([[X, 4, Z, 5.4], [X, 22, Z, 5.4], [X, 22.5, Z, 3.2], [X, H + 6, Z, 3.2]], 7); }
   }
   // the throat, seen from its mouth: ribs of hot iron, down to where the fire comes from
@@ -176,14 +176,14 @@ function neck(G, simple) {
   const R = ringR(RINGS - 1); G.at().as(IRON, B.ring + RINGS - 1, 0, 1); G.lathe([[R * 0.98, 32], [R + 13, 36], [R + 17, 41], [R + 17, 48], [R + 8, 52], [THROAT_R + 4, 52], [THROAT_R, 47]], n); if (!simple) for (let k = 0; k < JAWS; k++) { const w = (k + 0.5) / JAWS * TAU; G.at(Math.sin(w) * (R + 12), 40, Math.cos(w) * (R + 12), w); G.block(13, 15, 13, 0.7); }
   for (let k = 0; k < JAWS; k++) {
     // (own metres of a jaw: its hinge at 0, it stands up along y, its back looks along z; as wide as an eighth of the rim)
-    const wide = u => lerp(38, 9, Math.pow(u, 0.9)) + 4 * Math.sin(u * 3.14), long = 84, deep = (u, s) => -5 * s * s - 13 * u * u, m = simple ? 2 : 6, side = simple ? 1 : 3; G.at().as(IRON, B.jaw + k, 0, 1);
+    const wide = u => lerp(41, 10, Math.pow(u, 0.9)) + 5 * Math.sin(u * 3.14), long = 92, deep = (u, s) => -5 * s * s - 13 * u * u, m = simple ? 2 : 6, side = simple ? 1 : 3; G.at().as(IRON, B.jaw + k, 0, 1);
     for (const [face, kind] of [[1, IRON], [-1, THROAT]]) { G.as(kind, B.jaw + k, 0, face > 0 ? 1 : 0.95); for (let j = 0; j < m; j++) for (let i = -side; i < side; i++) { const c = (a, u) => { const s = a / side, x = s * wide(u), z = deep(u, s) + (face > 0 ? 8 - 4 * u : -1) + (face > 0 && Math.abs(s) < 0.01 ? 4 : 0); return [[x, u * long, z], [s * 0.35 * face, -0.35 * u * face * -1, face], x, u * long, face > 0 ? 1 : 0.9]; }; G.quad(c(i, j / m), c(i + 1, j / m), c(i + 1, (j + 1) / m), c(i, (j + 1) / m)); } }
     G.as(IRON, B.jaw + k, 0, 1); for (const s of [-1, 1]) for (let j = 0; j < m; j++) { const c = (u, f) => [s * wide(u), u * long, deep(u, s) + (f ? 8 - 4 * u : -1)]; G.flat(c(j / m, 0), c(j / m, 1), c((j + 1) / m, 1), c((j + 1) / m, 0)); }
     // the hook at its end, and a tooth on either side of it
     G.tube([[0, long - 8, -10, 10], [0, long + 10, -15, 8], [0, long + 24, -28, 4.6], [0, long + 28, -40, 0.7]], simple ? 4 : 8); if (!simple) for (const s of [-1, 1]) G.tube([[s * 14, long - 13, -13, 5.6], [s * 13, long + 3, -21, 3.6], [s * 12, long + 7, -32, 0.6]], 5);
   }
   // six iron fingers, and in them what it was built round
-  if (!simple) for (let k = 0; k < 6; k++) { const w = k / 6 * TAU + 0.2, s = Math.sin(w), c = Math.cos(w), P = [[60, -34, 8], [56, -10, 7.4], [51, 11, 6.4], [44, 28, 5], [31, 41, 1.8]].map(([r, y, d]) => [s * r, y + 20, c * r, d]); G.at().as(IRON, B.ring + HEART_RING, 0, 0.8); G.tube(P, 7); }
+  if (!simple) for (let k = 0; k < 6; k++) { const w = k / 6 * TAU + 0.2, s = Math.sin(w), c = Math.cos(w), P = [[66, -36, 8.6], [61, -11, 8], [56, 12, 7], [48, 31, 5.4], [34, 45, 2]].map(([r, y, d]) => [s * r, y + 20, c * r, d]); G.at().as(IRON, B.ring + HEART_RING, 0, 0.8); G.tube(P, 7); }
   G.at().as(STAR, B.heart, PARTS[CORE].tag, 0); const a = simple ? 8 : 20, b = simple ? 6 : 14; for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const c = (u, v) => { const n = [Math.sin(v) * Math.sin(u), Math.cos(v), Math.sin(v) * Math.cos(u)]; return [n.map(q => q * HEART_R), n, u, v, 1]; }; G.quad(c(i / a * TAU, j / b * Math.PI), c((i + 1) / a * TAU, j / b * Math.PI), c((i + 1) / a * TAU, (j + 1) / b * Math.PI), c(i / a * TAU, (j + 1) / b * Math.PI)); }
 }
 // (in steps, for whoever builds it while something else runs)

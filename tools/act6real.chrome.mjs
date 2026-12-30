@@ -1,6 +1,6 @@
 // Missions 51 to 60 on the real page, flown by the stand-ins of tools/act6pilots.mjs: the steps of a list (SHOTS=./act6shots.mjs, which has every mission whole and its first seconds; your own list the same way: exports
 // chosen(only) and SKIES), each picture shots/<TAG>-*.jpg and all of them on one sheet (OUT). After tools/act5real.chrome.mjs. On the rented computer:
-//   ff-run xland a env ONLY=w53 TAG=a node tools/act6real.chrome.mjs [width 844] [height 390]          (steps: begin, until, pass, js, pilot, cam, pic, size: see tools/act6shots.mjs)
+//   ff-run xland a env ONLY=w53 TAG=a node tools/act6real.chrome.mjs [width 844] [height 390]          (steps: begin, until, pass, rest, js, pilot, cam, pic, size: see tools/act6shots.mjs)
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -56,7 +56,7 @@ try {
   let lost = false;
   for (const x of chosen(process.env.ONLY)) {
     if (x.begin) { lost = false; await start(...x.begin); await pass(0.1); await page.evaluate(() => { window.__game.combat.player.invuln = 999; }); continue; } if (lost && !x.size) continue;
-    if (x.until) { const t = await until(...x.until); check(x.until[2], t > 0, `${x.until[1]} s`); if (!(t > 0)) lost = true; await page.evaluate(() => { window.__game.combat.player.invuln = 999; }); } else if (x.pass) await pass(x.pass); else if (x.js) await js(x.js); else if ('pilot' in x) await page.evaluate(p => window.__t.pilot(p ? null : false), x.pilot); else if ('cam' in x) await cam(x.cam); else if (x.pic) await pic(x.pic, x.k ?? 3); else if (x.size) await page.setViewport({ width: x.size[0], height: x.size[1], deviceScaleFactor: +(process.env.DPR ?? 1), isMobile: true, hasTouch: true });
+    if (x.until) { const t = await until(...x.until); check(x.until[2], t > 0, `${x.until[1]} s`); if (!(t > 0)) lost = true; await page.evaluate(() => { window.__game.combat.player.invuln = 999; }); } else if (x.pass) await pass(x.pass); else if (x.rest) await new Promise(r => setTimeout(r, x.rest)); else if (x.js) await js(x.js); else if ('pilot' in x) await page.evaluate(p => window.__t.pilot(p ? null : false), x.pilot); else if ('cam' in x) await cam(x.cam); else if (x.pic) await pic(x.pic, x.k ?? 3); else if (x.size) await page.setViewport({ width: x.size[0], height: x.size[1], deviceScaleFactor: +(process.env.DPR ?? 1), isMobile: true, hasTouch: true });
   }
 } catch (e) { failed++; console.log('FAIL', String(e?.stack ?? e).slice(0, 900)); }
 await browser.close(); server.close(); sheet(); check('no page errors', errors === 0, String(errors)); console.log(`     ${Math.round((Date.now() - t00) / 1000)} s`); process.exit(failed ? 1 : 0);

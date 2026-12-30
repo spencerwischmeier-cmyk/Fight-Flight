@@ -34,8 +34,9 @@ vec2 coated(vec3 p, vec3 n, float px) {
   else if (k < 6.5) { vec2 q = side > 0.5 ? p.yz : p.xz, g = abs(fract(q / 0.76) - 0.5); float s = clamp((g.x - 0.25) / (e * 1.6), -1.0, 1.0) * clamp((g.y - 0.25) / (e * 1.6), -1.0, 1.0); m = (0.5 + 0.5 * s) * max(fin * step(uSpan.w - 0.9, p.y), step(0.80, X) * step(0.4, abs(n.y))); }
   else if (k < 7.5) { float w = fract((p.z + x * 0.55 + rag * 0.5) / 1.7); float slim = 0.20 - 0.17 * smoothstep(0.10, 0.62, X) - 0.05 * rag; m = smoothstep(-e, e, slim - abs(w - 0.5)) * step(0.22, Z) * step(Z, 0.90) * step(0.0, n.y + 0.35); m = max(m, fin * smoothstep(-e, e, p.y - uSpan.w)); }
   else if (k > 9.5) {      // (embers: thin cracks where two broad noises cross, wider toward the ends)
-    vec2 q10 = side > 0.5 ? p.zy : p.xz; float n10 = worn2(q10 * 0.31 + 0.37) + worn2(q10 * 0.87 + 0.11) * 0.30, at10 = max(max(smoothstep(0.55, 1.0, X), smoothstep(0.80, 1.0, Z)), fin * smoothstep(-0.9, 0.2, p.y - uSpan.w)), w10 = 0.0015 + 0.0085 * at10 * at10 + px * 0.05;
-    m = smoothstep(w10, w10 * 0.3, abs(n10)) * smoothstep(0.10, 0.6, at10) * 0.8; m = max(m, smoothstep(0.990 - e * 0.04, 1.0, X)); }
+    vec2 q10 = side > 0.5 ? p.zy : p.xz; float n10 = worn2(q10 * 0.31 + 0.37) + worn2(q10 * 0.87 + 0.11) * 0.30, at10 = max(max(smoothstep(0.55, 1.0, X), smoothstep(0.80, 1.0, Z)), fin * smoothstep(-0.9, 0.2, p.y - uSpan.w)), w10 = 0.012 + 0.050 * at10 * at10 + px * 0.6;
+    // (as wide as is meant in metres, whatever the noise does there)
+    float thick10 = abs(n10) / max(length(vec2(dFdx(n10), dFdy(n10))), 1.0e-5) * px; m = smoothstep(w10, w10 * 0.35, thick10) * smoothstep(0.10, 0.6, at10); m = max(m, smoothstep(0.990 - e * 0.04, 1.0, X)); }
   else if (k > 8.5) {      // (icicles from the tip inward, each as long as chance has it, a fine fringe between them)
     float z9 = p.z + rag * 0.22, a9 = z9 * 1.15, b9 = z9 * 3.1 + 0.3, long9 = fract(sin(floor(a9) * 12.99 + 4.1) * 437.5), fine9 = fract(sin(floor(b9) * 7.31 + 1.7) * 215.3), in9 = (1.0 - 2.0 * abs(fract(a9) - 0.5)) * (0.06 + 0.24 * long9) + (1.0 - 2.0 * abs(fract(b9) - 0.5)) * 0.07 * fine9 + rag * 0.05;
     m = max(smoothstep(-e, e, (X - 0.90 + in9) * uSpan.x) * step(0.3, abs(n.y)), fin * smoothstep(-e, e, p.y - uSpan.w + 0.10 + in9 * 3.0)); }
