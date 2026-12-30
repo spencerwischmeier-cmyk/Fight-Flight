@@ -48,7 +48,7 @@ Object.assign(LINES_EIGHT, {
   c82Spare: c('We always keep a spare. That\'s just good planning.'),
   a82Dark: a('They\'ve lost the lights. Go by the green frame, and the beat.'),
   w82Got2: w('That\'s the last one. It\'s stopping. Everything\'s stopping.', 'relieved, amazed'),
-  v82Quiet: v('Hear that? Nine years, and I\'ve never heard it quiet here.', 'very quiet, moved'),
+  v82Quiet: v('Hear that? That\'s nine years of overtime, stopping.', 'very quiet, moved'),
   b82Radio: b('Somebody turned a radio on. Well, would you listen to that.', 'soft for once'),
   c82Out: c('I\'ll need a reason for the stoppage. There\'s a box for it.'),
   a82Win: a('Shift\'s over, Ember One. Clock out and come home.'),
