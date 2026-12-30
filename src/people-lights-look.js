@@ -9,7 +9,7 @@ vec3 inLap(vec3 p) { p.xz += uMiddle; p.xz = cameraPosition.xz + mod(p.xz - came
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); vQ = vec3(position.xy, 0.0); int id = gl_InstanceID;
   if (id < ${PRE}) {
-    if (id >= ${AIMS}) return; vec4 A = uAims[id]; float g = id < 4 ? uGlow[0][id] : uGlow[1][id - 4]; if (g < 0.02) return; vec4 mv = viewMatrix * vec4(inLap(A.xyz), 1.0); float r = max(26.0, 13.0 * uHow.y * -mv.z); mv.xy += vec2(position.x, 2.0 * position.y - 1.0) * r; mv.xyz *= 1.0 - 20.0 / max(length(mv.xyz), 40.0); gl_Position = projectionMatrix * mv; vQ = vec3(position.x, 2.0 * position.y - 1.0, 1.0); vCol = vec3(0.92, 0.97, 1.0) * g * g * 1.1 * uHow.z; return;
+    if (id >= ${AIMS}) return; vec4 A = uAims[id]; float g = id < 4 ? uGlow[0][id] : uGlow[1][id - 4]; if (g < 0.02) return; vec4 mv = viewMatrix * vec4(inLap(A.xyz), 1.0); float r = max(26.0, 13.0 * uHow.y * -mv.z); mv.xy += vec2(position.x, 2.0 * position.y - 1.0) * r; mv.xyz *= 1.0 - 20.0 / max(length(mv.xyz), 40.0); gl_Position = projectionMatrix * mv; vQ = vec3(position.x, 2.0 * position.y - 1.0, 1.0); vCol = vec3(1.0, 0.92, 0.76) * g * g * 0.8 * uHow.z * smoothstep(60.0, 300.0, length(mv.xyz)); return;
   }
   float n = aSpot.w * 4099.0, on = step(aSpot.w, uSpread.w) * smoothstep(uSpread.z, uSpread.z - 150.0, distance(aSpot.xz, uSpread.xy)); if (on < 0.01) return;
   // whom it follows: the nearest, but not everybody's idea of the nearest is the same
@@ -18,9 +18,9 @@ void main() {
   float seen = k * (1.0 - smoothstep(1500.0, 2100.0, far)); vec3 dir = to - aSpot.xyz + far * (0.030 + 0.030 * h1(n + 5.0)) * vec3(sin(t * 1.9 + n), sin(t * 1.5 + n * 2.1), cos(t * 1.7 + n * 0.7)); dir.y = max(dir.y, 0.12 * far); dir = normalize(mix(normalize(idle), normalize(dir), smoothstep(0.0, 0.6, seen)));
   float reach = seen > 0.3 ? min(far * 1.22 + 60.0, 1750.0) : 520.0 + 380.0 * h1(n + 9.0); reach *= 0.85 + 0.3 * h1(n + 3.0);
   vec3 a = inLap(aSpot.xyz), b = a + dir * reach; vec3 mid = mix(a, b, position.y), v = cameraPosition - mid; float dist = length(v); vec3 side = normalize(cross(dir, v) + 1e-5); float wide = 0.35 + (0.0060 + 0.0055 * h1(n + 1.0)) * reach * position.y, px = uHow.y * dist, w = max(wide, 0.75 * px);
-  gl_Position = projectionMatrix * viewMatrix * vec4(mid + side * position.x * w, 1.0); vec3 tone = h1(n + 4.0) < 0.62 ? vec3(0.86, 0.94, 1.0) : h1(n + 6.0) < 0.6 ? vec3(1.0, 0.88, 0.66) : vec3(1.0, 0.97, 0.90);
+  gl_Position = projectionMatrix * viewMatrix * vec4(mid + side * position.x * w, 1.0); vec3 tone = h1(n + 4.0) < 0.70 ? vec3(1.0, 0.80, 0.50) : h1(n + 6.0) < 0.6 ? vec3(1.0, 0.93, 0.78) : vec3(0.88, 0.95, 1.0);          // (nearly all of them warm: the one warm thing in a blue night)
   // (a beam seen along itself is brighter than one seen from the side: there is more lit air in the way)
-  float along = abs(dot(dir, v / max(dist, 1.0))), eyeD = length(cross(cameraPosition - a, dir)); vQ = vec3(position.x, position.y, 0.0); vCol = tone * on * uHow.z * smoothstep(40.0, 420.0, dist) * mix(0.10, 1.0, smoothstep(15.0, 170.0, eyeD)) * uHow.w * (0.17 + 0.14 * along * along) * min(1.0, wide / w * 1.5) * exp(-dist * 7e-5) * (0.7 + 0.6 * h1(n + 8.0));
+  float along = abs(dot(dir, v / max(dist, 1.0))), eyeD = length(cross(cameraPosition - a, dir)); vQ = vec3(position.x, position.y, 0.0); vCol = tone * on * uHow.z * smoothstep(150.0, 520.0, dist) * smoothstep(60.0, 260.0, eyeD) * uHow.w * (0.17 + 0.14 * along * along) * min(1.0, wide / w * 1.5) * exp(-dist * 7e-5) * (0.7 + 0.6 * h1(n + 8.0));
 }`;
 const FRAG = /* glsl */`
 varying vec3 vQ; varying vec3 vCol;
@@ -35,7 +35,7 @@ export class PeopleLook {
     this.mesh = new T.Mesh(g, m); this.mesh.name = 'people\'s lights'; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = 7; this.mesh.visible = false; group.add(this.mesh);
   }
   see(camera, tall = 390) {
-    const P = this.P, q = P.spread, on = P.k > 0 && q.r > 0; this.mesh.visible = on; if (!on) return; const U = this.u; this.g.instanceCount = PRE + Math.min(P.n, Math.ceil(P.k * P.n)); U.uSpread.value.set(q.x, q.z, q.r, P.k); U.uHow.value.set(P.t, 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(300, tall), P.bright, 1 / (1 + 1.1 * P.k));
+    const P = this.P, q = P.spread, on = P.k > 0 && q.r > 0; this.mesh.visible = on; if (!on) return; const U = this.u; this.g.instanceCount = PRE + Math.min(P.n, Math.ceil(P.k * P.n)); U.uSpread.value.set(q.x, q.z, q.r, P.k); U.uHow.value.set(P.t, 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(300, tall), P.bright, 1 / (1 + 2.0 * P.k));
     P.aims.forEach((a, i) => { U.uAims.value[i].set(a.x, a.y, a.z, a.on); U.uGlow.value[i >> 2].setComponent(i & 3, a.on * a.k); });
   }
 }
