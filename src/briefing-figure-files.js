@@ -106,4 +106,6 @@ export const FIGURES = {
   'jet-qt90': 'art/holo-jet-qt90-fa2587fe.bin',
   'bellows': 'art/holo-bellows-730c775d.bin',
   'mini-bellows': 'art/holo-mini-bellows-16e11474.bin',
+  'crown': 'art/holo-crown-9fa27eb8.bin',
+  'mini-crown': 'art/holo-mini-crown-2786ad06.bin',
 };
