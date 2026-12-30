@@ -8,7 +8,7 @@ import { SEAM } from './areas/fire-lines.js';
 import { dress } from './clinker.js';
 
 const S = at('The Seam'), LEN = [0]; for (let i = 1; i < SEAM.length; i++) LEN.push(LEN[i - 1] + Math.hypot(SEAM[i][0] - SEAM[i - 1][0], SEAM[i][1] - SEAM[i - 1][1])); const LONG = LEN.at(-1);
-export const HIGH = 370, HALF = 100, THICK = 42;          // (metres of fire over the floor of the crack; half the width of a gap; half the thickness of the wall)
+export const HIGH = 400, HALF = 100, THICK = 42;          // (metres of fire over the floor of the crack; half the width of a gap; half the thickness of the wall)
 const FLOOR = 12, WARN = { easy: 3.4, normal: 3, hard: 2.6 }, STAY = { easy: 9.5, normal: 7.8, hard: 6.4 }, SHUT = 1.7;
 // a place on the crack, so many metres along; and what of a place in the air: how far along, how far off (over 0: on the side of the sea)
 export const seamAt = (s, out = {}) => { let i = 1; while (i < LEN.length - 1 && LEN[i] < s) i++; const a = SEAM[i - 1], b = SEAM[i], l = LEN[i] - LEN[i - 1], t = (s - LEN[i - 1]) / l; out.x = a[0] + (b[0] - a[0]) * t; out.z = a[1] + (b[1] - a[1]) * t; out.nx = -(b[1] - a[1]) / l; out.nz = (b[0] - a[0]) / l; return out; };
