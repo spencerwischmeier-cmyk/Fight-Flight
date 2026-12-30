@@ -75,7 +75,7 @@ export class FollowLights extends Holm {
   _walls() {
     const A = this.S.ashes, half = this.N.gap; A?.ask?.(true); this.lines = [];
     for (const [i, [c, w]] of GAPS.entries()) for (const s of [-1, 1]) { const w0 = s < 0 ? w - half - WALL.long : w + half, [x, z] = cw(c, w0); this.lines.push({ c, a: w0, b: w0 + WALL.long, i }); if (A) { const p = this.world(x, z, 0, _v); this.banks.push(A.bank({ x: p.x, z: p.z, y: 0, ...WALL, k: 1, pale: 0.12 + 0.03 * (i % 2) })); } }
-    this.S.ashWalls?.put?.(this.lines.map(l => { const [x, z] = cw(l.c, l.a); return { x, z, long: l.b - l.a }; }), W, { high: 960, wide: 470 });
+    this.S.ashWalls?.put?.(this.lines.map(l => { const [x, z] = cw(l.c, l.a); return { x, z, long: l.b - l.a }; }), W, { high: 2100, wide: 470 });
   }
   // how thick it is at a place of the map, 0 to 1, by plain numbers (the picture's banks have the same lines)
   ash(m, y) {
@@ -151,7 +151,7 @@ export class FollowLights extends Holm {
   _bolt([x, z], loud) { const p = this.world(x, z, 0, new THREE.Vector3()), V = this.S.volcano; V?.bolt?.({ x: p.x + rnd(260), y: 1350, z: p.z + rnd(260) }, { x: p.x, y: 0, z: p.z }); if (!V?.bolt) this.tell.bolt?.(p.x, 0, p.z); this.tell.boom?.(p, 0.7 * loud, 'thunder'); this.S.ashWalls?.flash?.(x, z, 0.6 + 0.6 * loud); return p; }
 
   begin(n, run) {
-    void run; if (!this.lines) { this._walls(); this._lanterns(true); } if (!this.boats.length) this._call(n);
+    void run; if (!this.lines) { this._walls(); this._lanterns(true); } const from = this.was?.at ?? 0; if (!this.boats.length) this._call(Math.max(n, from)); if (n < from) return;          // (taken up again, the run stands two seconds in the part before)
     if (n === 0) { this.after3(2.2, () => this._go(0)); this.after3(4.4, () => this._go(1)); this.after3(6.8, () => this._go(2)); this.after3(5, () => this.once('d64Up', 6, 0, 8)); }
     if (n === 1) { this.after3(3, () => this.once('d64Kid', 5, 0, 9)); this.after3(9, () => this._strike(3400, 3350)); }
     if (n === 2) { this.after3(1, () => this._foes(this.pick({ easy: 1, normal: 2, hard: 2 }), 5200, 9400)); this.after3(this.pick({ easy: 26, normal: 20, hard: 15 }), () => this._foes(this.pick({ easy: 1, normal: 1, hard: 2 }), 7200, -200)); this.sent = 0; }
@@ -180,6 +180,7 @@ export class FollowLights extends Holm {
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player, m = this.map(P.pos, _q), c = (m.x - H0[0]) * C1[0] + (m.z - H0[1]) * C1[1], w = (m.x - H0[0]) * W[0] + (m.z - H0[1]) * W[1]; this._trail(); this.at1 = [c, w]; if (this.S.ashes && !this.lit) this.S.ashes.over = smooth(LID[0], LID[1], P.pos.y);
     const on = this.boats.filter(b => b && b.state !== 'down').length; f.total = 3; f.done = on; f.failed = 3 - on >= this.pick({ easy: 3, normal: 2, hard: 2 }) ? 'boats' : undefined; if (P.pos.y > 610 && this.pt > 2) this.once('a64High', 6, 0, 7);
+    if (n < (this.was?.at ?? 0)) return;
     // (the lamp in the next gap: that is where he goes, and where they hold to when he leaves them)
     const g = GAPS[Math.min(this.next, 4)]; this.guide = this.next < 5 ? cw(...g) : cw(...OUT); if (n > 0 && this.next < 5 && c > g[0] + 120 && Math.abs(w - g[1]) < 1500) { this.next++; if (this.next < 5) this.tell.toast(['', 'First gap', 'Second gap', 'Third gap', 'Fourth gap'][this.next], 'good'); }
     if (n === 0) {
@@ -215,7 +216,7 @@ export class FollowLights extends Holm {
   }
   kill(e, how) { super.kill(e, how); const i = this.foes.indexOf(e); if (i >= 0) this.foes.splice(i, 1); }
   rows() { const on = this.boats.filter(b => b && b.state !== 'down').length; return [...(this.lit ? [['Flying boats out', `${on} of 3`, on * 1500]] : []), ...(!this.lit ? [] : this.times ? [['Lost sight of you', String(this.times), -Math.min(5, this.times) * 120]] : [['Never lost sight of you', '', 900]]), ...(this.took ? [['Found Drover Three', '', 600]] : []), ...this.mercy()]; }
-  keep() { return { ...super.keep(), gone: [...this.gone], times: this.times, next: this.next, took: this.took }; }
+  keep() { return { ...super.keep(), gone: [...this.gone], times: this.times, next: this.next, took: this.took, at: Math.min(4, this.phase + 1) }; }
   tellTest() { return `next ${this.next} c ${Math.round(this.at1?.[0] ?? 0)} w ${Math.round(this.at1?.[1] ?? 0)} held ${this.held.toFixed(1)}${this.blind ? ' BLIND' : ''} ${this.boats.map(b => (b ? `${b.state}${Math.round(b.f.hp)}/${Math.round(b.f.dist)}${b.ash > 0 ? 'ash' + b.ash.toFixed(1) : ''}` : '-')).join(' ')}`; }
   release() { super.release(); this._lanterns(false); this.S.ashWalls?.clear?.(); this.S.ashes?.ask?.(false); this.banks.length = 0; for (const b of this.boats) if (b?.f) { const f = b.f; f.pilot = null; f.duck = null; f.k = b.was.k; f.name = b.was.name; f.tag = f.tagHit = null; } this.boats.length = 0; }
 }
