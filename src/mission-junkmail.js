@@ -57,7 +57,7 @@ export class JunkMail extends Charterlands {
     if (n === 2) { const k = this.pick({ easy: 2, normal: 3, hard: 4 }), p = O(1700, 8900); this.jets2 = this.come(k, 'fighter', p.x, p.z, 900, null, { hold: 5, gap: 140, tough: this.pick({ easy: 0.5, normal: 0.65, hard: 0.9 }) }); this.after3(6, () => this.once('w83Cans', 5, 0, 6)); }
     if (n >= 3 && !this.turned) { this.turned = true; WIND.set(...TURNED, 4); } if (n === 3) { this.after3(6.5, () => this.once('b83Hat', 6, 0, 6)); this.after3(14, () => this.once('b83Lower', 6, 0, 6)); }
     if (n === 5) { this.fence.add?.(AWAKE); this.after3(7, () => this.once('a83Flak', 8, 0, 7)); this.after3(13, () => this.once('w83Nuts', 7, 0, 7)); this.after3(9, () => { const p = O(6400, 6300), k = this.pick({ easy: 1, normal: 2, hard: 2 }); this.jets2.push(...this.come(k, 'fighter', p.x, p.z, 260, null, { hold: 4, gap: 160, tough: this.pick({ easy: 0.45, normal: 0.55, hard: 0.85 }) })); this._row([0, 1]); this.tell.toast('Two of them got off the ground', 'warn'); }); }
-    if (n === 6) { for (const e of this.jets2) if (e.alive && !this.leaving.has(e)) this.home(e, 1, 0.3); this.fence.quiet?.(AWAKE); this.after3(0.6, () => this.once('e83Pay', 8, 0, 6)); this.after3(5.5, () => this.once('a83Start', 8, 0, 7)); this.after3(11.5, () => this.once('v83Mechanics', 6, 0, 5)); this.after3(15.5, () => this.once('b83Bye', 7, 0, 6)); }
+    if (n === 6) { for (const e of this.jets2) if (e.alive && !this.leaving.has(e)) this.home(e, 1, 0.3); this.fence.quiet?.(AWAKE); this.after3(0.6, () => this.once('e83Pay', 8, 0, 6)); this.after3(5.5, () => { this.once('a83Start', 8, 0, 7); this._apron(); }); this.after3(11.5, () => this.once('v83Mechanics', 6, 0, 5)); this.after3(15.5, () => this.once('b83Bye', 7, 0, 6)); }
   }
   // where it would come down if he let go now
   _aim(m) {
@@ -96,6 +96,11 @@ export class JunkMail extends Charterlands {
   _row(gone) { const R = this.thing('parade'); if (R?.show) for (let i = 0; i < (R.row?.length ?? 6); i++) R.show(i, !gone.includes(i)); }
   // one short look at what has come down: sheets on the roofs, people with their arms up. Not while anybody is after him; any button ends it (src/boss.js, glimpse)
   _look(t, s) { const G = this.tell.boss?.(); if (!G?.glimpse || this.C.player.dead || G.film) return; for (const e of this.C.enemies) if (e.alive && !e.site && !e.friend && !this.leaving.has(e) && this.far(e.pos) < 5000) return; const c = this.world(t.x, t.z, 0, _v).clone(), y = this.land(c.x, c.z), a = Math.atan2(WIND.z, WIND.x) + 2.5, d = 250 + t.r * 0.25, eye = new THREE.Vector3(c.x + Math.cos(a) * d, y + 88, c.z + Math.sin(a) * d); eye.y = Math.max(eye.y, this.land(eye.x, eye.z) + 60); G.glimpse({ s, eye, at: new THREE.Vector3(c.x, y + 22, c.z), fov: 56 }); }
+  // the payoff: their own row of six. Two places are empty, four aircraft stand there under the paper, and the mechanics read
+  _apron() {
+    const G = this.tell.boss?.(), R = this.thing('parade')?.row; if (!G?.glimpse || !R?.length || this.C.player.dead || G.film) return; const stay = R.slice(2), mx = stay.reduce((a, r) => a + r.x, 0) / stay.length, mz = stay.reduce((a, r) => a + r.z, 0) / stay.length, mid = this.world(mx, mz, 0, new THREE.Vector3()), y = this.land(mid.x, mid.z), c = Math.cos(PARADE.a), n = Math.sin(PARADE.a), spot = (u, v, h) => new THREE.Vector3(mid.x + c * u - n * v, y + h, mid.z + n * u + c * v);
+    this.crowds.push({ x: mid.x, z: mid.z, y, r: 62, t: 1.5, base: true }); if (this.crowds.length > 3) this.crowds.shift(); G.glimpse({ s: 3.8, eye: spot(-78, -96, 21), at: spot(8, 6, 5), fov: 46 });
+  }
   // it's come down where people live: out they run
   _read(c) {
     const t = c.town, p = this.world(t.x, t.z, 0, _v); const i = TOWNS.indexOf(t); this.crowds.push({ x: p.x, z: p.z, y: this.land(p.x, p.z), r: t.r, t: 0, base: !!t.base }); if (this.crowds.length > 3) this.crowds.shift();
