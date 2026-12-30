@@ -47,6 +47,9 @@ export const OF_LAND = {
   peaks: ['ridgeLoop', 'alpLoop', 'yardLoop', 'stepLoop', 'ropewayLoop', 'blizzardLoop', 'haltLoop', 'quarryLoop', 'snowWalk', 'trainLoop', 'tunnelLoop', 'floodLoop', 'valleySiren', 'keeperTrain', 'railsSing', 'keeperClock',
     'gliderPass', 'cloudBurst', 'ropeCut', 'jackdaws', 'eagleCry', 'trainWhistle', 'trainCrash', 'steelBreaks', 'rockDoor', 'oldPhone', 'trainFar', 'damGroan', 'weightFall', 'sluiceOpen', 'crestBlast', 'keeperVents', 'bucketDown',
     'clocksStop', 'monkBell', 'rockFall', 'damBreak', 'keeperGun', 'keeperSlide', 'keeperHorn', 'keeperBrakes', 'bombClock'],
+  fire: ['lavaLoop', 'lakeLoop', 'steamLoop', 'ashLoop', 'mountainLoop', 'curtainLoop', 'foundryLoop', 'quayLoop', 'holmLoop', 'bellowsLoop', 'tongueLoop', 'lumpLoop', 'eruption', 'eruptionFar', 'rumbleUp', 'bombFall', 'bombHit',
+    'bankBreaks', 'ironGate', 'seaJet', 'islandRise', 'seamOpens', 'staticBuilds', 'dryBolt', 'engineCough', 'heatWarn', 'heatTick', 'probeDrop', 'drumScratch', 'freighterHorn', 'birdsLeave', 'bellowsIn', 'bellowsShot', 'bellowsRise',
+    'bellowsVoice', 'scaffoldsFall', 'lungBursts', 'bellowsSwallow', 'whiteColumn', 'lumpBreaks', 'lumpSplash', 'shipGroan', 'chainSnap', 'ringRoll', 'ringSplash', 'flareUp', 'thunderClose', 'steamPuff', 'jawsOpen', 'gullsUp'],
 };
 const LANDS = new Set(Object.values(OF_LAND).flat());
 export const everywhere = name => !LANDS.has(name);
@@ -76,8 +79,9 @@ export function packsFor(mission) {
 // effects and lines, one after another when nothing else is going on; `music`, by the kind of scene, a track when it has first been played.
 export function offlineList() {
   const v = p => (PACKS[p] ?? []).map(f => `${BASE}voice/${f}.mp3`), m = k => (MUSIC[k] ? Object.values(MUSIC[k]) : []).map(t => `${BASE}music/${t[0]}.mp3`);
-  return { now: [...Object.values(SFX).flatMap(s => s.files.map(f => `${BASE}sfx/${f}.mp3`)), ...v('any'), ...m('sting'), ...m('title'), ...m('fight').slice(0, 1)],
-    later: Object.keys(PACKS).filter(p => p !== 'any').flatMap(v), music: Object.fromEntries(Object.keys(MUSIC).map(k => [k, m(k)])) };
+  const sfx = ok => Object.keys(SFX).filter(ok).flatMap(k => SFX[k].files.map(f => `${BASE}sfx/${f}.mp3`));      // (what sounds in one country only comes later: round 43)
+  return { now: [...sfx(everywhere), ...v('any'), ...m('sting'), ...m('title'), ...m('fight').slice(0, 1)],
+    later: [...Object.keys(PACKS).filter(p => p !== 'any').flatMap(v), ...sfx(k => !everywhere(k))], music: Object.fromEntries(Object.keys(MUSIC).map(k => [k, m(k)])) };
 }
 
 const FRESH = 6;          // seconds: what was asked for since then is wanted still
