@@ -18,7 +18,7 @@ export const BORN = {
   brief: ['a65Brief1', 'v65Brief2', 't65Brief3'],
   expect: 'A wall of flak: keep turning. And watch the water. Where it goes white, get out: four seconds later it goes up, a mile high.',
   suits: { by: 'strike', text: 'One that hits ships hard. Bombs and rockets are worth bringing.' },
-  lives: 5, par: 260, ranks: { S: 9800, A: 8200, B: 6000, easy: { S: 8000, A: 6800, B: 4800 }, hard: { S: 11000, A: 9200, B: 6800 } },
+  lives: 4, par: 260, ranks: { S: 8600, A: 7300, B: 5400, easy: { S: 6900, A: 6000, B: 4500 }, hard: { S: 8600, A: 7000, B: 4800 } },
   hints: { down: 'Never fly over white water. And don\'t come at the ships in a straight line.' },
   goal: { island: 'The Shallows', reach: 9000 },
   start: { at: { ...U(-6200, 5200), y: 900, toward: U(-1500, 0) } },
@@ -91,7 +91,7 @@ export class Born extends Holm {
   _seas(dt, n) {
     if ((this.jetT = (this.jetT ?? this.pick({ easy: 20, normal: 15, hard: 11 })) - dt) <= 0) {
       this.jetT = this.pick({ easy: 8.5, normal: 6.4, hard: 4.8 }) * (n >= 3 ? 1.7 : 1) * (0.8 + 0.4 * Math.random()); const P = this.C.player, alive = this.ships.filter(s => s.e.alive && s.state !== 'gone'), low = P.pos.y < 700, him = !P.dead && low && Math.random() < 0.5;
-      let p; if (him) { const l = Math.hypot(P.vel.x, P.vel.z) || 1; p = _v.copy(P.pos).addScaledVector(P.vel, this.pick({ easy: 6, normal: 5.2, hard: 4.6 })); const e = rnd(170); p.x += -P.vel.z / l * e; p.z += P.vel.x / l * e; } else if (n === 0 && alive.length) { const e = alive[Math.floor(Math.random() * alive.length)].e, k = this.nj === 3 || this.nj === 6 ? 40 : 330 + 260 * Math.random(), a = Math.random() * 6.283; p = _v.set(e.pos.x + e.fwd.x * SAIL * 4.5 + Math.cos(a) * k, 0, e.pos.z + e.fwd.z * SAIL * 4.5 + Math.sin(a) * k); } else { const a = Math.random() * 6.283, k = n >= 3 ? 1000 + 900 * Math.random() : 420 + 800 * Math.random(), q = U(this.ship.a + Math.cos(a) * k, Math.sin(a) * k); p = this.here(q.x, q.z, 0, _v); }
+      let p; if (him) { const l = Math.hypot(P.vel.x, P.vel.z) || 1; p = _v.copy(P.pos).addScaledVector(P.vel, this.pick({ easy: 6, normal: 5.2, hard: 4.6 })); const e = rnd(170); p.x += -P.vel.z / l * e; p.z += P.vel.x / l * e; } else if (n === 0 && alive.length) { const e = alive[Math.floor(Math.random() * alive.length)].e, k = this.nj === 3 || this.nj === 6 || this.pt > 110 ? 40 : 330 + 260 * Math.random(), a = Math.random() * 6.283; p = _v.set(e.pos.x + e.fwd.x * SAIL * 4.5 + Math.cos(a) * k, 0, e.pos.z + e.fwd.z * SAIL * 4.5 + Math.sin(a) * k); } else { const a = Math.random() * 6.283, k = n >= 3 ? 1000 + 900 * Math.random() : 420 + 800 * Math.random(), q = U(this.ship.a + Math.cos(a) * k, Math.sin(a) * k); p = this.here(q.x, q.z, 0, _v); }
       if (this.C.ground && this.C.ground(p.x, p.z) > 0) return; this.nj = (this.nj ?? 0) + 1; this._jet(p.clone(), 520 + 260 * Math.random()); if (this.nj === 1) { this.once('t65White', 9, 0, 6); this.tell.toast('White water: get away from it', 'bad'); } else if (this.nj === 2) this.once('w65Mine', 7, 4.6, 7);
     }
     const P = this.C.player; for (const j of this.jetsUp) { j.t -= dt; if (j.t <= 0 && !j.done) { j.done = true; this.tell.boom?.(_v.set(j.x, 40, j.z), 1.1, 'bigBoom'); if (!j.v) for (const s of this.ships) if (s.e.alive && this.far(s.e.pos, j) < 190) this.C._hitEnemy?.(s.e, 260, 'missile', this.nobody ??= { friend: true, name: 'The sea', kills: 0, alive: true, pos: s.e.pos }); }
@@ -102,7 +102,7 @@ export class Born extends Holm {
   _flak(dt, n) { const P = this.C.player; if (P.dead || n > 1 && n !== 3) return; const q = this.on(0, 0, 30, _v), d = this.far(q), on = n === 0 ? this.ships.filter(s => s.e.alive && s.state === 'sail').length : this.guns.filter(r => !r.dead && !r.hid).length; if (!on || d > 5200) return; if ((this.fk = (this.fk ?? 0) - dt) > 0) return; this.fk = 0.75 / on * (0.5 + Math.random()); const l = Math.max(1, P.vel.length()), a = 260 + 520 * Math.random(); _w.copy(P.pos).addScaledVector(P.vel, a / l); _w.x += rnd(230); _w.y = Math.max(60, _w.y + rnd(150)); _w.z += rnd(230); this.C._spawn?.('flak', _w, 0, 0, 0, 2.6, 5, 15); this.C._spawn?.('flash', _w, 0, 0, 0, 0.1, 5, 9); }
 
   begin(n) {
-    if (!this.laid) { this.laid = true; this._lay(n); }
+    const from = this.was?.at ?? 0; if (!this.laid) { this.laid = true; this._lay(Math.max(n, from)); } if (n < from) return;          // (taken up again, the run stands two seconds in the part before)
     if (n === 0) { this.after3(5, () => this.once('w65Flak', 6, 0, 8)); this.after3(11, () => this.once('f65Hello', 6, 0, 9)); }
     if (n === 1) { for (const s of this.ships) if (s.e.alive) this._flee(s); if (!this.guns.length) this._guns(1); for (const r of this.guns) this.hide(r, false); this.once('t65Boil', 7, 2.5, 10); }
     if (n === 2) this._rise(); if (n === 3) { if (!this.crater) { this.crater = true; const V = this.S.volcano, q = this.here(0, 0, 0, _v); try { V?.fountain?.({ x: q.x, z: q.z, y: 78, high: 130, wide: 26, secs: 1e4 }); V?.steam?.({ x: q.x, z: q.z, y: 90, high: 620, r0: 46, pale: 0.35 }); } catch { /* only a sight less */ } } this._born(1); this._settle(1); if (!this.chains.length) this._chainsUp(); if (!this.guns.some(r => !r.dead && !r.hid)) this._guns(3); this._ride(); this.once('w65Ship', 8, 0.4, 7); this.after3(6, () => this.once('a65Chains', 7, 0, 9)); this.after3(this.pick({ easy: 24, normal: 15, hard: 9 }), () => { const p = U(4200, 5200); this.come(this.pick({ easy: 1, normal: 2, hard: 3 }), 'fighter', p.x, p.z, 900, U(0, 0), { hold: 6 }); this.tell.toast('Fighters, from the quay', 'bad'); this.once('v65Jets', 6, 0.3, 8); }); }
@@ -115,9 +115,9 @@ export class Born extends Holm {
     const P = this.C.player; this.riseT = 0; for (const r of this.guns) if (!r.dead) this.hide(r); this.once('t65Up', 9, 0.6, 8); for (const [i, a] of [0.3, 1.5, 2.6, 3.7, 4.8, 5.9].entries()) this.after3(0.2 + 0.55 * i, () => { const q = this.here(Math.cos(a) * 780, Math.sin(a) * 780, 0, new THREE.Vector3()); this._jet(q, 560 + 60 * i, 0.9); });
     const B = this.tell.boss?.(), F = this.C.flight; if (!B?.glimpse || P.dead || !F?._sync) return;
     // (he is put beside her, flying past her side in the sun, fourteen hundred metres off; the eye flies with him)
-    const p = U(-850, REST - 1250), q = this.here(p.x, p.z, 230, _v); F.pos.copy(q); F.heading = HEAD; F.pitch = 0; F.bank = 0; F.speed = 215; F._sync(); this.at9 = this.on(0, 0, 40, new THREE.Vector3()); this.eye9 = new THREE.Vector3(); this._eye(); if (B.glimpse({ s: UP - 1.2, eye: this.eye9, at: this.at9, fov: 40 })) this.film = B;
+    const p = U(-850, REST - 1250), q = this.here(p.x, p.z, 230, _v); F.pos.copy(q); F.heading = HEAD; F.pitch = 0; F.bank = 0; F.speed = 215; F._sync(); this.at9 = this.on(0, 0, 40, new THREE.Vector3()); this.eye9 = new THREE.Vector3(); this._eye(); if (B.glimpse({ s: UP - 1.2, eye: this.eye9, at: this.at9, fov: 38 })) this.film = B;
   }
-  _eye() { const P = this.C.player, w = SIDE; this.eye9.set(P.pos.x - w[0] * 38 - WAY[0] * 26, P.pos.y + 8, P.pos.z - w[1] * 38 - WAY[1] * 26); if (this.film?.film?.eye) this.film.film.eye.copy(this.eye9); }
+  _eye() { const P = this.C.player, dx = this.at9.x - P.pos.x, dz = this.at9.z - P.pos.z, l = Math.hypot(dx, dz) || 1, x = dx / l, z = dz / l; this.eye9.set(P.pos.x - x * 52 - z * 15, P.pos.y + 11, P.pos.z - z * 52 + x * 15); if (this.film?.film?.eye) this.film.film.eye.copy(this.eye9); }
   // how she lies as the ground takes her: flat on the water, then up with it, leaning back and over
   _settle(k) { const s = this.ship, g = this._ground(); s.v = 0; s.b = REST; s.y = Math.max(0, g + 6 * smooth(0.02, 0.2, k)); s.heel = -0.13 * smooth(0.25, 0.95, k) + 0.02 * Math.sin(k * 9) * (1 - k); s.tip = 0.13 * smooth(0.10, 0.55, k) - 0.075 * smooth(0.6, 1, k); }
   _pour(dt, k) {
@@ -140,7 +140,7 @@ export class Born extends Holm {
   step(dt, n, run) {
     const f = this.facts, C = this.C, P = C.player, s = this.ship; void run;
     if (n <= 1) { if (n === 0 || s.a < -2) { s.v = clamp(-s.a * 0.09, 0, n === 0 ? SAIL : 16); if (n === 0 && s.a > -320) s.v = Math.min(s.v, 3); s.a += s.v * dt; s.b = REST * smooth(-1300, -200, s.a); } }
-    this._ride(); this._picture(); this._seas(dt, n); this._flak(dt, n); this._touch(dt);
+    this._ride(); this._picture(); if (n < (this.was?.at ?? 0)) return; this._seas(dt, n); this._flak(dt, n); this._touch(dt);
     if (n === 0) {
       let done = 0; for (const q of this.ships) { if (q.state === 'sail' && !q.e.alive) { q.state = 'sunk'; if (!q.mine) { this.bySea++; this.once('w65Sea', 7, 0.6, 7); } else this.sunk++; this.tell.toast('Escort down', 'good'); } if (q.state !== 'sail') done++; }
       if (done >= 2 && !this.ran) { this.ran = true; for (const q of this.ships) if (q.state === 'sail') this._flee(q); this.once('v65Run', 7, 1.2, 8); this.ranT = 0; } if (this.ran) this.ranT += dt; f.total = this.ships.length || 4; f.done = Math.min(f.total, done); f.complete = this.ran && this.ranT > 2.5 || !this.ships.length; if (this.pt > 3 && this.pt < 60) this.once('a65Ships', 5, 18, 8); return;
@@ -164,7 +164,7 @@ export class Born extends Holm {
     if (n === 3) { const r = this.chains.find(r => !r.dead); if (r && this.far(r.e.pos) > 2600) put(r.e.pos.x, r.e.pos.y, r.e.pos.z, 'The ring'); }
   }
   rows() { return [...(this.sunk ? [['Escorts sunk', String(this.sunk), this.sunk * 500]] : []), ...(this.bySea ? [['Sunk by the sea', String(this.bySea), 0]] : []), ...(this.gunsN ? [['Deck guns', String(this.gunsN), this.gunsN * 200]] : []), ...(this.phase >= 4 ? [['The ring', 'in the sea', 2500]] : []), ...(this.hoop ? [['Through the ring', this.hoop > 1 ? String(this.hoop) : '', Math.min(3, this.hoop) * 700]] : []), ...this.mercy()]; }
-  keep() { return { ...super.keep(), sunk: this.sunk, bySea: this.bySea, gunsN: this.gunsN, wet: this.wet, hoop: this.hoop }; }
+  keep() { return { ...super.keep(), sunk: this.sunk, bySea: this.bySea, gunsN: this.gunsN, wet: this.wet, hoop: this.hoop, at: Math.min(4, this.phase + 1) }; }
   tellTest() { return `ship ${Math.round(this.ship.a)} y ${Math.round(this.ship.y)} k ${this.k.toFixed(2)} escorts ${this.ships.map(q => q.state[0] + Math.round(q.e.hp)).join(' ')} guns ${this.guns.map(r => (r.dead ? '-' : Math.round(r.e.hp))).join(' ')} chains ${this.chains.map(r => (r.dead ? '-' : Math.round(r.e.hp))).join(' ')} jets ${this.jetsUp.length} ring ${this.ring ? Math.round(this.ring.d) + '/' + Math.round(this.ring.y) : '-'}`; }
   release() { super.release(); const B = this.S.boats; for (const b of [this.boat, this.hoopB]) if (b) B?.drop?.(b); this.boat = this.hoopB = null; for (const s of this.ships) if (s.e.alive) this.C.remove?.(s.e); this.ships.length = 0; this._born(0); }
 }
