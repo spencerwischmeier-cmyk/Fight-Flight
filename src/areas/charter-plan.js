@@ -55,13 +55,14 @@ export const margin = (x, z) => smooth(-8800, -13500, x + 700 * noise(z / 4200, 
 /** three long low rises that lie across the Payroll Line: it goes through them in cuttings. l, w: halves */
 export const RISES = [[-1380, 4470, 1500, 330, 1.35, 32], [-6050, 7260, 1700, 380, 0.75, 30], [-13200, 11530, 1900, 420, 1.15, 40]].map(([x, z, l, w, a, high]) => ({ x, z, l, w, a, high, c: Math.cos(a), s: Math.sin(a) }));
 export function lie(x, z, plain) {
-  const r = noise(x / 2300, z / 2300 + 5) * 26 + noise(x / 830 + 9, z / 830) * 9; let h = 31 + r;
+  const r = noise(x / 2300, z / 2300 + 5) * 32 + noise(x / 830 + 9, z / 830) * 15; let h = 31 + r; lie.low = 0.62 * smooth(-1, -16, r);
   if (!plain) for (let i = 0; i < 3; i++) { const q = RISES[i], dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz > 4.4e6) continue; const u = (dx * q.c + dz * q.s) / q.l, v = (dz * q.c - dx * q.s) / q.w, d = u * u + v * v; if (d < 1) h += q.high * (1 - d) * (1 - d) * (1 + 0.25 * noise(x / 300, z / 300)); }
-  let m = margin(x, z); if (m > 0) { if (z > 6000) m *= 1 - 0.82 * smooth(3300, 500, seg(x, z, -8600, 8783, -17000, 13800)); const a = noise(x / 2900 + 3, z / 2900 + 1), b = 1 - 2 * Math.abs(noise(x / 1900 + 11, z / 1900 + 4)), c = noise(x / 760, z / 760 + 8); h += m * (74 + 150 * a + 66 * b + 26 * c); }
-  const n = smooth(-10200, -17600, z + 900 * noise(x / 3300, 8.1)); if (n > 0) { const q = 1 - 2 * Math.abs(noise(x / 3100 + 2, z / 3100 + 6)), p = noise(x / 1250 + 7, z / 1250); h += n * (330 + 300 * q + 95 * p); }
+  let m = margin(x, z); if (m > 0) { if (z > 6000) m *= 1 - 0.82 * smooth(3300, 500, seg(x, z, -8600, 8783, -17000, 13800)); const a = noise(x / 2900 + 3, z / 2900 + 1), b = 1 - 2 * Math.abs(noise(x / 1900 + 11, z / 1900 + 4)), c = noise(x / 760, z / 760 + 8); h += m * (74 + 150 * a + 66 * b + 26 * c); lie.low = Math.max(lie.low * (1 - m), m * smooth(44, -26, 150 * a + 66 * b + 40 * c)); }
+  const n = smooth(-10200, -17600, z + 900 * noise(x / 3300, 8.1)); if (n > 0) { const q = 1 - 2 * Math.abs(noise(x / 3100 + 2, z / 3100 + 6)), p = noise(x / 1250 + 7, z / 1250); h += n * (330 + 300 * q + 95 * p); lie.low = Math.max(lie.low * (1 - n), n * 0.8 * smooth(80, -80, 300 * q + 95 * p)); }
   const s = smooth(3300, 700, Math.hypot(x + 18300, z - 14900)); if (s > 0) h += s * 190;
   return h < 13 ? 13 + (h - 13) * 0.15 : h;
 }
+lie.low = 0;      // (is it a hollow there? 0 to 1: where the mist lies)
 
 // ---- the railways. `points`: [x, z, y]: y is the top of the RAILS over the sea; `line`: a point about every 25 m. `bank`: how high the bank stands over the fields where they are level (where a rise is in the way: a cutting). `wide`: the whole bed
 const level1 = (P, bank, far = 48) => { const L = through(P, 25), n = L.length, raw = L.map(p => p[2] ?? lie(p[0], p[1], true) + bank), out = new Float64Array(n); for (let i = 0; i < n; i++) { let s = 0, w = 0; for (let j = -far; j <= far; j++) { const k = 1 - Math.abs(j) / (far + 1), q = clamp(i + j, 0, n - 1); s += raw[q] * k; w += k; } out[i] = s / w; } L.forEach((p, i) => { p[2] = out[i]; }); return L; };
@@ -187,7 +188,7 @@ for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) { const I = i - 14, J 
   let a = 0.55 * noise(x / 9000 + 3, z / 9000) * 2 + 0.30 * (hash(I, J, 3) - 0.5), m = 1500; for (const r of ROADS) { const d = seg(x, z, r.x0, r.z0, r.x1, r.z1); if (d < m) { m = d; a = r.a; } } { const r = RAILS[1], d = seg(x, z, 4600, 900, -17000, 13800); if (d < m && d < 1300) a = Math.atan2(12900, -21600); }
   if (hash(I, J, 4) < 0.42) a += Math.PI / 2; a = a % Math.PI; if (a < 0) a += Math.PI;
   const flat = x > FLATS.x0 - 500 && x < FLATS.x1 + 700 && z > FLATS.z0 - 300 && z < FLATS.z1 + 1200, near = VILLAGES.some(v => Math.hypot(v.x - x, v.z - z) < 900 + v.r), kind = flat ? 1 : near ? 2 : x < -8000 || z < -9500 ? 3 : 0;
-  PAR.push({ n: j * PN + i, i: I, j: J, x, z, a, c: Math.cos(a), s: Math.sin(a), kind, wide: flat ? 190 + 90 * hash(I, J, 5) : (near ? 62 : 84) + 66 * hash(I, J, 5), long: flat ? 1150 : 520 + 420 * hash(I, J, 6) }); }
+  PAR.push({ n: j * PN + i, i: I, j: J, x, z, a, c: Math.cos(a), s: Math.sin(a), kind, wide: flat ? 190 + 90 * hash(I, J, 5) : near ? 58 + 50 * hash(I, J, 5) : 66 + 190 * hash(I, J, 5) ** 2.2, long: flat ? 1150 : 400 + 700 * hash(I, J, 6) }); }
 export const PARISHES = PAR;
 const parAt = (i, j) => PAR[clamp(j + 14, 0, PN - 1) * PN + clamp(i + 14, 0, PN - 1)];
 const F = { p: null, kind: 0, name: '', a: 0, i: 0, j: 0, id: 0, u: 0, v: 0, w: 0, l: 0, side: 0, end: 0, border: 0, edge: 0, seed: 0, x: 0, z: 0 };
@@ -210,7 +211,7 @@ export function fieldAt(x, z) {
   const row = n * 64 + j + 32; let i = Math.floor(v / p.wide + 0.5), c0 = cut(row, i, p.wide, 8); if (v < c0) { i--; c0 = cut(row, i, p.wide, 8); } const c1 = cut(row, i + 1, p.wide, 8);
   F.i = i; F.j = j; F.u = u; F.v = v; F.a = p.a; F.w = c1 - c0; F.l = b1 - b0; F.side = Math.min(v - c0, c1 - v); F.end = Math.min(u - b0, b1 - u); F.edge = Math.min(F.side, F.end, F.border); F.seed = hash(row, i, 9); F.id = row * 256 + i + 128;
   const mu = (b0 + b1) / 2, mv = (c0 + c1) / 2; F.x = p.x + mu * p.c - mv * p.s; F.z = p.z + mu * p.s + mv * p.c;
-  const k = F.id === F.was ? F.wood : (F.wood = woods(F.x, F.z) > 0.30 + 0.4 * hash(row, i, 10)); F.was = F.id; F.kind = k ? 9 : TURNS[p.kind][(i * 5 + Math.floor(hash(row, 0, 11) * 16)) & 15]; F.name = KINDS[F.kind]; return F;
+  const k = F.id === F.was ? F.wood : (F.wood = hash(row, i, 12) > 0.045 && woods(F.x, F.z) > 0.30 + 0.4 * hash(row, i, 10)); F.was = F.id; F.kind = k ? 9 : TURNS[p.kind][(i * 5 + Math.floor(hash(row, 0, 11) * 16)) & 15]; F.name = KINDS[F.kind]; return F;
 }
 F.was = -1; F.wood = false;
 /** round clumps of oak and beech in the fields besides: [x, z, r] */
