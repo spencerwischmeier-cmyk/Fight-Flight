@@ -110,7 +110,7 @@ export class FollowLights extends Holm {
     if (b.state === 'moored' || b.state === 'run' || b.state === 'down' && f.pos.y < 40) { this._water(b, f, dt); return; }
     if (b.state === 'down') { C._fly(f, _a.set(f.pos.x + f.fwd.x * 900, 8, f.pos.z + f.fwd.z * 900), 0.12, 110, dt); f.pos.y = Math.max(5, f.pos.y - 14 * dt); C._pose?.(f); return; }
     // the ash: it eats their engines
-    const a = this.ash(m, f.pos.y); b.ash = a > 0.35 ? b.ash + dt : Math.max(0, b.ash - 0.7 * dt); if (b.ash > 2.5 && !this.wait) { f.hp -= f.maxHp * this.pick({ easy: 0.014, normal: 0.020, hard: 0.026 }) * a * dt; if ((b.sm = (b.sm ?? 0) - dt) <= 0) { b.sm = 0.25; this.smoke(_w.copy(f.pos), 0.6, 2); } if (b.state !== 'stray' && (this.phase > 1 || this.pt > 19)) this.once('d64Ash', 7, 0, 7); }
+    const a = this.ash(m, f.pos.y); b.ash = a > 0.35 ? b.ash + dt : Math.max(0, b.ash - 0.7 * dt); if (b.ash > 2.5 && !this.wait) { f.hp -= f.maxHp * this.pick({ easy: 0.009, normal: 0.013, hard: 0.019 }) * a * dt; if ((b.sm = (b.sm ?? 0) - dt) <= 0) { b.sm = 0.25; this.smoke(_w.copy(f.pos), 0.6, 2); } if (b.state !== 'stray' && (this.phase > 1 || this.pt > 19)) this.once('d64Ash', 7, 0, 7); }
     let v = 190, to = _a;
     if (b.state === 'up') { const [x, z] = cw(3000, 60 * (b.i - 1)); this.world(x, z, 230 + 16 * b.i, to); v = clamp(b.t * 9 + 70, 70, 180); if (b.t > 14 && !this.seen) v = 150; }
     else if (b.state === 'stray') { const o = this.lost, q = b.t * 0.10; this.world(o.x + Math.cos(q) * 520, o.z + Math.sin(q) * 420, 330 + 40 * Math.sin(b.t * 0.3), to); v = b.t < 16 ? 250 : 150; f.hp = Math.max(f.hp, f.maxHp * 0.25); }
@@ -143,7 +143,7 @@ export class FollowLights extends Holm {
     if (sees && this.blind) { if (front > 0 && d < 1050 || d < 420) { this.blind = false; this.held = 0; for (const q of this._line()) q.q = undefined; this._again(); this.tell.toast('They\'ve got you again', 'good'); this.once('d64There', 7, 0, 7); } return; }
     if (P.dead) return; if (this.held <= 0 && !this.blind) { this.away = (this.away ?? 0) + dt; if (this.away < 0.5) return; this.held = this.N.hold; this.times++; const s = this.way.at(-1), r = this.way.at(-4) ?? this.way[0]; void s; void r; const l = Math.hypot(f.fwd.x, f.fwd.z) || 1; this.head = { x: f.fwd.x / l, z: f.fwd.z / l }; if (this.guide) { const m = this.map(f.pos, {}), gx = this.guide[0] - m.x, gz = this.guide[1] - m.z, q = Math.hypot(gx, gz) || 1; if ((gx * f.fwd.x + gz * f.fwd.z) / q > 0.2) this.head = { x: gx / q, z: gz / q }; } this.tell.toast('They lost you: holding their heading', 'bad'); this.tell.say(this.phase === 2 ? 'd64Hold' : 'd64Lost', 6, 0, 5); return; }
     if (this.held > 0 && (this.held -= dt) <= 0) { this.held = 0; this.blind = true; this.blindT = 0; this.tell.toast('They\'re blind: get in front of them', 'bad'); this.tell.say('d64Blind', 8, 0, 6); }
-    if (this.blind) { this.blindT += dt; if (this.blindT > 14) for (const q of this._line()) q.f.hp -= q.f.maxHp * 0.012 * dt; }
+    if (this.blind) { this.blindT += dt; if (this.blindT > 14) for (const q of this._line()) q.f.hp -= q.f.maxHp * 0.009 * dt; }
   }
 
   // ---- lightning: somewhere in the walls all the time; and now and then on the way ahead, four seconds after the air begins to crackle there
