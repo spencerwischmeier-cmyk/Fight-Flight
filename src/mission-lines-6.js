@@ -137,9 +137,27 @@ Object.assign(LINES_SIX, {
 
 // ======================================================================== 66: On the Hour (SMOKE)
 Object.assign(LINES_SIX, {
-  a66Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a66Brief2: a('Look around, and come home.'),
-  a66Win: a('That\'s it for today. Come on home.'),
+  a66Brief1: a('Heavy bombers in armor are on their way to our boats on the beach. Missiles just bounce off.'),
+  t66Brief2: t('Old Smoke\'s going off like a clock now, down to the second. I\'ve never seen that. It\'s awful. I love it.'),
+  a66Brief3: a('So you\'re the bait. Bring them over the mountain on time, and don\'t be there yourself.'),
+  a66Go: a('Bombers from the north, headed for the beach. Get in front of them and let them see you.'),
+  a66Nose: a('Missiles won\'t do it, Ember One. Fly right across their noses.', 'calm, urging'),
+  t66Bait: t('He\'s on you! Okay, bring him to me. I mean, to the mountain. Not to me.', 'fast, thrilled'),
+  t66Thirty: t('Thirty seconds!', 'fast, clear'),
+  t66Ten: t('Ten seconds! Get out of there!', 'fast, louder'),
+  t66Now: t('Three, two, one!', 'counting, thrilled'),
+  t66Got: t('Oh, that\'s bad. That\'s so cool, but it\'s bad.', 'awed, laughing'),
+  t66More: t('Three in one go! I spilled my whole thermos!', 'laughing, breathless'),
+  t66Missed: t('Nobody home that time. It\'s fine, she\'ll go again in a minute.', 'quick, cheerful'),
+  w66Scratch: w('Did you see that? Your missile just bounced right off him.', 'surprised'),
+  w66All: w('They\'re all chasing you now. Hope you know where you\'re going.', 'dry, a little worried'),
+  v66Three: v('Three more, from both sides. They\'ve been told it was bad luck.'),
+  w66Fighters: w('They brought fighters this time. Watch your back.', 'quick'),
+  v66Four: v('Four now, in one line. Somebody over there is getting angry.'),
+  t66Early: t('Wait, no, no, scratch that, she\'s early! Go, go, go!', 'alarmed, very fast'),
+  a66Boats: a('They\'re hitting the boats. We can\'t take much of that.', 'tight'),
+  w66Look: w('All that armor, and a mountain sat on them.', 'awed, dry'),
+  a66Win: a('Sky\'s clear and the boats are fine. Tell Tremor she\'s hired.', 'dry, pleased'),
 });
 
 // ======================================================================== 67: The Curtain (LAND)
@@ -151,9 +169,24 @@ Object.assign(LINES_SIX, {
 
 // ======================================================================== 68: Dry Lightning (SMOKE)
 Object.assign(LINES_SIX, {
-  a68Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a68Brief2: a('Look around, and come home.'),
-  a68Win: a('That\'s it for today. Come on home.'),
+  a68Brief1: a('Clinker\'s in the ash cloud, right where our boats have to go through. No moon, no radar.'),
+  t68Brief2: t('But there\'s lightning in there, tons of it. When it flashes you see everything. For like half a second.'),
+  v68Brief3: v('They live in that smoke. They\'ll laugh at you. Let them, it tells me where they are.'),
+  a68Go: a('You\'re in it. Keep flying, wait for a flash, and remember where they were.'),
+  c68Hello: c('Look who came in. He can\'t see a thing. Not a thing.', 'three voices in one, amused'),
+  t68Fire: t('Shoot a missile at nothing! The trail pulls the lightning down. I read that in a book!', 'fast, thrilled'),
+  a68Seen: a('There he is. Lock him before he\'s gone again.', 'quick, quiet'),
+  c68Close: c('Behind you. No, behind you. No, really.', 'whispering, laughing'),
+  c68First: c('Hey. Where\'d Three go? Three? That\'s not funny.', 'laugh dying away'),
+  t68High: t('Lightning always goes for whoever\'s highest. So, you know, don\'t be highest!', 'fast, urgent'),
+  t68Static: t('Your needle\'s jumping! Get down, get down!', 'alarmed'),
+  w68Struck: w('That was you! You okay in there?', 'alarmed'),
+  t68Him: t('It hit him! It hit him and not you! Science!', 'overjoyed'),
+  c68Burn: c('I\'m lit up. He can see me. Everybody can see me.', 'suddenly serious'),
+  c68Last: c('Fine. Just me, then. Let\'s see you do this over the fire.', 'quiet, no laugh left'),
+  v68Lava: v('He\'s gone low over the lava. Look for something black against it.'),
+  c68Enough: c('Okay. Okay! That\'s enough. I\'m out of jokes.', 'tired, almost friendly'),
+  a68Win: a('That was the last of them. Come on out of there, there\'s a whole sky out here.', 'relieved'),
 });
 
 // ======================================================================== 69: Falling Weather (FORGE)
