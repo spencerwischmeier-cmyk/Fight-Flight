@@ -2616,7 +2616,7 @@ export class Combat {
       const p = L[k];
       if (p.alive) continue;
       this.partAt = k;
-      p.alive = true; p.kind = kind; p.age = 0; p.away = 0; p.life = life; p.s0 = s0; p.s1 = s1; p.seed = Math.random() * 7; p.ribbon = -1; p.puff = 0; p.rx = p.ry = p.rz = 0; p.down = p.wet = false; p.floor = this.floorNow; p.gx = this.slopeX; p.gz = this.slopeZ;
+      p.alive = true; p.kind = kind; p.age = 0; p.away = 0; p.life = life; p.s0 = s0; p.s1 = s1; p.seed = Math.random() * 7; p.ribbon = -1; p.puff = 0; p.dark = 1; p.rx = p.ry = p.rz = 0; p.down = p.wet = false; p.floor = this.floorNow; p.gx = this.slopeX; p.gz = this.slopeZ;
       p.pos.copy(pos); p.vel.set(vx, vy, vz);
       return p;
     }
@@ -2961,7 +2961,7 @@ export class Combat {
       }
       else if (p.kind === 'soot') {          // (lit from inside while the fire beside it burns)
         const h = p.puff ? 0 : Math.max(0, 1 - p.age * 1.4); r = 5 * h * h; g = 1.7 * h * h; b = 0.3 * h * h;          // (puff 1: what stays when the burst has thinned out: it comes up as that goes)
-        sm = p.puff ? 0.74 * clamp((p.age - 1.6) * 0.42, 0, 1) * Math.pow(1 - t, 0.9) : (p.life > 10 ? 0.9 * Math.pow(1 - t, 1.15) : 0.96 * Math.pow(1 - t, 0.65)) * Math.min(1, p.age * 5); sd = turned(p.seed, p.age * 0.016); sh = (p.puff ? 0.05 : 0.078) + (p.puff ? 0.07 : 0.12) * Math.min(1, p.age / 9); rag = p.puff ? 0.9 : 2 + 0.48 * Math.min(1, p.age / 5);          // (rag, past 2: how old and soft it has gone)
+        sm = p.puff ? 0.74 * clamp((p.age - 1.6) * 0.42, 0, 1) * Math.pow(1 - t, 0.9) : (p.life > 10 ? 0.9 * Math.pow(1 - t, 1.15) : 0.96 * Math.pow(1 - t, 0.65)) * Math.min(1, p.age * 5); sd = turned(p.seed, p.age * 0.016); sh = ((p.puff ? 0.05 : 0.078) + (p.puff ? 0.07 : 0.12) * Math.min(1, p.age / 9)) * p.dark; rag = p.puff ? 0.9 : 2 + 0.48 * Math.min(1, p.age / 5);          // (rag, past 2: how old and soft it has gone)
       }
       else if (p.kind === 'finger') {
         const h = p.down ? 0 : Math.max(0, 1 - p.age * 1.9); r = 11 * h * h; g = 3.9 * h * h; b = 0.6 * h * h; sm = (p.down ? (PICTURES.burst ? 0.66 : 0.96) : 0.86) * Math.min(1, p.age * 14) * Math.pow(1 - t, p.down ? 0.7 : 1.1); sh = p.down ? 0.085 : 0.10; rag = p.down ? 4.4 : 4.1;

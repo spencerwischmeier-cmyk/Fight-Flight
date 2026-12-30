@@ -28,9 +28,10 @@ void main() {
   { float wave = V * 14.0 / w * (1.0 - 0.75 * min(aLook.w, 1.0)); w *= 1.0 + 0.12 * sin(ph * 2.1) * smoothstep(0.7, 2.2, wave) + 0.08 * sin(ph * 4.7 + 1.3) * smoothstep(1.6, 4.0, wave); }      // (swellings no shorter than it is wide: shorter ones were the rings of a worm)
   // its head is round, and rolls out wider than what follows
   float R = w * 1.15, left = l1 - run, cap = aAge.x < aAge.z ? 1.0 : 0.0, round1 = left < R ? sqrt(max(1.0 - (1.0 - left / R) * (1.0 - left / R), 0.0)) : 1.0, q1 = (left - 1.0 * R) / (0.9 * R); w *= mix(1.0, round1, cap) * (1.0 + 0.34 * cap * exp(-q1 * q1) * (1.0 - aLook.w));
-  vec3 to = cameraPosition - p; float d0 = length(to); to /= d0; vec3 side = cross(along, to); float f = max(length(side), 1e-3); side /= f;
-  vec3 all = way(mix(B, A, 0.8)) - way(B), over1 = cross(all, cameraPosition - way(mix(B, A, 0.3))); over1 /= max(length(over1), 1e-3); if (dot(side, over1) < 0.0) side = -side; side = normalize(mix(over1, side, 0.35 + 0.65 * smoothstep(0.25, 0.7, f))); vec3 face = normalize(cross(side, along)); float hand = 1.0; if (dot(face, to) < 0.0) { face = -face; hand = -1.0; }      // (hand: or it would be seen from inside, and its triangles thrown away)
-  float endOn = 1.0 - smoothstep(0.30, 0.80, f), th = position.x * hand * mix(1.80, 3.14159, endOn);      // (looked at along its length all of the round is seen, not half of it)
+  /* (it bends in one plane, the wind's. What stands square to that plane, on the eye's side of it, is square to every piece of it: from there the half that is turned to the eye is found, and it can never flip over from one ring to the next. Found from the eye alone it did, whenever the smoke came toward him: torn shells) */
+  vec3 to = cameraPosition - p; float d0 = length(to); to /= d0; float f = length(cross(along, to)), endOn = 1.0 - smoothstep(0.30, 0.80, f);
+  vec3 b0 = normalize(vec3(-aBlow.y, 0.0, aBlow.x + 1e-4)); if (dot(cameraPosition - aFoot.xyz, b0) < 0.0) b0 = -b0; vec3 n0 = cross(along, b0); float turn0 = atan(dot(to, n0), max(dot(to, b0), 1e-4)) * smoothstep(0.10, 0.45, f);
+  vec3 face = b0 * cos(turn0) + n0 * sin(turn0), side = n0 * cos(turn0) - b0 * sin(turn0); vec2 down1 = normalize(cameraPosition.xz - aFoot.xz + 1e-3), wind1 = normalize(aBlow.xy + 1e-4); float lee = smoothstep(0.50, 0.88, dot(down1, wind1)) * step(0.5, aLook.x) * smoothstep(0.0, 1.0, (length(cameraPosition.xz - aFoot.xz) - 200.0) / 400.0), th = position.x * mix(1.80, 3.14159, max(endOn, lee));      /* (steam that comes toward him he looks into, as into a trumpet: the bend behind must have its back wall too, or the sky stood in the ring) */      /* (looked at along its length all of the round is seen, not half of it) */
   vec3 N = face * cos(th) + side * sin(th), T = side * cos(th) - face * sin(th);
   // the picture lies still on the smoke while the eye goes round it
   float az = atan(to.z, to.x) - aAge.w; az = aAge.w + az - 6.2831853 * floor(az / 6.2831853 + 0.5); float turn = dot(side, vec3(-to.z, 0.0, to.x)) > 0.0 ? 1.0 : -1.0;
@@ -39,7 +40,7 @@ void main() {
   float k = exp2(-L), h = textureLod(uBoil, vAt.xy * k + vec2(0.37, 0.61) * L + vAt.w, 4.0).a, h2 = textureLod(uBoil, vAt.xy * k * 0.5 + vec2(0.37, 0.61) * (L + 1.0) + vAt.w, 4.0).a; h = mix(h, h2, fr);
   float foot1 = smoothstep(0.0, 1.2, run / aFoot.w); p += N * w * (1.0 + (h - 0.44) * mix(0.95, 0.40, aLook.w) * foot1);
   vWide = w; vDist = length(cameraPosition - p); vec3 eye = (cameraPosition - p) / vDist; float old = max(smoothstep(0.22, 1.0, age / aAge.z), 0.92 * (1.0 - min(aLook.z, 1.0)));
-  vHow = vec4(dot(N, eye) + 0.55 * endOn, old, aLook.x, aLook.z * smoothstep(40.0 + 80.0 * aLook.w * step(0.5, aLook.x), mix(240.0 + 0.10 * w, 1100.0, min(aLook.w, 1.0) * step(0.5, aLook.x)), vDist) * (aAge.y > 0.0 ? smoothstep(-6.0, 14.0, age - B) : 1.0));
+  float x1 = dot(N, eye); N = normalize(N - 2.0 * min(x1, 0.0) * lee * eye); vHow = vec4(mix(x1, abs(x1), lee) + 0.55 * endOn, old, aLook.x, aLook.z * smoothstep(40.0 + 80.0 * aLook.w * step(0.5, aLook.x), mix(240.0 + 0.10 * w, 1100.0, min(aLook.w, 1.0) * step(0.5, aLook.x)), vDist) * (aAge.y > 0.0 ? smoothstep(-6.0, 14.0, age - B) : 1.0));
   vEnd = vec4(run / (aFoot.w * 3.4), aLook.y, aLook.w, risen / (0.4 * aFoot.w));
   vSun = vec3(dot(uSunDir, T), dot(uSunDir, along), dot(uSunDir, N)); vUp = vec3(T.y, along.y, N.y);
   float thin1 = mix(0.42, 1.0, clamp(aLook.w * 1.6, 0.0, 1.0)); vLeft = airLeft(uHazeB * vDist * thin1 * airShare(cameraPosition.y, p.y), thinAir(vDist, cameraPosition.y) * thin1);      // (the great column stands black before the haze, as something so thick does)
@@ -194,7 +195,7 @@ void main() {
   float s = position.x * uWall.z, y = position.y, h = 0.0; for (int i = -2; i <= 2; i++) h += 0.2 * wallAt(clamp(s + float(i) * 170.0, 70.0, uWall.z - 70.0)); vec2 d; vec3 p = along1(s, d); float high = 760.0 + uWall.x; vec2 c = vec2(-d.y, d.x), w = normalize(uWindOf); if (dot(c, w) < 0.0) c = -c;
   vec2 q = vec2(s / 900.0, y * 0.95 - uNow * 0.030); float out1 = bulge(q), side1 = (bulge(q + vec2(0.07, 0.0)) - out1) / 63.0, up1 = (bulge(q + vec2(0.0, 0.07)) - out1) / (0.0737 * high);
   p.y += uWall.x * 0.30 * h + high * y; p.xz += w * (820.0 * pow(y, 1.6)) + c * out1 * smoothstep(0.0, 0.25, y); vN = normalize(vec3(c.x - d.x * side1, 0.2 - up1, c.y - d.y * side1)); vFace = dot(vN, normalize(cameraPosition - p));
-  vAt = vec4(s, y, h, high); vDist = length(cameraPosition - p); vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), thinAir(vDist, cameraPosition.y)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  vAt = vec4(s, y, h * smoothstep(0.0, 700.0, s) * smoothstep(0.0, 700.0, uWall.z - s), high);      /* (its two ends give out softly) */  vDist = length(cameraPosition - p); vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), thinAir(vDist, cameraPosition.y)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const BANK_FRAG = /* glsl */`
 uniform sampler2D uBoil; uniform vec3 uHaze, uSmokeSun, uSmokeSky, uSunDir; uniform float uFireK, uNow; varying vec4 vAt; varying float vDist, vFace; varying vec3 vLeft, vN;
@@ -216,7 +217,7 @@ export class EruptionLook {
     const add = (name, g, vertexShader, fragmentShader, order, more = {}) => { const m = new T.Mesh(g, own(new T.ShaderMaterial({ name, uniforms: base, vertexShader, fragmentShader, side: T.FrontSide, ...OVER(T), ...more }))); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = order; m.visible = false; group.add(m); own(g); this.meshes.push(m); return m; };
     this.great = tube(T, 40, 96, 5); this.greatMesh = add('column of ash', this.great.g, PLUME_VERT, PLUME_FRAG, 3.2);
     this.hideMesh = add('column of ash, what it hides', this.great.g, PLUME_VERT, DEPTH_FRAG, 3.25, { depthWrite: true, colorWrite: false });
-    this.small = tube(T, 20, 42, 26); this.smallMesh = add('steam and smoke', this.small.g, PLUME_VERT, PLUME_FRAG, 3.3);
+    this.small = tube(T, 20, 42, 26); this.smallMesh = add('steam and smoke', this.small.g, PLUME_VERT, PLUME_FRAG, 3.3, { side: T.DoubleSide });      // (both sides: one that widens as it comes toward the eye is looked into, and with its inside thrown away it was a torn shell)
     const g = new T.InstancedBufferGeometry(), P = [], X = []; for (let j = 0; j <= SEG; j++) for (const i of [-1, 1]) P.push(i, Math.pow(j / SEG, 1.4), 0); for (let j = 0; j < SEG; j++) { const a = j * 2; X.push(a, a + 1, a + 3, a, a + 3, a + 2); } const o = P.length / 3; P.push(-1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1); X.push(o, o + 1, o + 2, o, o + 2, o + 3);
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setIndex(X); this.tails = new T.InstancedInterleavedBuffer(new Float32Array(TAILS * 12), 12).setUsage(T.DynamicDrawUsage); ['aFrom', 'aWay', 'aHow'].forEach((k, i) => g.setAttribute(k, new T.InterleavedBufferAttribute(this.tails, 4, i * 4))); g.instanceCount = 0;
     this.tailMesh = add('rocks and their tails', g, TAIL_VERT, TAIL_FRAG, 3.4, { side: T.DoubleSide });
