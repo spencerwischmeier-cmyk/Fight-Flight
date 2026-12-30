@@ -94,7 +94,9 @@ export class HouseCall extends Holm {
   }
   // The Kettle: puffs, all the while; white and quick, a dome that climbs out of its mouth
   _steam(dt) {
-    const h = this.H[2], u = this.t % (PUFF.on + PUFF.off); this.kettle = u < PUFF.on ? smooth(0, 0.5, u) * smooth(PUFF.on, PUFF.on - 0.7, u) : 0; const V = this.thing('kettle'); if (V && typeof V === 'object') { V.k = this.kettle; return; }
+    const h = this.H[2], u = this.t % (PUFF.on + PUFF.off); this.kettle = u < PUFF.on ? smooth(0, 0.5, u) * smooth(PUFF.on, PUFF.on - 0.7, u) : 0; const V = this.thing('volcano');
+    // (SMOKE's steam, a column for each puff: it stops at the mouth and what is in the air rises on and goes)
+    if (V?.steam) { if (u < PUFF.on && !this.puff && this.phase <= 3) { this._lie(h); const p = this.world(h.x, h.z, h.rim - 40, _w); this.puff = V.steam({ x: p.x, z: p.z, y: p.y, high: 380, slow: 5, r0: 74, grow: 0.30, spread: 0.2, wind: 8, hold: 9, pale: 0.95, life: 11 }); this.tell.boom?.(p, 1, 'steamPuff'); } else if (u >= PUFF.on - 0.4 && this.puff) { this.puff.end?.(); this.puff = null; } return; }
     if (this.kettle > 0.1 && this.C.player.pos.y < 4000 && (this.stT = (this.stT ?? 0) - dt) <= 0) { this.stT = 0.09; this._lie(h); const p = this.world(h.x + rnd(38), h.z + rnd(38), h.rim - 60, _w); if (p.distanceToSquared(this.C.player.pos) < 6.4e7) this.C._spawn?.('foam', p, 7 + rnd(6), 46 * this.kettle + 10 * Math.random(), -3 + rnd(6), 3.4, 18, 74); }
   }
   // Clinker: up out of the plume, all three; nobody dies of it. Hit hard enough, each goes back into the smoke, laughing; and after a while they've seen what they came for
@@ -120,6 +122,6 @@ export class HouseCall extends Holm {
   rows() { const k = this.H.filter(h => h.in).length; return [['Thermometers', `${k} of 5`, k * 600], ...(this.deepN ? [['Down the middle', String(this.deepN), this.deepN * 150]] : []), ...(this.clean ? [['Between two puffs', 'Yes', 300]] : []), ...(this.beat ? [['Clinker sent home', String(this.beat), this.beat * 400]] : []), ...(this.clear ? [['Out from under it', 'Yes', 700]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), done: this.H.filter(h => h.in).map(h => h.i), deepN: this.deepN, clean: this.clean }; }
   tellTest() { const n = HOLE[Math.max(0, this.phase)], h = n >= 0 ? this.H[n] : null; return `${h ? `${h.name} ${Math.round(h.d ?? 0)} m off, rim ${Math.round(h.rim ?? 0)} go ${Math.round(h.go ?? 0)} floor ${Math.round(h.floor ?? 0)}` : ''} in ${this.H.filter(h => h.in).length} kettle ${this.kettle.toFixed(1)} aces ${this.aces.filter(a => !a.gone).length}`; }
-  release() { super.release(); for (const a of this.aces) if (a.e.alive) this.C.remove?.(a.e); this.aces.length = 0; const V = this.thing('kettle'); if (V && typeof V === 'object') V.k = 0; }
+  release() { super.release(); for (const a of this.aces) if (a.e.alive) this.C.remove?.(a.e); this.aces.length = 0; this.puff?.end?.(); this.puff = null; }
 }
 void HOLM;
