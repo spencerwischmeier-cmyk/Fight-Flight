@@ -9,12 +9,10 @@ import { LINES_SEVEN, CLOSING_SEVEN } from './mission-lines-7.js';
 import { stub, Stub } from './mission-stub-7.js';
 
 // ---- 61 Rush Hour: LAND
-const RUSHHOUR = stub('rush-hour', 'Rush Hour', 71, { island: 'The Rond', place: 'Downtown', sky: 'rushhour', hour: 'Morning', kind: 'low run', blurb: 'Dispatch talks you through downtown like a cab driver.' });
-const RushHour = Stub;
+import { RUSHHOUR, RushHour } from './mission-rushhour.js';
 
 // ---- 62 Window Cleaners: TOWERS
-const CLEANERS = stub('window-cleaners', 'Window Cleaners', 72, { island: 'The Glasshouse', sky: 'noon', hour: 'Noon', kind: 'strike', blurb: 'Iron spiders as big as a bus, and the only way up is straight up.' });
-const Cleaners = Stub;
+import { CLEANERS, Cleaners } from './mission-windowcleaners.js';
 
 // ---- 63 Founders' Night: LAMPS
 const FOUNDERS = stub('founders-night', 'Founders\' Night', 73, { island: 'Halcyon Bay', sky: 'festival', hour: 'A warm night', kind: 'defence', blurb: 'A million people, eight barges of fireworks, and something black in between.' });

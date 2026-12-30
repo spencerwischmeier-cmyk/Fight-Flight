@@ -184,7 +184,9 @@ const MAKE = {
     return out; },
   * suburbs() { lanes.suburbs = []; return []; },      // (the small houses out there are no list: `suburb` says where they stand, `parishTurn` how)
 };
-const making = {}, work = id => making[id] ??= MAKE[id](), kept1 = (id, L) => { made[id] = L; making[id] = null; made[id].forEach((l, n) => { l.n = n; if (l.a === 0) { l.x0 = l.x - l.w; l.x1 = l.x + l.w; l.z0 = l.z - l.d; l.z1 = l.z + l.d; } }); };
+/** four corners in the Stacks where the Charter has put a gun on the roof (61, Rush Hour): the house there is 110 to 150 m high whatever else grows around it (`fixed` on its lot: high as it says) */
+export const ROOFS = [[225, -1612, 128], [-112, -3225, 142], [-3225, -2888, 118], [-1262, -4612, 136]];
+const making = {}, work = id => making[id] ??= MAKE[id](), kept1 = (id, L) => { made[id] = L; making[id] = null; made[id].forEach((l, n) => { l.n = n; if (l.a === 0) { l.x0 = l.x - l.w; l.x1 = l.x + l.w; l.z0 = l.z - l.d; l.z1 = l.z + l.d; } }); if (id === 'stacks') for (const [x, z, h] of ROOFS) { let b = null, m = 1e9; for (const l of L) { const d = Math.hypot(Math.max(l.x0 - x, 0, x - l.x1), Math.max(l.z0 - z, 0, z - l.z1)); if (d < m) { m = d; b = l; } } b.kind = 'mid'; b.high = h; b.fixed = true; } };
 const lots = id => { if (!made[id]) { const it = work(id); let r; do r = it.next(); while (!r.done); if (!made[id]) kept1(id, r.value); } return made[id]; };
 /** the same in small steps, for who makes a picture meanwhile: yield* prepare() before the first BLOCKS */
 export function* prepare() { for (const q of QUARTERS) while (!made[q.id]) { const r = work(q.id).next(); if (r.done) { if (!made[q.id]) kept1(q.id, r.value); } else yield; } }
@@ -195,10 +197,12 @@ for (const q of QUARTERS) { Object.defineProperty(BLOCKS, q.id, { enumerable: tr
 // ---- the suburbs: streets 18 m wide round blocks of 204 x 92 m, two rows of houses back to back; the blocks lie another way in each parish of 1,600 m. The ground's picture has the same streets, the same roofs
 export const PARISH = 1600, YARD = { block: [204, 92], street: 18, lot: 24 };
 const hash = (i, j, k = 0) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+// (here and there a wood or a common has been left between the houses)
+const wave = (x, z) => { const u = x / 760, v = z / 760, i = Math.floor(u), j = Math.floor(v), a = smooth(0, 1, u - i), b = smooth(0, 1, v - j), h = (p, q) => hash(p, q, 9); return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b - 0.10; };
 /** which way the blocks lie in the parish of that place, radians */
 export const parishTurn = (x, z) => (hash(Math.floor(x / PARISH), Math.floor(z / PARISH), 5) - 0.5) * 1.1;
 /** is it built over with small houses there? 0 to 1 (none in the other quarters, the water, the park, the high hills) */
-export function suburb(x, z) { if (quarterAt(x, z) !== 7 || shore(x, z) > -60) return 0; if (x > -3700 && x < 100 && z > -8700 && z < -5950) return 0; const out = Math.max(Math.abs(x) - 11500, -14500 - z, 0); return smooth(3000, 300, out) * smooth(0.02, 0.14, hash(Math.floor(x / 400), Math.floor(z / 400), 9)); }
+export function suburb(x, z) { if (quarterAt(x, z) !== 7 || shore(x, z) > -60) return 0; if (x > -3700 && x < 100 && z > -8700 && z < -5950) return 0; const out = Math.max(Math.abs(x) - 11500, -14500 - z, 0); return smooth(3000, 300, out) * smooth(0.055, 0.11, wave(x, z)); }
 /** Lull Park */
 export const PARK = { name: 'Lull Park', x0: -3600, z0: -8600, x1: 0, z1: -6000 };
 export const BASE = { name: 'Sandbar Field', x: -11800, z: 6200, heading: 90, length: 3000 };
