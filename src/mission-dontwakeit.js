@@ -29,7 +29,7 @@ export const DONTWAKE = {
   phases: [
     { goal: 'Glide into the cloud', plan: 'Glide in with your engine at idle', mood: 'low', objective: { type: 'job' }, start: { toast: 'Engine at idle: you\'re a glider', say: 'a76Go' }, done: { toast: 'You\'re in. Keep it quiet' }, rest: 0 },
     { goal: 'Six looks', plan: 'Fly past six places, and don\'t wake it', mood: 'low', objective: { type: 'job' }, at: { ...H(-600 - 2300, -2800 - 1500), y: TOP + 520, toward: H(-600 - 700, -2800 + 500) }, done: { toast: 'It\'s awake: get out of there' }, rest: 0 },
-    { goal: 'Straight down and out', plan: 'Straight down through its middle', mood: 'boss', objective: { type: 'job' }, at: { ...H(-600 - 200, -2800 - 200), y: TOP + 420, toward: H(-600 + 300, -2800 + 300) }, done: { toast: 'Get down between the houses' }, rest: 0 },
+    { goal: 'Down and out', plan: 'Straight down through its middle', mood: 'boss', objective: { type: 'job' }, at: { ...H(-600 - 200, -2800 - 200), y: TOP + 420, toward: H(-600 + 300, -2800 + 300) }, done: { toast: 'Get down between the houses' }, rest: 0 },
     { goal: 'Down in the streets', plan: 'Stay under the roofs, out to the bay', mood: 'boss', objective: { type: 'job' }, at: { ...H(-1500, -2450), y: 330, toward: H(-1500, 600) }, done: { toast: 'You\'re out from under it' }, rest: 0 },
     { goal: 'Out in the open', plan: false, mood: 'city', objective: { type: 'job' }, at: { ...H(-600, -2800 + 3600), y: 1200, toward: H(-600, 5200) } },
   ],
@@ -48,6 +48,7 @@ export class Wake extends Halcyon {
     this.lamps = LAMPS.map(L => ({ L, p: new THREE.Vector3(), d: new THREE.Vector3(), long: 1050, wide: 84, k: 1.6 })); this.hush.off = true; this._sky(); }
   _sky() { const O = this.thing('crown'); if (!O) return; const up = this.awake; O.auto = false; O.show = 'cloud'; O.spin = 0; O.turn = 0; O.beam = 0; O.fold = 0; O.open = 0.62; O.tear = up ? 1 : 0; O.thick = 1; O.cold = 0.75; O.full = 0.12; O.y = up ? 1700 : TOP; this.hy = O.y; }
   begin(n) {
+    if (n < 2) this.after3(n ? 1 : 5, () => { try { this.tell.scenery?.()?.prepareSky?.('openmorning', true); } catch (e) { /* it comes a little later, then */ } });
     if (n < 2 && game.flight) game.flight.speed = Math.min(game.flight.speed, 172);
     if (n === 0) { this.after3(8, () => this.once('w76Pretty', 5, 0, 8)); this.after3(14, () => this.once('v76Dive', 7, 0, 9)); }
     if (n === 1) { this.once('w76Spire', 6, 4.5, 8); }
