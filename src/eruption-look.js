@@ -29,8 +29,8 @@ void main() {
   // its head is round, and rolls out wider than what follows
   float R = w * 1.15, left = l1 - run, cap = aAge.x < aAge.z ? 1.0 : 0.0, round1 = left < R ? sqrt(max(1.0 - (1.0 - left / R) * (1.0 - left / R), 0.0)) : 1.0, q1 = (left - 1.0 * R) / (0.9 * R); w *= mix(1.0, round1, cap) * (1.0 + 0.34 * cap * exp(-q1 * q1) * (1.0 - aLook.w));
   vec3 to = cameraPosition - p; float d0 = length(to); to /= d0; vec3 side = cross(along, to); float f = max(length(side), 1e-3); side /= f;
-  vec3 all = way(mix(B, A, 0.8)) - way(B), over1 = cross(all, cameraPosition - way(mix(B, A, 0.3))); over1 /= max(length(over1), 1e-3); if (dot(side, over1) < 0.0) side = -side; side = normalize(mix(over1, side, 0.35 + 0.65 * smoothstep(0.25, 0.7, f))); vec3 face = normalize(cross(side, along)); if (dot(face, to) < 0.0) face = -face;
-  float endOn = 1.0 - smoothstep(0.30, 0.80, f), th = position.x * mix(1.80, 3.14159, endOn);      // (looked at along its length all of the round is seen, not half of it)
+  vec3 all = way(mix(B, A, 0.8)) - way(B), over1 = cross(all, cameraPosition - way(mix(B, A, 0.3))); over1 /= max(length(over1), 1e-3); if (dot(side, over1) < 0.0) side = -side; side = normalize(mix(over1, side, 0.35 + 0.65 * smoothstep(0.25, 0.7, f))); vec3 face = normalize(cross(side, along)); float hand = 1.0; if (dot(face, to) < 0.0) { face = -face; hand = -1.0; }      // (hand: or it would be seen from inside, and its triangles thrown away)
+  float endOn = 1.0 - smoothstep(0.30, 0.80, f), th = position.x * hand * mix(1.80, 3.14159, endOn);      // (looked at along its length all of the round is seen, not half of it)
   vec3 N = face * cos(th) + side * sin(th), T = side * cos(th) - face * sin(th);
   // the picture lies still on the smoke while the eye goes round it
   float az = atan(to.z, to.x) - aAge.w; az = aAge.w + az - 6.2831853 * floor(az / 6.2831853 + 0.5); float turn = dot(side, vec3(-to.z, 0.0, to.x)) > 0.0 ? 1.0 : -1.0;
@@ -67,7 +67,7 @@ void main() {
   float sun = body * max(m * 1.30 - 0.12 + 1.45 * dot(lean, vSun.xy) + 0.34 * vSun.z * (h - 0.2), 0.0) * crease + rim * rim * (1.0 - a) * 1.2, sky = (m * (0.95 + 0.42 * vUp.z) + 0.55 * dot(lean, vUp.xy)) * crease;
   float night = 1.0 - smoothstep(0.12, 0.30, uSmokeSky.g), pale = vHow.z, shade = pale * (1.0 + 0.7 * old * (1.0 - pale)) * mix(1.0, mix(1.7, 1.0, pale), night);
   vec3 hue = mix(vec3(1.0, 0.925, 0.84), vec3(1.0), smoothstep(0.15, 0.6, pale)), skyL = mix(uSmokeSky, vec3(dot(uSmokeSky, vec3(0.25, 0.60, 0.15))), 0.35);
-  vec3 col = shade * hue * (uSmokeSun * sun * 1.55 + skyL * max(sky, 0.03) * mix(2.1, 1.30, min(soft1 * 1.5, 1.0)) + vFlash * max(m * 0.9 + 0.5 * dot(lean, vec2(0.3, -0.6)), 0.05));
+  vec3 col = shade * hue * (uSmokeSun * sun * 1.55 + skyL * max(sky, mix(0.10, 0.30, min(soft1, 1.0))) * mix(2.1, 1.30, min(soft1 * 1.5, 1.0)) + vFlash * max(m * 0.9 + 0.5 * dot(lean, vec2(0.3, -0.6)), 0.05));
   // the fire that is still in it, down in the creases of its foot, and its light on the bulges over them
   float near1 = exp(-vEnd.x), T = smoothstep(0.30, 0.50, vEnd.y) * clamp(near1 * vEnd.y * 0.95 + (0.40 - m) * 1.9 + (0.34 - h) * 1.3 - 0.30, 0.0, 1.1) * smoothstep(0.02, 0.25, near1 * vEnd.y);
   vec3 glow = vec3(12.0, 4.6, 0.7) * pow(vec3(T), vec3(1.8, 2.8, 4.0)) * vec3(1.0, 0.45 + 0.55 * uFireK, uFireK * uFireK) * uFireK, lit = vec3(1.0, 0.30, 0.09) * vEnd.y * near1 * uFireK * (0.10 + 0.85 * max(0.5 * m - lean.y * 0.9, 0.0)) * mix(0.35, 1.5, night); col *= 1.0 - 0.85 * min(1.0, glow.r * 0.4);
@@ -236,7 +236,7 @@ export class EruptionLook {
     // the great ones: Old Smoke's own quiet plume, which stands over the island on every day, and what blows out of it. When it blows, the quiet one is cut off at the vent and drifts away
     const v = V.vent; if (V.quiet > 0) { const one = (head, last) => this._plume(S, c, v.x, v.y - 170, v.z, QUIET, W.x, W.z, 0.31, head, last, 460, V.quietPale ?? 0.17, 0.35, V.quiet, 0.72), cut = t - V.cutAt, from = t - V.calmFrom; if (cut < 0) one(4000 + t, 0); else { if (cut < 460 && V.cutHead > cut) one(V.cutHead > 1e8 ? 4000 + t : V.cutHead, cut); if (from > 0) one(from > 460 ? 4000 + t : from, 0); } }
     for (const B of V.blows) { const q = t - B.t0; if (q <= -1.5) continue;
-      if (q < 9) this._plume(s, c, B.x, B.y - 60, B.z, { high: 520 * B.k, slow: 5, wind: 14, hold: 9, r0: B.r * 0.5, grow: 0.42, spread: 0.2 }, W.x, W.z, B.seed, q + 1.5, Math.max(0, q), 11, 0.66, 0, Math.min(1, Math.max(0, 1 - q / 1.6)), 0.7);      // (the white puff before it)
+      if (q < 9) this._plume(s, c, B.x, B.y - 150, B.z, { high: 560 * B.k, slow: 4, wind: 14, hold: 9, r0: B.r * 0.75, grow: 0.42, spread: 0.2 }, W.x, W.z, B.seed, q + 1.5, Math.max(0, q), 11, 0.66, 0, Math.min(1, Math.max(0, 1 - q / 1.6)), 0.7);      // (the white puff before it)
       if (q > 0) this._plume(S, c, B.x, B.y - 120, B.z, B.P, W.x, W.z, B.seed, q, Math.max(0, t - B.stop) * 0.35, 150, 0.040, B.k * (0.42 + 0.42 * Math.exp(-q / 9)), Math.max(0, 1 - Math.max(0, t - B.stop) / 48), 0); }
     for (const o of V.steams) this._plume(s, c, o.x, o.y, o.z, o, W.x, W.z, o.seed, o.stays ? 4000 + t : t - o.t0, Math.max(0, t - o.t1), o.life, o.pale, o.heat, o.k, o.soft ?? 0.8);
     // where a rock comes down: black earth thrown up, and the smoke of it
