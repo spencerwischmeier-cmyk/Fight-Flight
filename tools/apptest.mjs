@@ -53,7 +53,7 @@ await page.waitForFunction(() => navigator.serviceWorker.controller || navigator
 const counts = async () => page.evaluate(async () => { const out = {}; for (const name of await caches.keys()) out[name] = (await (await caches.open(name)).keys()).length; return { out }; });
 await sleep(3000); await page.evaluate(() => window.__game.saveEverything());      // (the sounds and music are kept once a flight has been flown: asked for here)
 let saved, wanted = offlineList().now.length + offlineList().later.length;      // (and any track of music that has been heard by then)
-for (let i = 0; i < 150; i++) { saved = await counts(); const n = Object.values(saved.out).reduce((a, b) => a + b, 0); if ((saved.out[Object.keys(saved.out).find(k => /kept/.test(k))] ?? n) >= wanted + 20) break; await sleep(1000); }
+for (let i = 0; i < 150; i++) { saved = await counts(); const n = await page.evaluate(async () => { let n = 0; for (const name of await caches.keys()) for (const k of await (await caches.open(name)).keys()) if (k.url.includes('/audio/')) n++; return n; }); if (n >= wanted) break; await sleep(1000); }
 console.log('  saved copy:', JSON.stringify(saved), `(${wanted} sound files wanted)`);
 const list = await page.evaluate(async () => { const all = []; for (const name of await caches.keys()) for (const k of await (await caches.open(name)).keys()) all.push(k.url); return all; });
 const joined = await page.evaluate(() => window.__joined.files.map(f => f[0])); check('the page and every joined file saved', joined.length > 20 && joined.every(n => list.includes(site + 'game/' + n)) && list.includes(site), `${joined.length} files`);
