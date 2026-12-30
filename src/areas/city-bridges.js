@@ -1,8 +1,9 @@
 // The bridges of Halcyon: the Six over the Lull, each its own kind, and the Long One over the bay's mouth. Where and how high: city-works-plan.js; what they are made of: city-works-look.js; ropes and lamps: city-fine.js. Built once, a bridge after the other, each one mesh.
 //   game.scenery.bridges = { list: [the Six: { n, name, x, z, a, half, clear, road }], long: { towers, at(s) }, open(0, k) (the First's leaves: 0 shut, 1 up; what is hit goes with them), opened, pins: [{ x, y, z, gone }] (write gone = true: it is shot away) }
 import { shapes, mul, STEELY, PLAIN, STONE, STEEL, ROOMS, SHINES, LIMESTONE, GRANITE, CONCRETE, IRON, VERDIGRIS, WHITE, GLASS, SODIUM, WARM, COLD, RED, GREEN } from './city-kit.js';
-import { SIX, bridge, DRAW, PINS, ARCHES, FOURTH, LONG, LONG_LINE, LONG_SPANS, ropeY, onLine, spotAt, HITS, STREET } from './city-works-plan.js';
+import { SIX, bridge, DRAW, PINS, ARCHES, FOURTH, LONG, LONG_LINE, LONG_SPANS, ropeY, onLine, spotAt, STREET } from './city-works-plan.js';
 import { cityLook } from './city-works-look.js';
+import { setLeaves } from './city-works-solid.js';
 const RUSTRED = [0.215, 0.062, 0.042], SEAGREY = [0.27, 0.30, 0.315], OILGREEN = [0.055, 0.115, 0.098], DARKER = [0.05, 0.05, 0.053], CREAMY = [0.43, 0.40, 0.32];
 const strip = (b, u0, u1, step = 20) => { const L = [], n = Math.max(1, Math.round((u1 - u0) / step)); for (let i = 0; i <= n; i++) { const u = u0 + (u1 - u0) * i / n; L.push([u, b.top(u), 0, u]); } return L; };
 // lamps on both sides of a bridge's road, on posts; those over the river are seen in it
@@ -39,7 +40,6 @@ function* first(kit, G) {
   G.opened = 0; G.pins = PINS.map((p, i) => ({ ...p, get gone() { return (i ? pinned.value.y : pinned.value.x) > 0.5; }, set gone(on) { if (i) pinned.value.y = on ? 1 : 0; else pinned.value.x = on ? 1 : 0; } }));
   G.open = (i, k) => { G.opened = k; open.value.set(k, k); setLeaves(k); }; kit.later(() => setLeaves(0)); yield;
 }
-export function setLeaves(k) { if (!HITS.leaves) return; const shut = k < 0.12; for (const q of HITS.leaves) { q.top = shut ? 19.7 : 0; q.foot = 14.5; } for (const q of HITS.up) q.top = shut ? 0 : 16 + DRAW.leaf * Math.sin(k * DRAW.up); }
 
 // a great arch of steel, the road hung in it
 function* second(kit) {

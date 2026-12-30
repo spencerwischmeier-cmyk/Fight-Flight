@@ -22,8 +22,7 @@ const CORD = stub('extension-cord', 'The Extension Cord', 74, { island: 'Mercy H
 const Cord = Stub;
 
 // ---- 65 Speed Limit: WORKS
-const SPEEDLIMIT = stub('speed-limit', 'Speed Limit', 75, { island: 'The Rond', place: 'Founders\' Avenue', sky: 'goldenhour', hour: 'Late sun', kind: 'duel', blurb: 'Jaybird wants a race. She cheats.' });
-const SpeedLimit = Stub;
+import { SPEEDLIMIT, SpeedLimit } from './mission-speedlimit.js';
 
 // ---- 66 Don't Wake It: CROWN
 import { DONTWAKE, Wake as DontWake } from './mission-dontwakeit.js';
