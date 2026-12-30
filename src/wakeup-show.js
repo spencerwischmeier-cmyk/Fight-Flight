@@ -48,7 +48,7 @@ export function wakeup(job) {
 // ---- the tuning mark: two bars beside each other over the wings, how close and how fast; the line across them is where she rings
 const FONT = "600 11px 'Saira', system-ui, sans-serif", INK = 'rgba(246,236,218,0.92)', EDGE = 'rgba(8,10,14,0.50)', AMBER = '#ffc766', GREEN = '#8fe0b0';
 let shown = 0, then = 0;
-export const spot = (w, h) => (h > w ? { x: w * 0.5, y: h * 0.27, r: 62 } : { x: w * 0.5 + Math.min(200, w * 0.235), y: h * 0.37, r: Math.min(44, h * 0.115) });
+export const spot = (w, h) => (h > w ? { x: w - 46, y: h * 0.40, r: 50 } : { x: w * 0.5 + Math.min(200, w * 0.235), y: h * 0.37, r: Math.min(44, h * 0.115) });
 on('hud', (hud, camera, now = 0) => {
   const dt = Math.min(0.1, Math.max(0, now - then)), g = hud?.g, J = now1?.job; then = now; const want = J && !J.end && !game.combat?.player.dead && J.d < 3600 && !hud.mapUp ? 1 : 0; shown += (want - shown) * Math.min(1, dt * 5); if (now1) now1.flash = Math.max(0, now1.flash - dt * 0.9); if (!g || shown < 0.03 || !J) return;
   const q = spot(hud.w, hud.h), full = q.r * 2, line = 0.80, close = Math.min(1, J.near * (J.near >= 1 ? 1 : line)), fast = Math.min(1, J.fast * line), okC = J.near >= 1, okF = J.fast >= 1; g.save(); g.globalAlpha = shown; g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
