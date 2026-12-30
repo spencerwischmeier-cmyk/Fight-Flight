@@ -36,7 +36,7 @@ const CSS = `
 #gn .paper h1{margin:0 0 6px;font:600 21px/1.18 Georgia,'Times New Roman',serif;letter-spacing:0;text-transform:none;color:#241c13}
 #gn .paper p{margin:0;font:400 13.5px/1.35 Georgia,'Times New Roman',serif;color:#43382a}
 #gn .hands{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:8px}
-#gn .hands div{position:relative}#gn .hands canvas{display:block;width:100%;height:31px}#gn .hands small,#gn .mine small{display:block;border-top:1px solid rgba(60,42,20,.42);font:400 11px/1.3 Georgia,serif;color:#66573f;padding-top:1px}
+#gn .hands div{position:relative}#gn .hands canvas{display:block;width:100%;height:36px}#gn .hands small,#gn .mine small{display:block;border-top:1px solid rgba(60,42,20,.42);font:400 11px/1.3 Georgia,serif;color:#66573f;padding-top:1px}
 #gn .mine{display:flex;flex-direction:column;min-height:0}#gn .box{position:relative;flex:1;min-height:92px;cursor:crosshair;border-radius:3px;background:rgba(255,250,232,.30);box-shadow:inset 0 0 0 1px rgba(90,64,30,.22);touch-action:none}#gn .box canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #gn .hint{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font:italic 400 15px/1.3 Georgia,serif;color:rgba(80,60,34,.62);pointer-events:none;transition:opacity .3s;padding:0 12px}
 #gn .nib{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid #7a2b1c;box-sizing:border-box;pointer-events:none;display:none}
@@ -73,7 +73,7 @@ const pads = () => { try { return [...(navigator.getGamepads?.() ?? [])].filter(
 
 // old paper: fibres and stains, a picture of 256 points made once
 function grain() { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); if (!g) return ''; g.fillStyle = '#e6d8b8'; g.fillRect(0, 0, 256, 256); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 900; i++) { g.strokeStyle = `rgba(${r() < 0.6 ? '110,80,40' : '255,248,225'},${0.03 + 0.07 * r()})`; g.lineWidth = 0.5 + r(); const x = r() * 256, y = r() * 256, a = r() * 6.3, l = 4 + 14 * r(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
-  for (let i = 0; i < 7; i++) { const x = 40 + r() * 176, y = 40 + r() * 176, q = 14 + 24 * r(), f = g.createRadialGradient(x, y, q * 0.7, x, y, q); f.addColorStop(0, 'rgba(130,90,40,.05)'); f.addColorStop(0.9, 'rgba(120,80,34,.10)'); f.addColorStop(1, 'rgba(120,80,34,0)'); g.fillStyle = f; g.fillRect(0, 0, 256, 256); } return c.toDataURL(); }
+ return c.toDataURL(); }
 
 let now = null;
 export const playing = () => !!now;
@@ -92,7 +92,7 @@ export function play({ sign = true, again = false } = {}) {
 // ---- the page
 function page({ root, el, hear, each, wait, again, ended }) {
   return new Promise(done => {
-    const st = el('div', 'gp', root), P = el('div', 'paper', st), left = el('div', '', P), right = el('div', 'mine', P), row = el('div', 'row', P); const tex = grain(); if (tex) P.style.backgroundImage = `url(${tex})`; st.style.opacity = '0'; requestAnimationFrame(() => { st.style.opacity = '1'; });
+    const st = el('div', 'gp', root), P = el('div', 'paper', st), left = el('div', '', P), right = el('div', 'mine', P), row = el('div', 'row', P); const tex = grain(); if (tex) P.style.backgroundImage = `radial-gradient(circle at 81% 96%,rgba(120,78,30,0) 52px,rgba(120,78,30,.17) 56px,rgba(120,78,30,.05) 61px,rgba(120,78,30,0) 64px),radial-gradient(60% 50% at 8% 100%,rgba(120,80,34,.20),rgba(120,80,34,0)),radial-gradient(50% 40% at 100% 0,rgba(120,80,34,.16),rgba(120,80,34,0)),url(${tex})`; st.style.opacity = '0'; requestAnimationFrame(() => { st.style.opacity = '1'; });
     el('h1', '', left, 'That\'s it. We\'re done. Everybody goes home.'); el('p', '', left, 'The guns stop tonight. The money goes back where it came from. Nobody signs for anybody else, ever again.'); const hands = el('div', 'hands', left);
     const drawn = HANDS.map(([name, text, how]) => { const d = el('div', '', hands), c = el('canvas', '', d); el('small', '', d, name); return [c, write(text, how), how]; }), others = () => { for (const [c, w, how] of drawn) drawInto(c, w, how.ink, how.pen); };
     const box = el('div', 'box', right), c = el('canvas', '', box), hint = el('div', 'hint', box), nib = el('div', 'nib', box); el('small', '', right, 'Witness'); box.setAttribute('role', 'img'); box.setAttribute('aria-label', 'Sign here');
@@ -130,7 +130,7 @@ function page({ root, el, hear, each, wait, again, ended }) {
 const pic = async id => { for (const f of [`art/night-${id}.webp`, game.menus?.actPic?.(id, false), `art/pic2-act-${id}-2.webp`]) { if (!f) continue; const im = new Image(); const ok = await new Promise(r => { im.onload = () => r(true); im.onerror = () => r(false); im.src = f; }); if (ok) { try { await im.decode?.(); } catch (e) { /* drawn all the same */ } return f; } } return null; };
 async function night({ root, el, hear, each, wait, ended }) {
   const N = el('div', 'night', root), any = el('div', 'any', root, 'Skip'); root.style.background = '#030304'; let out = false, leave; const left = new Promise(r => { leave = () => { out = true; r(); }; }), t0 = performance.now(), stop = () => { if (performance.now() - t0 > 2000) leave(); }, over = () => out || ended(), pause = s => Promise.race([wait(s), left]);
-  for (const [t, n] of [[root, 'pointerup'], [window, 'keydown']]) hear(t, n, stop); let padT = 0; each.push(() => { const d = pads().some(p => p.buttons.some(b => b.pressed)) ? 1 : 0; if (d && !padT) stop(); padT = d; }); setTimeout(() => { any.style.opacity = '1'; }, 2000);
+  hear(root, 'pointerup', stop); hear(window, 'keydown', stop, true); let padT = 0; each.push(() => { const d = pads().some(p => p.buttons.some(b => b.pressed)) ? 1 : 0; if (d && !padT) stop(); padT = d; }); setTimeout(() => { any.style.opacity = '1'; }, 2000);
   const A = el('div', 'pic', N), B = el('div', 'pic', N); el('div', 'shade', N); const said = el('div', 'said', N), lamp = el('div', 'lamp', N), names = el('div', 'names', N); requestAnimationFrame(() => { N.style.opacity = '1'; }); const calm = matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   // (each picture is asked for while the one before it is seen)
   const EACH = 7.6; let next = pic(NIGHTS[0]), front = A, behind = B; const shows = (async () => { await pause(5.2); for (let i = 0; i < NIGHTS.length && !over(); i++) { const f = await next; next = i + 1 < NIGHTS.length ? pic(NIGHTS[i + 1]) : null; if (over()) return; if (f) { const p = behind, dx = (i % 2 ? -1 : 1) * 1.8; p.style.transition = 'none'; p.style.backgroundImage = `url(${f})`; p.style.transform = calm ? 'none' : `scale(1.02) translate(${-dx}%, 0)`; void p.offsetWidth; p.style.transition = `opacity 2.6s linear, transform ${EACH + 4}s linear`; p.style.opacity = '1'; if (!calm) p.style.transform = `scale(1.09) translate(${dx}%, -0.8%)`; front.style.opacity = '0'; [front, behind] = [p, front]; } await pause(EACH); } })();
