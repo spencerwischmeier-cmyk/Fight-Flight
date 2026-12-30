@@ -49,9 +49,9 @@ vec2 H2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q 
 vec3 skyLow(vec2 d, float e) { float u = acos(clamp(dot(d * inversesqrt(max(dot(d, d), 1e-8)), uSunAz), -1.0, 1.0)) * 0.31830989; return textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb; }
 float cover1(float x, float a, float b, float w) { return mix(clamp((x - a) / w + 0.5, 0.0, 1.0) * clamp((b - x) / w + 0.5, 0.0, 1.0), b - a, smoothstep(0.35, 0.9, w)); }
 // a lamp's colour: warm rooms, white offices, now and then a screen
-vec3 lampOf(float d) { return d < 0.52 ? vec3(1.0, 0.62, 0.30) : d < 0.86 ? vec3(1.0, 0.82, 0.58) : d < 0.97 ? vec3(0.80, 0.92, 1.0) : vec3(0.45, 0.62, 1.0); }
+vec3 lampOf(float d) { return d < 0.52 ? vec3(1.0, 0.52, 0.20) : d < 0.84 ? vec3(1.0, 0.74, 0.44) : d < 0.97 ? vec3(0.82, 0.93, 1.0) : vec3(0.38, 0.56, 1.0); }
 void main() {
-  float front = vWhat.x, kind = vWhat.y, seed = vWhat.z, face = vWhat.w, dist = length(vFrom); vec3 rd = vFrom / dist, N = normalize(vN), alb, glowing = vec3(0.0); float gloss = 0.0, f0 = 0.04, rough = 0.0, night = clamp(uLamps * 0.22, 0.0, 1.0); int fi = int(front + 0.5), layer = fi < 8 ? fi : 0; vec2 c = vCell, w = max(fwidth(c), 1e-4); float wm = max(w.x, w.y), shine = 1.0, lit0 = vMid.x; vec3 refl = vec3(0.0); float wash = textureLod(uNoise, vWall / vec2(61.0, 143.0) + seed * 7.0, log2(max(wm * vGrid.y, 0.01) * 3.0)).r;
+  float front = vWhat.x, kind = vWhat.y, seed = vWhat.z, face = vWhat.w, dist = length(vFrom); vec3 rd = vFrom / dist, N = normalize(vN), alb, glowing = vec3(0.0); float gloss = 0.0, f0 = 0.04, rough = 0.0, night = smoothstep(0.6, 5.0, uLamps); int fi = int(front + 0.5), layer = fi < 8 ? fi : 0; vec2 c = vCell, w = max(fwidth(c), 1e-4); float wm = max(w.x, w.y), shine = 1.0, lit0 = vMid.x; vec3 refl = vec3(0.0); float wash = textureLod(uNoise, vWall / vec2(61.0, 143.0) + seed * 7.0, log2(max(wm * vGrid.y, 0.01) * 3.0)).r;
   if (face > 3.5 && face < 4.5) {                                                     // ---- a flat roof: four photographs from above, a parapet round it
     vec2 m = min(vWall, vGrid.xy - vWall); float e = min(m.x, m.y), px = max(fwidth(vWall.x), fwidth(vWall.y));
     if (kind < 0.5 && vGrid.x > 14.0 && vGrid.y > 14.0) { float r = vMid.y; vec2 q = clamp(c, 0.01, 0.99); if (seed > 0.5) q.x = 1.0 - q.x; if (fract(seed * 7.0) > 0.5) q = q.yx; alb = texture(uFronts, vec3((q + vec2(mod(r, 2.0), floor(r * 0.5))) * 0.5, 7.0)).rgb; alb *= alb * (0.75 + 0.5 * wash); }
@@ -80,14 +80,14 @@ void main() {
     }
     alb *= 1.0 - 0.35 * smoothstep(22.0, 0.0, vWall.y) * step(vMid.z, 14.0) * (1.0 - 0.5 * pane);      // (the street's dirt)
     // ---- behind the glass. How many burn: whole floors do, whole floors do not, more low down than high up
-    vec2 room = glassy ? vec2(floor(col / 3.0), row) : vec2(col, row); float dr = H1(room + cs * 1.7), fl = H1(vec2(row, cs + 9.0)), high = vWall.y / vMid.w, share = (glassy ? 0.36 : 0.30) * uAwake * mix(1.25, 0.72, high) * (0.35 + 1.3 * H1(vec2(cs, 5.0))); share = glassy ? (fl < 0.16 * uAwake ? 0.93 : fl > 0.70 ? share * 0.12 : share) : share;
-    float mean = share, farK = smoothstep(0.30, 0.95, max(w.x * (glassy ? 0.6 : 1.0), w.y)), on1 = mix(step(dr, share), mix(share, (glassy ? 0.30 : 0.28) * uAwake * mix(1.25, 0.72, high) * (0.35 + 1.3 * H1(vec2(cs, 5.0))), smoothstep(0.8, 1.6, w.y)), farK);
+    vec2 room = glassy ? vec2(floor(col / 3.0), row) : vec2(col, row); float dr = H1(room + cs * 1.7), fl = H1(vec2(row, cs + 9.0)), high = vWall.y / vMid.w, share = (glassy ? 0.24 : 0.22) * mix(0.45, 1.0, night) * uAwake * mix(1.35, 0.65, high) * (0.35 + 1.3 * H1(vec2(cs, 5.0))); share = glassy ? (fl < 0.09 * uAwake * night ? 0.90 : fl > 0.62 ? share * 0.15 : share) : share;
+    float mean = share, farK = smoothstep(0.30, 0.95, max(w.x * (glassy ? 0.6 : 1.0), w.y)), on1 = mix(step(dr, share), mix(share, (glassy ? 0.21 : 0.20) * mix(0.45, 1.0, night) * uAwake * mix(1.35, 0.65, high) * (0.35 + 1.3 * H1(vec2(cs, 5.0))), smoothstep(0.8, 1.6, w.y)), farK);
     float wave = lit0 >= 0.999 ? 1.0 : step(0.001, lit0) * step(H1(vec2(row, cs + 1.0)) * 0.55 + 0.42 * (1.0 - high), lit0);      // (its quarter goes dark: floor by floor, the top ones first)
     if (pane > 0.01 && night > 0.001 && on1 * wave > 0.001) {
-      vec3 lamp = lampOf(fract(dr * 91.7 + (glassy ? 0.42 : 0.0))); float bright = 0.35 + 0.95 * fract(dr * 37.3), inside = 0.55;
+      vec3 lamp = lampOf(fract(dr * 91.7 + (glassy ? 0.42 : 0.0))); float bright = 0.22 + 1.5 * fract(dr * 37.3) * fract(dr * 37.3), inside = 0.30 + 0.62 * g.y; if (glassy) inside *= 0.55 + 0.45 * shine; if (farK > 0.0) { lamp = mix(lamp, vec3(1.0, 0.74, 0.44), farK); bright = mix(bright, 0.72, farK); }
       if (wm < 0.22) {                                                                // a room: its walls, its ceiling with a lamp, its back; blinds let down some way
         vec3 T = vec3(-N.z, 0.0, N.x); if (dot(cross(T, vec3(0.0, 1.0, 0.0)), N) < 0.0) T = -T; float rw = vGrid.x * (glassy ? 3.0 : 1.0), rh = vGrid.y; vec3 d = vec3(dot(rd, T), rd.y, max(-dot(rd, N), 0.02)); vec2 o = vec2((glassy ? c.x - room.x * 3.0 : g.x) * vGrid.x, g.y * rh); vec3 t3 = vec3(((d.x > 0.0 ? rw : 0.0) - o.x) / (abs(d.x) < 1e-4 ? 1e-4 : d.x), ((d.y > 0.0 ? rh : 0.0) - o.y) / (abs(d.y) < 1e-4 ? 1e-4 : d.y), 5.5 / d.z); float t = min(t3.x, min(t3.y, t3.z)); vec3 h = vec3(o, 0.0) + d * t;
-        float deep = exp(-h.z * 0.11), r1 = fract(dr * 13.1); inside = t == t3.y ? (d.y > 0.0 ? 0.55 + 1.9 * step(abs(fract(h.x / 2.4) - 0.5), 0.16) * step(abs(fract(h.z / 2.6) - 0.5), 0.38) : 0.22) : t == t3.z ? 0.62 + 0.25 * step(0.5, H1(floor(h.xy * vec2(0.9, 1.4)) + dr * 50.0)) - 0.35 * step(h.y, 1.0) : 0.48; inside *= deep; float blind = step(rh * (0.95 - 0.55 * r1 * step(0.55, fract(dr * 57.0))), o.y); inside = mix(inside, 0.50 + 0.10 * step(0.5, fract(o.y * 7.0)), blind * 0.8); inside = mix(inside, 0.55, smoothstep(0.10, 0.22, wm));
+        float deep = exp(-h.z * 0.11), r1 = fract(dr * 13.1); inside = t == t3.y ? (d.y > 0.0 ? 0.55 + 1.9 * step(abs(fract(h.x / 2.4) - 0.5), 0.16) * step(abs(fract(h.z / 2.6) - 0.5), 0.38) : 0.22) : t == t3.z ? 0.62 + 0.25 * step(0.5, H1(floor(h.xy * vec2(0.9, 1.4)) + dr * 50.0)) - 0.35 * step(h.y, 1.0) : 0.48; inside *= deep; float blind = step(rh * (0.95 - 0.55 * r1 * step(0.55, fract(dr * 57.0))), o.y); inside = mix(inside, 0.50 + 0.10 * step(0.5, fract(o.y * 7.0)), blind * 0.8); inside = mix(inside, 0.30 + 0.62 * g.y, smoothstep(0.12, 0.22, wm));
       }
       glowing += lamp * (pane * on1 * wave * bright * inside * (glassy ? 0.75 : 1.0) * (fi == 9 ? 0.0 : 1.0));
     }
@@ -113,8 +113,8 @@ void main() {
   vec2 sh = cityShade(vP.xz, vP.y + 9.0 * up, N.xz * (1.0 - up)); float sun = sh.x * vAir.y, open = mix(0.5, 1.0, sh.y); if (uBigAt.w > 0.0) { vec2 b1 = bigShade(vP + vec3(32768.0, 0.0, 32768.0), uSunDir); sun *= b1.x; open *= b1.y; }
   vec3 facing = min(skyLow(N.xz + 1e-4, 0.0997), vec3(0.4)), amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * low) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open); amb = dayShade(amb, sunE, up, open, vAir.y);
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb); if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vP + vec3(32768.0, 0.0, 32768.0), N) * 0.3183;
-  if (night > 0.001) { col *= 1.0 - 0.35 * smoothstep(4.8, 6.6, uLamps); col += alb * vec3(1.0, 0.60, 0.28) * (uLamps * 0.20 * lit0 * exp(-max(vP.y - 12.0, 0.0) / 34.0) * (1.0 - 0.7 * up)); }
-  col = mix(col, refl, clamp(rough, 0.0, 1.0)); col += glowing * uLamps * 0.42 * (1.0 - 0.6 * rough) * mix(1.0, step(0.001, night), 1.0);
+  if (night > 0.001) { col *= 1.0 - 0.80 * smoothstep(2.5, 6.0, uLamps); col += alb * vec3(1.0, 0.60, 0.28) * (uLamps * 0.20 * lit0 * exp(-max(vP.y - 12.0, 0.0) / 34.0) * (1.0 - 0.7 * up)); }
+  col = mix(col, refl, clamp(rough, 0.0, 1.0)); col += glowing * uLamps * 0.34 * (1.0 - 0.6 * rough);
   vec3 air = airColor(skyLow(rd.xz, 0.004), uAmbSky, dist, uSunDir.y); col = mix(air, col, airLeft(vAir.x * dist, thinAir(dist, cameraPosition.y)));
   gl_FragColor = vec4(col, 1.0);
 }`;
