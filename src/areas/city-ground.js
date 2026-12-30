@@ -4,6 +4,7 @@ import { lieOf } from './city-shape.js';
 import { suburb, quarterAt, CRESCENT as C, BASE } from './city-plan.js';
 import { MAP, FAR } from './city-map.js';
 import { LIT_GLSL } from '../city-light.js';
+import { SHADE_GLSL } from './city-shade.js';
 import { noise } from './desert-shape.js';
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, f = v => Number(v).toFixed(1);
 
@@ -17,7 +18,7 @@ export function ground(x, z, h, slope, out) {
   if (wall > 0 && built < 0.9) { for (let i = 0; i < 4; i++) out[i] *= 1 - wall; out[2] += wall; } if (g.rock > 0.2) { const r = smooth(760, 1150, h + 260 * noise(x / 700, z / 700)) * 0.7; for (let i = 0; i < 4; i++) out[i] *= 1 - r; out[2] += r; }
 }
 
-const PARS = LIT_GLSL + /* glsl */`
+const PARS = LIT_GLSL + SHADE_GLSL + /* glsl */`
 uniform highp sampler2D uCityMap; uniform sampler2D uCityFar, uRills; uniform float uCityWet;
 float fine8 = 0.5, mid8 = 0.5; vec3 irr9 = vec3(0.0), glow9 = vec3(0.0);      // (lamplight that falls on the ground, light that is seen itself)
 float dice9(ivec3 q) { uint h = uint(q.x) * 374761393u + uint(q.y) * 668265263u + uint(q.z) * 1274126177u; h = (h ^ (h >> 13u)) * 1274126177u; return float((h ^ (h >> 16u)) & 0xffffffu) / 16777216.0; }
@@ -133,6 +134,6 @@ export const groundOf = () => ({
   grounds: [{ name: 'grass', colour: [0.052, 0.066, 0.024], picture: 'grass', scale: 9, strong: 0.7 }, { name: 'built', colour: [0.10, 0.10, 0.10], picture: 'none', scale: 0.01, strong: 0, patchy: 0 }, { name: 'rock', colour: [0.150, 0.135, 0.118], picture: 'rock', scale: 26 }, { name: 'woods', colour: [0.024, 0.036, 0.013], picture: 'wood', scale: 14 }],
   rimGround: [0.42, 0.05, 0.18, 0.35], picture: 'art/city-ground.webp', drawn: 'art/city-yards.webp',
   strata: { colours: [[0.150, 0.135, 0.118], [0.120, 0.110, 0.100], [0.170, 0.152, 0.130], [0.135, 0.122, 0.110]], thick: 14, tilt: [0.02, 0.01] },
-  glsl: { pars: PARS + 'uniform float uCityLamp;\n', ground: WORDS, light: LIGHT },
+  glsl: { pars: PARS + 'uniform float uCityLamp;\n', ground: WORDS, light: LIGHT, shade: `  if (inside > 0.0) { vec2 s8 = cityShade(land, vWorld.y, vec2(0.0)); sun *= s8.x; open *= s8.y; }\n` },
   scatter: [{ kind: 'tree', per: 26, size: [5, 10], reach: 700, where: (x, z, h, s) => { if (h < 3 || s > 0.8) return 0; const g = lieOf(x, z); if (g.s > -30) return 0; const q = quarterAt(x, z); if (g.park > 0.4) return 0.35 * smooth(-0.05, 0.2, noise(x / 300, z / 300)); if (q >= 0 && q < 6) return 0; const b = q === 7 ? suburb(x, z) : 0; return b > 0.5 ? 0.10 : 0.55 * smooth(-0.1, 0.15, noise(x / 900, z / 900) + 0.5 * noise(x / 310, z / 310) + 0.35 * g.rock) * smooth(800, 550, h); } }],
 });
