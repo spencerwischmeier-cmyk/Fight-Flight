@@ -32,6 +32,7 @@ void main() {
   float wide, u; if (face > 4.5 && face < 5.5 || face > 13.5) { wide = 3.14159 * (hw + hd); u = uv.x * wide; } else { bool end1 = abs(n.x) > abs(n.z); wide = end1 ? 2.0 * hd : 2.0 * hw; u = uv.x * wide; }
   float tall1 = how > 0 ? max(h - rise, 0.5) : h; vec2 cell = CELLS[min(front, 5)]; float bays = max(1.0, floor(wide / cell.x + 0.5)), floors = max(1.0, floor(tall1 / cell.y + 0.5)); vGrid = vec4(wide / bays, tall1 / floors, bays, floors); vWall = vec2(u, y); vCell = vec2(u / vGrid.x, y / vGrid.y);
   if (face > 3.5 && face < 4.5 || face > 12.5 && face < 13.5) { vWall = l; vCell = p.xz; vGrid = vec4(hw, hd, 1.0, 1.0); if (face > 12.5) vGrid.xy -= ${f(DEEP)}; }
+  if (face > 7.5 && face < 8.5) vCell = uv;
   if (face > 5.5 && face < 6.5) vWall = vec2(u, (2.0 - p.y) * length(vec2(hd, rise))); else if (face > 9.5 && face < 10.5) vWall = vec2(p.z * hd, (2.0 - p.y) * length(vec2(hw, rise))); else if (face > 10.5 && face < 11.5) vWall = vec2(abs(n.x) > abs(n.z) ? l.y : l.x, (2.0 - p.y) * length(vec2(${f(DEEP)}, rise)));
   vWhat = vec4(float(front), float(kind), seed, face); vN = N; vTint = vec3(float(t & 255), float((t >> 8) & 255), float((t >> 16) & 255)) / 128.0; vP = P; vFrom = vec3(P.x - uEye.x, P.y - cameraPosition.y, P.z - uEye.z);
   vMid = vec4(float(roof), a.z, h, seed); vWake = uLamps > 0.02 ? vec3(wakeOf(a.xy), 1.0) : vec3(-1.0, 0.0, 0.0); vAir = vec4(uHazeB * airShare(cameraPosition.y, P.y), cloudSun(a.xy + 32768.0), 0.0, 0.0); vFacing = min(skyLow(N.xz + 1e-4, 0.0997), vec3(0.4)); vHaze = airColor(skyLow(vFrom.xz, 0.004), uAmbSky, length(vFrom), uSunDir.y);
@@ -53,10 +54,10 @@ vec3 pic(float layer, vec2 uv) { vec3 c = texture(uFronts, vec3(uv, layer)).rgb;
 // a roof: 0 blue slate, 1 grey slate, 2 tiles, 3 copper gone green, 4 stone, 5 straw, 6 old gold
 vec3 roofOf(int r, vec2 w, float seed, out float shiny) {
   float px = max(fwidth(w.x), fwidth(w.y)), n1 = textureLod(uNoise, w / 17.0 + seed * 9.0, log2(max(px, 0.01) * 8.0)).r, tone = 0.72 + 0.62 * n1; shiny = 0.0; vec3 c;
-  if (r < 2) { c = pic(6.0, vec2(w.x, w.y) / 4.6 + seed); c = mix(c, vec3(0.145), 0.18) * (r == 0 ? vec3(0.80, 0.90, 1.06) : vec3(1.02, 0.98, 0.94)) * (0.62 + 0.62 * seed); shiny = 1.0; }
-  else if (r == 2) { c = pic(7.0, vec2(w.x, w.y) / 4.2 + seed); c *= mix(vec3(0.62, 0.70, 0.78), vec3(1.0, 0.92, 0.84), seed); shiny = 0.15; }
-  else if (r == 3) { c = mix(vec3(0.16, 0.30, 0.25), vec3(0.24, 0.38, 0.32), n1) * (1.0 - 0.25 * step(0.92, fract(w.x / 0.9)) * smoothstep(0.35, 0.08, px)); shiny = 0.4; }
-  else if (r == 4) c = pic(5.0, w / 21.0) * 1.05; else if (r == 5) c = vec3(0.36, 0.27, 0.15) * (0.8 + 0.3 * sin(w.x * 9.0) * smoothstep(0.3, 0.05, px)); else { c = vec3(0.62, 0.42, 0.14); shiny = 0.9; }
+  if (r < 2) { c = pic(6.0, vec2(w.x, w.y) / 4.6 + seed); c = mix(c, vec3(0.145), 0.18) * (r == 0 ? vec3(0.62, 0.62, 0.64) : vec3(0.78, 0.73, 0.68)) * (0.62 + 0.62 * seed); shiny = 1.0; }
+  else if (r == 2) { c = pic(7.0, vec2(w.x, w.y) / 4.2 + seed); c *= mix(vec3(0.46, 0.52, 0.58), vec3(0.80, 0.72, 0.64), seed); shiny = 0.15; }
+  else if (r == 3) { c = mix(vec3(0.085, 0.140, 0.115), vec3(0.150, 0.215, 0.180), n1) * (1.0 - 0.25 * step(0.92, fract(w.x / 0.9)) * smoothstep(0.35, 0.08, px)); shiny = 0.4; }
+  else if (r == 4) c = pic(5.0, w / 21.0) * 1.05; else if (r == 5) c = vec3(0.24, 0.18, 0.10) * (0.8 + 0.3 * sin(w.x * 9.0) * smoothstep(0.3, 0.05, px)); else { c = vec3(0.50, 0.33, 0.10); shiny = 0.9; }
   return c * tone;
 }
 void main() {
@@ -71,17 +72,18 @@ void main() {
     if (fa == 13) {                                                                   // (a block from afar: its lid: the inner slopes of the roofs, and the court in their middle)
       vec2 e2 = vGrid.xy - abs(vWall); float e = min(e2.x, e2.y); alb = roofOf(roof, vWall, seed, shiny) * mix(0.75, 1.15, H1(vec2(floor(vWall.x / 11.0), floor(vWall.y / 11.0) + seed * 31.0))) * 0.8; alb = mix(alb, vec3(0.048, 0.052, 0.034) * (0.7 + 0.8 * wash), smoothstep(5.0, 7.0, e)); shiny *= 0.4;
     } else {
-      if ((fa == 11 || fa == 6) && vMid.w >= 0.0 && ki == 0 && vGrid.x * vGrid.z > 17.0) { s1 = o; if (o < 0.09) r1 = 2; else if (o > 0.95) r1 = 3; else r1 = o < 0.4 ? 0 : roof; }      // (a long roof is many: each house its own slates)
+      if ((fa == 11 || fa == 6) && vMid.w >= 0.0 && ki == 0 && vGrid.x * vGrid.z > 17.0) { s1 = o; if (o < 0.09) r1 = 2; else if (o > 0.97) r1 = 3; else r1 = o < 0.4 ? 0 : roof; }      // (a long roof is many: each house its own slates)
       alb = roofOf(r1, q, s1, shiny);
       if (s1 != seed) { float x = fract(vWall.x / 11.0 + seed * 7.0) * 11.0; alb *= 1.0 - 0.45 * (1.0 - smoothstep(0.35, 0.35 + max(px, 0.3), min(x, 11.0 - x))) * smoothstep(4.0, 1.2, px); vec2 dd = vec2(abs(fract(vWall.x / 5.5 + o) - 0.5) * 5.5, vWall.y - 4.6); float dk = smoothstep(2.6, 0.9, px), in1 = step(dd.x, 0.85) * step(abs(dd.y), 1.1); alb = mix(alb, mix(vec3(0.34, 0.32, 0.29), vec3(0.03), step(dd.x, 0.5) * step(abs(dd.y), 0.7)), in1 * dk); }
       if (fa == 14 || fa == 15) { alb = mix(alb, alb * vTint, 0.0) * (1.0 - 0.28 * smoothstep(0.86, 1.0, fract(vWall.x / max(vGrid.x * vGrid.z / 8.0, 0.3)))); if (roof == 4) alb *= vTint; }
     }
-  } else if (fa == 4) { alb = ki == 2 ? vTint * 0.8 * (0.7 + 0.5 * wash) : pic(5.0, vWall / 19.0) * (0.72 + 0.4 * wash) * vTint; if (roof == 3 && ki == 0) { alb = roofOf(3, vWall, seed, shiny) * 0.9; } if (ki == 4) alb = vec3(0.15, 0.145, 0.135) * (0.7 + 0.6 * wash); }
-  else if (fa == 9) alb = vec3(0.17, 0.095, 0.070) * (0.7 + 0.6 * wash) * (0.7 + 0.6 * seed);
-  else if (fa == 8) { vec2 q = vec2(abs(c.x - 0.5) * 2.0, c.y); float gl = step(0.0, 1.0); alb = vec3(0.40, 0.38, 0.34) * (0.7 + 0.4 * wash); float pane = step(uvDorm.x, 0.62) * step(abs(uvDorm.y - 0.5), 0.34); alb = mix(alb, vec3(0.035, 0.042, 0.05), pane); float on1 = step(H1(vec2(seed * 77.0, floor(vP.x) + floor(vP.z))), 0.10 * uAwake + 0.8 * step(0.0, vWake.x) * step(vWake.x, 700.0 + 500.0 * seed)); glowing += vec3(1.0, 0.62, 0.28) * pane * on1 * 0.9; shiny = pane * 0.6; }
-  else if (ki == 2) alb = vTint * (0.72 + 0.5 * wash) * 0.45;
+  } else if (fa == 4) { alb = ki == 2 ? vTint * 0.8 * (0.7 + 0.5 * wash) : pic(5.0, vWall / 19.0) * (0.56 + 0.3 * wash) * vTint; if (roof == 3 && ki == 0) { alb = roofOf(3, vWall, seed, shiny) * 0.9; } if (ki == 4) alb = vec3(0.15, 0.145, 0.135) * (0.7 + 0.6 * wash); }
+  else if (fa == 9) alb = mix(vec3(0.105, 0.066, 0.052), vec3(0.10, 0.098, 0.092), step(0.5, seed)) * (0.7 + 0.6 * wash);
+  else if (fa == 8) { vec2 q = vec2(abs(c.x - 0.5) * 2.0, c.y); float gl = step(0.0, 1.0); alb = vec3(0.24, 0.225, 0.20) * (0.7 + 0.4 * wash); float pane = step(uvDorm.x, 0.62) * step(abs(uvDorm.y - 0.5), 0.34); alb = mix(alb, vec3(0.035, 0.042, 0.05), pane); float on1 = step(H1(vec2(seed * 77.0, floor(vP.x) + floor(vP.z))), 0.10 * uAwake + 0.8 * step(0.0, vWake.x) * step(vWake.x, 700.0 + 500.0 * seed)); glowing += vec3(1.0, 0.62, 0.28) * pane * on1 * 0.9; shiny = pane * 0.6; }
+  else if (ki == 2) alb = vTint * (0.72 + 0.5 * wash) * 0.34;
   else if (ki == 1 || ki == 3 || ki == 4 || fa == 12) {                               // ---- great stones, wet down from their ledges
-    alb = pic(5.0, vWall / 25.0 + vec2(seed, 0.0)) * (ki == 4 ? vec3(1.12, 1.06, 1.0) : vTint) * (0.80 + 0.42 * wash) * 1.12; if (fa == 12) alb = vec3(0.30, 0.285, 0.26) * (0.8 + 0.3 * wash);
+    { vec2 q = vWall / 41.0 + vec2(seed, 0.0); vec3 big = pic(5.0, q), fine = pic(5.0, vWall.yx / 9.0 + 0.37); alb = mix(big, fine * 1.05, 0.38); float n2 = textureLod(uNoise, vWall / vec2(210.0, 60.0) + seed * 3.0, 0.0).g; alb = mix(alb, vec3(0.16, 0.155, 0.145), 0.25) * (0.62 + 0.76 * n2); alb *= (ki == 4 ? vec3(1.12, 1.06, 1.0) : vTint) * (0.80 + 0.42 * wash) * 0.86; alb = mix(alb, vec3(0.075, 0.082, 0.050), 0.45 * smoothstep(9.0, 0.0, vWall.y + 9.0 * (n2 - 0.5))); }
+    if (fa == 12) { float gx = abs(vWall.x - 0.5 * vGrid.x * vGrid.z), gy = vWall.y - vGrid.y * vGrid.w - 1.2, wn = step(gx, 0.62) * step(0.0, gy) * step(gy, 1.7); alb = vec3(0.185, 0.176, 0.160) * vTint * (0.8 + 0.3 * wash); alb = mix(alb, vec3(0.25), step(gx, 0.95) * step(-0.25, gy) * step(gy, 2.0) * 0.5); alb = mix(alb, vec3(0.03), wn); }
     if (ki == 3) alb *= 1.0 - 0.30 * smoothstep(h - 5.4, h - 4.6, vWall.y) * smoothstep(h - 3.4, h - 4.2, vWall.y);
   } else if (ki == 6) {                                                               // ---- the clocks: it's ten past four on all of them
     float R = min(vGrid.x * vGrid.z, h) * 0.42; vec2 q = vec2(vWall.x - vGrid.x * vGrid.z * 0.5, vWall.y - h * 0.5); float r = length(q) / R; alb = pic(5.0, vWall / 25.0) * vTint;
@@ -91,9 +93,9 @@ void main() {
     // (which cell of the picture: a plaster house keeps its colour, two bays wide; brick and timber have half a picture each)
     vec2 pk = vec2(floor(H1(vec2(cs, 3.0)) * n.x), floor(H1(vec2(cs, 5.0)) * n.y)); if (fi == 1) pk.x = floor(seed * 3.99) * 2.0; float cx = fi == 1 ? pk.x + mod(col, 2.0) : fi == 4 ? mod(col + pk.x, 2.0) : fi == 5 ? 2.0 + mod(col + pk.x, 2.0) : mod(col + pk.x, n.x), cy = fi > 3 ? (H1(vec2(row, cs)) < (seed > 0.8 ? 0.8 : 0.12) ? 1.0 : 0.0) : mod(row + pk.y, n.y); if (fi == 0) cy = row < 0.5 ? 3.0 : mod(row, 3.0);
     vec2 at = vec2(cx + clamp(g.x, 0.02, 0.98), cy + 1.0 - clamp(g.y, 0.02, 0.98)) / n; vec3 p1 = textureGrad(uFronts, vec3(at, float(layer)), dFdx(vec2(c.x, -c.y)) / n, dFdy(vec2(c.x, -c.y)) / n).rgb; p1 *= p1; float lum = dot(p1, vec3(0.3, 0.55, 0.15));
-    if (gab) { vec3 mean1 = fi == 0 ? vec3(0.20, 0.19, 0.175) : fi == 4 ? vec3(0.27, 0.14, 0.10) : fi == 5 ? vec3(0.46, 0.40, 0.31) : fi == 1 ? vec3(0.25, 0.22, 0.19) : vec3(0.14); p1 = mean1; if (fi == 5) p1 *= 1.0 - 0.75 * step(0.86, fract(vWall.x / 1.6)) * smoothstep(0.7, 0.2, px); lum = 1.0; }
+    if (gab) { float gx = abs(vWall.x - 0.5 * vGrid.x * vGrid.z), gy = vWall.y - vGrid.y * vGrid.w - 0.7, wn = step(gx, 0.55) * step(0.0, gy) * step(gy, 1.5) * smoothstep(1.5, 0.5, px); vec3 mean1 = fi == 0 ? vec3(0.20, 0.19, 0.175) : fi == 4 ? vec3(0.27, 0.14, 0.10) : fi == 5 ? vec3(0.46, 0.40, 0.31) : fi == 1 ? vec3(0.25, 0.22, 0.19) : vec3(0.14); p1 = mean1; if (fi == 5) p1 *= 1.0 - 0.75 * step(0.86, fract(vWall.x / 1.6)) * smoothstep(0.7, 0.2, px); p1 = mix(p1, vec3(0.03, 0.034, 0.04), wn); lum = 1.0; }
     if (fi == 1) p1 = mix(vec3(dot(p1, vec3(0.35, 0.5, 0.15))), p1, 0.62); vec4 q = PANES[fi]; float pane = cover1(g.x, q.x, q.y, w.x) * cover1(g.y, q.z, q.w, w.y) * (1.0 - smoothstep(0.12, 0.36, lum)) * (gab ? 0.0 : 1.0);
-    alb = p1 * mix(vTint, vec3(1.0), pane * 0.6) * (0.84 + 0.32 * wash) * 1.12; alb *= 1.0 - 0.30 * smoothstep(9.0, 0.0, vWall.y); shiny = pane * 0.7;
+    alb = p1 * mix(vTint, vec3(1.0), pane * 0.6) * (0.84 + 0.32 * wash) * 0.86; alb *= 1.0 - 0.30 * smoothstep(9.0, 0.0, vWall.y); shiny = pane * 0.7;
     // ---- behind the glass: a few lamps in the night; when its quarter wakes nearly every window, and then floor by floor they go down into the cellars
     if (night > 0.001) {
       float wk = vWake.x, up9 = clamp(vWall.y / h, 0.0, 1.0), d1 = H1(vec2(col, row) + cs * 1.7), on0 = step(d1, 0.055 * uAwake), late = 260.0 * H1(vec2(cs, 8.0)) + 130.0 * d1; float on2 = step(0.0, wk - late) * step(d1, 0.80), down = wk - vWake.y; on2 *= 1.0 - smoothstep(0.0, 1.0, (down - 500.0 * (1.0 - up9) - 200.0 * d1) * 0.05) * step(0.5, vWake.y); on0 *= 1.0 - step(0.5, vWake.y) * step(0.0, down - 600.0);

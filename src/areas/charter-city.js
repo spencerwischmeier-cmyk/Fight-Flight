@@ -2,8 +2,7 @@
 // Near by a block has its houses, one by one; then each of its four rows is a roof; then it is one ring of roofs; from afar a lump; from the horizon every third lump, and the spires. What stands where: charter-houses.js; what is hit: charter-solid.js; who is in whose shadow: charter-shade.js.
 //   build(kit)      the generator that charter.js runs (PARTS).   It puts on kit.scenery.charter: city (this), shade (its uniforms are for everybody's shaders), bells and gate (charter-walls.js), wake(i, metres, down) the waking of a quarter (78), awake: how many windows burn by themselves at night (1; 0: nobody is up)
 import { VERT, FRAG, WIDE } from './charter-city-look.js';
-import { housesIn, solids, bellOf, BOX, ROUND, GABLE, HOUSE, STEP, RING, LUMP, SPIRE, DOME, TENT } from './charter-houses.js';
-import { stands, first } from './charter-solid.js';
+import { housesIn, bellOf, BOX, ROUND, GABLE, HOUSE, STEP, RING, LUMP, SPIRE, DOME, TENT } from './charter-houses.js';
 import { Shade } from './charter-shade.js';
 import { BELLS } from './charter-plan.js';
 import { seenAt } from '../in-sight.js';
@@ -26,7 +25,7 @@ function shape(T, kind) {
   else if (kind === BOX) { walls(1, 0); quad([[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]], [0, 1, 0], 4); }
   else if (kind === STEP) {      // its gable to the street, in steps
     walls(1, 2); for (const s of [1, -1]) quad([[s, 1, s], [s, 1, -s], [0, 2, -s], [0, 2, s]], [s, 0, 0], 10, 2, [0, 1, 1, 0]);
-    const W = [1.0, 0.76, 0.52, 0.28], Y = [1.0, 1.42, 1.68, 1.94, 2.22]; for (const z of [1.02, 0.94]) for (let k = 0; k < 4; k++) { const n = z > 1 ? 1 : -1, w = W[k] * n; quad([[-w, k ? Y[k] : 1, z], [w, k ? Y[k] : 1, z], [w, Y[k + 1], z], [-w, Y[k + 1], z]], [0, 0, n], 12, 2, [0.5 - w / 2, 0.5 + w / 2, 0.5 + w / 2, 0.5 - w / 2]); } quad([[1, 1, -1], [-1, 1, -1], [0, 2, -1]], [0, 0, -1], 7, 2, [0, 1, 0.5]); chimney(0.45, -0.3, 0.14, 0.09, 1.3, 2.35, 2);
+    const W = [1.0, 0.76, 0.52, 0.28], Y = [1.0, 1.42, 1.68, 1.94, 2.22]; for (const z of [1.02, 0.94]) for (let k = 0; k < 4; k++) { const n = z > 1 ? 1 : -1, w = W[k] * n; quad([[-w, k ? Y[k] : 1, z], [w, k ? Y[k] : 1, z], [w, Y[k + 1], z], [-w, Y[k + 1], z]], [0, 0, n], 12, 2, [0.5 - w / 2, 0.5 + w / 2, 0.5 + w / 2, 0.5 - w / 2]); } quad([[1, 1, -1], [-1, 1, -1], [0, 2, -1]], [0, 0, -1], 7, 2, [0, 1, 0.5]); chimney(0.55, -0.3, 0.09, 0.07, 1.2, 2.2, 2);
   } else if (kind === RING || kind === LUMP) {
     const lump = kind === LUMP; walls(1, 3); for (const [nx, nz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const tx = nz || 0, tz = -nx || 0, P = (t, y) => [nx + tx * t, y, nz + tz * t]; quad([P(-1, 1), P(1, 1), P(1, 2), P(-1, 2)], [nx, 0, nz], 11, 3, [0, 1, 1, 0], [0, 0, 1, 1]); if (!lump) quad([P(-1, 2), P(1, 2), P(1, 1), P(-1, 1)], [-nx, 0, -nz], 11, 3, [0, 1, 1, 0], [1, 1, 2, 2]); }
     if (lump) quad([[-1, 1.86, 1], [1, 1.86, 1], [1, 1.86, -1], [-1, 1.86, -1]], [0, 1, 0], 13, 3, [0, 1, 1, 0], [1, 1, 1, 1]);
@@ -34,8 +33,8 @@ function shape(T, kind) {
     walls(1, 1, false); quad([[-1, 1, 1], [1, 1, 1], [1, 2, 0], [-1, 2, 0]], [0, 0, 1], 6, 1); quad([[1, 1, -1], [-1, 1, -1], [-1, 2, 0], [1, 2, 0]], [0, 0, -1], 6, 1);
     if (kind !== TENT) { quad([[1, 0, 1], [1, 0, -1], [1, 1, -1], [1, 2, 0], [1, 1, 1]], [1, 0, 0], 7, 1, [0, 1, 1, 0.5, 0]); quad([[-1, 0, -1], [-1, 0, 1], [-1, 1, 1], [-1, 2, 0], [-1, 1, -1]], [-1, 0, 0], 7, 1, [0, 1, 1, 0.5, 0]); }
     if (kind === HOUSE) {      // two dormers to the street, one to the yard, a chimney
-      for (const [x, s] of [[-0.45, 1], [0.45, 1], [0.1, -1]]) { const w = 0.17, z0 = 0.80 * s, z1 = 0.32 * s, y0 = 1.18, y1 = 1.66; quad([[x - w * s, y0, z0], [x + w * s, y0, z0], [x + w * s, y1, z0], [x - w * s, y1, z0]], [0, 0, s], 8, 1); quad([[x - w * 1.15 * s, y1, z0 * 1.05], [x + w * 1.15 * s, y1, z0 * 1.05], [x + w * 1.15 * s, y1 + 0.05, z1], [x - w * 1.15 * s, y1 + 0.05, z1]], [0, 1, 0], 6, 1); for (const q of [-1, 1]) { const X = x + w * q; quad(q * s > 0 ? [[X, y0, z0], [X, y1, z1], [X, y1, z0]] : [[X, y0, z0], [X, y1, z0], [X, y1, z1]], [q, 0, 0], 9, 1); } }
-      chimney(0.86, 0.06, 0.09, 0.10, 1.6, 2.32, 1);
+      for (const [x, s] of [[-0.45, 1], [0.45, 1], [0.1, -1]]) { const w = 0.17, z0 = 0.80 * s, z1 = 0.32 * s, y0 = 1.18, y1 = 1.66; quad([[x - w * s, y0, z0], [x + w * s, y0, z0], [x + w * s, y1, z0], [x - w * s, y1, z0]], [0, 0, s], 8, 1, [0, 1, 1, 0], [0, 0, 1, 1]); quad([[x - w * 1.15 * s, y1, z0 * 1.05], [x + w * 1.15 * s, y1, z0 * 1.05], [x + w * 1.15 * s, y1 + 0.05, z1], [x - w * 1.15 * s, y1 + 0.05, z1]], [0, 1, 0], 6, 1); for (const q of [-1, 1]) { const X = x + w * q; quad(q * s > 0 ? [[X, y0, z0], [X, y1, z1], [X, y1, z0]] : [[X, y0, z0], [X, y1, z0], [X, y1, z1]], [q, 0, 0], 9, 1); } }
+      chimney(0.88, 0.05, 0.055, 0.13, 1.6, 2.22, 1);
     }
   }
   const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.from(pos), 3)); g.setAttribute('normal', new T.BufferAttribute(Float32Array.from(nor), 3)); g.setAttribute('uv', new T.BufferAttribute(Float32Array.from(uv), 2)); g.setAttribute('aHow', new T.BufferAttribute(Float32Array.from(how), 2)); g.setIndex(idx); return g;
@@ -51,8 +50,6 @@ function* fronts(T, u, kit) {
     if (gone) return; const t = make(all, S), was = u.uFronts.value; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; kit.lend.renderer.initTexture?.(t); u.uFronts.value = t; was.dispose(); c.width = c.height = 1;
   }, e => console.warn('the fronts of Signet', e)); yield Promise.race([come, new Promise(r => setTimeout(r, 6000))]);
 }
-/** what of the city is hit (needs no page: `first` lays it when somebody asks). ground(x, z): metres over the water */
-export const lay = ground => first(() => stands('signet', solids(ground)));
 
 export class Signet {
   constructor(kit) { this.kit = kit; this.T = kit.THREE; this.drawn = { pieces: 0, triangles: 0, places: 0 }; this.awake = 1; }
@@ -64,7 +61,7 @@ export class Signet {
     yield* fronts(T, u, kit); const mat = this.mat = kit.use(new T.ShaderMaterial({ name: 'houses of Signet', vertexShader: VERT, fragmentShader: FRAG, uniforms: u })); yield;
     const many = Array(10).fill(0); for (const c of K.chunks) for (const r of c.runs) many[r.shape] += r.to - r.from; const names = ['boxes', 'round towers', 'gables', 'houses', 'stepped gables', 'blocks', 'blocks afar', 'spires', 'domes', 'rows afar'];
     this.draws = names.map((name, k) => { const g = kit.use(shape(T, k)), a = new T.InstancedBufferAttribute(new Float32Array(Math.min(many[k], 9000)), 1); a.setUsage(T.DynamicDrawUsage); g.setAttribute('aWhich', a); g.instanceCount = 0; const m = new T.Mesh(g, mat); m.name = 'Signet: ' + name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = -1; m.visible = false; kit.group.add(m); return { m, g, a, n: 0, tri: g.index.count / 3 }; }); yield;
-    this.order = K.chunks.map((c, i) => i); this.far = new Float32Array(K.chunks.length); this.mark = 0; lay((x, z) => kit.heightAt(x, z)); kit.each((camera, time, dt) => this.see(camera, dt)); yield;
+    this.order = K.chunks.map((c, i) => i); this.far = new Float32Array(K.chunks.length); this.mark = 0; kit.each((camera, time, dt) => this.see(camera, dt)); yield;
   }
   see(camera, dt) {
     const K = this.K, L = K.chunks, F = this.far, O = this.order; this.shade.follow(this.kit.lend.sun()); const u = this.u; u.uAwake.value = this.awake; u.uWetRoof.value += (Math.min(1, 1.4 * (game.scenery?.rain ?? 0)) - u.uWetRoof.value) * 0.02;
@@ -77,5 +74,5 @@ export class Signet {
     let all = 0, tri = 0; for (const d of this.draws) { d.g.instanceCount = d.n; d.m.visible = d.n > 0; if (d.n) { d.a.clearUpdateRanges(); d.a.addUpdateRange(0, d.n); d.a.needsUpdate = true; } all += d.n; tri += d.n * d.tri; } this.drawn.pieces = all; this.drawn.triangles = tri; this.drawn.places = places;
   }
 }
-export function* build(kit) { if (!kit.land.u) { lay((x, z) => kit.heightAt(x, z)); return; } const H = new Signet(kit); yield* H.making(); const w = yield import('./charter-walls.js').then(m => (H.more = m), e => console.warn('Signet without its bells:', e.message)); if (H.more) yield* H.more.build(kit, H); }
+export function* build(kit) { if (!kit.land.u) return; const H = new Signet(kit); yield* H.making(); const w = yield import('./charter-walls.js').then(m => (H.more = m), e => console.warn('Signet without its bells:', e.message)); if (H.more) yield* H.more.build(kit, H); }
 export { SHADERS } from './charter-city-look.js';

@@ -3,7 +3,8 @@
 //   housesIn(ground)          a generator that stops for breath -> { P: Float32Array (N numbers a piece), n, chunks }      ground(x, z): metres over the water. The lots are LAND's (charter-plan.js)
 //   solids(ground)            what a jet can meet: the same places, for charter-solid.js (`stands`)
 // The way it's done is city-houses.js': a block of the town is four rows of houses round a court; near by its houses stand there one by one (cls 2), then each row is one or two roofs (3), then the block is one ring of roofs (4), then a lump (5), and from the horizon every third lump (6).
-import { BLOCKS, prepare, BELLS, WALLS, NIBS, GATE, STATION, LEVEL, VILLAGES } from './charter-plan.js';
+import { COURSES, outOf, river, BLOCKS, prepare, BELLS, WALLS, NIBS, GATE, STATION, LEVEL, VILLAGES } from './charter-plan.js';
+import { stands, first } from './charter-solid.js';
 export const N = 8, CHUNK = 320;
 // a piece: x, z, foot, height (to the ridge) | half its width and depth (whole steps of 5 cm: width + 4096 * depth), which way it lies (radians), look (front + 16 * roof + 128 * kind + 4096 * seed (0 to 255) + 2^20 * pitch), colour of its walls (three bytes, 128: as the picture has it)
 export const BOX = 0, ROUND = 1, GABLE = 2, HOUSE = 3, STEP = 4, RING = 5, LUMP = 6, SPIRE = 7, DOME = 8, TENT = 9;      // shapes (TENT: a gable without its ends, for far away; HOUSE: a gable with dormers and a chimney; STEP: its stepped gable to the street; RING: a whole block with its court; LUMP: the same from afar)
@@ -37,17 +38,17 @@ function block(x, z, a, w, d, high, far, tone) {
     const ang = a + (long ? (side > 0 ? 0 : Math.PI) : (side > 0 ? -q : q)), mu = long ? 0 : side * off, mv = long ? side * off : 0, ca = Math.cos(ang), sa = Math.sin(ang), mx = px(mu, mv), mz = pz(mu, mv), half = long ? 2 : 1; let h9 = 0;
     for (let i = 0; i < half; i++) { const l = L / half, t = (i + 0.5) * l - L / 2; put(GABLE, 3, mx + t * ca, mz + t * sa, ang, y, high + rise + (i ? -1 : 1) * among(0.3, 2.6), l, DEEP, front0, roof0, T, WALL, 5); }
     for (let t = 0; t < L - 3;) {
-      let l = among(9, 16.5); if (L - t - l < 8) l = L - t; const h = clamp(high + among(-3.8, 3.8) + (h9 = -h9 * 0.3), 12, 46), m = t + l / 2 - L / 2, front = chance(tone) ? FRONT.plaster : chance(0.05) ? FRONT.grand : FRONT.grey, k = among(0.84, 1.14), tint = (front === FRONT.plaster ? WHITE : pick(STONES)).map(v => v * k), roof = chance(0.72) ? roof0 : chance(0.12) ? COPPER : chance(0.16) ? TILE : SLATE;
+      let l = among(9, 16.5); if (L - t - l < 8) l = L - t; const h = clamp(high + among(-3.8, 3.8) + (h9 = -h9 * 0.3), 12, 46), m = t + l / 2 - L / 2, front = chance(tone) ? FRONT.plaster : chance(0.05) ? FRONT.grand : FRONT.grey, k = among(0.84, 1.14), tint = (front === FRONT.plaster ? WHITE : pick(STONES)).map(v => v * k), roof = chance(0.72) ? roof0 : chance(0.06) ? COPPER : chance(0.22) ? TILE : chance(0.5) ? GREYSLATE : SLATE;
       if (l < 12.5 && chance(0.42)) put(STEP, 2, mx + m * ca, mz + m * sa, ang, y, h + l / 2 * RISE(6), l, DEEP, front, roof, tint, WALL, 6); else put(HOUSE, 2, mx + m * ca, mz + m * sa, ang, y, h + DEEP / 2 * RISE(5), l + 0.1, DEEP, front, roof, tint, WALL, 5); t += l;
     }
   }
   // a turret with a needle on a corner: that is what makes the town's edge ragged
-  if (chance(0.34)) { const u = (chance(0.5) ? 1 : -1) * (w / 2 - 1.5), v = (chance(0.5) ? 1 : -1) * (d / 2 - 1.5), r = among(2.4, 3.6), h = high + among(5, 12), k = among(9, 19); put(ROUND, 1, px(u, v), pz(u, v), a, y + high * 0.45, h - high * 0.45, 2 * r, 2 * r, FRONT.grey, SLATE, T, MASON); put(SPIRE, 7, px(u, v), pz(u, v), a, y + h, k, 2.3 * r, 2.3 * r, 0, chance(0.35) ? COPPER : SLATE, WHITE, PLAIN); }
+  if (chance(0.34)) { const u = (chance(0.5) ? 1 : -1) * (w / 2 - 1.5), v = (chance(0.5) ? 1 : -1) * (d / 2 - 1.5), r = among(2.4, 3.6), h = high + among(5, 12), k = among(12, 26); put(ROUND, 1, px(u, v), pz(u, v), a, y + high * 0.45, h - high * 0.45, 2 * r, 2 * r, FRONT.grey, SLATE, T, MASON); put(SPIRE, 7, px(u, v), pz(u, v), a, y + h, k, 2.3 * r, 2.3 * r, 0, chance(0.35) ? COPPER : SLATE, WHITE, PLAIN); }
   return y;
 }
 // ---- a church: a nave, a tower, a spire
 function church(x, z, a, k, copper) {
-  start(x, z); at0(x, z); const y = land(x, z) - 1.5, c = Math.cos(a), s = Math.sin(a), T = pick(STONES).map(v => v * 0.92), L = 46 * k, W = 17 * k, H = 19 * k, t = 11 * k, th = among(40, 58) * k, sp = among(30, 56) * k, tx = x - c * (L / 2 + t * 0.4), tz = z - s * (L / 2 + t * 0.4), rf = copper ? COPPER : SLATE;
+  start(x, z); at0(x, z); const y = land(x, z) - 1.5, c = Math.cos(a), s = Math.sin(a), T = pick(STONES).map(v => v * 0.92), L = 46 * k, W = 17 * k, H = 19 * k, t = 11 * k, th = among(46, 66) * k, sp = among(38, 72) * k, tx = x - c * (L / 2 + t * 0.4), tz = z - s * (L / 2 + t * 0.4), rf = copper ? COPPER : SLATE;
   put(GABLE, 0, x, z, a, y, H + W / 2 * RISE(6), L, W, FRONT.grand, rf, T, WALL, 6); put(BOX, 1, x, z, a, y, H * 0.55, L * 0.96, W * 1.75, FRONT.grand, rf, T, WALL); put(BOX, 0, tx, tz, a, y, th, t, t, FRONT.grand, SLATE, T, MASON); put(SPIRE, 0, tx, tz, a, y + th, sp, t * 1.02, t * 1.02, 0, rf, WHITE, PLAIN);
   for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) put(SPIRE, 1, tx + (u * c - v * s) * t * 0.46, tz + (u * s + v * c) * t * 0.46, a, y + th - 1, sp * 0.27, 1.9 * k, 1.9 * k, 0, STONE, T, PLAIN);
   put(BOX, 1, tx, tz, a, y + th - 9 * k, 6 * k, t * 0.44, t * 1.03, 0, SLATE, [0.05, 0.05, 0.055], PLAIN); put(BOX, 1, tx, tz, a, y + th - 9 * k, 6 * k, t * 1.03, t * 0.44, 0, SLATE, [0.05, 0.05, 0.055], PLAIN);
@@ -64,10 +65,12 @@ let count = 0;
 const CITY = ['island', 'inkside', 'clerks', 'copper', 'slates', 'bells', 'seal', 'harvest', 'margaret', 'candle'];
 function* capital() {
   for (const q of CITY) { const L = BLOCKS[q]; yield; for (let i = 0; i < L.length; i++) { const b = L[i], w = 2 * b.w, d = 2 * b.d, k = b.seed * 977 % 1; count++;
-    if (k < 0.034 && w > 38) church(b.x, b.z, b.a + (w > d ? 0 : Math.PI / 2), clamp(Math.max(w, d) / 62, 0.7, 1.35), k < 0.010); else if (k > 0.986 && w > 46 && d > 44) hall(b.x, b.z, b.a, clamp(Math.min(w / 74, d / 58), 0.75, 1.2)); else block(b.x, b.z, b.a, w, d, b.high, i % 3 === 0, q === 'island' || q === 'inkside' ? 0.05 : q === 'candle' || q === 'margaret' ? 0.30 : 0.13);
+    if (k < 0.040 && w > 38) church(b.x, b.z, b.a + (w > d ? 0 : Math.PI / 2), clamp(Math.max(w, d) / 62, 0.7, 1.35), k < 0.010); else if (k > 0.986 && w > 46 && d > 44) hall(b.x, b.z, b.a, clamp(Math.min(w / 74, d / 58), 0.75, 1.2)); else block(b.x, b.z, b.a, w, d, b.high, i % 3 === 0, q === 'island' || q === 'inkside' ? 0.05 : q === 'candle' || q === 'margaret' ? 0.30 : 0.13);
     if (i % 40 === 39) yield; } }
-  for (const W of WALLS) yield* wall(W); gate(); for (const b of BELLS) { bell(b); yield; } station(); for (const b of NIBS) nib(b); yield;
+  for (const W of WALLS) yield* wall(W); gate(); for (const b of BELLS) { bell(b); yield; } station(); for (const b of NIBS) nib(b); yield; quays(); yield;
 }
+// the river's quays: walls of stone with a paved way on them
+function quays() { for (const L of COURSES) for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i], x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2, len = Math.hypot(q[0] - p[0], q[1] - p[1]); if (outOf(x, z) > 5960) continue; const a = Math.atan2(q[1] - p[1], q[0] - p[0]), half = (p[2] + q[2]) / 4 + 6; for (const s of [-1, 1]) { const X = x - Math.sin(a) * s * half, Z = z + Math.cos(a) * s * half; if (river(X, Z) > 3) continue; at0(X, Z); put(BOX, 0, X, Z, a, 2, LEVEL.city - 1.6 + 0.1 * s, len + 7, 17, 0, STONE, WALLSTONE, MASON); } } }
 function* wall(W) {
   const T = 2 * Math.PI, C = { x: 9000, z: -2000 }, on = (a, t = 0) => [C.x + Math.cos(a) * W.r - Math.sin(a) * t, C.z + Math.sin(a) * W.r + Math.cos(a) * t], G = [...W.gaps].sort((p, q) => p.a - q.a), foot = LEVEL.city - 3, H = W.high + 3;
   const piece = (a, len) => { const [x, z] = on(a), y = Math.min(foot, land(x, z) - 3), dir = a + Math.PI / 2; at0(x, z); put(BOX, 0, x, z, dir, y, foot + H - y, len, W.thick * 0.72, 0, STONE, WALLSTONE, CREST); put(BOX, 1, x, z, dir, y, W.high * 0.42, len, W.thick, 0, STONE, WALLSTONE, MASON); hit(x, z, y, foot + H - y, len, W.thick * 0.8, dir); };
@@ -130,7 +133,7 @@ function* villages() {
     if (b.kind === 'barn') { const h = 5 + d / 2 * RISE(4), T = chance(0.5) ? [0.62, 0.30, 0.20] : [0.46, 0.38, 0.31], rf = chance(0.5) ? TILE : THATCH; for (const c9 of [2, 3, 4]) put(GABLE, c9, b.x, b.z, b.a, y, h, w, d, FRONT.timber, rf, T, PLAIN, 4); continue; }
     const pub = b.kind === 'pub', flip = b.seed > 0.5 ? Math.PI : 0, a = b.a + flip, e = pub ? 6.4 : clamp(b.high * 0.58, 3.4, 6.2), kind = R(), front = pub ? FRONT.timber : kind < 0.42 ? FRONT.brick : kind < 0.78 ? FRONT.timber : FRONT.plaster, roof = pub || chance(0.60) ? TILE : chance(0.45) ? THATCH : chance(0.5) ? SLATE : GREYSLATE, k = among(0.86, 1.1), tint = [k, k * among(0.95, 1.02), k * among(0.9, 1.02)], h = e + d / 2 * RISE(4), c = Math.cos(a), s = Math.sin(a);
     put(HOUSE, 2, b.x, b.z, a, y, h, w, d, front, roof, tint, WALL, 4); for (const c9 of [3, 4]) put(GABLE, c9, b.x, b.z, a, y, h, w, d, front, roof, tint, WALL, 4); if (b.n % 2) put(TENT, 7, b.x, b.z, a, y, h, w * 1.3, d * 1.2, front, roof, tint, WALL, 4);
-    const back = d / 2 + among(6, 9); if (chance(0.34)) for (let i = 0; i < 5; i++) put(BOX, 1, b.x + s * back + c * (i * 1.6 - 3), b.z - c * back + s * (i * 1.6 - 3), a, y + 1.9, 1.5, 1.15, 0.12, 0, STONE, pick([[2, 2, 1.95], [1.9, 1.9, 1.98], [1.1, 1.3, 1.8], [1.8, 0.7, 0.5]]), PLAIN); else if (chance(0.30)) { put(ROUND, 1, b.x + s * back, b.z - c * back, a, y, 3.6, 5, 5, 0, THATCH, [1.05, 0.78, 0.36], PLAIN); put(SPIRE, 1, b.x + s * back, b.z - c * back, a, y + 3.6, 2.7, 5.4, 5.4, 0, THATCH, WHITE, PLAIN); }
+    const back = d / 2 + among(6, 9); if (chance(0.34)) for (let i = 0; i < 5; i++) put(BOX, 1, b.x + s * back + c * (i * 1.6 - 3), b.z - c * back + s * (i * 1.6 - 3), a, y + 1.9, 1.5, 1.15, 0.12, 0, STONE, pick([[1.99, 1.99, 1.95], [1.9, 1.9, 1.98], [0.9, 1.0, 1.2], [1.1, 0.5, 0.4]]), PLAIN); else if (chance(0.30)) { put(ROUND, 1, b.x + s * back, b.z - c * back, a, y, 3.6, 5, 5, 0, THATCH, [1.05, 0.78, 0.36], PLAIN); put(SPIRE, 1, b.x + s * back, b.z - c * back, a, y + 3.6, 2.7, 5.4, 5.4, 0, THATCH, WHITE, PLAIN); }
   } }
 }
 // (in steps: a second of a phone's time otherwise)
@@ -149,3 +152,5 @@ export function* housesIn(ground) {
 const whole = it => { let r; do r = it.next(); while (!r.done); return r.value; };
 export const houses = ground => whole(housesIn(ground));
 export function solids(ground) { land = ground; P = null; hits = []; whole(fill()); const h = hits; hits = null; return h; }
+/** what of the houses, walls and towers is hit: charter.js calls it once, with the country's height(x, z); nothing is worked out before somebody asks */
+export const lay = ground => first(() => stands('signet', solids(ground)));
