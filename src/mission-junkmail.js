@@ -99,7 +99,7 @@ export class JunkMail extends Charterlands {
   // the payoff: their own row of six. Two places are empty, four aircraft stand there under the paper, and the mechanics read
   _apron() {
     const G = this.tell.boss?.(), R = this.thing('parade')?.row; if (!G?.glimpse || !R?.length || this.C.player.dead || G.film) return; const one = R[SIX[4]], mid = this.world(one.x, one.z, 0, new THREE.Vector3()), y = this.land(mid.x, mid.z), c = Math.cos(PARADE.a), n = Math.sin(PARADE.a), spot = (u, v, h) => new THREE.Vector3(mid.x + c * u - n * v, y + h, mid.z + n * u + c * v);
-    this.crowds.push({ x: mid.x, z: mid.z, y, r: 52, t: 1.5, base: true }); if (this.crowds.length > 3) this.crowds.shift(); G.glimpse({ s: 3.8, eye: spot(104, -50, 15), at: spot(-40, 10, 2), fov: 44 });
+    this.crowds.push({ x: mid.x, z: mid.z, y, r: 52, t: 4.2, base: true }); if (this.crowds.length > 3) this.crowds.shift(); G.glimpse({ s: 3.8, eye: spot(104, -50, 15), at: spot(-40, 10, 2), fov: 44 });
   }
   // it's come down where people live: out they run
   _read(c) {
