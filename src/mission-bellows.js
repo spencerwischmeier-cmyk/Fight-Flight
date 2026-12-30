@@ -43,7 +43,7 @@ export const BELLOWS = {
     },
   ],
   plan: () => ({ centre: [0, 300], span: 8200, aims: ['0.0', '1.0', '1.1', '2.0'], lines: [
-    [{ t: 0, side: 'goal', ring: { at: p2(H(...M)), r: 1600, name: 'The Hearth' }, look: { at: p2(H(5500, -5200)), d: 1.1, yaw: -16, pitch: 30 } }, { t: 0.3, ...me([p2(H(4700, 700)), p2(H(5200, -4350)), p2(H(5400, -5000))], 560), draws: 3 }],
+    [{ t: 0, side: 'goal', ring: { at: p2(H(...M)), r: 1600, name: 'The Hearth' }, look: { at: p2(H(5500, -5200)), d: 1.1, yaw: -16, pitch: 30 } }, { t: 0.3, ...me([p2(H(5080, -3300)), p2(H(5200, -4350)), p2(H(5400, -5000))], 560), draws: 3 }],
     [{ t: 0.05, ...foe('fort', 1, 'Guns, all the way around', p2(H(...M)), p2(H(...M)), 300), look: { at: p2(H(...M)), d: 0.7, yaw: 30, pitch: 34 } }, { t: 0.45, side: 'foe', ring: { at: p2(H(...M)), r: 420, name: 'Four lungs' } }],
     [{ t: 0.05, side: 'foe', beacon: { at: p2(H(...M)), r: 260, name: 'Its throat' }, look: { at: p2(H(...M)), d: 0.6, yaw: 120, pitch: 24 } }],
   ] }),

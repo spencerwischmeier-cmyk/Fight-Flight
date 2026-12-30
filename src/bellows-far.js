@@ -40,7 +40,7 @@ export function wantBellows() {
   if (one || !globalThis.document || !game.jet?.far || !game.jet.scene) return one; const far = game.jet.far; far.uGrit ??= { value: game.world?.noise ?? null };
   const L = new BellowsMeshes(far), S = new Smoke(far); one = { L, S, held: null, at: new THREE.Vector3(), t: 0 }; game.jet.scene.add(...L.all, S.mesh); return one;
 }
-export function dropBellows() { if (!one || one.held) return; one.L.gone(); one.S.gone(); one = null; }
+export function dropBellows() { if (!one || one.held) return; one.give?.(); one.L.gone(); one.S.gone(); one = null; }
 
 const st = { h: new Array(RINGS).fill(0), tilt: new Array(RINGS).fill(0), jaw: 0, t: 0, beat: 0, look: null, crane: null, aim: null, gone: null }, P = Array.from({ length: RINGS + 1 }, () => new THREE.Vector3());
 // its foot in the copy of the world the eye is in
