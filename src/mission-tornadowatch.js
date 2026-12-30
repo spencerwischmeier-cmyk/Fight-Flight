@@ -27,7 +27,7 @@ export const TORNADOWATCH = {
     },
     {
       goal: 'Around it, on your left', plan: 'Fly around it with the wind. Whoever follows too close is gone', mood: 'fight',
-      objective: { type: 'job' }, at: { ...R(-900, 16700), y: 480, toward: R(-600, 15000) }, start: { say: 'b84Left' }, done: { toast: 'It\'s splitting in two' }, rest: 0.5,
+      objective: { type: 'job' }, at: { ...R(-900, 16700), y: 480, toward: R(-600, 15000) }, start: {}, done: { toast: 'It\'s splitting in two' }, rest: 0.5,
     },
     {
       goal: 'Put out the burners', plan: 'It lives on heat: put out the Charter\'s burners before it gets to Barley\'s barn', mood: 'fight',
@@ -51,14 +51,14 @@ export class TornadoWatch extends Charterlands {
   // a tornado of ours: it takes, it throws, it tells
   _twister(x, z, k, thick = 1, seed = 0.37) {
     const N = new Tornado({ C: this.C, tell: this.tell, level: this.level, x, z, k, thick, seed }); this.tw?.list.push(N); (this.storms ??= []).push(N);
-    N.spare = () => this.t - (this.lastT ?? -9) < this.pick({ easy: 4.5, normal: 6, hard: 7.5 }); N.on = { takes: e => { if (!this.eaten && !this.sent1) { this.sent1 = true; this.once('e84Taken', 9, 0.4, 5); } this.lastT = this.t; }, taken: e => this._taken(e), hurled: () => { this.hurls = (this.hurls ?? 0) + 1; this.tell.toast('It threw you out', 'bad'); this.once('w84Thrown', 9, 0.6, 6); }, sling: () => { this.once('x84Sling', 8, 0, 6); if ((this.slings = (this.slings ?? 0) + 1) < 3) this.tell.toast('It\'s slinging you around', 'good'); }, missile: () => { if (!this.missed) { this.missed = true; this.once('v84Missile', 7, 0.3, 7); } } }; return N;
+    N.spare = () => this.t - (this.lastT ?? -9) < this.pick({ easy: 4.5, normal: 6, hard: 7.5 }); N.on = { takes: e => { if (!this.eaten && !this.sent1) { this.sent1 = true; this.once('e84Taken', 9, 0.4, 5); } this.lastT = this.t; }, taken: e => this._taken(e), hurled: () => { this.hurls = (this.hurls ?? 0) + 1; this.tell.toast('It threw you out', 'bad'); this.once('w84Thrown', 9, 0.6, 6); }, sling: () => { if (this.pt > 13) this.once('x84Sling', 8, 0, 6); if ((this.slings = (this.slings ?? 0) + 1) < 3) this.tell.toast('It\'s slinging you around', 'good'); }, missile: () => { if (!this.missed) { this.missed = true; this.once('v84Missile', 7, 0.3, 7); } } }; return N;
   }
   _taken(e) { this.eaten++; this.lastT = this.t; this.tell.boom?.(e.pos, 0.9, 'tornadoThrows'); const r = this.men.find(x => x.e === e && !x.dead); if (r) { r.dead = true; r.how = 'storm'; } this.C.chutes?.send?.(e, 0.6); if (this.eaten === 1) this.once('w84Gone', 8, 0.5, 8); if (this.eaten === 4) this.once('b84Bill', 6, 0.8, 8); }
   begin(n) {
     if (n === 0 || !this.men.length) { for (const r of this.men) if (!r.dead && r.e.alive) this.C.remove?.(r.e); this.men.length = 0; }
     if (n === 0) { this.after3(0.2, () => this._come(12, 1900)); this.after3(21, () => { const N = this.N = this._twister(EYE[0], EYE[1], 0.02); N.pace = 9; N.to = [EYE[0] + 500, EYE[1] - 500]; this.tell.boom?.(this.world(...EYE, 300, _v), 1, 'tornadoTouches'); this.once('w84What', 9, 1.2, 7); this.after3(6, () => this.once('b84Weather', 10, 0, 9)); this.after3(13, () => this.once('x84Close', 7, 0, 8)); }); }
     if (n >= 1 && !this.N) { this.N = this._twister(EYE[0] + 100, EYE[1] - 100, 1); this.N.pace = 9; this.N.to = [EYE[0] + 500, EYE[1] - 500]; this._come(n === 1 ? 10 : 5, 3400); }
-    if (n === 1) { this.gone0 = this._gone(); this.after3(22, () => this.once('b84Cow', 6, 0, 9)); this.idle = 0; }
+    if (n === 1) { this.after3(this.t < 40 ? 3.6 : 0.4, () => this.once('b84Left', 10, 0, 9)); this.after3(8.6, () => this.once('x84Close', 6, 0, 7)); this.gone0 = this._gone(); this.after3(22, () => this.once('b84Cow', 6, 0, 9)); this.idle = 0; }
     if (n === 2) {
       const M = this.M = this._twister(this.N.x, this.N.z, 0.35, 0.85, 0.71); M.want = 1; this.tell.boom?.(this.world(M.x, M.z, 200, _v), 1, 'tornadoTouches'); const secs = this.pick({ easy: 140, normal: 112, hard: 95 }); M.to = [...BARN]; M.pace = Math.hypot(M.x - BARN[0], M.z - BARN[1]) / secs; this.N.to = [EYE[0] + 1500, EYE[1] - 900]; this.N.pace = 12;
       const g = this.mid; this.stove = this.stand(STOVE.slice(0, this.pick({ easy: 4, normal: 5, hard: 5 })).map(([x, z]) => ({ kind: 'fuel', x: x - g[0], z: z - g[1], k: { name: 'Burner', many: 'burners', tag: 'BURNER', armour: this.pick({ easy: 120, normal: 130, hard: 150 }), score: 0, chain: 0, chainHit: 0, burn: 4, blast: 1.5 } }))); this.nest = this.stand(GUNS.slice(0, this.pick({ easy: 1, normal: 2, hard: 2 })).map(([x, z]) => ({ kind: 'gun', x: x - g[0], z: z - g[1] })));
