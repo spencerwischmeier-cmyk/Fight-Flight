@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Halcyon, HALCYON, at, p2, me, clamp, rnd, smooth } from './mission-halcyon.js';
 import { towers, SPIRE } from './areas/city-houses.js';
 import { topAt } from './areas/city-solid.js';
+import { coldBursts } from './cold-burst.js';
 
 const G0 = HALCYON['The Glasshouse'], A = at('The Glasshouse');
 // ---- the walls they climb: a high sheer face of glass with a free street before it, picked from the towers as they stand. { x, z: the middle of the face, nx, nz: out of it, top, half: half its width }
@@ -54,7 +55,7 @@ export const CLEANERS = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _a = new THREE.Vector3(), _n = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), _q = {};
 export class Cleaners extends Halcyon {
   constructor(...a) {
-    super(...a); const w = this.was ?? {}; this.W = walls(); this.climbers = []; this.killed = w.killed ?? 0; this.lost = w.lost ?? 0; this.under = w.under ?? 0; this.climbs = w.climbs ?? 0; this.joints = []; this.big = null; this.rideT = 0; this.glass = null; this.done12 = new Set(w.done12 ?? []); this.hung = w.hung ?? [];
+    super(...a); this.warm = coldBursts(this); const w = this.was ?? {}; this.W = walls(); this.climbers = []; this.killed = w.killed ?? 0; this.lost = w.lost ?? 0; this.under = w.under ?? 0; this.climbs = w.climbs ?? 0; this.joints = []; this.big = null; this.rideT = 0; this.glass = null; this.done12 = new Set(w.done12 ?? []); this.hung = w.hung ?? [];
     if (globalThis.document?.body && !globalThis.process?.versions?.node) import('./tower-climbers.js').then(m => { if (!this.released) this.show = m.climbers(this); }).catch(e => console.warn('The climbers did not come:', e));
   }
   // ---- the climbers of a part
@@ -157,6 +158,6 @@ export class Cleaners extends Halcyon {
   rows() { const J = this.joints.filter(r => r.dead).length; return [['Climbers', String(this.killed), this.killed * 340], ...(this.under ? [['Straight up the wall', String(this.under), this.under * 110]] : []), ...(this.lost ? [['Needles planted', String(this.lost), 0]] : [['No needle planted', 'Yes', 900]]), ...(J ? [['Joints', `${J} of 4`, J * 350]] : []), ...(this.big?.over ? [['Off the Spire', 'Yes', 800]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), killed: this.killed, lost: this.lost, under: this.under, climbs: this.climbs, done12: [...this.done12], hung: this.hung, big: this.phase === 3 && this.big ? Math.min(this.big.y, 260) : undefined }; }
   tellTest() { return `up ${this.climbers.filter(c => c.state === 'climb').length} killed ${this.killed} lost ${this.lost} under ${this.under} joints ${this.joints.filter(r => !r.dead).length} big ${Math.round(this.big?.y ?? 0)}`; }
-  release() { this.released = true; super.release(); const H = this.thing('heard'); if (H) H.crawler = 0; this.show?.gone?.(); this.show = null; }
+  release() { this.released = true; this.warm?.(); super.release(); const H = this.thing('heard'); if (H) H.crawler = 0; this.show?.gone?.(); this.show = null; }
 }
 void G0; void Z;

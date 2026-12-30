@@ -2641,6 +2641,7 @@ export class Combat {
   // (`_lumps`), as before round 20.
   // soot: how much of the smoke there is that stays (a depot has a column of its own)
   explode(pos, k = 1, soot = 1) {
+    if (this.cold?.(pos)) return;          // (on the wall of a tower nothing burns: sparks and glass, src/cold-burst.js)
     this.emit('explode', pos, k);
     const over = this.floorNow === 0 && this.ground && pos.y < 4200; if (over) this._floorAt(pos);          // (its smoke fades out at the ground: see Sprites)
     if (k > 1.15 && pos.y - this.floorNow < 55 * k && pos.y > this.floorNow - 12) this.scars.ring(pos, this.floorNow, 105 * k);
@@ -2696,6 +2697,7 @@ export class Combat {
   // ground adds to it. On land a skirt of dust thrown out low all round, a column of smoke that goes on climbing and
   // clods that arc out and fall; on the sea a white column that goes up, hangs and drops back, and a ring of foam.
   groundBlast(pos, k = 1, sea = false) {
+    if (this.cold?.(pos)) return;
     if (!sea && this.ground) this._floorAt(pos); else this.floorNow = 0;
     this.explode(pos, k);
     const far = pos.distanceToSquared(this.player.pos) > 49e6, n = far ? 6 : 11, turn = Math.random() * 6;
