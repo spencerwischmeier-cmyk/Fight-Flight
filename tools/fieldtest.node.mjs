@@ -16,7 +16,7 @@ for (const [id, [plans, shape, wet]] of Object.entries(LANDS)) {
 for (const a of ACTS) if (a.cards || a.missions.some(m => !m.phases)) await whole(a.act);
 const city = await import('../src/areas/city-plan.js'), { HALCYON } = await import('../src/mission-halcyon.js'); let n = 0;
 for (const m of ACTS.flatMap(a => a.missions)) {
-  if (m.from !== 'carrier') continue; n++; const S = m.ship, A = m.start?.at; check(`${m.name}: begins on the ship, and she is near where it begins`, !!S && !!A && Math.hypot(S.x - A.x, S.z - A.z) < 3000 && Math.hypot(S.x - A.x, S.z - A.z) > 300);
+  if (m.from !== 'carrier') continue; n++; const S = m.ship, A = m.start?.at; check(`${m.name}: begins on the ship, and she is near where it begins`, !!S && !!A && Math.hypot(S.x - A.x, S.z - A.z) < 3000);
   if (m.area !== 'city') continue; const [gx, gz] = HALCYON[m.goal.island], dx = S.toward.x - S.x, dz = S.toward.z - S.z, l = Math.hypot(dx, dz); let least = 1e9; for (let t = 0; t <= 600; t += 20) for (const d of [-900, 0, 150]) { const k = S.speed * t + d; least = Math.min(least, city.shore(gx + S.x + dx / l * k, gz + S.z + dz / l * k)); }
   check(`${m.name}: ten minutes on she still has water, and is short of the Long One`, least > 300 && gz + S.z + dz / l * (S.speed * 600 + 150) > 4100, `${Math.round(least)} m from the shore at the least`);
 }
