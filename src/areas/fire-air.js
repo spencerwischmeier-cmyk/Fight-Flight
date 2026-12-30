@@ -3,6 +3,7 @@
 import { VOLCANO, MID, SOUND, near } from '../eruption.js';
 import { Ashes } from '../ash.js';
 import { game, on } from '../game.js';
+import { flashAt } from '../storm.js';
 
 // Steam and smoke that always stand there: [x, z, metres over the ground, what differs from a middling one]. Hissing Bay, the two Sisters
 export const STAND = [
@@ -37,7 +38,7 @@ export function* build(kit) {
     if (game.started && game.flight) { const q = A.fly(dt, game.flight, game.combat, what => { if (what === 'cough') { game.toast?.('Ash in the engine. Get out of it', 'bad'); play('engineCough'); } else game.toast?.('Engine\'s clean again', 'good'); }); void q; }
     if (S) { S.ash = A.thick * 0.85; S.lent = look.flash > 0.01 ? look.flash : 0; }
     // a stroke near by after dark: everything there is, for an instant, as bright as day (the iris: src/post.js; gentler for whoever has turned the shaking down). In thick ash it is dim
-    { const b = V.bolts.at(-1), d = b ? Math.hypot(near((b.a.x + b.b.x) / 2 - c.x), near((b.a.z + b.b.z) / 2 - c.z)) : 1e9, dark = game.scenery?.lamps ?? (kit.lamps?.value ?? 0), want = (1 - 0.38 * A.thick) * (1 + 2.6 * look.flash * smooth(9000, 2200, d) * Math.min(1, dark) * (0.45 + 0.55 * (game.rig?.feel ?? 1))); if (game.post && !game.boss?.filming && (Math.abs(want - 1) > 0.004 || lens !== 1)) { lens = Math.abs(want - 1) > 0.004 ? want : 1; game.post.dim = lens; } if (S?.world && (look.flash > 0.01 || lit1)) { lit1 = look.flash > 0.01; S.world.setFlash?.(b ? c.x + near((b.a.x + b.b.x) / 2 - c.x) : 0, b ? b.a.y + 300 : 0, b ? c.z + near((b.a.z + b.b.z) / 2 - c.z) : 0, look.flash * 1.6, 1); } }
+    { const b = V.bolts.at(-1), g = V.glim, gl = g ? g.k * flashAt((V.t - g.t0) / 1.5) : 0, d = b ? Math.hypot(near((b.a.x + b.b.x) / 2 - c.x), near((b.a.z + b.b.z) / 2 - c.z)) : 1e9, dark = game.scenery?.lamps ?? (kit.lamps?.value ?? 0), want = (1 - 0.38 * A.thick) * (1 + (2.6 * look.flash * smooth(12000, 3200, d) + 0.7 * gl) * Math.min(1, dark) * (0.45 + 0.55 * (game.rig?.feel ?? 1))); if (game.post && !game.boss?.filming && (Math.abs(want - 1) > 0.004 || lens !== 1)) { lens = Math.abs(want - 1) > 0.004 ? want : 1; game.post.dim = lens; } if (S?.world && (look.flash > 0.01 || gl > 0.01 || lit1)) { const q = look.flash > gl ? b : null; lit1 = look.flash > 0.01 || gl > 0.01; if (q) S.world.setFlash?.(c.x + near(q.a.x - c.x), q.a.y + 350, c.z + near(q.a.z - c.z), look.flash * 2.4, 1); else S.world.setFlash?.(g ? c.x + near(g.x - c.x) : 0, g?.y ?? 0, g ? c.z + near(g.z - c.z) : 0, gl * 2.0, 0.6); } }
     // what lights the smoke, his wings, the sea and the land after dark
     let n = 0; const give = (x, y, z, r, soft) => { if (n < burns.length) { const b = burns[n++]; b.x = c.x + near(x - c.x); b.y = y; b.z = c.z + near(z - c.z); b.r = r; b.soft = soft; } };
     if (V.hot > 0.01) give(V.vent.x, V.vent.y + 420, V.vent.z, 5.5e6 * V.hot * (0.85 + 0.15 * Math.sin(time * 9) * Math.sin(time * 5.3)), 4e5); for (const f of V.fountains) if (V.t < f.t1) give(f.x, f.y + f.high * 0.4, f.z, 900 * f.high * f.k * (0.85 + 0.15 * Math.sin(time * 11 + f.seed * 40)), f.high * f.high * 0.3);
