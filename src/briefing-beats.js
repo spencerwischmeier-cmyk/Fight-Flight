@@ -37,6 +37,11 @@ export const BEATS = {
     { line: 2, t: 0.02, on: 'it', yaw: 4, pitch: -3, fill: 0.84, lift: 0.02, turn: -2.2, push: 0.08, lens: 1.15, w: 0.8 },
     { line: 2, t: 0.62, on: 'him', yaw: 0, pitch: 7, fill: 0.95, turn: 1.2, push: 0.05, lens: 1.1, w: 0.9 },
   ],
+  'the-crown': [
+    { line: 0, t: 0.45, on: 'it', yaw: 30, pitch: -9, rise: 8, hold: 1.2, fill: 0.86, lift: 0.06, turn: -4, push: 0.05, lens: 1.05, w: 0.95 },
+    { line: 1, t: 0.02, on: 'it', yaw: 12, pitch: -5, fill: 0.92, lift: 0.04, turn: -5, push: 0.08, lens: 1.15, w: 0.9 },
+    { line: 2, t: 0.45, on: 'him', yaw: 0, pitch: 7, fill: 0.95, turn: 1.2, push: 0.05, lens: 1.1, w: 0.9 },
+  ],
   evensong: [
     { line: 2, t: 0.30, on: 'it', yaw: 40, pitch: -12, rise: 16, hold: 4, fill: 1.0, lift: 0.18, turn: -2.6, push: 0.08, lens: 1.1, w: 1.35 },
   ],
