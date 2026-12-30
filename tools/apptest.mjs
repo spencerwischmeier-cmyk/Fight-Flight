@@ -6,7 +6,7 @@ import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
-import { offlineList } from '../src/sound-store.js';
+import { offlineList, everywhere } from '../src/sound-store.js';
 import { SFX } from '../src/sounds.js';
 const root = path.resolve(import.meta.dirname, '..');
 if (!process.env.SITE && !/window\.__joined = \{/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8'))) { console.log('FAIL this page names no joined files: node tools/preload.mjs join first'); process.exit(1); }
@@ -75,7 +75,7 @@ check('its typeface is there offline', font);
 const b = await (await page.$('#fly')).boundingBox();
 await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
 await page.waitForFunction('window.__game.sound.state === "ready"', { timeout: 30000 });
-check('sound effects load offline', await page.evaluate(files => files.every(f => window.__game.sound.clips.near('sfx', f) || window.__game.sound.clips.has('sfx', f)), Object.values(SFX).flatMap(x => x.files)));
+check('sound effects load offline', await page.evaluate(files => files.every(f => window.__game.sound.clips.near('sfx', f) || window.__game.sound.clips.has('sfx', f)), Object.keys(SFX).filter(everywhere).flatMap(k => SFX[k].files)));      // (a country's own come with its briefing)
 const part = await page.evaluate(async () => { const r = await fetch('audio/sfx/gun-1.mp3', { headers: { Range: 'bytes=100-299' } }); return { status: r.status, len: (await r.arrayBuffer()).byteLength, range: r.headers.get('content-range') }; });
 check('a slice of a sound file comes from the saved copy', part.status === 206 && part.len === 200, JSON.stringify(part));
 await sleep(2500);
