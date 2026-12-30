@@ -55,5 +55,5 @@ export const height = (x, z) => solve(x, z);
 /** what `height` found on its way: metres to the water, a wild coast, the park, how far into the hills */
 export const lieOf = (x, z) => { solve(x, z); return G; };
 // past the edge: the Shoulders go on in the north, the east and the west and sink away before the world begins again; the sea in the south
-export const far = (x, z) => { if (Math.abs(x) <= HALF && Math.abs(z) <= HALF) return solve(x, z); const X = clamp(x, -HALF, HALF), Z = clamp(z, -HALF, HALF), d = Math.max(Math.abs(x) - HALF, Math.abs(z) - HALF), k = smooth(11200, 5200, d) * smooth(4200, 1500, z);
-  return z > 2700 ? -40 : k <= 0 ? -40 : mix(-40, Math.max(6, ridges(x, z) * mix(620, 1180, smooth(0, 4000, d))), k * smooth(2700, 1200, z)); };
+export const far = (x, z) => { if (Math.abs(x) <= HALF && Math.abs(z) <= HALF) return solve(x, z); const X = clamp(x, -HALF, HALF), Z = clamp(z, -HALF, HALF), d = Math.max(Math.abs(x) - HALF, Math.abs(z) - HALF), edge = solve(X, Z), k = smooth(11200, 5200, d) * smooth(4200, 1500, z);
+  const out = z > 2700 || k <= 0 ? -40 : mix(-40, Math.max(6, ridges(x, z) * 1230), k * smooth(2700, 1200, z)); return mix(edge, out, smooth(0, 2600, d)); };
