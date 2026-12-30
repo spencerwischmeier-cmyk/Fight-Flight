@@ -26,13 +26,13 @@ export const DULL = new Set(['ui-move', 'ui-back', 'flybyHeavy', 'gateFlat', 'th
   'fieldDay', 'fieldDusk', 'shedLoop', 'generatorLoop', 'pumpLoop', 'deckWind', 'islandLoop', 'bowWash', 'tugLoop', 'truckLoop', 'shipHorn', 'farJet', 'truckBy', 'domefall', 'tannoy', 'tannoyGo', 'tannoyHome', 'deckTannoy', 'deckShout', 'crewShout', 'hallNight', 'tableHum', 'tableWake', 'tableOff', 'uiStart', 'markFoe', 'markGoal'].flatMap(k => SFX[k]?.files ?? []));
 
 // Which lines go together: a mission's ('m7', with its enemies' and friends' own lines), a rival's ('rvWren'), the
-// fortress ('fw'), the cruiser ('cr'), the hideout ('uq'), the submarine ('sb'), the flight school ('sc'), the small talk ('ch'), the bosses' stage ('bs'), the airship ('ln') and the Ferryman ('fy'), the Stairkeeper ('sk'), the Bellows ('bw'), the Crown ('cn'), what is said on the ground ('ground'), and the fight's own ('any').
+// fortress ('fw'), the cruiser ('cr'), the hideout ('uq'), the submarine ('sb'), the flight school ('sc'), the small talk ('ch'), the bosses' stage ('bs'), the airship ('ln') and the Ferryman ('fy'), the Stairkeeper ('sk'), the Bellows ('bw'), the Crown ('cn'), the Countinghouse ('ct'), what is said on the ground ('ground'), and the fight's own ('any').
 const GROUND = /^(mEnd|prize|promoted|newPaint|medal|newJet|tryJet|upgrade|newWeapon|campaignMedal|firstFlight|pGold|pDone|pLate)/;
 export function packOf(key) {
   let m;
   if ((m = /^[a-z](\d+)[A-Z]/.exec(key))) return 'm' + m[1];
   if ((m = /^rv[A-Z][a-z]+/.exec(key))) return m[0];
-  if ((m = /^(fw|cr|uq|ch|sb|sc|bs|ln|fy|sk|bw|cn)[A-Z]/.exec(key))) return m[1];
+  if ((m = /^(fw|cr|uq|ch|sb|sc|bs|ln|fy|sk|bw|cn|ct)[A-Z]/.exec(key))) return m[1];
   return GROUND.test(key) ? 'ground' : 'any';
 }
 const filesOf = g => g.lines.flatMap(l => l.slice(1));
@@ -47,6 +47,7 @@ export const OF_LAND = {
   peaks: ['ridgeLoop', 'alpLoop', 'yardLoop', 'stepLoop', 'ropewayLoop', 'blizzardLoop', 'haltLoop', 'quarryLoop', 'snowWalk', 'trainLoop', 'tunnelLoop', 'floodLoop', 'valleySiren', 'keeperTrain', 'railsSing', 'keeperClock',
     'gliderPass', 'cloudBurst', 'ropeCut', 'jackdaws', 'eagleCry', 'trainWhistle', 'trainCrash', 'steelBreaks', 'rockDoor', 'oldPhone', 'trainFar', 'damGroan', 'weightFall', 'sluiceOpen', 'crestBlast', 'keeperVents', 'bucketDown',
     'clocksStop', 'monkBell', 'rockFall', 'damBreak', 'keeperGun', 'keeperSlide', 'keeperHorn', 'keeperBrakes', 'bombClock'],
+  charter: ['flakFarLoop', 'tornadoLoop', 'lineLoop', 'autumnLoop', 'payrollLoop', 'countTick', 'countFast', 'countHall', 'oldCityLoop', 'paperLoop', 'bigFightLoop', 'overtimeLoop', 'countStands', 'countZero', 'bellsAll', 'ironHorse', 'gateBursts', 'barrelsTurn', 'tornadoTouches', 'shiftWhistle', 'pubRadio', 'countKneels', 'countLeaf', 'fenceDown', 'countBell', 'countStep', 'countDrawer', 'countWheels', 'countTape', 'countSalvo', 'soundBarrier', 'coinBurst', 'villageCheer', 'hammerDown', 'clockBreaks', 'paperBurst', 'tornadoThrows', 'barnFlies', 'flakBattery', 'flakNear', 'flakOff', 'countBeads', 'couplingShot', 'gateLock', 'cowPasses', 'geeseBy', 'penSigns', 'sealDown', 'radioOff', 'countDoor', 'bellSour', 'pigeonsUp', 'countDing', 'bell1', 'bell2', 'bell3', 'bell4', 'bell5', 'bell6', 'bell7'],
   city: ['cityDayLoop', 'cityNightLoop', 'downpourLoop', 'crowdLoop', 'highWindLoop', 'fogHarborLoop', 'needleLoop', 'crownLoop', 'cordLoop', 'crawlerLoop', 'dustWallLoop', 'powerLoop', 'towCableLoop', 'hushLoop', 'potsAndPans', 'cityHorns', 'finale', 'towerFalls', 'crownDescends', 'crownDrowns', 'lightSnow', 'drawbridge', 'cityCheers', 'lightsOut', 'lightsOn', 'hushWave', 'beamOn', 'spireFalls', 'needleOff', 'towerGroan', 'fireworkBig', 'crowdCheer', 'mastSnaps', 'carrierHorn', 'riverWave', 'wallScrape', 'glassBursts', 'crawlerFalls', 'plugIn', 'rocketUp', 'raceGate', 'raceStart', 'underBridge', 'columnBlown', 'jarBreaks', 'flashlights', 'cableSnaps'],
   fire: ['lavaLoop', 'lakeLoop', 'steamLoop', 'ashLoop', 'mountainLoop', 'curtainLoop', 'foundryLoop', 'quayLoop', 'holmLoop', 'bellowsLoop', 'tongueLoop', 'lumpLoop', 'eruption', 'eruptionFar', 'rumbleUp', 'bombFall', 'bombHit',
     'bankBreaks', 'ironGate', 'seaJet', 'islandRise', 'seamOpens', 'staticBuilds', 'dryBolt', 'engineCough', 'heatWarn', 'heatTick', 'probeDrop', 'drumScratch', 'freighterHorn', 'birdsLeave', 'bellowsIn', 'bellowsShot', 'bellowsRise',
@@ -73,6 +74,7 @@ export function packsFor(mission) {
   if (/stairkeeper|keeper/.test(mission?.id ?? '')) out.add('bs').add('sk');
   if (/the-bellows/.test(mission?.id ?? '')) out.add('bs').add('bw');
   if (/the-crown/.test(mission?.id ?? '')) out.add('bs').add('cn');
+  if (/the-countinghouse/.test(mission?.id ?? '')) out.add('bs').add('ct');
   out.delete('any'); out.delete('ground');
   return [...out].filter(p => PACKS[p]);
 }
