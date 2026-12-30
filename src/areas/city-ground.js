@@ -74,7 +74,8 @@ void avenue9(float c, float s, float H, vec2 up, float look, float fill, inout v
 }
 `;
 const WORDS = /* glsl */`
-  fine8 = fine; mid8 = mid; float night9 = smoothstep(0.25, 0.95, uCityNight) * (0.35 + 0.65 * uCityNight), lit9 = 1.0; if (w.y > 0.02 && inside > 0.0 && steep < 0.6) {
+  fine8 = fine; mid8 = mid; float dark9 = smoothstep(4.0, 9.0, uAmbK), night9 = clamp(uCityNight / 7.0, 0.0, 1.0) * mix(0.16, 1.0, dark9), lit9 = 1.0;      // (uCityNight comes as the game tells its lamps, up to 7. While there is day left in the sky lamps are points of light and light up nothing)
+  if (w.y > 0.02 && inside > 0.0 && steep < 0.6) {
     lit9 = night9 > 0.01 ? cityLit(land) : 1.0; float n9 = night9 * lit9; vec3 a9 = vec3(0.1); float smooth9 = 0.0; vec2 look9 = normalize(rd.xz + 1e-5);
     vec2 q9 = (land - vec2(${f(MAP.x0)}, ${f(MAP.z0)})) / ${f(MAP.cell)}; bool on9 = q9.x > 1.0 && q9.y > 1.0 && q9.x < ${f(MAP.n - 1)} && q9.y < ${f(MAP.n - 1)}; int kind9 = 0; float d9 = 32.0, dice1 = 0.5, way9 = 0.0;
     if (on9) { d9 = (textureLod(uCityMap, q9 / ${f(MAP.n)}, 0.0).r * 255.0 - 128.0) * 0.25; vec4 m9 = texelFetch(uCityMap, ivec2(q9), 0) * 255.0; dice1 = m9.g / 255.0; kind9 = int(m9.b / 16.0 + 0.01); way9 = m9.a / 256.0 * 6.2831853; }
@@ -144,11 +145,11 @@ const WORDS = /* glsl */`
   }
   if (w.w > 0.05) { vec3 a8 = vec3(0.016, 0.025, 0.009); stand9(land, 43.0, 1.0, a8, night9); alb = mix(alb, a8 * (0.7 + 0.6 * mid), w.w * 0.92); }
   // (by night no eye tells green from red)
-  alb = mix(alb, vec3(dot(alb, vec3(0.30, 0.60, 0.10))), 0.4 * night9);
+  alb = mix(alb, vec3(dot(alb, vec3(0.30, 0.60, 0.10))), 0.4 * dark9);
 `;
 const LIGHT = /* glsl */`
   // (the game lights its nights far more than a night does, so that hills can be flown by. A town is lit by its lamps: the rest of that light is taken off its streets)
-  if (night9 > 0.0) col = col * mix(1.0, mix(0.8, 0.45, lit9), night9 * smoothstep(0.0, 0.3, w.y)) + (alb * irr9 * 2.6 + glow9 * 1.7) * uCityLamp;
+  if (night9 > 0.0) col = col * mix(1.0, mix(0.80, 0.40, lit9), dark9 * smoothstep(0.0, 0.3, w.y)) + (alb * irr9 * 2.6 + glow9 * 1.7) * uCityLamp;
 `;
 export const groundOf = () => ({
   ground,

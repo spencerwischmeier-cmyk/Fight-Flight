@@ -25,11 +25,11 @@ void main() { vec3 p = position; p.xz = nearest(p.xz); vec3 from = p - cameraPos
   vec2 n = vec2(cos(aOn.z), sin(aOn.z)); vSunL = sunW * (top ? max(uSunDir.y, 0.0) : max(dot(n, uSunDir.xz), 0.0)) * 0.3183; vSkyL = mix(uAmbSky, vec3(dot(uAmbSky, vec3(0.25, 0.60, 0.15))), 0.5) * uAmbK * (top ? 2.6 : 1.5); vMir = skyLow(from.xz, 0.12);
   vAir1 = airColor(skyLow(from.xz, 0.004), uAmbSky, vDist, uSunDir.y); vLeft = airLeft(uHazeB * airShare(cameraPosition.y, max(p.y, 0.0)) * vDist, vDist); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0); }`;
 const FRAG = /* glsl */`
-precision highp float; uniform sampler2D uNoise, uOwn; uniform float uCityLamp, uCityWet; varying vec3 vOn; varying vec3 vSunL, vSkyL, vAir1, vLeft, vMir, vRd; varying vec2 vP; varying float vDist;
+precision highp float; uniform sampler2D uNoise, uOwn; uniform float uCityLamp, uCityWet, uAmbK; varying vec3 vOn; varying vec3 vSunL, vSkyL, vAir1, vLeft, vMir, vRd; varying vec2 vP; varying float vDist;
 ${LIT_GLSL}
 float pool(float s, float off, float gap, float wide) { float d = (fract(s / gap) - 0.5) * gap; return exp(-(d * d + off * off) / (wide * wide)); }
 void main() {
-  float s = vOn.x, v = vOn.y, px = max(length(fwidth(vP)), 0.02) * 0.7; vec3 rd = normalize(vRd); float n1 = texture2D(uNoise, vec2(s, v) / 41.0).g, n2 = texture2D(uNoise, vec2(s, v) / 173.0).r; vec3 a; float wet = 0.0, night = uCityNight * (uCityNight > 0.01 ? cityLit(vP) : 0.0); vec3 irr = vec3(0.0), glow = vec3(0.0);
+  float s = vOn.x, v = vOn.y, px = max(length(fwidth(vP)), 0.02) * 0.7; vec3 rd = normalize(vRd); float n1 = texture2D(uNoise, vec2(s, v) / 41.0).g, n2 = texture2D(uNoise, vec2(s, v) / 173.0).r; vec3 a; float wet = 0.0, night = clamp(uCityNight / 7.0, 0.0, 1.0) * mix(0.16, 1.0, smoothstep(4.0, 9.0, uAmbK)) * (uCityNight > 0.01 ? cityLit(vP) : 0.0); vec3 irr = vec3(0.0), glow = vec3(0.0);
   if (v < 0.0) { // the wall: courses of stone, dark and green where the water stands
     float y = ${QUAY.toFixed(1)} + 0.2 + v, row = floor(y / 0.62), u = s / 1.9 + 0.5 * mod(row, 2.0), near = 1.0 - smoothstep(0.25, 0.9, px), id = fract(sin(dot(vec2(floor(u), row), vec2(12.9898, 78.233))) * 43758.5); a = vec3(0.150, 0.138, 0.120) * (0.78 + 0.44 * n1) * mix(1.0, 0.82 + 0.36 * id, near); a *= 1.0 - 0.45 * near * max(1.0 - smoothstep(0.02, 0.05 + px, abs(fract(y / 0.62) - 0.5) * -0.62 + 0.31), 1.0 - smoothstep(0.02, 0.05 + px, abs(fract(u) - 0.5) * -1.9 + 0.95));
     wet = 1.0 - smoothstep(0.7, 1.5, y + 0.8 * (n1 - 0.5)); a = mix(a, vec3(0.020, 0.026, 0.014), 0.85 * wet); a *= 1.0 - 0.3 * smoothstep(0.55, 0.75, texture2D(uNoise, vec2(s / 9.0, y / 90.0)).r); irr = night * vec3(1.0, 0.62, 0.28) * 0.5; }
@@ -37,7 +37,7 @@ void main() {
     float slab = px < 1.2 ? texture2D(uOwn, vec2(s, v) / 34.0).g - 0.5 : 0.0, crown = texture2D(uOwn, vec2(s, v) / 27.0).b; a = vec3(0.165, 0.155, 0.140) * (0.82 + 0.36 * n2) * (1.0 + 0.9 * slab); a = mix(a, vec3(0.235, 0.225, 0.205) * (0.85 + 0.3 * n1), 1.0 - smoothstep(1.4 - px, 1.4 + px, v));
     float tr = abs(v - 19.0), cell = (fract(s / 9.0) - 0.5) * 9.0, tree = 1.0 - smoothstep(2.6, 3.8, length(vec2(tr, cell)) + 2.2 * (crown - 0.4)); vec3 leaf = mix(vec3(0.010, 0.016, 0.006), vec3(0.045, 0.068, 0.020), crown); a = mix(a, leaf, mix(tree, 0.55 * (1.0 - smoothstep(3.0, 5.0, tr)), smoothstep(1.0, 3.0, px))); a *= 1.0 - 0.35 * (1.0 - smoothstep(0.3, 0.3 + px, abs(v - 2.6))) * (1.0 - smoothstep(0.2, 0.8, px));
     vec3 warm = vec3(1.0, 0.70, 0.36); irr = night * warm * (2.6 * pool(s, v - 5.0, 34.0, 11.0) + 0.9 * pool(s + 17.0, v - 27.0, 34.0, 10.0) + 0.22); float d = (fract(s / 34.0) - 0.5) * 34.0; glow = night * warm * 3.2 * exp(-(d * d + (v - 5.0) * (v - 5.0)) / pow(0.5 + 0.9 * px, 2.0)) * min(1.0, 0.8 / px); wet = 0.0; }
-  a *= 1.0 - 0.4 * uCityWet; vec3 col = a * (vSunL + vSkyL + irr * uCityLamp) + glow * uCityLamp; float g = 1.0 - max(-rd.y, 0.0); col += (0.5 * wet + uCityWet * 0.7) * (0.03 + 0.5 * g * g * g) * vMir * step(0.0, v + 9.0);
+  a *= 1.0 - 0.4 * uCityWet; vec3 col = a * ((vSunL + vSkyL) * mix(1.0, 0.45, smoothstep(4.0, 9.0, uAmbK)) + irr * uCityLamp) + glow * uCityLamp; float g = 1.0 - max(-rd.y, 0.0); col += (0.5 * wet + uCityWet * 0.7) * (0.03 + 0.5 * g * g * g) * vMir * step(0.0, v + 9.0);
   gl_FragColor = vec4(mix(vAir1, col, vLeft), 1.0);
 }`;
 export const SHADERS = [['quays', VERT, FRAG]];
