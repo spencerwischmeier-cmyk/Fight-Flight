@@ -13,7 +13,7 @@ export const NAME = 'The Bellows', HIGH = 970, WIDE = 455, FLOOR = 60, HEARTH = 
 export const IRON = 0, CRUST = 1, SKIN = 2, TRUSS = 3, WALL = 4, SLAG = 5, JOINT = 6, THROAT = 7, LAMP = 8, CHAIN = 9, CLOTH = 10, HEAT = 11, STAR = 12, SCALEIRON = 13;
 export const RINGS = 14, STEP = 40, ROOT = 352, JAWS = 8, CRANES = 8, GUNS = 6;          // (STEP: metres from ring to ring; ROOT: how high the first stands)
 export const B = { body: 0, ring: 1, jaw: 1 + RINGS, crane: 1 + RINGS + JAWS, heart: 1 + RINGS + JAWS + CRANES, house: 2 + RINGS + JAWS + CRANES, barrel: 2 + RINGS + JAWS + CRANES + CRANES }, BONES = 2 + RINGS + JAWS + 3 * CRANES;
-export const HEART_RING = 11, HEART_R = 33, ringR = i => 84 - 26 * (i / (RINGS - 1));
+export const HEART_RING = 11, HEART_R = 33, ringR = i => { const p = i / (RINGS - 1); return 88 - 40 * Math.min(1, p * 1.45) + 22 * Math.max(0, (p - 0.62) / 0.38) ** 1.6; };          // (a trumpet: wide at its root, narrow in its neck, and wide again at the head)
 const TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t), h1 = x => { const q = Math.sin(x * 12.9898) * 43758.5453; return q - Math.floor(q); };
 
 // ---------------------------------------------------------------- the lungs
@@ -90,7 +90,7 @@ export class Bag {
 // ---------------------------------------------------------------- the parts he can hit
 const craneAngle = i => Math.PI / 8 + i * Math.PI / 4;
 // crane i as points [out from the middle, up, width]: up from the lava, out over its knee, and in over the lungs like a rib
-export const RIB = [[416, -6, 40], [452, 92, 38], [470, 196, 35], [462, 300, 31], [424, 398, 26], [360, 474, 21], [284, 520, 15], [216, 534, 9]], tall = i => 1 + 0.13 * h1(i * 5.3 + 1) - 0.06;
+export const RIB = [[408, -6, 44], [452, 98, 42], [476, 210, 39], [474, 322, 34], [440, 434, 28], [378, 528, 22], [300, 590, 15], [222, 612, 8]], tall = i => 0.92 + 0.20 * h1(i * 5.3 + 1);
 export const ribPoint = (i, j, out = [0, 0, 0]) => { const w = craneAngle(i), q = RIB[j], t = tall(i); out[0] = Math.sin(w) * q[0]; out[1] = q[1] * t; out[2] = -Math.cos(w) * q[0]; return out; };
 const KNEE = 3, onRib = i => { const w = craneAngle(i), q = RIB[KNEE]; return [Math.sin(w) * (q[0] + 31), q[1] * tall(i) + 17, -Math.cos(w) * (q[0] + 31)]; };
 export const KIND = ['turret', 'turret', 'launcher', 'turret', 'radar', 'turret', 'launcher', 'turret'];
@@ -166,7 +166,7 @@ function neck(G, simple) {
       if (i % 3 === 1) { G.at().as(IRON, bone, 0, p); G.lathe([[R * 0.95, 24], [R + 11, 24.4], [R + 11, 26], [R * 0.95, 26.4]], n); G.as(TRUSS, bone, 0, 3.2); G.lathe([[R + 11, 26], [R + 11, 29.2]], n); G.as(LAMP, bone, 0, 0.2 + p); for (let k = 0; k < 14; k++) { const w = k / 14 * TAU; G.at(Math.sin(w) * (R + 10.6), 29, Math.cos(w) * (R + 10.6)); G.block(1.7, 2.4, 1.7); } }
     }
     // its spine: a fin on the back of each ring, two ducts beside it; two pistons under its throat
-    const f = lerp(30, 13, p); G.as(IRON, bone, 0, p); G.at(0, 3, R * 0.9); G.block(15 - 5 * p, H - 6, 2 * f * 0.9, 0.62, 0.55, 0, f * 0.35); if (simple) continue; G.at(0, 13, R * 0.9 + f * 1.05); G.block(6, 15, 9, 0.7, 0.4, 0, 2);
+    const f = lerp(40, 16, p) * (i % 2 ? 0.8 : 1.1); G.as(IRON, bone, 0, p); G.at(0, 3, R * 0.9); G.block(15 - 5 * p, H - 6, 2 * f * 0.9, 0.62, 0.55, 0, f * 0.35); if (simple) continue; G.at(0, 13, R * 0.9 + f * 1.05); G.block(6, 15, 9, 0.7, 0.4, 0, 2);
     for (const q of [-1, 1]) { const w = q * 0.62, x = Math.sin(w) * (R + 3), z = Math.cos(w) * (R + 3), d = 6.4 - 2 * p; G.at(); G.tube([[x, -7, z, d], [x, 9, z, d], [x, 10, z, d * 1.25], [x, 15, z, d * 1.25], [x, 16, z, d], [x, H + 4, z, d]], 8); const u = Math.PI - q * 0.5, X = Math.sin(u) * (R + 4), Z = Math.cos(u) * (R + 4); G.tube([[X, 4, Z, 5.4], [X, 22, Z, 5.4], [X, 22.5, Z, 3.2], [X, H + 6, Z, 3.2]], 7); }
   }
   // the throat, seen from its mouth: ribs of hot iron, down to where the fire comes from
@@ -216,7 +216,7 @@ export const makeBones = () => Array.from({ length: BONES }, () => new THREE.Mat
 export function pose(M, P, st) {
   M[0].identity(); let x = 0, y = ROOT, z = 0;
   for (let i = 0; i < RINGS; i++) { const h = st.h[i], t = st.tilt[i], s = Math.sin(t), sh = Math.sin(h), ch = Math.cos(h); _d.set(-sh * s, Math.cos(t), -ch * s); _r.set(ch, 0, -sh); _b.crossVectors(_r, _d); M[B.ring + i].makeBasis(_r, _d, _b).setPosition(x, y, z); P[i].set(x, y, z); x += _d.x * STEP; y += _d.y * STEP; z += _d.z * STEP; } P[RINGS].set(x + _d.x * 14, y + _d.y * 14, z + _d.z * 14);          // (the mouth's own middle)
-  const top = M[B.ring + RINGS - 1], R = ringR(RINGS - 1); for (let k = 0; k < JAWS; k++) { const w = (k + 0.5) / JAWS * TAU, open = -0.30 + 1.22 * ease(clamp(st.jaw)) + (st.jaw > 1 ? (st.jaw - 1) * 0.5 : 0) + 0.05 * Math.sin((st.t ?? 0) * 1.3 + k * 2.1); M[B.jaw + k].copy(top).multiply(_m.makeRotationY(w)).multiply(_m.makeTranslation(0, 50, R + 4)).multiply(_m.makeRotationX(open)); }
+  const top = M[B.ring + RINGS - 1], R = ringR(RINGS - 1); for (let k = 0; k < JAWS; k++) { const w = (k + 0.5) / JAWS * TAU, open = 0.02 + (k % 2 ? 0.10 : 0) + 1.0 * ease(clamp(st.jaw)) + (st.jaw > 1 ? (st.jaw - 1) * 0.5 : 0) + 0.05 * Math.sin((st.t ?? 0) * 1.3 + k * 2.1); M[B.jaw + k].copy(top).multiply(_m.makeRotationY(w)).multiply(_m.makeTranslation(0, 50, R + 4)).multiply(_m.makeRotationX(open)); }
   const H = M[B.heart], hr = M[B.ring + HEART_RING], beat = 1 + 0.05 * (st.beat ?? 0); _v.set(0, 20, 0).applyMatrix4(hr); if (st.look) { _d.subVectors(st.look, _v).normalize(); _q.setFromUnitVectors(_x.set(0, 0, 1), _d); } else _q.identity(); H.compose(_v, _q, _w.set(beat, beat, beat));
   for (let i = 0; i < CRANES; i++) {
     const c = st.crane?.[i], w = craneAngle(i), C = M[B.crane + i]; if (c && (c[0] || c[1] || c[2])) { const r = RIB[0][0], s = Math.sin(w), q = -Math.cos(w); C.makeTranslation(s * r, -(c[2] ?? 0), q * r).multiply(_m.makeRotationAxis(_r.set(q, 0, -s).normalize(), -c[1])).multiply(_m2.makeRotationY(c[0])).multiply(_m.makeTranslation(-s * r, 0, -q * r)); } else C.identity();
@@ -236,6 +236,6 @@ export function solid(x, y, z, pad = 0, neckP = null, st = null) {
     const ax = Math.abs(x), az = Math.abs(z), out = Math.max(ax, az), side = Math.min(ax, az); if (out < 465 + pad && side < 44 + pad && y < (out < 250 ? 290 : out < 330 ? 128 : out < 420 ? 48 : 30) + pad) return true;
   }
   if (neckP && y > 300 - pad) for (let i = 0; i < RINGS; i++) { const a = neckP[i], b = neckP[i + 1], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = dx * dx + dy * dy + dz * dz, t = clamp(((x - a.x) * dx + (y - a.y) * dy + (z - a.z) * dz) / l), q = (x - a.x - dx * t) ** 2 + (y - a.y - dy * t) ** 2 + (z - a.z - dz * t) ** 2, R = ringR(i) + (i === RINGS - 1 ? 14 : 4) + pad; if (q < R * R) { if (i >= RINGS - 4 && q < (43 - Math.min(pad, 6)) ** 2) return i === RINGS - 4 && t < 0.3; return true; } }          // (its throat is open: what flies in gets as far as what sits there)
-  if (r > 200 - pad && y < 575 + pad) { const w = Math.atan2(x, -z), i = ((Math.round((w - Math.PI / 8) / (Math.PI / 4)) % 8) + 8) % 8; if (!st?.gone?.[i]) { const c = craneAngle(i), s = Math.sin(c), q = -Math.cos(c), u = x * s + z * q, v = -x * q + z * s, t = tall(i); if (Math.abs(v) < 24 + pad) for (let j = 0; j < RIB.length - 1; j++) { const A = RIB[j], C = RIB[j + 1], dx = C[0] - A[0], dy = (C[1] - A[1]) * t, k = clamp(((u - A[0]) * dx + (y - A[1] * t) * dy) / (dx * dx + dy * dy)), g = Math.hypot(u - A[0] - dx * k, y - A[1] * t - dy * k); if (g < lerp(A[2], C[2], k) * 0.6 + pad && Math.abs(v) < lerp(A[2], C[2], k) * 0.5 + pad) return true; } } }
+  if (r > 200 - pad && y < 690 + pad) { const w = Math.atan2(x, -z), i = ((Math.round((w - Math.PI / 8) / (Math.PI / 4)) % 8) + 8) % 8; if (!st?.gone?.[i]) { const c = craneAngle(i), s = Math.sin(c), q = -Math.cos(c), u = x * s + z * q, v = -x * q + z * s, t = tall(i); if (Math.abs(v) < 24 + pad) for (let j = 0; j < RIB.length - 1; j++) { const A = RIB[j], C = RIB[j + 1], dx = C[0] - A[0], dy = (C[1] - A[1]) * t, k = clamp(((u - A[0]) * dx + (y - A[1] * t) * dy) / (dx * dx + dy * dy)), g = Math.hypot(u - A[0] - dx * k, y - A[1] * t - dy * k); if (g < lerp(A[2], C[2], k) * 0.6 + pad && Math.abs(v) < lerp(A[2], C[2], k) * 0.5 + pad) return true; } } }
   return false;
 }
