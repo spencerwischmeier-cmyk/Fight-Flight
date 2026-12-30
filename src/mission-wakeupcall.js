@@ -93,7 +93,7 @@ export class WakeUp extends Charterlands {
     if (first) { this.margaret++; this.swing = this.pick({ easy: 48, normal: 38, hard: 29 }); this.tell.toast(this.margaret === 1 ? 'She\'s swinging: turn around, again!' : 'Higher! Once more!', 'good'); this.once('a88Twice', 8, 0.4, 8); return; }
     if (!this.tries) this.clean++; this.tries = 0; this.rung[i] = true; this.at7[k] = 0; this.next++;
     const left = PARTS[n][1] - this.next; if (i < 6) this.tell.toast(['That\'s one', 'Two', 'Three', 'Four', 'Five', 'Six. One to go'][i], 'good');
-    const say = [['v88One', 'a88Turn'], ['w88Windows'], ['v88Three'], ['w88Tune', 'v88Words'], ['v88Street'], ['v88Marg'], []][i]; say.forEach((q, j) => this.once(q, 6, (i === 4 ? 6 : 1.2) + j * 3.6, 12 + j * 4));
+    const say = [['v88One', 'a88Turn'], ['w88Windows'], ['v88Three'], ['w88Tune', 'v88Words'], ['v88Street'], ['v88Marg'], []][i]; say.forEach((q, j) => this.once(q, 6, (i === 4 ? 6 : i === 1 ? 4 : 1.2) + j * 3.6, 12 + j * 4));
     if (last) { this.end = 0.01; this.facts.left = undefined; for (const e of this.guards ?? []) if (e.alive) this.home(e, 1, 0.4); return; }
     if (i === 2 && !this.hid) { this.hide0 = this.hide = this.pick({ easy: 9, normal: 12, hard: 15 }); this.lit = 0; this.after3(1.4, () => { this.tell.toast('They heard that. Hide: roof height', 'bad'); this.once('a88Lit', 7, 0, 7); }); }
     if (left <= 0) this.facts.complete = true;
