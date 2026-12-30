@@ -63,7 +63,7 @@ void main() {
   float in1 = vHow.x * 1.25 + (h - 0.40) * (0.85 + 0.3 * soft1) + 0.02 - 0.95 * old * old - 1.25 * old * (0.70 - h), soft = mix(0.20, 0.55, soft1) + 0.55 * clamp((soft1 - 0.95) * 4.0, 0.0, 1.0) + 0.35 * old * old;
   float a = smoothstep(0.0, soft, in1 - (1.0 - min(vHow.w, 1.0)) * 0.5) * (1.0 - 0.35 * old * old) * mix(1.0, 0.90, soft1) * smoothstep(-0.2, 1.0, vEnd.w + (h - 0.5)); a = min(a * min(1.0, vHow.w * 1.6), 0.992); if (a < 0.006) discard;
   // the light: on the whole of it, round as it is, and on each bulge; and in every crease its shade
-  float flat1 = clamp((soft1 - 0.95) * 4.0, 0.0, 1.0); m = mix(m, 0.5, 0.65 * flat1); lean *= 1.0 - 0.75 * flat1; crease = mix(crease, 0.82, 0.72 * min(soft1, 1.0)); float body = clamp(0.26 + 0.86 * vSun.z + 0.12 * vSun.y, 0.02, 1.0), rim = max(-vSun.z, 0.0), crease = mix(smoothstep(0.12, 0.62, h) * 0.80 + 0.20, 0.86, max(0.8 * flat1, 0.70 * min(soft1, 1.0)));
+  float flat1 = clamp((soft1 - 0.95) * 4.0, 0.0, 1.0); m = mix(m, 0.5, 0.65 * flat1); lean *= 1.0 - 0.75 * flat1; float body = clamp(0.26 + 0.86 * vSun.z + 0.12 * vSun.y, 0.02, 1.0), rim = max(-vSun.z, 0.0), crease = mix(smoothstep(0.12, 0.62, h) * 0.80 + 0.20, 0.86, max(0.8 * flat1, 0.70 * min(soft1, 1.0)));
   float sun = body * max(m * 1.30 - 0.12 + 1.45 * dot(lean, vSun.xy) + 0.34 * vSun.z * (h - 0.2), 0.0) * crease + rim * rim * (1.0 - a) * 1.2, sky = (m * (0.95 + 0.42 * vUp.z) + 0.55 * dot(lean, vUp.xy)) * crease;
   float night = 1.0 - smoothstep(0.12, 0.30, uSmokeSky.g), pale = vHow.z, shade = pale * (1.0 + 0.7 * old * (1.0 - pale)) * mix(1.0, mix(1.7, 1.0, pale), night);
   vec3 hue = mix(vec3(1.0, 0.925, 0.84), vec3(1.0), smoothstep(0.15, 0.6, pale)), skyL = mix(uSmokeSky, vec3(dot(uSmokeSky, vec3(0.25, 0.60, 0.15))), 0.35);
