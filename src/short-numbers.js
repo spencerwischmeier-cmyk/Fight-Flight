@@ -17,6 +17,12 @@ export function halves(list) {
   if (native) { const a = new native(list); return new Uint16Array(a.buffer); }
   const n = list.length, a = new Uint16Array(n); for (let i = 0; i < n; i++) a[i] = toHalf(list[i]); return a;
 }
+// (the same with a breath every sixteen thousand: for what is made while he flies)
+export function* halfInSteps(list, size) {
+  const n = list.length, a = new Uint16Array(n), f = native && new native(a.buffer);
+  for (let i = 0; i < n; i += 16384) { const to = Math.min(n, i + 16384); if (f) for (let k = i; k < to; k++) f[k] = list[k]; else for (let k = i; k < to; k++) a[k] = toHalf(list[k]); yield; }
+  const b = new THREE.Float16BufferAttribute([], size); b.array = a; b.count = n / size; return b;
+}
 export const whole = THREE.DataUtils.fromHalfFloat;
 export function half(list, size) { const a = new THREE.Float16BufferAttribute([], size); a.array = halves(list); a.count = a.array.length / size; return a; }
 export function ways(list) {

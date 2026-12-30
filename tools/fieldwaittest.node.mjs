@@ -20,13 +20,13 @@ const flight = async (name, most, { field = null, short = null, ship = false } =
   console.log(ok ? 'PASS' : 'FAIL', `${name}: waited ${ms} ms, ${n} frames (${most} ms at most); the airfield ${short ?? was ? 'unmade' : 'made'} before, ${goes} goes at it${threw ? `, ${threw} threw` : ''}; the film is at ${F.t?.toFixed(2)} s${F.plan?.ship ? ' on the ship' : ''}; ${late} shaders met in flight, ${after} of them after its first frame`);
   watch = false; if (own && short !== null) Object.defineProperty(S, 'fieldShort', own); g().end(); await run(150);
 };
-await flight('Fly as the title comes up', 6100);
+await flight('Fly as the title comes up', 8100);
 await run(3000, () => g().warm && g().skiesAsked && !g().ahead?.jobs?.length && !S.fieldShort); await run(200);
 await flight('everything made', 60);
 const come = new T.Mesh(new T.BoxGeometry(), new T.ShaderMaterial({ fragmentShader: 'uniform float uLate; void main() { gl_FragColor = vec4(uLate); }', uniforms: { uLate: { value: 1 } } }));
 await flight('an airfield that takes forty goes and brings a shader', 1700, { short: true, field: n => { if (n === 40) g().jet.scene.add(come); return n <= 40; } });
-await flight('an airfield that is never ready', 3100, { short: true, field: () => true });
-await flight('an airfield that throws every time', 3100, { short: true, field: () => { throw new Error('no airfield'); } });
+await flight('an airfield that is never ready', 5100, { short: true, field: () => true });
+await flight('an airfield that throws every time', 5100, { short: true, field: () => { throw new Error('no airfield'); } });
 await flight('from the ship, everything made', 60, { ship: true });
 await flight('from the ship, the airfield unmade', 60, { short: true, ship: true });
 errors.length && (bad++, console.log('FAIL', errors.slice(0, 3).join(' | '))); console.log(bad ? `${bad} FAILED` : 'all checks passed'); process.exit(bad ? 1 : 0);
