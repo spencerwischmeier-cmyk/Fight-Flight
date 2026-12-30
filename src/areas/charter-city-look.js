@@ -4,7 +4,6 @@ import { AIR_GLSL } from '../air.js';
 import { CLOUD_SUN, DAY_SHADE } from '../land-worn.js';
 import { MOMENT_PARS } from '../moment.js';
 import { SIGNET_SHADE } from './charter-shade.js';
-import { BELLS } from './charter-city-plan.js';
 export const WIDE = 512, DEEP = 6.5;      // houses in a row of the picture of numbers (two points each); half a row of houses' depth, metres
 const f = v => Number(v).toFixed(3);
 const CELL = [[2.7, 3.9], [2.9, 3.9], [5.2, 5.0], [4.5, 5.0], [2.2, 3.0], [2.2, 3.0]];                                        // metres a bay and a floor are: grey stone, plaster, grand, factory, brick, timber
@@ -63,7 +62,7 @@ vec3 roofOf(int r, vec2 w, float seed, out float shiny) {
 void main() {
   float front = vWhat.x, kind = vWhat.y, seed = vWhat.z, face = vWhat.w, dist = length(vFrom); vec3 rd = vFrom / dist, N = normalize(vN), alb, glowing = vec3(0.0); int fi = int(front + 0.5), ki = int(kind + 0.5), roof = int(vMid.x + 0.5), fa = int(face + 0.5); vec2 c = vCell, w = max(fwidth(c), 1e-4); float wm = max(w.x, w.y), shiny = 0.0, night = smoothstep(0.6, 5.0, uLamps), h = vMid.z, px = max(fwidth(vWall.x), fwidth(vWall.y));
   vec2 sh = signetShade(vP.xz, vP.y + 7.0 * max(N.y, 0.0), N.xz * (1.0 - max(N.y, 0.0))); float wash = textureLod(uNoise, vWall / vec2(47.0, 91.0) + seed * 7.0, log2(max(px, 0.01) * 3.0)).r;
-  if (ki == 4) { float P = vTint.x * 100.0, x = fract(vWall.x / P) - 0.5, up = h - 7.0, y = vWall.y / up; if (abs(x) < 0.40 && y < sqrt(max(0.0, 1.0 - x * x / 0.16)) && fa == 0) discard; }
+  if (ki == 4) { float P = vTint.x * 100.0, x = fract(vWall.x / P) - 0.5, y = vWall.y / (vTint.y * 100.0); if (abs(x) < 0.40 && y < sqrt(max(0.0, 1.0 - x * x / 0.16)) && fa == 0) discard; }
   if (ki == 3 && fa != 4 && vWall.y > h - 2.2 && px < 1.2 && fract(vWall.x / 3.6) < 0.42) discard;
   if (ki == 5) {                                                                      // ---- an iron hall: glass between ribs
     float rib = max(1.0 - cover1(fract(vWall.x / 7.0), 0.05, 0.95, max(px / 7.0, 0.01)), 1.0 - cover1(fract(vWall.y / 2.6), 0.07, 1.0, max(px / 2.6, 0.01))); alb = mix(vec3(0.10, 0.125, 0.135) * (0.7 + 0.7 * wash), vec3(0.20, 0.23, 0.22), rib); shiny = (1.0 - rib) * 1.4; glowing = vec3(1.0, 0.66, 0.34) * (1.0 - rib) * 0.10;
@@ -115,4 +114,3 @@ void main() {
 }`.replace('void main() {', `vec3 skyLow9(vec2 d, float e) { float u = acos(clamp(dot(d * inversesqrt(max(dot(d, d), 1e-8)), uSunAz), -1.0, 1.0)) * 0.31830989; return textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb; }
 void main() {`).replace('float gl = step(0.0, 1.0); ', 'vec2 uvDorm = q; ');
 export const SHADERS = [['houses of Signet', VERT, FRAG]];
-export { BELLS };
