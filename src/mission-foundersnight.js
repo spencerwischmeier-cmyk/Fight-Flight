@@ -20,7 +20,7 @@ export const FOUNDERS = {
   words: { Barge: 'SAVE IT' },
   goal: { island: 'Halcyon Bay', reach: 9000 },
   start: { at: { ...B(-1500, 7600), y: 760, toward: B(-600, 1500) } },
-  show: { every: { easy: 4.6, normal: 5.2, hard: 5.8 }, hold: { easy: 3.4, normal: 2.7, hard: 2.2 }, dives: { easy: 15, normal: 11, hard: 8.5 }, loses: { easy: 6, normal: 5, hard: 4 }, near: { easy: 1000, normal: 800, hard: 650 }, bomber: { easy: 450, normal: 620, hard: 900 }, speed: { easy: 84, normal: 90, hard: 104 } },
+  show: { every: { easy: 4.6, normal: 5.2, hard: 5.8 }, hold: { easy: 3.4, normal: 2.7, hard: 2.2 }, dives: { easy: 15, normal: 11, hard: 8.5 }, loses: { easy: 6, normal: 5, hard: 4 }, near: { easy: 1000, normal: 800, hard: 650 }, bomber: { easy: 400, normal: 540, hard: 830 }, speed: { easy: 78, normal: 84, hard: 98 } },
   calls: { win: 'a73Win' },
   phases: [
     {
