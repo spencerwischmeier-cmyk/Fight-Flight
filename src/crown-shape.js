@@ -48,7 +48,7 @@ function thorn(G, a, d, bend, t) {
 // ---------------------------------------------------------------- the band
 // its section, once round it: [radius, height, kind of the face that begins there, shade]
 const BAND = [[762, -55, IRON, 0.7], [790, -42, IRON], [800, -16, IRON], [787, -15, GALLERY], [787, 7, IRON], [801, 8, IRON], [796, 31, GLASS], [772, 53, IRON], [742, 60, IRON], [738, 50, IRON, 0.6], [700, 50, IRON, 0.6], [695, 60, IRON], [668, 52, GLASS], [652, 24, IRON], [664, 23, GALLERY], [664, 3, IRON], [650, 2, VEIN], [654, -30, IRON], [684, -54, IRON, 0.7], [698, -48, GLASS, 0.6], [748, -48, IRON, 0.7], [762, -55, IRON, 0.7]];
-const BAND_FAR = [[762, -55, IRON, 0.7], [800, -24, GALLERY], [798, 28, IRON], [742, 58, IRON, 0.8], [668, 52, GALLERY], [650, 0, VEIN], [684, -54, GLASS, 0.6], [762, -55, IRON, 0.7]];
+const BAND_FAR = [[762, -55, IRON, 0.7], [800, -16, GALLERY], [800, 7, IRON], [796, 31, GLASS], [742, 60, IRON, 0.7], [668, 52, GLASS], [655, 23, GALLERY], [655, 3, VEIN], [656, -30, IRON], [684, -54, IRON, 0.6], [762, -55, IRON, 0.7]];
 function band(G, simple, from, to, seg) { G.at().as(IRON, B.ring); G.lathe(simple ? BAND_FAR : BAND, seg, { from, to }); }
 function ribs(G, i0, i1) {
   G.at().as(IRON, B.ring);

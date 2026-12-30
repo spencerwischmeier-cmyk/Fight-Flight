@@ -44,10 +44,10 @@ function land(x, z, s) {
   if (z > 1500) { hill = Math.max(hill, 72 * hump(x, z, -7360, 2720, 760, 170), 72 * hump(x, z, 5960, 2960, 720, 150)); }
   // Lull Park: a bowl round its lake, level lawns
   if (x > -3900 && x < 300 && z < -5700 && z > -9000) { const p = smooth(-3900, -3400, x) * smooth(300, -200, x) * smooth(-5700, -6100, z) * smooth(-9000, -8500, z); G.park = p; hill *= 1 - p; h = mix(h, 12 + 2.5 * noise(x / 260, z / 260), p); const l = lake(x, z); if (l > -260) { if (l > -SET) G.lake = true; } if (l > -260) h = l > -SET ? -4 - 13 * smooth(-SET, 60, l) : mix(h, 2.4, smooth(-260, -20, l)); }
-  if (G.lake) return h; h += hill; return w > 0 ? mix(h, Math.min(h, 0.6 + inn * mix(0.10, 0.42, smooth(8, 60, h))), w) : h;
+  if (G.lake) return h; h += hill; return w > 0 ? mix(h, Math.min(h, 0.6 + inn * mix(0.10, 0.42, smooth(8, 60, h)) + Math.max(0, inn - 350) * 0.9), w) : h;
 }
 function solve(x, z) {
-  if (x === last[0] && z === last[1]) return last[2]; last[0] = x; last[1] = z; const s = G.s = shore(x, z); G.park = G.rock = 0; G.lake = false; const w = G.wild = s > -400 ? wild(x, z) : 0;
+  if (x === last[0] && z === last[1]) return last[2]; last[0] = x; last[1] = z; const s = G.s = shore(x, z); G.park = G.rock = 0; G.lake = false; const w = G.wild = s > -1900 ? wild(x, z) : 0;
   if (s > 0 || (w < 0.5 && s > -SET)) return last[2] = w > 0.5 ? -0.5 - Math.min(24, s * 0.045) : -17 - Math.min(8, Math.max(0, s - 40) * 0.02);      // (deep right under the wall: what lies so deep under this water is not drawn at all)
   const h = land(x, z, s); return last[2] = G.lake ? h : Math.max(h, w > 0.5 ? 0.4 : 3.2);
 }
@@ -55,5 +55,5 @@ export const height = (x, z) => solve(x, z);
 /** what `height` found on its way: metres to the water, a wild coast, the park, how far into the hills */
 export const lieOf = (x, z) => { solve(x, z); return G; };
 // past the edge: the Shoulders go on in the north, the east and the west and sink away before the world begins again; the sea in the south
-export const far = (x, z) => { if (Math.abs(x) <= HALF && Math.abs(z) <= HALF) return solve(x, z); const X = clamp(x, -HALF, HALF), Z = clamp(z, -HALF, HALF), d = Math.max(Math.abs(x) - HALF, Math.abs(z) - HALF), k = smooth(11200, 5200, d) * smooth(4200, 1500, z);
-  return z > 2700 ? -40 : k <= 0 ? -40 : mix(-40, Math.max(6, ridges(x, z) * mix(620, 1180, smooth(0, 4000, d))), k * smooth(2700, 1200, z)); };
+export const far = (x, z) => { if (Math.abs(x) <= HALF && Math.abs(z) <= HALF) return solve(x, z); const X = clamp(x, -HALF, HALF), Z = clamp(z, -HALF, HALF), d = Math.max(Math.abs(x) - HALF, Math.abs(z) - HALF), edge = solve(X, Z), k = smooth(11200, 5200, d) * smooth(4200, 1500, z);
+  const out = z > 2700 || k <= 0 ? -40 : mix(-40, Math.max(6, ridges(x, z) * 1230), k * smooth(2700, 1200, z)); return mix(edge, out, smooth(0, 2600, d)); };

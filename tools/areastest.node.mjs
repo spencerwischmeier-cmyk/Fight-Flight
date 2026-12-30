@@ -9,7 +9,7 @@ let fails = 0; const check = (name, ok, more = '') => { if (!ok) fails++; consol
 let seed = 7; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647, spot = (r = 20000) => (dice() * 2 - 1) * r;
 
 check('eight countries, one an act', AREAS.length === 8 && AREAS.every((a, i) => a.act === i + 1 && a.id && a.name && a.line));
-check('home is asked elsewhere, and what is not made yet is null', areaOf('home') === null && areaOf('city') === null && worldOf('north') === 'home');
+check('home is asked elsewhere, and what is not made yet is null', areaOf('home') === null && areaOf('charter') === null && worldOf('north') === 'home');
 for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.land)) {
   const say = w => `${A.id}: ${w}`, it = areaOf(A.id), H = it.heights, n = H.n;
   // asked one by one (as a mission's stand-ins do), before anything is made
