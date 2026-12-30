@@ -35,7 +35,7 @@ export const EVERYBODY = {
   brief: ['a89Brief1', 'v89Brief2', 'a89Brief3'],
   expect: 'Too many of them to count, so don\'t. When a friend calls in, fly past them: they\'ll stick with you and do their thing. Each of the big ones has a friend who\'s right for it.',
   suits: { by: 'turn', text: 'Whatever you fly best. Plenty of missiles won\'t hurt.' },
-  lives: 5, par: 330, ranks: { S: 13000, A: 10500, B: 7000, easy: { S: 11500, A: 9000, B: 6000 }, hard: { S: 14500, A: 12000, B: 8000 } },
+  lives: 5, par: 330, ranks: { S: 12800, A: 9500, B: 6500, easy: { S: 11000, A: 8500, B: 5500 }, hard: { S: 15000, A: 11800, B: 7800 } },
   hints: { down: 'Fly past your friends as soon as they call in. They take a lot off your hands.', train: 'Go for whoever dives at the engine. The rest can wait.' },
   goal: { island: 'The Great Gate', reach: 12000 },
   start: { at: { ...A(START.x, START.z), y: 1500, toward: A(3000, -500) } },
@@ -70,7 +70,7 @@ export class Everybody extends Charterlands {
     if (n === 1) { this.after3(9, () => this.once('a89Ship1', 7, 0, 9)); this.after3(15, () => this._calls('jaybird')); this.after3(33, () => this.once('t89Hub', 4, 0, 12)); }
     if (n === 2) { this.fence.add('third'); this.fence.side = 'ours'; this.after3(7, () => this.once('f89Here', 7, 0, 10)); this.after3(14, () => { this.armed = true; this.once('f89How', 7, 0, 10); this.tell.toast('Fly level with her: the Fence fires', 'info'); }); this.after3(36, () => this.once('d89Here', 4, 0, 14)); this.after3(41, () => this.once('s89Boats', 4, 0, 14)); }
     if (n === 3) { this.armed = false; this.after3(6, () => this._calls('rime')); this.after3(11, () => this.once('k89Here', 6, 0, 9)); this.after3(40, () => this.once('q89Wow', 4, 0, 14)); this.after3(52, () => this.once('b89Crops', 4, 0, 14)); }
-    if (n === 4) { for (const e of this.jets()) this.home(e, rnd(1), -1); this.after3(3.4, () => this.once('a89Time', 7, 0, 8)); this.after3(6.4, () => this.once('n89OnTime', 7, 0, 9)); this.after3(6, () => this._engine()); this.after3(25, () => this.once('e89Train', 6, 0, 8)); }
+    if (n === 4) { for (const e of this.jets()) this._off9(e, rnd(1), -1); this.after3(3.4, () => this.once('a89Time', 7, 0, 8)); this.after3(6.4, () => this.once('n89OnTime', 7, 0, 9)); this.after3(6, () => this._engine()); this.after3(25, () => this.once('e89Train', 6, 0, 8)); }
   }
   step(dt, n) {
     const f = this.facts, P = this.C.player, m = this.map(P.pos, _q); this.partT += dt; const H = this.tell.scenery?.()?.heard; if (H) H.bigFight = this.share * 0.8;
@@ -87,7 +87,10 @@ export class Everybody extends Charterlands {
     if ((this.topT -= dt) > 0 || this.C.player.dead || this.gate9) return; this.topT = 2.2; const most = this.pick([{ easy: 5, normal: 7, hard: 9 }, { easy: 2, normal: 3, hard: 5 }, { easy: 2, normal: 4, hard: 5 }, { easy: 2, normal: 3, hard: 5 }, { easy: 0, normal: 0, hard: 2 }][n]), up = this.jets(this._j ??= []).length; if (up >= most) return;
     const P = this.C.player, m = this.map(P.pos, _o), a = Math.atan2(P.fwd.x, -P.fwd.z) + rnd(0.9), d = 3400 + 1400 * Math.random(), x = clamp(m.x + Math.sin(a) * d, -7000, 7000), z = clamp(m.z - Math.cos(a) * d, -5200, 6000); this.come(Math.min(2, most - up), Math.random() < (n ? 0.5 : 0.62) ? 'fighter' : 'drone', x - CHARTER['The Great Gate'][0], z - CHARTER['The Great Gate'][1], Math.max(500, P.pos.y - 100 + rnd(400)), P.pos.clone(), { hold: 5, gap: 120 });
   }
-  kill(e, how) { super.kill(e, how); if (e.site || e.ship) return; this.got = (this.got ?? 0) + 1; if (how !== 'friend') this.kills++; }
+  // (whoever is called off by the story itself is no mercy of his)
+  _off9(e, x, z) { (this.sent ??= new Set()).add(e); this.home(e, x, z); }
+  driven(e) { if (this.sent?.delete(e)) this.leaving.delete(e); else super.driven(e); }
+  kill(e, how) { if (this.sent?.delete(e)) this.leaving.delete(e); super.kill(e, how); if (e.site || e.ship) return; this.got = (this.got ?? 0) + 1; if (how !== 'friend') this.kills++; }
 
   // ---- friends. One calls in; there's a mark on him with his name; whoever he flies past is with him from then on
   _calls(id) {
@@ -176,14 +179,14 @@ export class Everybody extends Charterlands {
   _track(dt, m) {
     const f = this.facts, T = this.train, C = this.C, P = C.player; if (this.gate9) { this._gate(dt); return; } if (!T) return; T.t += dt; this._rolls(dt); const left = T.to - T.s; f.far = left; void m;
     // three waves of two that dive at her out of the sun; each that gets over her unhurt costs her something
-    const waves = this.pick({ easy: 2, normal: 3, hard: 4 }); if (T.wave < waves && T.t > 1.5 + T.wave * 13) { const k = T.wave++, a = [-2.3, 2.2, -0.9, 1.0][k], n = 2; for (const e of this.come(n, 'fighter', T.x + Math.cos(a) * 3300 - CHARTER['The Great Gate'][0], T.z + Math.sin(a) * 3300 - CHARTER['The Great Gate'][1], 900, A(T.x + 400, T.z), { hold: 30, gap: 170 })) { (T.divers ??= []).push({ e, t: 0, done: false }); e.maxHp *= 0.7; e.hp = Math.min(e.hp, e.maxHp); } this.tell.toast('Two diving at the engine', 'bad'); }
-    for (const q of T.divers ?? []) { if (q.done) continue; const e = q.e; q.t += dt; if (!e.alive || this.leaving.has(e)) { q.done = true; continue; } const d = e.pos.distanceTo(this.prey.pos); e.prey = this.prey; e.preyT = 1; if (d < 420 || q.t > 17) { q.done = true; if (d < 1500) { this.hits++; const p = this.prey.pos; for (let i = 0; i < 4; i++) C.explode?.(_v.set(p.x + rnd(30), T.y + 2, p.z + rnd(30)).clone(), 1.2, 0.4); this.tell.toast(this.hits < 3 ? 'They hit her. She\'s still rolling' : 'She\'s off the track', 'bad'); } this.home(e, e.fwd.x, e.fwd.z); } }
-    if (this.hits >= this.pick({ easy: 6, normal: 4, hard: 4 })) { f.failed = 'train'; return; }
+    const waves = this.pick({ easy: 2, normal: 3, hard: 3 }); if (T.wave < waves && T.t > 1 + T.wave * 15) { const k = T.wave++, a = [-2.3, 2.2, -0.9][k], n = 2; for (const e of this.come(n, 'fighter', T.x + Math.cos(a) * 3300 - CHARTER['The Great Gate'][0], T.z + Math.sin(a) * 3300 - CHARTER['The Great Gate'][1], 900, A(T.x + 400, T.z), { hold: 30, gap: 170 })) { (T.divers ??= []).push({ e, t: 0, done: false }); e.maxHp *= 0.7; e.hp = Math.min(e.hp, e.maxHp); } this.tell.toast('Two diving at the engine', 'bad'); }
+    for (const q of T.divers ?? []) { if (q.done) continue; const e = q.e; q.t += dt; if (!e.alive || this.leaving.has(e)) { q.done = true; continue; } const d = e.pos.distanceTo(this.prey.pos); e.prey = this.prey; e.preyT = 1; if (d < 420 || q.t > 22) { q.done = true; if (d < 1300) { this.hits++; const p = this.prey.pos; for (let i = 0; i < 4; i++) C.explode?.(_v.set(p.x + rnd(30), T.y + 2, p.z + rnd(30)).clone(), 1.2, 0.4); this.tell.toast(this.hits < this.pick({ easy: 9, normal: 5, hard: 4 }) ? 'They hit her. She\'s still rolling' : 'She\'s off the track', 'bad'); } this._off9(e, e.fwd.x, e.fwd.z); } }
+    if (this.hits >= this.pick({ easy: 9, normal: 5, hard: 4 })) { f.failed = 'train'; return; }
     if (T.there && !P.dead) this._crash();
   }
   // four seconds that take their time: the engine, ninety meters of bronze, and what's behind it
   _crash() {
-    this.gate9 = 0.001; const B = this.tell.boss?.(), T = this.train; for (const e of this.jets()) this.home(e, rnd(1), -1); this.tell.boom?.(this.world(GATE.x, GATE.z, 40, _v), 1, 'gateBursts'); this.share = 0.25; this.facts.far = undefined; T.H?.stop?.();
+    this.gate9 = 0.001; const B = this.tell.boss?.(), T = this.train; for (const e of this.jets()) this._off9(e, rnd(1), -1); this.tell.boom?.(this.world(GATE.x, GATE.z, 40, _v), 1, 'gateBursts'); this.share = 0.25; this.facts.far = undefined; T.H?.stop?.();
     const eye = this.world(GATE.x - 235, GATE.z - 95, LEVEL.city + 30, new THREE.Vector3()), to = this.world(GATE.x, GATE.z - 14, LEVEL.city + 42, new THREE.Vector3()); if (!this.C.player.dead) this.film = B?.glimpse?.({ s: 6.4, eye, at: to, fov: 58 }) ? B.film : null; this.show?.bursts?.(); for (let i = 0; i < 12; i++) this.C.explode?.(this.world(GATE.x + rnd(6), GATE.z - 38 + rnd(30), LEVEL.city + 8 + 60 * Math.random(), _v).clone(), 2.4, 0.5);
   }
   _gate(dt) {
