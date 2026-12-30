@@ -15,7 +15,7 @@ vec3 fireOf(float t) { t = max(t, 0.0); float a = t * t; float r = smoothstep(0.
 `;
 export const LAVA_GROUND = /* glsl */`
   { vec2 at9 = (land - uFireAt.xy) * uFireAt.zw; if (at9.x > 0.0 && at9.y > 0.0 && at9.x < 1.0 && at9.y < 1.0) { wide9 = textureLod(uFire, at9, 4.6).a * smoothstep(0.0, 0.03, min(min(at9.x, 1.0 - at9.x), min(at9.y, 1.0 - at9.y))); vec4 f9 = textureLod(uFire, at9, 0.0); if (f9.r > 0.004) {
-    float d9 = f9.r * 168.0 - 108.0, rag9 = 7.0 * (fine - 0.5) + 5.0 * (mid - 0.5), soft9 = max(1.3, 0.75 * metres); vec2 go9 = (f9.gb - 0.50196) * 24.0; float in9 = smoothstep(-soft9, soft9, d9 + rag9) * smoothstep(0.03, 0.12, f9.a), hot9 = f9.a; near9 = hot9 * exp(min(d9, 0.0) / 24.0);
+    float d9 = f9.r * 168.0 - 108.0, rag9 = 7.0 * (fine - 0.5) + 5.0 * (mid - 0.5), soft9 = max(1.3, 0.75 * metres); vec2 go9 = (f9.gb - 0.50196) * 24.0; float in9 = smoothstep(-soft9, soft9, d9 + rag9) * smoothstep(0.03, 0.12, f9.a), hot9 = f9.a; near9 = hot9 * exp(min(d9, 0.0) / 21.0) * smoothstep(-92.0, -50.0, d9);
     if (in9 > 0.002) {
       // the crust drifts with the stream: two pictures of it, each carried along for a while, taking turns before they are drawn out of shape; once in plates as big as a street is wide, once in what those break into
       float beat9 = 0.045, t9 = uTime * beat9, a9 = fract(t9), b9 = fract(t9 + 0.5), k9 = abs(2.0 * a9 - 1.0), deep9 = smoothstep(0.0, 26.0, d9), run9 = 0.35 + 0.65 * deep9; vec2 way9 = go9 * run9 / beat9, wob9 = 9.0 * vec2(mid - 0.5, fine - 0.5);
@@ -37,8 +37,10 @@ export const LAVA_GROUND = /* glsl */`
 // (after the light: it glows; and what lies beside it is lit from the side the fire is on)
 export const LAVA_LIGHT = /* glsl */`
   float seen9 = uFireK * mix(1.0, 0.42, night9) * mix(1.0, 0.30, smoothstep(3.9, 4.5, uAmbK) * (1.0 - night9)) * mix(1.0, 0.80, uDayK.w * (1.0 - night9));      // (how bright it is to an eye that is used to this sky)
-  if (wide9 > 0.004) col += (max(alb, vec3(0.022)) * vec3(1.0, 0.27, 0.055)) * (wide9 * wide9 * (3.0 + 20.0 * night9) * (1.0 - lava9) * seen9);      // (and far beyond its banks, by night: the whole valley has its light)
-  if (near9 > 0.004 && lava9 < 1.0) col += (max(alb, vec3(0.020)) * vec3(1.0, 0.30, 0.07)) * (near9 * near9 * (3.0 + 5.0 * night9) * (1.0 - lava9) * seen9);
+  if (wide9 > 0.004) col += (max(alb, vec3(0.022)) * vec3(1.0, 0.27, 0.055)) * (wide9 * wide9 * (0.8 + 3.0 * night9) * (1.0 - lava9) * seen9);      // (and far beyond its banks, by night: the whole valley has its light)
+  if (near9 > 0.012 && lava9 < 1.0) {      // (strong within twenty metres of the bank, gone after eighty, and only on what is turned to the fire)
+    vec2 a9n = (land - uFireAt.xy) * uFireAt.zw, o9n = 20.0 * uFireAt.zw, g9n = vec2(textureLod(uFire, a9n + vec2(o9n.x, 0.0), 0.0).r - textureLod(uFire, a9n - vec2(o9n.x, 0.0), 0.0).r, textureLod(uFire, a9n + vec2(0.0, o9n.y), 0.0).r - textureLod(uFire, a9n - vec2(0.0, o9n.y), 0.0).r); g9n /= max(length(g9n), 0.02);
+    col += (max(alb, vec3(0.018)) * vec3(1.0, 0.29, 0.062)) * (near9 * (2.4 + 5.2 * night9) * clamp(0.42 * N.y + 1.5 * dot(N.xz, g9n), 0.04, 1.3) * (1.0 - lava9) * seen9); }
   { vec2 h9 = land - vec2(${HEARTH.x.toFixed(1)}, ${HEARTH.z.toFixed(1)}); float r9h = length(h9); if (r9h < 2100.0 && vWorld.y < 900.0) { float in9h = smoothstep(2050.0, 1750.0, r9h), up9h = clamp((vWorld.y - 50.0) / 700.0, 0.0, 1.0), face9 = 0.35 + 0.65 * max(dot(N.xz, -h9 / max(r9h, 1.0)), 0.0); col += max(alb, vec3(0.03)) * vec3(1.0, 0.27, 0.06) * ((1.7 + 2.0 * night9) * seen9 * in9h * mix(1.0 - 0.75 * up9h, 2.1 * exp(-max(vWorld.y - 58.0, 0.0) / 150.0) * smoothstep(2000.0, 900.0, r9h), night9) * face9 * (1.0 - lava9)); }
     vec2 s9 = land - vec2(${SMOKE.x.toFixed(1)}, ${SMOKE.z.toFixed(1)}); float r9s = length(s9); if (r9s < 420.0) { float in9s = smoothstep(420.0, 340.0, r9s); col += max(alb, vec3(0.03)) * vec3(1.0, 0.27, 0.06) * ((3.0 + 3.0 * night9) * seen9 * in9s * (1.0 - 0.7 * clamp((vWorld.y - 1840.0) / 260.0, 0.0, 1.0)) * (0.4 + 0.6 * max(dot(N.xz, -s9 / max(r9s, 1.0)), 0.0)) * (1.0 - lava9)); } }
   // (the curtain of mission 57: a wall of fire two hundred metres high lights the plain before it; and where it has a gap, or one is coming, the ground is darker there: one sees from far off where to go)
