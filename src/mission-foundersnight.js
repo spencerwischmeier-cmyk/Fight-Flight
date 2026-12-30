@@ -58,10 +58,10 @@ export class Founders extends Halcyon {
   }
   _lamps() { this.barges.forEach((b, i) => { const h = this.hulls?.[i]; if (h) h.dark = !b.lit; }); }
   begin(n) {
-    for (const r of this.men) if (r.e.alive && !r.dead) this.C.remove?.(r.e); this.men.length = 0; this.over = 0; this.idle = 0; this.beat = n === 2 ? 3 : 4; this.sent = 0; this.wave = 0; this.waveT = n === 1 ? 1 : 0; this.dive1 = n === 0 ? 26 : 15;
+    for (const r of this.men) if (r.e.alive && !r.dead) this.C.remove?.(r.e); this.men.length = 0; this.over = 0; this.idle = 0; this.beat = n === 2 ? 3 : 4; this.sent = 0; this.wave = 0; this.waveT = n === 1 ? 1 : 0; this.dive1 = n === 0 ? 26 : 19;
     if (n === 0) { this.after3(2.5, () => { for (let i = 0; i < 3; i++) this._send(i); }); this.after3(5.2, () => this.once('t73Hello', 7, 0, 6)); this.after3(10.5, () => { this.once('a73Big', 7, 0, 6); this.tell.toast('The big ones show you everybody', 'info'); }); this.after3(24, () => this.once('t73Beat', 6, 0, 7)); }
-    if (n === 1) { this.after3(6.5, () => this.once('t73Him', 6, 0, 6)); this.after3(40, () => this.once('w73Hotdog', 5, 0, 8)); }
-    if (n === 2) { this._finale(); this.after3(8, () => this.once('v73Bomber', 8, 0, 8)); this.after3(15.5, () => this.once('a73Foil', 8, 0, 8)); this.after3(5, () => this._owl()); this.after3(33, () => this.once('b73Offer', 6, 0, 8)); this.after3(9, () => { this._send(6, true); this._send(7, true); }); }
+    if (n === 1) { this.after3(9.5, () => this.once('t73Him', 7, 0, 7)); this.after3(47, () => this.once('w73Hotdog', 5, 0, 5)); }
+    if (n === 2) { this._finale(); this.after3(8, () => this.once('v73Bomber', 8, 0, 8)); this.after3(15.5, () => this.once('a73Foil', 8, 0, 8)); this.after3(5, () => this._owl()); this.after3(23, () => { const b = this.big; if (b && !b.dead && b.e.alive && b.e.hp > b.e.maxHp * 0.6) this.once('b73Offer', 6, 0, 4); }); this.after3(9, () => { this._send(6, true); this._send(7, true); }); }
   }
   // one more of them, out of the dark over the water: a drone, or (`flown`) a jet as black as they are
   _send(i, flown = false) {
@@ -109,19 +109,19 @@ export class Founders extends Halcyon {
       e.unseen = !(since < hold && d < 6500 || r.lit > 0 || d < (r.big ? Math.max(near, 1900) : near) || r.state === 'dive'); if (r.lit > 0 && r.big && (r.puff = (r.puff ?? 0) - dt) <= 0) { r.puff = 0.08; this.smoke(e.pos, 1.4); }
     }
     // from time to time one of them has had enough of flying about, and goes for a barge
-    if (n < 2 && (this.dive1 -= dt) <= 0 && !this.men.some(r => !r.dead && r.state === 'dive')) { const r = this.men.filter(q => !q.dead && !q.flown && q.t > 8).sort((a, b) => b.t - a.t)[0], b = r && this.barges.filter(q => q.lit).sort((a, c) => this._to(a, r) - this._to(c, r))[1]; if (r && b) { r.state = 'dive'; r.barge = b; this.dive1 = this.pick(K.dives); this.tell.toast('He\'s going for a barge. Stop him', 'bad'); this.heard.delete('a73Dive'); if ((this.dived = (this.dived ?? 0) + 1) <= 3) this.once('a73Dive', 9, 0, 3); } else this.dive1 = 2; }
-    if (n === 1) { const up = left; if (this.sent < all && (this.waveT -= dt) <= 0 && up < this.pick({ easy: 3, normal: 4, hard: 5 })) { this.sent++; const flown = this.sent === 6 || this.sent === 7; this._send(this.sent, flown); if (this.sent === 7) this.once('x73Flown', 8, 1, 8); this.waveT = this.sent % 3 ? 1.5 : 6; } left += all - this.sent; }
+    if (n < 2 && (this.dive1 -= dt) <= 0 && !this.men.some(r => !r.dead && r.state === 'dive')) { const r = this.men.filter(q => !q.dead && !q.flown && q.t > 8).sort((a, b) => b.t - a.t)[0], b = r && this.barges.filter(q => q.lit).sort((a, c) => this._to(a, r) - this._to(c, r))[1]; if (r && b) { r.state = 'dive'; r.barge = b; this.dive1 = this.pick(K.dives); this.tell.toast('He\'s going for a barge. Stop him', 'bad'); this.heard.delete('a73Dive'); if ((this.dived = (this.dived ?? 0) + 1) <= 2) this.once('a73Dive', 9, 0, 3); } else this.dive1 = 2; }
+    if (n === 1) { const up = left; if (this.sent < all && (this.waveT -= dt) <= 0 && up < this.pick({ easy: 3, normal: 4, hard: 5 })) { this.sent++; const flown = this.sent === 6 || this.sent === 7; this._send(this.sent, flown); if (this.sent === 7) this.once('x73Flown', 9, 0.5, 9); this.waveT = this.sent % 3 ? 1.5 : 6; } left += all - this.sent; }
     const lit = this.barges.filter(b => b.lit).length; if (n < 2) { f.total = all; f.done = n === 0 ? Math.min(3, this.men.filter(r => r.dead).length) : all - left; if (n === 0 && this.men.length && this.men.every(r => r.crashed)) this._send(this.men.length); f.complete = this.pt > 4 && left === 0 && (n === 0 ? this.men.length > 2 : this.sent >= all); }
     if (8 - lit >= this.pick(K.loses)) f.failed = 'show';
     if (n === 2) {
-      const r = this.big; f.total = 0; if (r && !r.dead) { const m = this.map(r.e.pos); let way = m.z + 400; if (r.leg < WAY.length - 1) { way = Math.hypot(WAY[r.leg][0] - m.x, WAY[r.leg][1] - m.z); for (let i = r.leg + 1; i < WAY.length; i++) way += Math.hypot(WAY[i][0] - WAY[i - 1][0], WAY[i][1] - WAY[i - 1][1]); way -= 300; } f.far = Math.max(0, way); if (this.pt > 12 && !r.e.unseen) this.once('w73Wing', 8, 0, 6); if (r.e.hp < r.e.maxHp * 0.5) this.once('a73Half', 7, 0, 5); if (way < 2400) this.once('a73Close', 9, 0, 5); if (way < 0) { this.lights.set('stacks', 0, 7, [m.x, -300]); this.lights.set('oldwater', 0, 9, [m.x, -300]); this.tell.boom?.(r.e.pos, 1, 'lightsOut'); f.failed = 'dark'; } }
+      const r = this.big; f.total = 0; if (r && !r.dead) { const m = this.map(r.e.pos); let way = m.z + 400; if (r.leg < WAY.length - 1) { way = Math.hypot(WAY[r.leg][0] - m.x, WAY[r.leg][1] - m.z); for (let i = r.leg + 1; i < WAY.length; i++) way += Math.hypot(WAY[i][0] - WAY[i - 1][0], WAY[i][1] - WAY[i - 1][1]); way -= 300; } f.far = Math.max(0, way); if (this.pt > 12 && !r.e.unseen) this.once('w73Wing', 8, 0, 6); if (r.e.hp < r.e.maxHp * 0.5) this.once('a73Half', 9, 0, 4); if (way < 2400) this.once('a73Close', 9, 0, 5); if (way < 0) { this.lights.set('stacks', 0, 7, [m.x, -300]); this.lights.set('oldwater', 0, 9, [m.x, -300]); this.tell.boom?.(r.e.pos, 1, 'lightsOut'); f.failed = 'dark'; } }
       if (this.won) { this.won += dt; if ((this.lastT -= dt) <= 0 && this.won < 7.5) { this.lastT = 0.2; this._last(); } f.complete = this.won > 9.5; }
     }
   }
   _to(b, r) { const q = this.world(b.x, b.z, 0, _u); return this.far(q, r.e.pos); }
   _got(r, light) {
     if (r.crashed) return; this.hits++; this.idle = 0; if (light) this.litHits++; this.F.cheer = light ? 1 : 0.6; const P = this.C.player.pos; this.tell.boom?.(P, light ? 0.9 : 0.45, light ? 'cityCheers' : 'crowdCheer'); if (r.state === 'dive') { this.saves = (this.saves ?? 0) + 1; this.once('t73Save', 7, 0.8, 7); } if (light && this.litHits <= 2) this.tell.toast('In the light: that counts double', 'good');
-    if (this.hits === 1) this.once('t73Cheer', 7, 1.2, 8); else if (this.hits === 3) this.once('w73Clap', 6, 1.0, 8);
+    if (this.hits === 1) this.once('t73Cheer', 7, 1.2, 8); else if (this.hits === 3) this.once('w73Clap', 5, 1.0, 3);
     if (r.big) { this.won = 0.01; this.lastT = 0.4; this.lightBomber = light; for (const q of this.men) if (!q.dead && q !== r) { q.dead = true; if (q.e.alive) this.home(q.e, 9000, 9000); } this.tell.boom?.(P, 1, 'finale'); this.after3(1.0, () => this._watch()); this.once('t73Down', 9, 3.4, 9); }
   }
   // the end of it, as the people on the waterfront see it
