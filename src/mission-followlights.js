@@ -21,7 +21,7 @@ export const FOLLOWLIGHTS = {
   checkpoints: true,
   brief: ['a64Brief1', 'd64Brief2', 'a64Brief3'],
   expect: 'Stay in front of the flying boats and don\'t rush. There\'s a lantern in every gap. If you leave them, they\'ll hold their heading for a few seconds. After that they\'re blind.',
-  suits: { by: 'turn', text: 'One that likes to go slow. They can\'t keep up with a hurry.' },
+  suits: { by: 'turn', text: 'One that likes to go slow. They\'re not in a hurry.' },
   lives: 4, par: 250, ranks: { S: 9200, A: 7800, B: 5600, easy: { S: 7600, A: 6400, B: 4600 }, hard: { S: 10200, A: 8600, B: 6200 } },
   hints: { down: 'Stay out of the thick ash, and under two thousand feet.', boats: 'Ease off. If they lose your lights, turn around and get back in front of them.' },
   whys: { boats: 'Too many of the flying boats went down' },

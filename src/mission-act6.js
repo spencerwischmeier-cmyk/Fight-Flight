@@ -22,8 +22,7 @@ const RedBurn = Stub;
 import { FOLLOWLIGHTS, FollowLights } from './mission-followlights.js';
 
 // ---- 55 Born at Noon: WORKS
-const BORN = stub('born-at-noon', 'Born at Noon', 65, { island: 'The Shallows', sky: 'noon', hour: 'Noon', kind: 'sea battle', blurb: 'The biggest ship they\'ve got, and an island in its way.', from: [6000, 17000] });
-const Born = Stub;
+import { BORN, Born } from './mission-born.js';
 
 // ---- 56 On the Hour: SMOKE
 const ONTHEHOUR = stub('on-the-hour', 'On the Hour', 66, { island: 'Old Smoke', sky: 'overcast', hour: 'Afternoon', kind: 'defence', blurb: 'Bombers in armor, and a mountain that goes off like a clock.' });

@@ -11,6 +11,14 @@ export function pilots(T) {
     if (J.blind) { const w = { x: L.pos.x + L.fwd.x * 700, z: L.pos.z + L.fwd.z * 700 }; to(w.x, 300, w.z, Math.hypot(w.x - P.x, w.z - P.z) < 1500 ? 215 : 400); return; }
     if (k) to(k.x, 290, k.z, how === 'hurry' ? 900 : d > 1000 ? 165 : d > 650 ? 220 : 262);
   };
+  // at the ships from the side and out again; round whatever goes white; the guns, then the chains
+  by['born-at-noon'] = how => {
+    const J = M().job, n = M().run.phase; inp.boost = 0; inp.brake = 0; const j = J.jetsUp.find(j => j.t < 4.4 && j.t > -9 && Math.hypot(j.x - P.x, j.z - P.z) < 900 && P.y < 800); if (j && how !== 'careless') { const dx = P.x - j.x, dz = P.z - j.z, l = Math.hypot(dx, dz) || 1, a = (dx * f.forward.x + dz * f.forward.z) / l; if (a < 0.5) { toward({ x: P.x + dx / l * 900 + f.forward.x * 300, y: Math.max(P.y, 420), z: P.z + dz / l * 900 + f.forward.z * 300 }); return; } }
+    const e = near(jets(), P, 2600); if (e && n >= 3) { dog(e); hills(); return; }
+    if (n <= 0) { const q = near(J.ships.filter(s => s.state === 'sail' && s.e.alive).map(s => s.e), P); if (q) strafe(q, { close: 700, back: 3000 }); else go(J.on(0, 0, 0), 900); return; }
+    if (n === 1 || n === 3) { const L = (n === 3 ? J.chains : J.guns).filter(r => !r.dead && !r.hid && r.e.alive).map(r => r.e), q = near(L, P); if (q) strafe(q, { close: 480, back: 2700 }); else go(J.on(0, 0, 0), 900); hills(120); return; }
+    const m = J.on(0, 0, 0); toward({ x: P.x + f.forward.x * 900 + f.right.x * 260, y: 600, z: P.z + f.forward.z * 900 + f.right.z * 260 }); void m;
+  };
   for (const id of Object.keys(by)) { const real = by[id], late = []; by[id] = how => { real(how); if (how !== 'thumb') return; late.push([inp.x, inp.y]); const q = late.length > 20 ? late.shift() : [0, 0], t = M().job.t; inp.x = clamp(q[0] + 0.22 * Math.sin(t * 2.1) + 0.12 * Math.sin(t * 5.3), -1, 1); inp.y = clamp(q[1] + 0.18 * Math.sin(t * 1.7 + 1) + 0.1 * Math.sin(t * 4.1), -1, 1); }; }
   void go; void strafe; void G; void c; void pick; void fire; void skill; void jets; return by;
 }
