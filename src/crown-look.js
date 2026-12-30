@@ -1,11 +1,11 @@
-// How the Crown is drawn: one mesh for all that is solid (near by in full, far off a tenth of it), and its strings, the harp in its middle and the cables of its Needles, as ribbons that are never thinner than the picture can show.
+// How the Crown is drawn: one mesh for all that is solid (near by in full, twelve pieces round the ring of which only those in the picture are drawn; far off a tenth of it), and its strings, the harp in its middle and the cables of its Needles, as ribbons that are never thinner than the picture can show.
 // The chip moves the spires, the Needles and the leaves of the Counting Room by a list of bones (src/crown-shape.js, `pose`). What it is made of is worked out where it is looked at, out of the game's own noise: no pictures.
 // Black iron and dark glass, wet. Its own lamps are cold and small; what it has drunk is warm, runs along its inner side and its strings to the middle, and stands there in jars.
 import * as THREE from 'three';
 import { withFar, FAR_PARS } from './effects.js';
 import { AIR_GLSL } from './air.js';
 import { PART_SLOTS } from './fortress-look.js';
-import { BONES, B, LENSES, JARS, NEEDLES, crownSteps, makeBones, strings } from './crown-shape.js';
+import { BONES, B, LENSES, JARS, NEEDLES, crownSteps, makeBones, strings, SLICES, sliceAt, MIDR } from './crown-shape.js';
 
 export const WARM = 'vec3(1.0, 0.60, 0.25)', COLD = 'vec3(0.62, 0.84, 1.12)';
 const VERT = `#include <common>
@@ -99,14 +99,14 @@ export class CrownMeshes {
     this.lens = { value: new Float32Array(LENSES) }; this.jar = { value: Array.from({ length: JARS }, (_, k) => new THREE.Vector2(k < JARS - 1 ? 1 : 0, -1)) }; this.head = { value: Array.from({ length: NEEDLES }, () => new THREE.Vector4()) }; this.pull = { value: new Float32Array(NEEDLES) };
     const rows = this.rows = Array.from({ length: BONES * 3 }, () => new THREE.Vector4()), grit = far?.uGrit ?? { value: null }; const U = this.uniforms = { uBone: { value: rows }, uLife: this.life, uLens: this.lens, uJar: this.jar, uGlow: this.glow, uHeart: this.heart, uCity: this.city, uMist: this.mist, uThin9: this.thin, uGrit: grit };
     const speck = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['aLook', 4], ['aWho', 3]]) speck.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n)); this.mat = crownMaterial(far, U);
-    const one = name => { const m = new THREE.Mesh(speck, this.mat); m.name = name; m.visible = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; return m; }; this.hull = one('crown'); this.simple = one('crown-far');
+    const one = name => { const m = new THREE.Mesh(speck, this.mat); m.name = name; m.visible = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; return m; }; this.hull = one('crown'); this.arc = one('crown-arc'); this.mid = one('crown-room'); this.simple = one('crown-far');          // (hull and arc: the pieces of the ring that are in the picture, in one run or in two)
     const g = new THREE.InstancedBufferGeometry(), N = 8, P = [], ix = []; for (let i = 0; i <= N; i++) { P.push(-1, i / N, 0, 1, i / N, 0); if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2); } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setIndex(ix); const [A, C] = strings(); this.nStrings = A.length / 4; g.setAttribute('aFrom', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('aTo', new THREE.InstancedBufferAttribute(C, 4)); this.cut = new THREE.InstancedBufferAttribute(new Float32Array(this.nStrings).fill(-1), 1); g.setAttribute('aCut', this.cut); g.instanceCount = this.nStrings;
     this.stringMat = new THREE.ShaderMaterial({ name: 'crown-strings', uniforms: { uHead: this.head, uPull: this.pull, uGlow: this.glow, uHeart: this.heart, uMist: this.mist, uPixel: this.pixel, uHaze: far.uHaze, uHazeB: far.uHazeB, uCloudTex: far.uCloudTex, uCloudDist: far.uCloudDist, uVeilRes: far.uVeilRes }, vertexShader: STRING_V, fragmentShader: STRING_F, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
     this.strings = new THREE.Mesh(g, this.stringMat); Object.assign(this.strings, { name: 'crown-strings', visible: false, matrixAutoUpdate: false, matrixWorldAutoUpdate: false, frustumCulled: false, renderOrder: 3 });
-    this.all = [this.hull, this.simple, this.strings]; this.near = false; this.farBuilt = false;
+    this.all = [this.hull, this.arc, this.mid, this.simple, this.strings]; this.near = false; this.farBuilt = false;
   }
   *farAhead() { if (this.farBuilt) return; const g = yield* crownSteps(true); this.simple.geometry = g; this.farBuilt = true; yield; }
-  *ahead() { yield* this.farAhead(); if (this.near) return; const g = yield* crownSteps(false); this.hull.geometry = g; this.near = true; yield; }
+  *ahead() { yield* this.farAhead(); if (this.near) return; const g = yield* crownSteps(false); this.marks = g.userData.marks; const like = () => { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); return o; }; this.hull.geometry = g; this.arc.geometry = like(); this.mid.geometry = like(); this.mid.geometry.setDrawRange(this.marks[SLICES], this.marks[SLICES + 1] - this.marks[SLICES]); this.near = true; yield; }
   build(near = true) { for (const _ of near ? this.ahead() : this.farAhead()) void _; }
   hide() { for (const m of this.all) m.visible = false; }
   seen(camera, at, r = 1150) { if (!camera?.projectionMatrix) return true; _f.setFromProjectionMatrix(_fm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); _fs.center.copy(at); _fs.radius = r; return _f.intersectsSphere(_fs); }
@@ -114,7 +114,14 @@ export class CrownMeshes {
   draw(body, near, camera, tall = 390) {
     const R = this.rows, M = this.bones; for (let i = 0; i < BONES; i++) { const e = M[i].elements; R[i * 3].set(e[0], e[4], e[8], e[12]); R[i * 3 + 1].set(e[1], e[5], e[9], e[13]); R[i * 3 + 2].set(e[2], e[6], e[10], e[14]); }
     for (let k = 0; k < NEEDLES; k++) { const e = M[B.needle + k].elements, h = this.head.value[k]; h.set(e[12], e[13], e[14], h.w); } near &&= this.near; this.pixel.value = 2 * Math.tan((camera?.fov ?? 50) * Math.PI / 360) / tall;
-    this.hull.visible = near; this.simple.visible = !near && this.farBuilt; this.strings.visible = near || this.farBuilt; for (const m of this.all) if (m.visible) m.matrixWorld.copy(body);
+    if (near) this._cut(body, camera); else this.hull.visible = this.arc.visible = this.mid.visible = false; this.simple.visible = !near && this.farBuilt; this.strings.visible = near || this.farBuilt; for (const m of this.all) if (m.visible) m.matrixWorld.copy(body);
+  }
+  // which of the twelve pieces round the ring the eye can see: drawn in one run, or in two where the run goes over the end of the list
+  _cut(body, camera) {
+    const M = this.marks, on = this.on9 ??= new Array(SLICES).fill(true); let all = !camera?.projectionMatrix, n = 0; if (!all) { _f.setFromProjectionMatrix(_fm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (let k = 0; k < SLICES; k++) { const w = sliceAt(k); _fs.center.set(Math.sin(w) * MIDR, 0, -Math.cos(w) * MIDR).applyMatrix4(body); _fs.radius = 345; on[k] = !!this.loose?.[k] || _f.intersectsSphere(_fs); if (on[k]) n++; } }
+    this.mid.visible = true; if (all || n === SLICES) { this.hull.geometry.setDrawRange(0, M[SLICES]); this.hull.visible = true; this.arc.visible = false; return; } if (!n) { this.hull.visible = this.arc.visible = false; return; }
+    // (the longest gap is left out; short ones inside the run are drawn along)
+    let from = 0, most = 0; for (let k = 0; k < SLICES; k++) { if (on[k]) continue; let l = 0; while (l < SLICES && !on[(k + l) % SLICES]) l++; if (l > most) { most = l; from = k; } } const a = (from + most) % SLICES, len = SLICES - most, b = a + len; this.hull.geometry.setDrawRange(M[a], M[Math.min(b, SLICES)] - M[a]); this.hull.visible = true; this.arc.visible = b > SLICES; if (b > SLICES) this.arc.geometry.setDrawRange(0, M[b - SLICES]);
   }
   // he has flown through string i; or all of them are whole again
   snap(i, now) { if (this.cut.array[i] >= 0) return false; this.cut.array[i] = now; this.cut.needsUpdate = true; return true; }
