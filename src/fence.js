@@ -53,7 +53,7 @@ export class Fence {
     for (const s of this.awake.values()) { s.far = Math.hypot(s.f.x - x, s.f.z - z); if (s.far < bd) { bd = s.far; best = s; } }
     this.near = best; this.dist = bd; this._stand(x, z);
     const can = live && !P.dead && up > L.low && P.pos.y < L.high, ours = this.side === 'ours'; let guns = 0; for (const s of this.awake.values()) if (s.far < L.reach + 400 && !this.blind(s.id)) guns++;
-    this.guns = guns; this.low = up <= L.low; const was = this.seen; this.seen = guns > 0 && can && !ours && !this.hold && !(P.invuln > 60);
+    this.guns = guns; this.low = up <= L.low; const was = this.seen; this.seen = guns > 0 && can && !ours && !this.hold;
     if (this.seen) {
       if (!was) { this.aim = Math.min(this.aim, -0.55); this.J.fenceOpens?.(best); if (!this.told.on) { this.told.on = 1; this.J.tell?.boom?.(null, 0.8, 'flakBattery'); } }
       const level = Math.abs(P.pos.y - this.their) < L.band; this.aim = clamp(this.aim + (level ? dt / L.walk[lv] : -dt / L.loose), -0.6, 1); this._shoot(dt, P, lag, up);
