@@ -102,11 +102,11 @@ export class Timber extends Halcyon {
   _goes() {
     const C = this.C, P = C.player, fl = C.flight, l = Math.hypot(this.L.x, this.L.z) || 1; const dx = clamp(this.L.x / l, -0.3, 0.3); this.L.x = dx; this.L.z = Math.sqrt(1 - dx * dx); this.fall = { t: 0, a: 0.05, w: 0.055, hit: 0 }; this.C.landBetween && 0;
     for (const e of C.enemies) if (e.alive && !e.site && !e.ship && !this.leaving.has(e)) this.home(e, 1, 1);
-    if (fl && !P.dead) { const p = this.here(...Object.values(A(1330, 1180)), 0, _v), h = 0.05; fl.pos.set(p.x, 215, p.z); fl.heading = h; fl.pitch = 0.02; fl.bank = 0; fl.speed = Math.max(205, (fl.stallSpeed ?? 90) * 1.7); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); }
+    if (fl && !P.dead) { const p = this.here(...Object.values(A(1600, 1240)), 0, _v), h = 0.16; fl.pos.set(p.x, 150, p.z); fl.heading = h; fl.pitch = 0.02; fl.bank = 0; fl.speed = Math.max(205, (fl.stallSpeed ?? 90) * 1.7); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); }
     this.tell.boom?.(this.here(0, 0, 300, _v), 1, 'towerFalls'); this.once('t77Down', 9, 0.6, 6);
-    const M = this.tell.boss?.(); if (M?.glimpse) { this.eyeV = new THREE.Vector3(); this.eyeA = new THREE.Vector3(); this._eye(0); if (M.glimpse({ s: 10.2, eye: this.eyeV, at: this.eyeA, fov: 58 })) this.film = M.film; }
+    const M = this.tell.boss?.(); if (M?.glimpse) { this.eyeV = new THREE.Vector3(); this.eyeA = new THREE.Vector3(); this._eye(0); if (M.glimpse({ s: 10.2, eye: this.eyeV, at: this.eyeA, fov: 62 })) this.film = M.film; }
   }
-  _eye(t) { const q = this.here(...Object.values(A(880 + 9 * t, 640 + 5 * t)), 0, _w); this.eyeV.set(q.x, 46 + 3.5 * t, q.z); const k = smooth(2.5, 9, t), p = this.here(0, 40 + 300 * k, 0, _v); this.eyeA.set(p.x, 330 - 225 * k, p.z); this.film?.eye?.copy?.(this.eyeV); this.film?.at3?.copy?.(this.eyeA); }
+  _eye(t) { const q = this.here(...Object.values(A(1440 + 6 * t, 190 + 9 * t)), 0, _w); this.eyeV.set(q.x, 38 + 3 * t, q.z); const k = smooth(2.5, 9, t), p = this.here(0, 40 + 300 * k, 0, _v); this.eyeA.set(p.x, 340 - 240 * k, p.z); this.film?.eye?.copy?.(this.eyeV); this.film?.at3?.copy?.(this.eyeA); }
   _falling(dt) {
     const F = this.fall, f = this.facts, C = this.C, P = C.player; if (!F) return; F.t += dt;
     if (!F.hit) { F.w += 0.062 * Math.sin(F.a) * dt * (F.t < 2 ? 1.4 : 3.1); F.a += F.w * dt; if (F.a >= 1.70) { F.a = 1.70; F.hit = F.t; this.tell.boom?.(this.here(0, 420, 0, _v), 1, 'riverWave'); this._splash(); } }
@@ -114,8 +114,8 @@ export class Timber extends Halcyon {
     if (this.film) { if (this.tell.boss?.()?.film !== this.film) this.film = null; else this._eye(F.t); }
     if (F.t > 8.2) this.once('w77Behind', 9, 0, 5);
     // the dust: a wall that comes up the river from the tower's foot. u: how far up the river its front is (metres north of the quay)
-    if (!this.dust && F.t > 6.6) this.dust = { t: 0, u: -260 }; const D = this.dust; if (!D) { f.complete = false; return; }
-    D.t += dt; const v = this.pick({ easy: 118, normal: 142, hard: 165 }); D.u = -260 + 4600 * (1 - Math.exp(-v * D.t / 4600)); const H9 = this.thing('heard'), m = this.map(P.pos, _q), mine = -560 - m.z; D.behind = mine - D.u; if (H9) H9.dustWall = clamp(1.15 - D.behind / 900, 0, 1);
+    if (!this.dust && F.t > 4.4) this.dust = { t: 0, u: -1100 }; const D = this.dust; if (!D) { f.complete = false; return; }
+    D.t += dt; const v = this.pick({ easy: 118, normal: 142, hard: 165 }); D.u = -1100 + 4600 * (1 - Math.exp(-v * D.t / 4600)); const H9 = this.thing('heard'), m = this.map(P.pos, _q), mine = -560 - m.z; D.behind = mine - D.u; if (H9) H9.dustWall = clamp(1.15 - D.behind / 900, 0, 1);
     if (!this.film && !P.dead) {
       const in1 = D.behind < 0 && P.pos.y < 420 && Math.abs(m.x - 1100) < 1400; this.inDust = in1; if (in1) { this.duT = (this.duT ?? 0) - dt; if (this.duT <= 0) { this.duT = 0.8; C._hurt?.(this.pick({ easy: 3, normal: 5, hard: 8 }), 'gun'); this.tell.toast('You\'re in the dust: faster!', 'bad'); this.caught = (this.caught ?? 0) + 0.8; this.once('t77Dust', 8, 0, 5); } }
       else if (D.behind < 380 && D.behind > 0 && D.t > 5) this.near = Math.max(this.near, 1);
