@@ -24,7 +24,7 @@ export const LAVA_GROUND = /* glsl */`
       float crack9 = max(c9.r, 0.62 * e9.r), lake9 = smoothstep(45.0, 90.0, d9), heat9 = max(crack9 * (1.0 - 0.45 * lake9), 1.05 * m9.x * lake9) * (0.50 + 0.72 * hot9) + (0.20 * hot9 * hot9 * core9 + 0.05 * hot9 - 0.26 * (1.0 - core9)) + 0.22 * (c9.g - 0.5);
       float far9 = smoothstep(2.0, 9.0, metres) * (1.0 - fall9), cover9 = mix(0.12 + 0.42 * hot9 * core9, 0.045 + 0.95 * smoothstep(0.10, 0.62, m9.x) + 0.30 * smoothstep(0.62, 0.80, m9.y), lake9);
       if (fall9 > 0.01) { float across9 = dot(p, vec2(-go9.y, go9.x) / max(length(go9), 0.1)), g1 = textureLod(uNoise, vec2(across9 / 31.0, vWorld.y / 210.0 + uTime * 0.16), max(0.0, log2(metres * 128.0 / 31.0))).r, g2 = textureLod(uNoise, vec2(across9 / 9.0 + 0.4, vWorld.y / 90.0 + uTime * 0.33), max(0.0, log2(metres * 128.0 / 9.0))).g; heat9 = mix(heat9, 0.62 + 0.62 * g1 + 0.55 * (g2 - 0.5) + 0.12 * core9, fall9); }
-      heat9 *= smoothstep(0.0, 0.5, hot9 + 0.25); vec3 burn9 = mix(fireOf(heat9), fireOf(0.70 + 0.32 * hot9) * cover9, far9);      // (from far off no crack is seen, only what all of them give together: not a paler red, but less of the same orange)
+      heat9 *= smoothstep(0.0, 0.5, hot9 + 0.25); vec3 burn9 = mix(fireOf(heat9), fireOf(0.62 + 0.20 * hot9) * cover9, far9);      // (from far off no crack is seen, only what all of them give together: not a paler red, but less of the same orange)
       vec3 crust9 = vec3(0.016, 0.0145, 0.0145) * (0.7 + 0.9 * c9.g + 0.5 * (e9.g - 0.5));
       alb = mix(alb, crust9, in9); fire9 += burn9 * in9; N = normalize(mix(N, normalize(vec3(0.5 * (c9.g - 0.5), 1.0, 0.5 * (e9.g - 0.5))), in9)); gloss = mix(gloss, 0.25, in9); rocky *= 1.0 - in9; lava9 = in9; }
     // (its banks: crusted, still red in the joints right beside it)
@@ -33,11 +33,12 @@ export const LAVA_GROUND = /* glsl */`
 `;
 // (after the light: it glows; and what lies beside it is lit from the side the fire is on)
 export const LAVA_LIGHT = /* glsl */`
-  if (wide9 > 0.004) col += (max(alb, vec3(0.022)) * vec3(1.0, 0.27, 0.055)) * (wide9 * wide9 * (3.0 + 9.0 * night9) * (1.0 - lava9) * uFireK);      // (and far beyond its banks, by night: the whole valley has its light)
-  if (near9 > 0.004 && lava9 < 1.0) col += (max(alb, vec3(0.020)) * vec3(1.0, 0.30, 0.07)) * (near9 * near9 * (4.0 + 8.0 * night9) * (1.0 - lava9) * uFireK);
-  { vec2 h9 = land - vec2(${HEARTH.x.toFixed(1)}, ${HEARTH.z.toFixed(1)}); float r9h = length(h9); if (r9h < 2100.0 && vWorld.y < 900.0) { float in9h = smoothstep(2050.0, 1750.0, r9h), up9h = clamp((vWorld.y - 50.0) / 700.0, 0.0, 1.0), face9 = 0.35 + 0.65 * max(dot(N.xz, -h9 / max(r9h, 1.0)), 0.0); col += max(alb, vec3(0.03)) * vec3(1.0, 0.27, 0.06) * (1.7 * uFireK * in9h * (1.0 - 0.75 * up9h) * face9 * (1.0 - lava9)); }
-    vec2 s9 = land - vec2(${SMOKE.x.toFixed(1)}, ${SMOKE.z.toFixed(1)}); float r9s = length(s9); if (r9s < 420.0) { float in9s = smoothstep(420.0, 340.0, r9s); col += max(alb, vec3(0.03)) * vec3(1.0, 0.27, 0.06) * (3.0 * uFireK * in9s * (1.0 - 0.7 * clamp((vWorld.y - 1840.0) / 260.0, 0.0, 1.0)) * (0.4 + 0.6 * max(dot(N.xz, -s9 / max(r9s, 1.0)), 0.0)) * (1.0 - lava9)); } }
-  col += fire9 * uFireK * 2.0;
+  float seen9 = uFireK * mix(1.0, 0.42, night9) * mix(1.0, 0.62, uDayK.w * (1.0 - night9));      // (how bright it is to an eye that is used to this sky)
+  if (wide9 > 0.004) col += (max(alb, vec3(0.022)) * vec3(1.0, 0.27, 0.055)) * (wide9 * wide9 * (3.0 + 20.0 * night9) * (1.0 - lava9) * seen9);      // (and far beyond its banks, by night: the whole valley has its light)
+  if (near9 > 0.004 && lava9 < 1.0) col += (max(alb, vec3(0.020)) * vec3(1.0, 0.30, 0.07)) * (near9 * near9 * (3.0 + 5.0 * night9) * (1.0 - lava9) * seen9);
+  { vec2 h9 = land - vec2(${HEARTH.x.toFixed(1)}, ${HEARTH.z.toFixed(1)}); float r9h = length(h9); if (r9h < 2100.0 && vWorld.y < 900.0) { float in9h = smoothstep(2050.0, 1750.0, r9h), up9h = clamp((vWorld.y - 50.0) / 700.0, 0.0, 1.0), face9 = 0.35 + 0.65 * max(dot(N.xz, -h9 / max(r9h, 1.0)), 0.0); col += max(alb, vec3(0.03)) * vec3(1.0, 0.27, 0.06) * ((1.7 + 2.0 * night9) * seen9 * in9h * (1.0 - 0.75 * up9h) * face9 * (1.0 - lava9)); }
+    vec2 s9 = land - vec2(${SMOKE.x.toFixed(1)}, ${SMOKE.z.toFixed(1)}); float r9s = length(s9); if (r9s < 420.0) { float in9s = smoothstep(420.0, 340.0, r9s); col += max(alb, vec3(0.03)) * vec3(1.0, 0.27, 0.06) * ((3.0 + 3.0 * night9) * seen9 * in9s * (1.0 - 0.7 * clamp((vWorld.y - 1840.0) / 260.0, 0.0, 1.0)) * (0.4 + 0.6 * max(dot(N.xz, -s9 / max(r9s, 1.0)), 0.0)) * (1.0 - lava9)); } }
+  col += fire9 * seen9 * 2.0;
 `;
 
 // ---- the picture
