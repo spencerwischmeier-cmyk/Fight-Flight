@@ -1,7 +1,7 @@
 // What lies on the ground of Halcyon (LAND, round 44): avenues with their lanes, trees, lamps and traffic, squares, small streets, yards, lawns, roofs of the suburbs, all painted by the land's own shader: no draw of its own. By night the streets are the light.
 // Two pictures say what lies where (city-map.js); the great avenues, the squares and the Crescent are sums, sharp from any height. Plain numbers: runs in Node and in the threads that make the country.
 import { lieOf } from './city-shape.js';
-import { suburb, quarterAt, CRESCENT as C, BASE } from './city-plan.js';
+import { suburb, quarterAt, CRESCENT as C, BASE, LAKE } from './city-plan.js';
 import { MAP, FAR } from './city-map.js';
 import { LIT_GLSL } from '../city-light.js';
 import { SHADE_GLSL } from './city-shade.js';
@@ -29,16 +29,16 @@ const vec3 SODIUM = vec3(1.0, 0.56, 0.20), COLD = vec3(0.78, 0.90, 1.0), HEAD = 
 void cars9(int i, float l, float s, float along, float many, float v, inout vec3 a, float night) {
   float d0 = dice9(ivec3(i, 7, 3)), gap = 15.0 + 7.0 * d0, u = s / gap - (uTime * v * (0.92 + 0.16 * d0)) / gap + d0 * 31.0, k = floor(u), at = (u - k - 0.5) * gap, there = step(dice9(ivec3(i, int(k), 11)), many), near = 1.0 - smoothstep(0.45, 1.5, metres);
   // (far off: a stream whose thick and thin places run with it)
-  float w1 = s / 210.0 - uTime * v / 210.0 + d0 * 9.0, wave = 0.55 + 0.9 * textureLod(uNoise, vec2(w1, d0 + 0.13 * float(i)), 1.0).g, tails = smoothstep(-0.25, 0.25, along);
-  if (near > 0.0) {
+  float w1 = s / 210.0 - uTime * v / 210.0 + d0 * 9.0, wave = 0.25 + 1.5 * textureLod(uNoise, vec2(w1, d0 + 0.13 * float(i)), 1.0).g, near2 = night > 0.0 ? 1.0 - smoothstep(2.4, 5.0, metres) : near, tails = smoothstep(-0.25, 0.25, along);
+  if (near2 > 0.0) {
     at += (dice9(ivec3(i, int(k), 5)) - 0.5) * 5.0; float c1 = dice9(ivec3(i, int(k), 23)), soft = max(0.06, metres * 0.7), body = there * (1.0 - smoothstep(0.93 - soft, 0.93 + soft, abs(l))) * (1.0 - smoothstep(2.25 - soft, 2.25 + soft, abs(at)));
     vec3 paint = c1 < 0.24 ? vec3(0.52, 0.34, 0.03) : c1 < 0.46 ? vec3(0.42) : c1 < 0.70 ? vec3(0.018, 0.019, 0.022) : c1 < 0.82 ? vec3(0.16, 0.17, 0.18) : c1 < 0.90 ? vec3(0.22, 0.02, 0.015) : vec3(0.03, 0.06, 0.16);
     paint = mix(paint, vec3(0.02, 0.025, 0.03), 0.85 * (1.0 - smoothstep(0.35, 0.5, abs(abs(at - 0.1) - 1.05)))); a = mix(a, paint * mix(1.0, 0.45, min(night, 1.0)), body * near); a *= 1.0 - 0.55 * near * there * (1.0 - body) * (1.0 - smoothstep(0.9, 1.5, abs(l))) * (1.0 - smoothstep(2.2, 2.8, abs(at)));
     if (night > 0.0) { float f1 = at - 2.2, b1 = at + 2.2, px = 0.30 + 0.8 * metres, lamp = exp(-pow(abs(abs(l) - 0.6) / px, 2.0));
       irr9 += HEAD * (there * near * night * 2.6 * smoothstep(0.0, 2.0, f1) * exp(-f1 * f1 / 70.0) * exp(-l * l / (0.8 + 0.05 * f1 * f1)));
-      glow9 += there * near * night * lamp * (HEAD * (2.6 * (1.0 - tails) * exp(-f1 * f1 / (px * px))) + TAIL * (1.3 * (0.25 + 0.75 * tails) * exp(-b1 * b1 / (px * px)))) * min(1.0, 0.45 / px); }
+      glow9 += there * near2 * night * lamp * (HEAD * (2.6 * (1.0 - tails) * exp(-f1 * f1 / (px * px))) + TAIL * (1.3 * (0.25 + 0.75 * tails) * exp(-b1 * b1 / (px * px)))) * min(1.0, 0.75 / px); }
   }
-  if (near < 1.0) { a = mix(a, a * 0.8 + 0.022, (1.0 - near) * 0.5 * many); if (night > 0.0) glow9 += (1.0 - near) * night * many * wave * mix(HEAD * 0.17, mix(TAIL, HEAD, 0.18) * 0.10, tails) * (1.0 - smoothstep(1.2, 2.4, abs(l))); }
+  if (near < 1.0) { a = mix(a, a * 0.8 + 0.022, (1.0 - near) * 0.5 * many); if (night > 0.0) glow9 += (1.0 - near) * (1.0 - 0.6 * near2) * night * many * wave * mix(HEAD * 0.22, mix(TAIL, HEAD, 0.10) * 0.12, tails) * (1.0 - smoothstep(1.2, 2.4, abs(l))); }
 }
 // lamps in a row, every gap metres, at off metres from here across
 float pool9(float s, float off, float gap, float wide) { float d = (fract(s / gap) - 0.5) * gap, near = 1.0 - smoothstep(gap * 0.18, gap * 0.5, metres), one = exp(-(d * d + off * off) / (wide * wide)), mean = 1.7725 * wide / gap * exp(-off * off / (wide * wide)); return mix(mean, one, near); }
@@ -61,6 +61,8 @@ vec3 wet9(float c, float s, float H, vec3 r) {
   a += vec3(1.0, 0.76, 0.46) * 0.75 * exp(-y / 7.0) * step(0.25, dice9(ivec3(int(floor(z / 17.0)), q, 93))); float n = dice9(ivec3(int(floor(z / 31.0)), q, 94)); if (n > 0.62) { float w = abs(fract(z / 31.0) - 0.5) * 31.0, k = fract(n * 37.0); vec3 neon = k < 0.25 ? vec3(1.0, 0.06, 0.22) : k < 0.5 ? vec3(0.05, 0.65, 1.0) : k < 0.72 ? vec3(1.0, 0.16, 0.80) : k < 0.88 ? vec3(0.10, 1.0, 0.45) : vec3(1.0, 0.45, 0.05); a += neon * 2.0 * smoothstep(5.0, 2.0, w) * smoothstep(9.0, 13.0, y) * smoothstep(42.0, 30.0, y); }
   return a * far;
 }
+// the lamps themselves, points of light that stay points from far off
+float dot9(float s, float off, float gap) { float d = (fract(s / gap) - 0.5) * gap, px = 0.45 + 0.75 * metres; return exp(-(d * d + off * off) / (px * px)) * min(1.0, 1.1 / px) * (1.0 - smoothstep(gap * 0.22, gap * 0.5, metres)); }
 // an avenue. c: metres from its middle (over 0: the side whose cars go the way s grows), s: metres along it, H: half its width, up: the way s grows, on the ground
 void avenue9(float c, float s, float H, vec2 up, float look, float fill, inout vec3 a, inout float smooth9, float night, float tree) {
   float b = abs(c), M = max(H - 84.0, 1.0), side = c > 0.0 ? 1.0 : -1.0, soft = max(0.12, metres * 0.7); vec2 at = vec2(c, s);
@@ -78,13 +80,14 @@ void avenue9(float c, float s, float H, vec2 up, float look, float fill, inout v
     else { float u = s / 5.6, k = floor(u), q = (u - k - 0.5) * 5.6, l2 = e < 8.0 ? e - 1.2 : e - 14.8; if (metres < 1.5) { float c1 = dice9(ivec3(int(k), int(side) + 3, int(e))), body = step(c1, 0.8) * (1.0 - smoothstep(0.85 - soft, 0.85 + soft, abs(l2))) * (1.0 - smoothstep(2.1 - soft, 2.1 + soft, abs(q))); a = mix(a, c1 < 0.2 ? vec3(0.35) : c1 < 0.45 ? vec3(0.02) : c1 < 0.6 ? vec3(0.14, 0.02, 0.015) : vec3(0.10, 0.12, 0.15), body * (1.0 - smoothstep(0.6, 1.5, metres))); } }
     irr9 += night * COLD * 1.2 * pool9(s + 9.0, b - M - 57.0, 36.0, 9.0); }
   else { a = slab; if (H > 90.0) trees9(b - M - 64.0, s + 3.0, 14.0, 3.6, sun, a, night); irr9 += night * (COLD * 0.75 * pool9(s + 9.0, b - M - 60.0, 36.0, 9.0) + vec3(1.0, 0.72, 0.42) * 0.85 * smoothstep(H - 13.0, H, b) * (0.45 + 0.9 * dice9(ivec3(int(floor(s / 17.0)), int(side) + 2, int(H))))); }      // (and the light of the shops falls out over the pavement)
+  if (night > 0.0) glow9 += night * (SODIUM * 2.2 * (dot9(s, b - M - 31.0, 44.0) + dot9(s + 22.0, b - M + 0.8, 44.0)) + COLD * 1.5 * dot9(s + 9.0, b - M - 58.0, 36.0));
   if (uCityWet > 0.05 && night > 0.0 && metres < 6.0 && b > M) { vec3 r = reflect(normalize(vWorld - cameraPosition), normalize(vec3((fine8 - 0.5) * 0.16, 1.0, (mid8 - 0.5) * 0.10 + (fine8 - 0.5) * 0.05))); float up1 = 1.0 - clamp(r.y, 0.0, 1.0), f = 0.05 + 0.75 * up1 * up1 * up1; glow9 += night * uCityWet * f * mix(0.55, 1.0, smooth9) * wet9(c, s, H, vec3(dot(r.xz, vec2(-up.y, up.x)), max(r.y, 0.02), dot(r.xz, up))); }
 }
 `;
 const WORDS = /* glsl */`
   fine8 = fine; mid8 = mid; float dark9 = smoothstep(4.0, 9.0, uAmbK), night9 = uCityNight, lit9 = 1.0;      // (uCityNight: 0 by day, 1 by night, a sixth of what the sky says while there is day left in it)
   if (w.y > 0.02 && inside > 0.0 && steep < 0.6) {
-    lit9 = night9 > 0.01 ? cityLit(land) : 1.0; float n9 = night9 * lit9; vec3 a9 = vec3(0.1); float smooth9 = 0.0; vec2 look9 = normalize(rd.xz + 1e-5);
+    lit9 = night9 > 0.01 ? cityLit(land + vec2(mid - 0.5, big - 0.5) * vec2(260.0, 420.0)) : 1.0; float n9 = night9 * lit9; vec3 a9 = vec3(0.1); float smooth9 = 0.0; vec2 look9 = normalize(rd.xz + 1e-5);
     vec2 q9 = (land - vec2(${f(MAP.x0)}, ${f(MAP.z0)})) / ${f(MAP.cell)}; bool on9 = q9.x > 1.0 && q9.y > 1.0 && q9.x < ${f(MAP.n - 1)} && q9.y < ${f(MAP.n - 1)}; int kind9 = 0; float d9 = 32.0, dice1 = 0.5, way9 = 0.0;
     if (on9) { d9 = (textureLod(uCityMap, q9 / ${f(MAP.n)}, 0.0).r * 255.0 - 128.0) * 0.25; vec4 m9 = texelFetch(uCityMap, ivec2(q9), 0) * 255.0; dice1 = m9.g / 255.0; kind9 = int(m9.b / 16.0 + 0.01); way9 = m9.a / 256.0 * 6.2831853; }
     vec3 slab9 = vec3(0.150, 0.145, 0.135) * (0.86 + 0.3 * mid), tar9 = vec3(0.038, 0.038, 0.040) * (1.0 + 0.5 * (fine - 0.5) + 0.3 * (mid - 0.5)); if (metres < 1.6) slab9 *= 1.0 + 0.9 * own9(1, land, 40.0); if (metres < 0.7) tar9 *= 1.0 + 1.3 * own9(0, land, 20.0);
@@ -117,6 +120,7 @@ const WORDS = /* glsl */`
           else if (d9 > stop9 && d9 < stop9 + 3.6) cars9(int(way9 * 40.0) + int(dice1 * 13.0), d9 - stop9 - 1.8, s9, dot(look9, up9), 0.38, 8.0, a9, n9); }
         else if (kind9 == 1 && d9 > stop9) glow9 += n9 * 0.030 * (HEAD + TAIL);
         vec3 lamp9 = kind9 == 1 ? mix(SODIUM, COLD, step(0.72, dice1)) : kind9 == 2 ? vec3(1.0, 0.62, 0.28) : SODIUM; irr9 += n9 * lamp9 * ((kind9 == 1 ? 1.9 : kind9 == 2 ? 1.5 : 0.9) * pool9(s9, d9 - walk9 - 1.0, kind9 == 1 ? 34.0 : 27.0, 10.0) * (kind9 > 2 ? smoothstep(21.0, 13.0, d9) : 1.0) + (kind9 > 2 ? 0.03 : 0.18)) * step(0.0, d9 + 3.0);
+        if (d9 > 0.0 && d9 < 14.0) glow9 += n9 * lamp9 * 1.7 * dot9(s9, d9 - walk9, kind9 == 1 ? 34.0 : 27.0);
         if (kind9 == 1) irr9 += n9 * vec3(1.0, 0.78, 0.50) * 0.9 * smoothstep(5.0, 0.0, abs(d9)) * step(0.35, fract(dice1 * 17.0)); }
       else if (kind9 == 3) { float in8 = smoothstep(-9.0, -10.0, d9) * step(0.35, dice1); a9 = mix(slab9 * 1.1, lawn9, in8); stand9(land, 27.0, in8, a9, n9); irr9 += n9 * vec3(1.0, 0.82, 0.58) * (0.5 + 1.1 * pool9(land.x, (fract(land.y / 26.0) - 0.5) * 26.0, 26.0, 9.0)); }
       else if (kind9 == 7) {
@@ -128,9 +132,11 @@ const WORDS = /* glsl */`
         else { trees9(way1 - 11.0, s1, 12.0, 3.4, vec2(0.7, 0.7) * dot(uSunAz, vec2(0.7)), a9, n9); a9 = mix(a9, slab9 * 1.3, line9(way1 - half1, 0.2)); }
         irr9 += n9 * (COLD * 1.5 * pool9(s1, way1 - 9.5, 30.0, 11.0) + vec3(1.0, 0.86, 0.66) * (1.1 * (1.0 - smoothstep(0.0, 12.0, d9)) + 0.16)); }
       else if (kind9 == 4) {
-        // lawns, trees in stands, paths that wander; between the mirror towers: broad walks round each of them
-        float many9 = smoothstep(0.47, 0.60, 0.55 * mid + 0.45 * vSlow.y + 0.08 * (fine - 0.5)), path9 = min(abs(mid - 0.47) * 330.0, abs(textureLod(uNoise, land / 610.0 + 0.3, 0.0).g - 0.5) * 420.0); a9 = lawn9 * (1.0 + 0.10 * step(0.5, fract((land.x + land.y) / 14.0))); stand9(land, 37.0, many9, a9, n9);
-        a9 = mix(a9, vec3(0.170, 0.150, 0.115) * (0.85 + 0.3 * fine), (1.0 - smoothstep(2.2, 2.6 + metres, path9)) * min(1.0, 3.0 / (1.0 + metres))); irr9 += n9 * vec3(1.0, 0.80, 0.52) * 0.8 * (1.0 - smoothstep(2.0, 12.0, path9)) * (0.4 + 0.6 * pool9(land.x + land.y, 0.0, 30.0, 10.0)); }
+        // Lull Park: lawns, great stands of old trees, a walk round the lake, an avenue of trees from City Hall down to it, a few wide paths that bend
+        vec2 k9 = land - vec2(${f(LAKE.x)}, ${f(LAKE.z)}), k8 = vec2(${Math.cos(LAKE.a).toFixed(4)} * k9.x + ${Math.sin(LAKE.a).toFixed(4)} * k9.y, ${Math.cos(LAKE.a).toFixed(4)} * k9.y - ${Math.sin(LAKE.a).toFixed(4)} * k9.x); float lake9 = (length(k8 / vec2(${f(LAKE.l)}, ${f(LAKE.w)})) - 1.0) * ${f(LAKE.w)}, n1 = textureLod(uNoise, land / 1700.0 + 0.21, 1.0).g, n2 = textureLod(uNoise, land / 520.0 + 0.4, 0.0).r, bend9 = 90.0 * sin(land.y / 420.0);
+        float path9 = min(abs(lake9 - 34.0), min(abs(land.x + 1500.0 - 0.25 * bend9) + 400.0 * step(land.y, -7000.0), min(abs(land.x + 900.0 + bend9), min(abs(land.x + 3000.0 - bend9), abs(land.y + 7900.0 - 130.0 * sin(land.x / 510.0)))))), many9 = smoothstep(0.44, 0.52, 0.6 * n1 + 0.4 * n2 + 0.05 * (fine - 0.5)) * smoothstep(9.0, 16.0, path9) * smoothstep(18.0, 60.0, lake9);
+        a9 = lawn9 * (0.85 + 0.35 * n2); stand9(land, 47.0, many9, a9, n9); if (path9 < 14.0) { trees9(path9 - 8.5, land.x + land.y, 12.0, 4.0, vec2(0.7) * dot(uSunAz, vec2(0.7)), a9, n9); a9 = mix(a9, vec3(0.190, 0.168, 0.130) * (0.85 + 0.3 * fine), 1.0 - smoothstep(4.0, 4.4 + metres, path9)); }
+        irr9 += n9 * vec3(1.0, 0.80, 0.52) * 1.2 * (1.0 - smoothstep(4.0, 16.0, path9)) * (0.3 + pool9(land.x + land.y, 0.0, 34.0, 10.0)); glow9 += n9 * vec3(1.0, 0.80, 0.52) * 1.6 * dot9(land.x + land.y, path9 - 5.0, 34.0); }
       else if (kind9 == 6) { // the docks: worn concrete, yellow lines, oil
         a9 = vec3(0.108, 0.102, 0.093) * (0.75 + 0.5 * mid) * (0.85 + 0.3 * fine); if (metres < 0.9) a9 *= 1.0 + 1.1 * own9(0, land, 33.0); vec2 g9 = abs(fract(land / vec2(62.0, 118.0)) - 0.5) * vec2(62.0, 118.0); a9 = mix(a9, vec3(0.36, 0.26, 0.04), 0.7 * max(line9(g9.x - 4.0, 0.14), line9(g9.y - 5.0, 0.14))); a9 *= 1.0 - 0.35 * smoothstep(0.60, 0.75, fine + 0.4 * (mid - 0.5)); smooth9 = 0.4;
         irr9 += n9 * mix(SODIUM, COLD, step(0.5, fract(dice1 * 7.0))) * (1.9 * pool9(land.x, (fract(land.y / 59.0) - 0.5) * 59.0, 62.0, 22.0) + 0.12); }
@@ -144,12 +150,12 @@ const WORDS = /* glsl */`
         vec2 c1 = floor(land / 1600.0); ivec2 i9 = ivec2(c1); float t9 = (dice9(ivec3(i9, 5)) - 0.5) * 1.1, cs = cos(t9), sn = sin(t9); vec2 off9 = vec2(dice9(ivec3(i9, 6)), dice9(ivec3(i9, 7))); mat2 m9 = mat2(cs, -sn, sn, cs); vec2 u9 = m9 * land / 400.0 + off9; vec4 t1 = textureGrad(uRills, u9, m9 * goX / 400.0, m9 * goY / 400.0); a9 = pow(t1.rgb, vec3(2.3)) * vec3(0.66, 0.70, 0.64); a9 *= mix(vec3(0.72, 0.84, 0.70), vec3(1.18, 1.08, 0.98), smoothstep(0.35, 0.65, 0.5 * mid + 0.5 * vSlow.y));
         // (a street round every parish, trees along it: no seam)
         vec2 e9 = (0.5 - abs(land / 1600.0 - c1 - 0.5)) * 1600.0; float rim9 = min(e9.x, e9.y); stand9(land, 26.0, 1.0 - smoothstep(18.0, 20.0, rim9), a9, n9); if (rim9 < 11.0) { a9 = tar9; smooth9 = 0.8; bool x9 = e9.x < e9.y; float side9 = (x9 ? fract(land.x / 1600.0) : 1.0 - fract(land.y / 1600.0)) < 0.5 ? -1.0 : 1.0; if (rim9 < 7.5) cars9(int(rim9 / 3.6) + (side9 > 0.0 ? 4 : 0) + int(c1.x + c1.y) * 11 + 5000, mod(rim9, 3.6) - 1.8, side9 * (x9 ? land.y : land.x), side9 * (x9 ? look9.y : look9.x), 0.5, 13.0, a9, n9); }
-        float st9 = max(t1.a, 1.0 - smoothstep(9.0, 14.0, rim9)); irr9 += n9 * SODIUM * (1.7 * st9 * (0.35 + 0.65 * pool9(u9.x * 400.0, (fract(u9.y * 13.0) - 0.5) * 30.8, 30.8, 11.0) * 2.0) + 0.03); glow9 += n9 * (1.0 - st9) * vec3(1.0, 0.66, 0.30) * 0.35 * smoothstep(0.80, 0.86, textureLod(uNoise, land / 47.0, max(0.0, log2(metres * 128.0 / 47.0))).b) * step(metres, 6.0); }
+        float st9 = max(t1.a, 1.0 - smoothstep(9.0, 14.0, rim9)); irr9 += n9 * SODIUM * (0.95 * st9 * (0.16 + 1.5 * pool9(u9.x * 400.0, (fract(u9.y * 10.0) - 0.5) * 40.0, 40.0, 10.0)) + 0.03); glow9 += n9 * SODIUM * 1.8 * smoothstep(0.35, 0.6, t1.a) * dot9(u9.x * 400.0, (fract(u9.y * 10.0) - 0.5) * 40.0, 40.0) + n9 * SODIUM * 1.8 * dot9((e9.x < e9.y ? land.y : land.x), rim9 - 9.0, 40.0); glow9 += n9 * (1.0 - st9) * vec3(1.0, 0.66, 0.30) * 0.35 * smoothstep(0.80, 0.86, textureLod(uNoise, land / 47.0, max(0.0, log2(metres * 128.0 / 47.0))).b) * step(metres, 6.0); }
     }
     // from miles off the picture of all of it takes over
     if (on9 && metres > 4.0) { vec4 f9 = textureGrad(uCityFar, (land - vec2(${f(FAR.x0)}, ${f(FAR.z0)})) / ${f(FAR.n * FAR.cell)}, goX / ${f(FAR.n * FAR.cell)}, goY / ${f(FAR.n * FAR.cell)}); float k9 = smoothstep(5.0, 11.0, metres) * (great9 ? 0.35 : 1.0) * (kind9 == 0 ? 0.0 : 1.0); a9 = mix(a9, f9.rgb * f9.rgb * (0.8 + 0.4 * mid), k9); irr9 = mix(irr9, n9 * f9.a * mix(SODIUM, vec3(1.0, 0.8, 0.6), 0.4) * (1.0 + 0.8 * (fine - 0.5)), k9); }
     float keep9 = w.y * inside; alb = mix(alb, a9, keep9); N = normalize(mix(N, normalize(Ng + 0.05 * vec3(fine - 0.5, 0.0, mid - 0.5)), keep9)); rocky *= 1.0 - keep9; irr9 *= keep9; glow9 *= keep9;
-    gloss = max(gloss, keep9 * (0.05 * smooth9 + uCityWet * (0.35 + 0.65 * min(smooth9, 1.0)) * smoothstep(0.2, 0.6, fine + 0.5 * (mid - 0.5)))); alb *= 1.0 - 0.45 * uCityWet * keep9;
+    gloss = max(gloss, keep9 * (0.05 * smooth9 + uCityWet * mix(0.30, 0.55, min(smooth9, 1.0)) * (0.75 + 0.5 * mid) * mix(1.0, 0.45, dark9))); alb *= 1.0 - 0.45 * uCityWet * keep9;
   }
   if (w.w > 0.05) { vec3 a8 = vec3(0.016, 0.025, 0.009); stand9(land, 43.0, 1.0, a8, night9); alb = mix(alb, a8 * (0.7 + 0.6 * mid), w.w * 0.92); }
   // (by night no eye tells green from red)

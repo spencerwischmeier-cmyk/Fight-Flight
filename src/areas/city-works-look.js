@@ -62,11 +62,13 @@ const KINDS = /* glsl */`
     vec3 room = mix(vec3(1.0, 0.66, 0.34), vec3(0.86, 0.95, 1.0), step(rule > 0.5 && rule < 1.5 ? 0.35 : 0.72, two)); float in1 = mix(0.55 + 0.75 * smoothstep(-hole.y, hole.y, q.y), 0.9, far1), shut1 = step(two * 2.4 - 0.7, q.x / hole.x) * step(0.5, one) * (1.0 - far1), some = (1.0 - smoothstep(0.24, 0.30, length((q - vec2((two - 0.5) * B1 * 0.4, -0.45 * hole.y)) * vec2(1.0, 0.6)))) * step(0.72, fract(one * 7.0)) * (1.0 - far1);
     lineOwn = room * pane * burns * in1 * (1.0 - 0.45 * shut1) * (1.0 - 0.8 * some) * (0.65 + 0.7 * fract(one * 13.0)) * smoothstep(0.2, 4.5, uLamps) * 1.5; alb = mix(alb, vec3(0.30, 0.27, 0.22), pane * shut1 * 0.6); glow = 0.0;
   } else if (hk == 37.0) {                                   // ---- what shines
-    float on1 = hz < 0.5 ? 1.0 : hz < 1.5 ? step(fract(uTime * 0.55 + hs), 0.5) : smoothstep(0.35, 0.5, abs(fract(hp.x / 9.0 - uTime * 0.8 + hs) - 0.5)); lineOwn = vTint.rgb * on1 * (0.06 + 2.6 * smoothstep(0.2, 4.0, uLamps)); alb = vTint.rgb * 0.5; glow = 0.0; gloss = 0.4; if (hz > 2.5) { always1 = 1.0; lineOwn = vTint.rgb * (0.10 + 2.6 * smoothstep(0.2, 4.0, uLamps)); }
+    float on1 = hz < 0.5 ? 1.0 : hz < 1.5 ? step(fract(uTime * 0.55 + hs), 0.5) : smoothstep(0.35, 0.5, abs(fract(hp.x / 9.0 - uTime * 0.8 + hs) - 0.5)); lineOwn = vTint.rgb * on1 * (0.06 + 2.6 * smoothstep(0.2, 4.0, uLamps)); alb = vTint.rgb * 0.5; glow = 0.0; gloss = 0.4; if (hz > 2.5) { always1 = uHers; lineOwn = vTint.rgb * (0.10 + 2.6 * smoothstep(0.2, 4.0, uLamps)); }
 `;
-const PARS = `vec3 lineOwn = vec3(0.0); float always1 = 0.0; uniform float uRows, uFlow, uBusy; uniform vec3 uSodium;\n${LIT_GLSL}\n`, SHINE = '  vec3 shine = vec3(1.0, 0.7, 0.38);', LAST = '  } else {                                                   // ---- ribbed steel';
+const PARS = `vec3 lineOwn = vec3(0.0); float always1 = 0.0; uniform float uRows, uFlow, uBusy, uHers; uniform vec3 uSodium;\n${LIT_GLSL}\n`, SHINE = '  vec3 shine = vec3(1.0, 0.7, 0.38);', LAST = '  } else {                                                   // ---- ribbed steel';
+// what may be told to all of it: rows of Mercy's windows, how the traffic flows and how much of it there is, whether Dispatch's lamp burns, the colour of the street lamps
+export const cityNow = kit => ({ uRows: { value: 99 }, uFlow: { value: 1 }, uBusy: { value: 0.62 }, uHers: { value: 1 }, uSodium: { value: new kit.THREE.Vector3(1.0, 0.62, 0.28) } });
 export function cityLook(kit, patch = null) {
-  const look = kit.lend.builtLook(), f = look.fragmentShader ?? '', U = kit.cityNow ??= { uRows: { value: 99 }, uFlow: { value: 1 }, uBusy: { value: 0.62 }, uSodium: { value: new kit.THREE.Vector3(1.0, 0.62, 0.28) } };
+  const look = kit.lend.builtLook(), f = look.fragmentShader ?? '', U = kit.cityNow ??= cityNow(kit);
   if (!f.includes(LAST) || !f.includes(SHINE)) console.warn('The bridges have no paint: the towns\' shader has changed.');
   look.fragmentShader = f.replace(LAST, KINDS.slice(1) + LAST).replace('void main() {', PARS + 'void main() {').replace(SHINE, `  { float lit9 = cityLit(mod(vWorld.xz - 0.0, 65536.0) - 32768.0); glow *= lit9; lineOwn *= max(lit9, always1); }\n${SHINE}\n  col += lineOwn;`);
   look.uniforms = { ...look.uniforms, ...U, ...kit.scenery.city.lights.uniforms }; patch?.(look); return look;

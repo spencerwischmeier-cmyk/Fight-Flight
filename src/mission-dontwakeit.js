@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { game } from './game.js';
 import { Halcyon, at, p2, me, clamp, smooth } from './mission-halcyon.js';
 import { solid, lensAt } from './crown-shape.js';
+import { readyCrown, moreCrown } from './crown-far.js';
 
 const H = at('The Halo'), M = [-600, -2800], TOP = 2700, D = Math.PI / 180, ring = (deg, r, y) => [Math.sin(deg * D) * r, y, -Math.cos(deg * D) * r];
 // The six places, metres from its middle [x, height over it, z], in the order he comes by them: once round outside, once round inside, and in to the middle
@@ -32,12 +33,12 @@ export const DONTWAKE = {
     { goal: 'Down in the streets', plan: 'Stay under the roofs, out to the bay', mood: 'boss', objective: { type: 'job' }, at: { ...H(-1500, -2450), y: 330, toward: H(-1500, 600) }, done: { toast: 'You\'re out from under it' }, rest: 0 },
     { goal: 'Out in the open', plan: false, mood: 'city', objective: { type: 'job' }, at: { ...H(-600, -2800 + 3600), y: 1200, toward: H(-600, 5200) } },
   ],
-  plan: () => ({ centre: [-900, 100], span: 7200, aims: ['0.0', '1.0', '2.0', '2.0'], lines: [
+  plan: () => ({ centre: [-1700, -700], span: 9000, aims: ['0.0', '1.0', '2.0', '2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: p2(H(...M)), r: 900, name: 'The Halo' }, look: { at: p2(H(...M)), d: 1.2, yaw: -30, pitch: 26 } }],
-    [{ t: 0.05, ...me([p2(H(-600 - 4700, -2800 - 2000)), p2(H(-600 - 930, -2800 + 130)), ...[1, 2, 3, 5].map(i => p2(H(-600 + LOOKS[i][0], -2800 + LOOKS[i][2])))], 2700), draws: 4, look: { at: p2(H(...M)), d: 0.7, yaw: 40, pitch: 40 } }],
+    [{ t: 0.05, ...me([p2(H(-600 - 3900, -2800 - 1600)), p2(H(-600 - 930, -2800 + 130)), ...[1, 2, 3, 5].map(i => p2(H(-600 + LOOKS[i][0], -2800 + LOOKS[i][2])))], 2700), draws: 4, look: { at: p2(H(...M)), d: 0.7, yaw: 40, pitch: 40 } }],
     [{ t: 0.05, side: 'goal', beacon: { at: p2(H(...M)), r: 200 }, look: { at: p2(H(...M)), d: 0.6, yaw: 120, pitch: 24 } }],
   ] }),
-  *ahead() { const W = (yield import('./crown-far.js').catch(() => null)) ?? null; void W; },
+  *ahead(C) { if (C?.jet) yield* readyCrown(); },
 };
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -79,7 +80,7 @@ export class Wake extends Halcyon {
     this.hy = O.y;
   }
   step(dt, n) {
-    const f = this.facts, P = this.C.player, F = game.flight; if (this.awake) this.wakeT += dt; this._air(dt); this._glides(n < 2 && !this.awake && !P.dead);
+    moreCrown(); const f = this.facts, P = this.C.player, F = game.flight; if (this.awake) this.wakeT += dt; this._air(dt); this._glides(n < 2 && !this.awake && !P.dead);
     if (n < 2) {
       this._hears(dt); this.sure = this.awake ? null : this.noise; if (f.failed) return; const q = LOOKS[this.i]; f.total = n === 0 ? 0 : 6; f.done = Math.min(6, this.i); if (q && !P.dead) { this.at0(q[0], q[1], q[2], _w); const d = _w.distanceTo(P.pos), R = this.pick({ easy: 185, normal: 150, hard: 125 }); if (n === 0) f.far = Math.max(0, this.far(_w) - 100); if (this.i === 0 && d < 1500) this.once('v76Hello', 7, 0, 6); if (d < R) { this.i++; if (this.noise < 0.3) this.clean++; game.sound?.beep?.(660 + 60 * this.i, 0.10, 0.10); this.tell.toast(this.i < 6 ? `Got it: ${6 - this.i} to go` : 'Eleven little lights', 'good'); this.once(q[3] === 'v76Six' ? 'v76Eleven' : q[3], 8, 0.2, 9); if (this.i === 5) this.once('v76Six', 7, 5.5, 9); if (this.i === 6) this._last(); } }
       if (n === 0) { f.complete = this.i > 0 || this.far(this.at0(0, 0, 0, _v)) < 1000; } else { f.complete = !!this.awake; if (this.sixT != null) { this.sixT += dt; if (this.sixT > 5.4) this.once('w76Cities', 7, 0, 5); if (this.sixT > 8.2) this.once('e76Dock', 9, 0, 6); if (this.sixT > 13.2) this._wakes(); } } return;
