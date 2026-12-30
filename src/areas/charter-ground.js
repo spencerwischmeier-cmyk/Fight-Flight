@@ -37,7 +37,7 @@ export function* maps(kit) {
 
 const v3 = c => `vec3(${c.map(v => Number(v).toFixed(4)).join(', ')})`;
 //                      stubble                barley                 plough                 winter green           pasture                maize                  pumpkins               meadow                 orchard
-export const TONES = [[0.215, 0.143, 0.060], [0.270, 0.148, 0.026], [0.050, 0.027, 0.017], [0.030, 0.070, 0.017], [0.062, 0.076, 0.022], [0.125, 0.064, 0.021], [0.090, 0.052, 0.020], [0.094, 0.100, 0.031], [0.056, 0.064, 0.020], [0.058, 0.050, 0.018]];
+export const TONES = [[0.165, 0.116, 0.046], [0.215, 0.124, 0.018], [0.042, 0.023, 0.014], [0.024, 0.060, 0.014], [0.050, 0.065, 0.017], [0.098, 0.050, 0.016], [0.070, 0.045, 0.016], [0.073, 0.083, 0.024], [0.056, 0.064, 0.020], [0.058, 0.050, 0.018]];
 const SIGN_GLSL = /* glsl */`
 uniform vec4 uSign8[3], uSignIs8[3]; uniform sampler2D uSignWord;
 // what people have mown and laid out: charter-signs.js
@@ -46,7 +46,7 @@ void sign8(vec2 land, float fine, inout vec3 c) {
     if (k == 0) { float shaft = min(0.13 * L - abs(q.y), min(q.x + L, 0.36 * L - q.x)), head = min(((L - q.x) * 0.60 - abs(q.y)) * 0.857, q.x - 0.28 * L), m = max(shaft, head); vec3 mown = vec3(0.360, 0.285, 0.112) * (1.0 + 0.16 * bands8(q.y, 4.5, metres)) * (0.85 + 0.3 * fine); c = mix(c, vec3(0.024, 0.030, 0.010), 0.72 * smoothstep(-15.0 - px, -2.0, m)); c = mix(c, mown, smoothstep(-px, px, m)); }
     else if (k == 1) { float e = q.x + abs(q.y) * 0.85, u = e / (0.62 * L) + 1.4, a = (fract(u) - 0.5) * 0.62 * L, m = min(0.105 * L - abs(a), 0.62 * L - abs(q.y)); if (u < 0.0 || u > 3.0) m = -99.0; c = mix(c, c * 0.55, 0.6 * smoothstep(-6.0 - px, 0.0, m)); float cloth = 1.0; if (wide8 < 1.6) { vec2 h = abs(fract(vec2(q.y / 9.0, a / 6.5)) - 0.5); cloth = mix(1.0 - smoothstep(0.42, 0.46, max(h.x, h.y)), 0.86, smoothstep(0.5, 1.6, wide8)); } c = mix(c, vec3(0.62, 0.63, 0.64) * (0.88 + 0.24 * fine), smoothstep(-px, px, m) * cloth); }
     else if (k == 2) { vec2 u = vec2(q.x / (2.0 * L) + 0.5, q.y / (0.6875 * L) + 0.5); if (u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0) { float a = textureGrad(uSignWord, u, vec2(wide8 / (2.0 * L), 0.0), vec2(0.0, wide8 / (0.6875 * L))).r; c = mix(c, c * 0.50, 0.65); c = mix(c, vec3(0.66, 0.66, 0.65) * (0.88 + 0.24 * fine), smoothstep(0.35, 0.65, a)); } }
-    else { float r = length(q), w = 0.075 * L + 1.2 * wide8, m = 1.0 - smoothstep(w * 0.5, w, abs(r - 0.86 * L)), dash = 0.45 + 0.55 * step(0.5, fract(atan(q.y, q.x) * 3.8197 + uTime * 0.25)); c = mix(c, s8.w > 1.0 ? vec3(0.16, 0.95, 0.22) : vec3(1.05, 0.98, 0.85), m * dash * 0.92 * min(s8.w, 1.0)); if (s8.w > 1.0) c = mix(c, vec3(0.16, 0.95, 0.22), 0.16 * (1.0 - smoothstep(0.80 * L, 0.86 * L, r))); }
+    else { float r = length(q), w = 0.055 * L + 1.2 * wide8, m = 1.0 - smoothstep(w * 0.5, w, abs(r - 0.86 * L)), dash = 0.45 + 0.55 * step(0.5, fract(atan(q.y, q.x) * 3.8197 + uTime * 0.25)); c = mix(c, s8.w > 1.0 ? vec3(0.10, 0.70, 0.16) : vec3(0.72, 0.68, 0.58), m * dash * 0.85 * min(s8.w, 1.0)); if (s8.w > 1.0) c = mix(c, vec3(0.16, 0.95, 0.22), 0.16 * (1.0 - smoothstep(0.80 * L, 0.86 * L, r))); }
   }
 }
 `;
@@ -82,12 +82,12 @@ vec3 field9(vec2 land, float mid, float fine, float big, float night) {
   else if (k == 3) { g = all < 1.8 ? 1.15 * grey8(uOwn, 3, st, sx, sy, 22.0) : 0.0; c = mix(c, vec3(0.066, 0.047, 0.027), 0.8 * rows8(at.y, 24.0, 0.5, px)); c = mix(c, vec3(0.068, 0.055, 0.025), 0.35 * smoothstep(0.50, 0.66, mid)); }
   else if (k == 4) { g = all < 3.0 ? 1.2 * grey8(uRills, 1, land, goX, goY, 60.0) : 0.0; c = mix(c, vec3(0.100, 0.078, 0.030), 0.6 * smoothstep(0.42, 0.64, fine * 0.5 + mid * 0.5)); }
   else if (k == 5) { g = all < 0.9 ? 0.9 * grey8(uRills, 3, st, sx, sy, 27.0) * (1.0 - smoothstep(0.35, 0.9, all)) : 0.0; c *= 1.0 - 0.45 * rows8(at.y, 3.0, 0.55, px) + 0.16; c *= 1.0 + 0.14 * bands8(at.y, 24.0, px); }
-  else if (k == 6) { g = all < 1.6 ? 0.9 * grey8(uRills, 1, land, goX, goY, 40.0) : 0.0; c = mix(c, vec3(0.032, 0.046, 0.014), 0.50 * rows8(at.y, 4.0, 1.1, px)); if (all < 1.1) { vec2 b = at / vec2(2.3, 2.0), i = floor(b); float o = dice8(int(i.x), int(i.y), F8.n + 41); vec2 q = (b - i - 0.5) * vec2(2.3, 2.0) + 0.9 * vec2(fract(o * 17.0) - 0.5, fract(o * 91.0) - 0.5); float soft = max(0.08, all * 0.6); c = mix(c, vec3(0.46, 0.105, 0.006), step(o, 0.42) * (1.0 - smoothstep(0.42 - soft, 0.42 + soft, length(q)))); } else c = mix(c, vec3(0.24, 0.072, 0.009), 0.24); }
+  else if (k == 6) { g = all < 1.6 ? 0.9 * grey8(uRills, 1, land, goX, goY, 40.0) : 0.0; c = mix(c, vec3(0.032, 0.046, 0.014), 0.50 * rows8(at.y, 4.0, 1.1, px)); if (all < 1.1) { vec2 b = at / vec2(2.3, 2.0), i = floor(b); float o = dice8(int(i.x), int(i.y), F8.n + 41); vec2 q = (b - i - 0.5) * vec2(2.3, 2.0) + 0.9 * vec2(fract(o * 17.0) - 0.5, fract(o * 91.0) - 0.5); float soft = max(0.08, all * 0.6); c = mix(c, vec3(0.40, 0.105, 0.006), step(o, 0.34) * (1.0 - smoothstep(0.36 - soft, 0.36 + soft, length(q)))); } else c = mix(c, vec3(0.15, 0.056, 0.009), 0.22); }
   else if (k == 7) { g = all < 3.0 ? 1.0 * grey8(uRills, 1, land, goX, goY, 60.0) : 0.0; c *= 1.0 + 0.26 * bands8(at.y, 11.0, px); }
   else { g = all < 3.0 ? 1.1 * grey8(uRills, 1, land, goX, goY, 60.0) : 0.0; if (k == 8 && all < 4.0) { vec2 b = at / 9.0, i = floor(b), q = (b - i - 0.5) * 9.0; float o = dice8(int(i.x), int(i.y), 51), soft = max(0.2, all * 0.6), r1 = length(q) + 1.6 * grey8(uRills, 3, land, goX, goY, 21.0); vec2 s8 = vec2(dot(uSunAz, F8.up), dot(uSunAz, side)), e = q + s8 * 3.2; shade8 = max(shade8, 0.8 * (1.0 - smoothstep(2.3 - soft, 2.6 + soft, length(e)))); float in1 = step(o, 0.93) * (1.0 - smoothstep(2.4 - soft, 2.5 + soft, r1)); c = mix(c, mix(vec3(0.16, 0.12, 0.03), vec3(0.23, 0.09, 0.025), fract(o * 5.0)) * (0.8 + 0.25 * dot(q, s8)), in1); if (in1 > 0.4) shade8 = 0.0; } else if (k == 8) c = mix(c, vec3(0.11, 0.062, 0.016), 0.3); }
   c *= clamp(1.0 + 1.55 * g + 0.40 * (fine - 0.5) + 0.35 * (big - 0.5), 0.35, 1.75);
   // (from far off no single strip is told any more: the parish has the mean of them)
-  return mix(c, vec3(0.122, 0.084, 0.030) * (0.86 + 0.28 * mid), smoothstep(0.30, 0.75, px / F8.wide)); }
+  return mix(c, vec3(0.094, 0.071, 0.024) * (0.86 + 0.28 * mid), smoothstep(0.30, 0.75, px / F8.wide)); }
 `;
 // which of the two, wood or field, a place is, to the metre: what the picture of the grounds says is twenty metres wide
 const WEIGH = /* glsl */`
@@ -98,7 +98,7 @@ const WEIGH = /* glsl */`
 const WORDS = /* glsl */`
   float night8 = smoothstep(4.0, 9.0, uAmbK);
   if (w.x > 0.01) {
-    vec3 c8 = abs(land.x) < 24500.0 && abs(land.y) < 24500.0 ? field9(land, mid, fine, big, night8) : vec3(0.122, 0.084, 0.030) * (0.86 + 0.28 * mid); vec2 side8 = vec2(-F8.up.y, F8.up.x);
+    vec3 c8 = abs(land.x) < 24500.0 && abs(land.y) < 24500.0 ? field9(land, mid, fine, big, night8) : vec3(0.094, 0.071, 0.024) * (0.86 + 0.28 * mid); vec2 side8 = vec2(-F8.up.y, F8.up.x);
     // what lies between two fields: a strip of rough grass, a track with two ruts along the short ends, and hedges: where one stands it has its foot here, and throws its shadow into the field behind it
     float px8 = max(0.12, 0.7 * metres), hs8 = hedgeSide8(F8), he8 = hedgeEnd8(F8), hb8 = hedgeBorder8(F8), few8 = smoothstep(9.0, 26.0, metres), dw8 = textureLod(uNoise, land / 53.0, max(0.0, log2(wide8 * 128.0 / 53.0))).g; vec3 rough8 = mix(vec3(0.050, 0.050, 0.017), vec3(0.098, 0.070, 0.026), dw8);
     c8 = mix(c8, rough8, (1.0 - smoothstep(0.7 - px8, 0.9 + px8, F8.side)) * min(1.0, 1.6 / (0.7 + metres)) * 0.85); if (he8 < 0.5) { float t8 = F8.end; c8 = mix(c8, mix(rough8, vec3(0.125, 0.098, 0.062), 1.0 - smoothstep(0.35, 0.55 + px8, abs(t8 - 0.9))), (1.0 - smoothstep(2.0 - px8, 2.3 + px8, t8)) * min(1.0, 3.2 / (1.0 + metres))); }

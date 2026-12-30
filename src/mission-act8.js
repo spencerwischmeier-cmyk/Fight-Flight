@@ -9,16 +9,13 @@ import { LINES_EIGHT, CLOSING_EIGHT } from './mission-lines-8.js';
 import { stub, Stub } from './mission-stub-8.js';
 
 // ---- 71 Front Door: LAND
-const FRONTDOOR = stub('front-door', 'Front Door', 81, { island: 'The Margin', sky: 'frontdoor', hour: 'Dawn, mist', kind: 'low run', blurb: 'That\'s the address. The way to it goes through eighteen kilometers of flak.', from: [-18500, -5000] });
-const FrontDoor = Stub;
+import { FRONTDOOR, FrontDoor } from './mission-frontdoor.js';
 
 // ---- 72 Overtime: WORKS
-const OVERTIME = stub('overtime', 'Overtime', 82, { island: 'Overtime', sky: 'grindstone', hour: 'Gray noon', kind: 'strike', blurb: 'The shift\'s been in there for thirty hours. Somebody should clock them out.', from: [-13000, -9000] });
-const Overtime = Stub;
+import { OVERTIME, Overtime } from './mission-overtime.js';
 
 // ---- 73 Junk Mail: LAND
-const JUNKMAIL = stub('junk-mail', 'Junk Mail', 83, { island: 'Upper Debt', place: 'The Columns', sky: 'breezy', hour: 'A windy afternoon', kind: 'low run', blurb: 'One page, four towns, and a lot of wind.' });
-const JunkMail = Stub;
+import { JUNKMAIL, JunkMail } from './mission-junkmail.js';
 
 // ---- 74 Tornado Watch: SKIES
 import { TORNADOWATCH, TornadoWatch } from './mission-tornadowatch.js';
@@ -42,8 +39,7 @@ const EVERYBODY = stub('everybody', 'Everybody', 89, { island: 'Signet', place: 
 const Everybody = Stub;
 
 // ---- 80 The Countinghouse: COUNT
-const COUNTINGHOUSE = stub('the-countinghouse', 'The Countinghouse', 90, { island: 'The Plinth', place: 'Ledger Square', sky: 'laststorm', hour: 'Dusk, a storm', kind: 'last battle', blurb: 'She\'d like to go over the numbers with you. In person.', from: [-2000, 3500], high: 1400 });
-const Countinghouse = Stub;
+import { COUNTINGHOUSE, Eighty as Countinghouse } from './mission-countinghouse.js';
 
 export const ACT_EIGHT = [FRONTDOOR, OVERTIME, JUNKMAIL, TORNADOWATCH, LOOSECHANGE, CLASSREUNION, HOLDFIRE, WAKEUP, EVERYBODY, COUNTINGHOUSE];
 export const JOBS_EIGHT = {

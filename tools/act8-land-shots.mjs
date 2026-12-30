@@ -1,0 +1,10 @@
+// What LAND looks at on the real page (SHOTS=./act8-land-shots.mjs ONLY=l71 node tools/act8real.chrome.mjs): 71 and 73 whole, hurt as a player is; their best moments from outside; the act's end
+import { SKIES as S, whole, flying } from './act8shots.mjs';
+export const SKIES = S;
+const hurt = { js: 'G.combat.player.invuln = 0; G.combat.player.losses = 0;' }, run = (id, list) => [{ begin: [id] }, { until: flying }, { pilot: true }, ...list.flatMap(([t, name], i) => [hurt, { pass: t }, { pic: name ?? `${id.slice(0, 5)}${String(i).padStart(2, '0')}`, k: 10 }])];
+const LIST = {
+  l71: run('front-door', [[1.5], [3], [2.5], [9], [6], [8], [8], [10], [8], [5], [4], [5], [8], [12], [15], [15], [15], [15], [10], [8]]),
+  l73: run('junk-mail', [[3], [9], [4], [2], [2], [3], [5], [10], [5], [4], [8], [12], [12], [10], [4], [10], [6], [8], [6], [8]]),
+  a71: [{ begin: ['front-door'] }, { until: flying }, { pilot: false }, ...[1, 2, 2, 1.5, 1.5, 2].map((t, i) => [{ pass: t }, { pic: `first${i}`, k: 30 }]).flat()],
+};
+export const chosen = only => (only ? only.split(',') : ['l71']).flatMap(k => LIST[k] ?? whole({ w71: 'front-door', w73: 'junk-mail' }[k]));

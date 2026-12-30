@@ -39,7 +39,7 @@ export const SKY = {
   greensky: { el: 13, az: 268, E0: 17, mie: 0.5, ms: 1.6, dust: 0.15, dustTo: [1.0, 1.08, 0.80], belt: 0, sat: 0.62, tint: [0.90, 1.02, 0.86], lift: 0.2, sunTint: [1.10, 0.80, 0.42], disc: 120, stars: 0, air: 0.5, landSun: 2.1, landAmb: 5.0, env: 2.6, caps: NONE, under: [0, 0.3, 0],
     water: [0.014, 0.040, 0.034], glint: 0.8, sea: [0.8, 0.2], trails: 0, ice: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.95, veilTint: [0.13, 0.19, 0.15], damp: 0.2, cloudSun: 0.34, cloudAmb: 0.24, lamps: 0.4,
     gap: { dark: 0.13, light: 1.7, over: 0.14, haze: 0.22, top: 8, torn: 0.6, wide: [44, 100], pale: [1.40, 1.18, 0.62], deep: [0.82, 1.10, 0.92] },
-    cloud: { kind: 'storm', lift: 80, dense: 1, fill: 0.5, billow: 1, ragged: 0.05, drift: 9, clear: 0.02, whole: 0.24, cover: 0.99, thick: [0.12, 0.20], towers: [0.80, 0.95], tall: 0.8 } },
+    cloud: { kind: 'storm', lift: 560, dense: 1, fill: 0.5, billow: 1, ragged: 0.05, drift: 9, clear: 0.02, whole: 0.24, cover: 0.99, thick: [0.12, 0.20], towers: [0.80, 0.95], tall: 0.8 } },
   // 75: the last of a copper sun, straight along the line; every hedge has a shadow a mile long, and there is gold dust in the air
   payday: { el: 4.6, az: 246, E0: 18, mie: 1.0, ms: 1.6, dust: 0.75, dustTo: [1.30, 0.93, 0.70], belt: 0.1, sat: 1.06, tint: [1.07, 0.96, 0.86], sunTint: [1.36, 0.80, 0.44], disc: 340, stars: 0, air: 0.65, landSun: 1.9, landAmb: 1.5, env: 2.7, caps: NONE, under: [0, 0, 0.7],
     water: [0.014, 0.036, 0.048], glint: 1, sea: [0.4, 0], trails: 0.9, ice: 0.2, flakes: 0.9, veil: [0.48, 0.74, 0.38, 0.84], veilK: 0.44, veilTint: [1.16, 0.88, 0.78], cloudSun: 1.4, cloudAmb: 1.0, lamps: 0.5,
@@ -53,7 +53,7 @@ export const SKY = {
     water: [0.022, 0.048, 0.060], glint: 0.8, sea: [0.05, 0], trails: 0.9, ice: 1, flakes: 0.5, veil: [0.34, 0.66, 0.22, 0.72], veilK: 0.62, veilTint: [1.03, 1.0, 1.02], cloudSun: 1.2, cloudAmb: 1.15, lamps: 0.4,
     cloud: { kind: 'sheet', family: 1, rags: 0.8, lift: 3000, dense: 0.45, fill: 0.2, billow: 0.6, clear: 0.60, whole: 0.95, cover: 0.55, thick: [0.04, 0.09] } },
   // 78: the blue hour. Lamps, mist on the river, and in the east the line where it will come up
-  curfew: { el: 21, az: 88, E0: 2.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.72, tint: [0.92, 1.18, 1.78], sunTint: [0.50, 0.52, 0.66], disc: 0, stars: 0.45, air: 1.15, landSun: 1.4, landAmb: 17, env: 4.6, caps: NONE, under: [0, 0, 0],
+  curfew: { el: 21, az: 88, E0: 2.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.72, tint: [0.92, 1.18, 1.78], sunTint: [0.50, 0.52, 0.66], disc: 0, stars: 0.45, air: 1.15, landSun: 1.4, landAmb: 8, env: 4.6, caps: NONE, under: [0, 0, 0],
     water: [0.012, 0.018, 0.030], glint: 0.6, sea: [0.15, 0], trails: 0.3, ice: 0, veil: [0.52, 0.78, 0.40, 0.86], veilK: 0.30, veilTint: [0.96, 0.96, 1.08], cloudSun: 1.2, cloudAmb: 1.3, lamps: 1,
     gap: { dark: 0.94, light: 1.6, over: 0.90, haze: 0.5, top: 3.2, torn: 0.2, wide: [30, 110], pale: [2.5, 0.98, 0.42], deep: [0.98, 1.0, 1.04] },
     cloud: { kind: 'few', lift: 1100, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.70, to: 1.0, family: 0.4, open: [MID + 9000, MID - 2000, 9000] } },

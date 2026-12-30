@@ -1525,6 +1525,7 @@ export class Combat {
   // ---------------------------------------------------------------- weapons
   // The fire control: fires whichever weapon is selected.
   fireMissile() {
+    if (this.drops?.()) return true;          // (what a mission has him let go of goes first: the cans of paper of 'Junk Mail', src/mission-junkmail.js)
     if (this.weapon === 'special') return this.fireSpecial();
     const P = this.player;
     if (P.dead || P.ammo <= 0) return false;
