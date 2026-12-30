@@ -21,6 +21,7 @@ void main() {
   int s = int(b.x + 0.5), k = int(b.z + 0.5), t = int(b.w + 0.5); float hw = float(s & 4095) * 0.05, hd = float(s >> 12) * 0.05, h = a.w, cs = cos(b.y), sn = sin(b.y), seed = float((k >> 12) & 255) / 255.0; int front = k & 15, quarter = (k >> 4) & 7, kind = (k >> 9) & 7; bool charter = (k >> 20) == 1;
   vec2 way = vec2(a.x - uEye.x, a.y - uEye.z); float off = length(way);
   if (kind == 1) { float w = max(hw, 0.00055 * off); hw = hd = w; } if (kind == 2 && h < 5.3 && hw < 4.6) h *= smoothstep(1500.0, 1050.0, off);      // (a mast is never thinner than the eye can hold; small things grow out of the roof as he comes)
+  if (h < 40.0 && (kind > 3 || front == 12 && kind == 0)) h *= smoothstep(5200.0, 4300.0, off);      // (what is low sinks into the ground's own picture before it is left out)
   vec3 p = position; float face = aFace; vec3 n = normal; float y = p.y * h;
   if (face > 5.5) { float rise = min(hd * (kind == 5 ? 0.34 : 0.72), h * 0.5); if (abs(p.y - 0.5) < 0.1) y = h - rise; if (face < 6.5 && face > 5.5) n = normalize(vec3(0.0, hd, sign(n.z) * rise)); }
   vec2 l = vec2(p.x * hw, p.z * hd); vec3 P = vec3(a.x + l.x * cs - l.y * sn, a.z + y, a.y + l.x * sn + l.y * cs), N = vec3(n.x * cs - n.z * sn, n.y, n.x * sn + n.z * cs);
