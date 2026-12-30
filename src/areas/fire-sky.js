@@ -34,7 +34,7 @@ export const SKY = {
   noon: { el: 56, az: 205, E0: 16.5, mie: 0.4, ms: 1.4, dust: 0, sat: 1.05, tint: [0.90, 0.96, 1.02], sunTint: [1.03, 1, 0.95], air: 0.8, landSun: 1.0, landAmb: 1.6, env: 1.9, caps: NONE, under: [0, 0, 0],
     water: [0.003, 0.026, 0.050], glint: 0.40, sea: [1.0, 0.05], trails: 0.8, ice: 0.1, veil: [0.62, 0.86, 0.50, 0.92], veilK: 0.22, veilTint: [1, 1, 1], cloudSun: 0.88, cloudAmb: 0.85, lamps: 0, cloud: { ...HEAPS, thick: [0.03, 0.15], bare: 0.07 } },
   // 56: sulfur: an afternoon the color of old paper; the sun a white hole in it, ridges one behind the other, each yellower
-  sulfur: { el: 27, az: 262, E0: 15.5, mie: 2.2, ms: 1.7, dust: 0.45, dustTo: [1.26, 1.02, 0.52], sat: 0.62, tint: [1.14, 0.98, 0.56], lift: 0.6, sunTint: [1.16, 0.96, 0.60], disc: 240, stars: 0, air: 0.95, landSun: 1.2, landAmb: 1.55, env: 2.1, caps: NONE, under: [0, 0, 0.4],
+  sulfur: { el: 27, az: 262, E0: 15.5, mie: 2.2, ms: 1.7, dust: 0.45, dustTo: [1.26, 1.02, 0.52], sat: 0.80, tint: [1.18, 0.96, 0.58], lift: 0.6, sunTint: [1.22, 0.98, 0.62], disc: 240, stars: 0, air: 0.70, landSun: 1.6, landAmb: 1.45, env: 2.1, caps: NONE, under: [0, 0, 0.4],
     water: [0.026, 0.036, 0.026], glint: 0.6, sea: [0.7, 0], trails: 0.3, ice: 0, veil: [0.34, 0.70, 0.22, 0.76], veilK: 0.52, veilTint: [1.08, 0.98, 0.74], cloudSun: 1.0, cloudAmb: 0.95, lamps: 0.1,
     cloud: { kind: 'sheet', family: 1, rags: 0.9, lift: 1900, dense: 0.5, fill: 0.2, billow: 0.7, clear: 0.45, whole: 0.9, cover: 0.6, thick: [0.05, 0.11] } },
   // 57: the sun has just gone: crimson low in the west, violet over it, and the first dark in the east
@@ -67,7 +67,7 @@ Object.assign(SKY, { overcast: SKY.ashfall, night: SKY.burnlight, dawn: SKY.embe
 const G = (of, more) => ({ ...GRADES[of], ...more });
 Object.assign(GRADES, {
   ember: G('dawn', { exposure: 0.92, meter: 0.17, black: 0.050, power: 0.92, sat: 1.0, others: 0.9, ink: 0.2 }), steam: G('noon', { exposure: 0.80, meter: 0.36, black: 0.055, power: 0.93, sat: 1.0 }), burnlight: G('night', { exposure: 0.64, black: 0.012, power: 0.88, sat: 0.86, dull: 0.2, others: 1.15 }),
-  ashfall: G('storm', { exposure: 0.86, meter: 0.17, black: 0.030, power: 0.84, sat: 0.92, dull: 0.25, others: 1.15, ink: 0.3 }), sulfur: G('noon', { exposure: 0.70, meter: 0.36, black: 0.085, power: 1.0, sat: 0.96 }),
+  ashfall: G('storm', { exposure: 0.86, meter: 0.17, black: 0.030, power: 0.84, sat: 0.92, dull: 0.25, others: 1.15, ink: 0.3 }), sulfur: G('noon', { exposure: 0.72, meter: 0.34, black: 0.10, power: 0.98, sat: 1.04, light: [1.02, 1, 0.97] }),
   dryflash: G('night', { exposure: 0.66, black: 0.010, power: 0.84, sat: 0.66, others: 1.2 }), ashglow: G('dusk', { exposure: 0.76, meter: 0.15, black: 0.034, power: 0.88, air: 7e-5, sat: 1.0, ink: 0.1 }),
   forge: G('night', { exposure: 0.66, black: 0.012, power: 0.86, sat: 0.88, dull: 0.2, others: 1.15 }), forgemorning: G('noon', { exposure: 0.74, meter: 0.36, black: 0.055, power: 0.94, sat: 0.94 }),
 });
