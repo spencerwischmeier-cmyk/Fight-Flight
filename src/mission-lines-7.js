@@ -159,6 +159,9 @@ Object.assign(LINES_SEVEN, {
   a76Wakes: a('That wasn\'t us. That was not us! It\'s waking up!', 'shouting'),
   a76Down: a('Straight down through the middle! Burner! Doesn\'t matter who hears you now!', 'shouting'),
   a76Out: a('It\'s coming down after you! Get out from under it!', 'shouting'),
+  // down in the streets, with its lamps looking for him over the roofs
+  t76Streets: t('Down in the streets, hon! Founders\' Avenue, all the way out to the water!', 'sharp, fast'),
+  w76Lights: w('Its lamps are sweeping the roofs. Stay down, stay down!', 'breathless'),
   // over the city, in the open
   t76Look: t('Uh, Sundial? Four million people just stopped walking. Everybody\'s looking up.', 'slow, very quiet'),
   b76Hello: b('Good morning, Halcyon. I was hoping to do this over dinner. We should talk about your lights.', 'velvet, smiling, not in the least put out'),
