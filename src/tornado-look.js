@@ -66,9 +66,14 @@ void main() {
   }
   k *= uStorm.w; if (k < 0.004) discard; gl_FragColor = vec4(c * k, k);
 }`.replace('position2(a)', 'clamp((fract(a - uBolt.w + 0.5) - 0.5) * 3.2, -1.0, 1.0)');
-export const SHADERS = [['the rope', ROPE_VERT, ROPE_FRAG], ['the dust at its foot', FOOT_VERT, FOOT_FRAG], ['what goes round in it', BITS_VERT, BITS_FRAG], ['the turning cloud', WHEEL_VERT, WHEEL_FRAG]];
 
 const box = (o, x, y, z, w, h, d, c, orb) => { const P = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(([a, b, e]) => [x + a * w / 2, y + b * h / 2, z + e * d / 2]); for (const [n, ...f] of [[[0, 0, -1], 0, 1, 2, 3], [[0, 0, 1], 5, 4, 7, 6], [[-1, 0, 0], 4, 0, 3, 7], [[1, 0, 0], 1, 5, 6, 2], [[0, 1, 0], 3, 2, 6, 7], [[0, -1, 0], 4, 5, 1, 0]]) { const i = o.pos.length / 3; for (const q of f) { o.pos.push(...P[q]); o.nor.push(...n); o.col.push(...c, 0); o.orb.push(...orb); } o.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); } };
+// Barley's empty barn: it stands in the way, and if nobody helps it goes up and round and away. uBarn: x, its foot, z, how far it has flown (0 it stands, 1 it's gone)
+export const BARN_VERT = SOFT_PARS + /* glsl */`
+attribute vec4 aCol; uniform vec4 uBarn, uTo; varying vec3 vCol, vN, vFrom;
+void main() { vec3 p = position, n = normal; float k = uBarn.w, side = aCol.w; if (k > 0.0) { float t = k * 9.0, q = t * (0.8 + 0.5 * side) + side * 2.0, c = cos(q * 0.7), s = sin(q * 0.7); vec3 m = vec3(side * 4.0 - 6.0, 6.0, 0.0), o = p - m; o.xy = vec2(o.x * c - o.y * s, o.x * s + o.y * c); o.yz = vec2(o.y * c - o.z * s, o.y * s + o.z * c); n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c); float a = t * 1.1 + side, r = 90.0 + 30.0 * side; vec3 goal = vec3(uTo.x + cos(-a) * r - uBarn.x, 40.0 * t + side * 14.0, uTo.z + sin(-a) * r - uBarn.z); p = o + mix(m, goal, smoothstep(0.0, 1.6, t - side * 0.25)); }
+  vec3 from = fromEye(uBarn.xyz + p); vCol = aCol.rgb; vN = n; vFrom = from; gl_Position = k >= 1.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0); }`;
+export const SHADERS = [['the rope', ROPE_VERT, ROPE_FRAG], ['the dust at its foot', FOOT_VERT, FOOT_FRAG], ['what goes round in it', BITS_VERT, BITS_FRAG], ['the turning cloud', WHEEL_VERT, WHEEL_FRAG], ['Barley\'s barn', BARN_VERT, BITS_FRAG]];
 export class TornadoLook {
   constructor({ T, land, group, own, wind }) {
     this.T = T; this.land = land; this.group = group; this.own = own; this.wind = wind; this.ropes = []; this.bolt = 0; this.boltT = 3;
@@ -90,8 +95,15 @@ export class TornadoLook {
     { const c = [0.80, 0.78, 0.74], d = [0.045, 0.04, 0.04], p = [0.62, 0.36, 0.32], orb = [0.62, 210, 0.41, 0], B = (...a) => box(o, ...a, orb); B(0, 0, 0, 8.4, 4.2, 3.6, c); B(-1.2, 0.6, 0, 2.6, 3.3, 3.75, d); B(2.4, 0.9, 0, 1.5, 2.2, 3.7, d); B(5.4, 1.9, 0, 2.6, 2.0, 1.9, c); B(5.2, 2.5, 0, 1.4, 0.9, 2.0, d); B(6.9, 1.5, 0, 0.8, 1.3, 1.6, p); for (const [x, z] of [[-3.3, -1.2], [-3.3, 1.2], [3.1, -1.2], [3.1, 1.2]]) { B(x, -3.4, z, 0.95, 3.0, 0.95, c); B(x, -5.0, z, 1.0, 0.5, 1.0, d); } B(-1.6, -2.4, 0, 1.6, 0.9, 1.6, p); B(-4.5, 0.2, 0, 0.35, 3.4, 0.35, c); B(4.9, 3.2, 1.2, 0.4, 0.8, 0.9, d); B(4.9, 3.2, -1.2, 0.4, 0.8, 0.9, d); }
     const bits = this._mesh('what goes round in it', o.pos, o.idx, { normal: [o.nor, 3], aCol: [o.col, 4], aOrb: [o.orb, 4] }, u, BITS_VERT, BITS_FRAG, 0, true); return { u, rope, foot: f.mesh, bits };
   }
-  // list: the tornados there are; storm: { x, z, k } the cloud alone (null: it goes with the first of them)
-  see(list, storm, camera, dt) {
+  _barnMesh() {
+    const T = this.T, o = { pos: [], nor: [], col: [], orb: [], idx: [] }, red = [0.36, 0.055, 0.035], dark = [0.05, 0.045, 0.04], tin = [0.30, 0.31, 0.31], white = [0.62, 0.60, 0.56], W = 13, H = 11, L = 26, face = (P, n, c, part) => { const i = o.pos.length / 3; for (const q of P) { o.pos.push(...q); o.nor.push(...n); o.col.push(...c, part); } for (let k = 2; k < P.length; k++) o.idx.push(i, i + k - 1, i + k); };
+    for (const z of [-W / 2, W / 2]) face([[-L / 2, 0, z], [L / 2, 0, z], [L / 2, H * 0.62, z], [-L / 2, H * 0.62, z]], [0, 0, Math.sign(z)], red, z < 0 ? 0 : 1); for (const x of [-L / 2, L / 2]) { face([[x, 0, -W / 2], [x, 0, W / 2], [x, H * 0.62, W / 2], [x, H * 0.95, W * 0.28], [x, H * 1.12, 0], [x, H * 0.95, -W * 0.28], [x, H * 0.62, -W / 2]], [Math.sign(x), 0, 0], red, x < 0 ? 0 : 1); const e = x * 1.012; face([[e, 0, -2.6], [e, 0, 2.6], [e, 6, 2.6], [e, 6, -2.6]], [Math.sign(x), 0, 0], dark, x < 0 ? 0 : 1); for (const z of [-2.9, 2.9]) face([[e, 0, z - 0.25], [e, 0, z + 0.25], [e, 6.3, z + 0.25], [e, 6.3, z - 0.25]], [Math.sign(x), 0, 0], white, x < 0 ? 0 : 1); }
+    for (const s of [-1, 1]) { const E = L / 2 + 0.9; face([[-E, H * 0.60, s * (W / 2 + 0.7)], [E, H * 0.60, s * (W / 2 + 0.7)], [E, H * 0.97, s * W * 0.28], [-E, H * 0.97, s * W * 0.28]], [0, 0.6, s * 0.8], tin, s < 0 ? 2 : 3); face([[-E, H * 0.97, s * W * 0.28], [E, H * 0.97, s * W * 0.28], [E, H * 1.15, 0], [-E, H * 1.15, 0]], [0, 0.9, s * 0.4], tin, s < 0 ? 2 : 3); }
+    const u = { ...this.land.u, uWind: this.wind, uBarn: { value: new T.Vector4() }, uTo: { value: new T.Vector4() } }, m = this._mesh('Barley\'s barn', o.pos, o.idx, { normal: [o.nor, 3], aCol: [o.col, 4] }, u, BARN_VERT, BITS_FRAG, 0, true); return { m, u };
+  }
+  // list: the tornados there are; barn: { x, y, z, gone (0 to 1), to: [x, z] }; storm: { x, z, k } the cloud alone (null: it goes with the first of them)
+  see(list, storm, camera, dt, barn = null) {
+    if (barn) { const B = this.barn ??= this._barnMesh(); B.m.visible = barn.gone < 1; B.u.uBarn.value.set(barn.x, barn.y, barn.z, barn.gone); B.u.uTo.value.set(barn.to?.[0] ?? barn.x, 0, barn.to?.[1] ?? barn.z, 0); } else if (this.barn) this.barn.m.visible = false;
     const n = list?.length ?? 0; while (this.ropes.length < n) this.ropes.push(this._rope()); this.ropes.forEach((q, i) => { const N = list?.[i], on = !!N && N.k > 0.01; q.rope.visible = q.foot.visible = on; q.bits.visible = on && N.k > 0.4; if (!on) return; q.u.uFoot.value.set(N.x, N.ground(), N.z, N.k); q.u.uHow.value.set(N.t, N.seed, N.thick, N.spinA); q.u.uLean.value.set(N.leanX, N.leanZ); });
     const s = storm ?? null, k = s?.k ?? 0, S = this.wu.uStorm.value; S.w += ((k > 0 ? k : 0) - S.w) * (s?.now ? 1 : Math.min(1, dt * 0.8)); if (s?.now) { S.x = s.x; S.y = s.z; s.now = false; } if (s && S.w < 0.02) { S.x = s.x; S.y = s.z; } if (s) { S.x += (s.x - S.x) * Math.min(1, dt * 0.5); S.y += (s.z - S.y) * Math.min(1, dt * 0.5); S.z = s.y ?? 1000; } this.wheel.visible = S.w > 0.01;
     // light going off inside it

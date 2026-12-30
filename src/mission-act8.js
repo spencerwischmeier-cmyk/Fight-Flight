@@ -21,8 +21,7 @@ const JUNKMAIL = stub('junk-mail', 'Junk Mail', 83, { island: 'Upper Debt', plac
 const JunkMail = Stub;
 
 // ---- 74 Tornado Watch: SKIES
-const TORNADOWATCH = stub('tornado-watch', 'Tornado Watch', 84, { island: 'The Flats', sky: 'greensky', hour: 'Afternoon, green sky', kind: 'dogfight', blurb: 'Twelve of them, one of you, and some weather.' });
-const TornadoWatch = Stub;
+import { TORNADOWATCH, TornadoWatch } from './mission-tornadowatch.js';
 
 // ---- 75 Loose Change: WORKS
 const LOOSECHANGE = stub('loose-change', 'Loose Change', 85, { island: 'Little Debt', place: 'The Payroll Line', sky: 'payday', hour: 'Late copper sun', kind: 'strike', blurb: 'Thirty cars, two hundred fifty miles an hour, and nine years of everybody\'s money.', from: [3000, 1500] });

@@ -53,7 +53,7 @@ export class HoldFire extends Charterlands {
   begin(n) {
     for (const r of this.men) if (!r.dead && r.e.alive) this.C.remove?.(r.e); this.men.length = 0; this.sent = 0; this.waveT = 0; this.idle = 0; const F = this.fence;
     if (n === 0) { F.hold = true; F.side = 'theirs'; this.gear = 0; }
-    if (n > 0) { F.hold = false; F.side = 'ours'; F.wary = n === 2; F.strength = e => (e.kind === 'heavy' ? 0.12 : 0.24); this.up = 1; }
+    if (n > 0) { F.hold = false; F.side = 'ours'; F.wary = n === 2; F.strength = e => (e.kind === 'heavy' ? 0.12 : 0.17); this.up = 1; }
     if (n === 1) { this.turnT = 7; F.look = { x: 9000, y: 2400, z: -2600 }; this.tell.boom?.(this.C.player.pos, 1, 'barrelsTurn'); this.after3(7, () => { F.look = null; }); this.after3(6, () => this.once('f87Bomb', 9, 0, 9)); this.after3(13.5, () => this.once('a87Same', 8, 0, 9)); }
     if (n === 2) { F.look = null; this.after3(6, () => this.once('f87Follow', 8, 0, 9)); }
   }
@@ -100,7 +100,7 @@ export class HoldFire extends Charterlands {
     C._wear(e);
   }
   // rounds that go past him, close enough to be heard
-  _past(e) { const T = this.C.tracers, P = this.C.player; if (!T?.fire) return; _v.copy(e.pos).addScaledVector(e.fwd, 14); const l = Math.max(1, _v.distanceTo(P.pos)), a = Math.random() * 6.28, m = 15 + 16 * Math.random(); _w.copy(P.pos).addScaledVector(P.vel, l / 880); _w.x += Math.cos(a) * m; _w.y += Math.sin(a) * m * 0.8 + 4; _w.z += Math.sin(a * 1.7) * m; _w.sub(_v).normalize().multiplyScalar(880); const t = T.fire(_v, _w, Math.min(2.2, l / 880 + 0.4)); if (t) { t.foe = true; t.by = null; t.dmg = 0.01; t.dim = false; } }
+  _past(e) { const T = this.C.tracers, P = this.C.player; if (!T?.fire) return; _v.copy(e.pos).addScaledVector(e.fwd, 14); const l = Math.max(1, _v.distanceTo(P.pos)), a = Math.random() * 6.28, m = 22 + 18 * Math.random(); _w.copy(P.pos).addScaledVector(P.vel, l / 880); _w.x += Math.cos(a) * m; _w.y += Math.sin(a) * m * 0.8 + 4; _w.z += Math.sin(a * 1.7) * m; _w.sub(_v).normalize().multiplyScalar(880); const t = T.fire(_v, _w, Math.min(2.2, l / 880 + 0.4)); if (t) { t.foe = true; t.by = null; t.dmg = 0.01; t.dim = false; } }
   // ---- the bombers: he shows the guns their height
   _bombers(dt) {
     const f = this.facts, all = this.pick({ easy: 3, normal: 4, hard: 4 }), each = this.pick({ easy: 1, normal: 2, hard: 2 }), F = this.fence, may = this.pick({ easy: 3, normal: 3, hard: 2 });
@@ -110,7 +110,7 @@ export class HoldFire extends Charterlands {
   }
   through1() { return this.lost; }
   _bomberIn(i, k) {
-    const h = HEIGHTS[i % 4], z = [-3300, 200, -5200, -1400][i % 4] + k * 160, g = this.mid, e = this.come(1, 'heavy', 9600 + k * 260 - g[0], z - g[1], h, { x: HERS.x - g[0], z: z - g[1] }, { hold: 99 })[0]; if (!e) return; e.k = { ...e.k, own: this.bomb, name: 'Bomber', tag: 'BOMBER' }; e.hp = e.maxHp = Math.round(e.maxHp * 1.6); this.men.push({ e, i, h: h + this.land(e.pos.x, e.pos.z), z, dead: false, bomber: true });
+    const h = HEIGHTS[i % 4], z = [-3300, 200, -5200, -1400][i % 4] + k * 160, g = this.mid, e = this.come(1, 'heavy', (i ? 9600 : 7600) + k * 260 - g[0], z - g[1], h, { x: HERS.x - g[0], z: z - g[1] }, { hold: 99 })[0]; if (!e) return; e.k = { ...e.k, own: this.bomb, name: 'Bomber', tag: 'BOMBER' }; e.hp = e.maxHp = Math.round(e.maxHp * 1.6); this.men.push({ e, i, h: h + this.land(e.pos.x, e.pos.z), z, dead: false, bomber: true });
   }
   _bomber(e, dt) {
     const r = this.men.find(x => x.e === e && !x.dead), C = this.C; if (!r) return; e.dist = e.pos.distanceTo(C.player.pos); const p = this.world(HERS.x - 1500, r.z, r.h, _w), q = this.map(e.pos, this._e ??= {}); C._fly(e, p, e.turn, 158, dt); C._wear(e);
@@ -119,7 +119,7 @@ export class HoldFire extends Charterlands {
   }
   // ---- her guard: they follow him; he keeps out of his own flak
   _guard(dt) {
-    const f = this.facts, all = this.pick({ easy: 5, normal: 7, hard: 8 }), most = this.pick({ easy: 3, normal: 4, hard: 5 }), P = this.C.player; let left = 0; this.idle += dt; this.fence.heights = null;
+    const f = this.facts, all = this.pick({ easy: 6, normal: 8, hard: 9 }), most = this.pick({ easy: 3, normal: 4, hard: 5 }), P = this.C.player; let left = 0; this.idle += dt; this.fence.heights = null;
     for (const r of this.men) { if (r.dead) continue; const e = r.e; if (!e.alive) { r.dead = true; this.idle = 0; continue; } if (r.home) { r.t += dt; if (e.dist > 6000 || r.t > 14) { r.dead = true; this.C.remove?.(e); } continue; } left++; }
     if (this.pt > 2 && this.sent < all && left < most && (this.waveT -= dt) <= 0) { this.waveT = this.sent < most - 1 ? 0.6 : 5; const k = this.sent++, g = this.mid, a = 0.35 * (k % 4 - 1.5), e = this.come(1, k % 3 === 2 ? 'ace' : 'fighter', 6200 + 260 * (k % 3) - g[0], -2000 + 3400 * a - g[1], 1000 + 90 * (k % 3), { x: 1500 - g[0], z: -2000 - g[1] }, { hold: 5 })[0]; if (e) { e.tint = [0.42, 0.40, 0.36]; e.k = { ...e.k, name: 'Guard', tag: 'GUARD' }; e.hp = e.maxHp = Math.round(e.maxHp * this.pick({ easy: 1.3, normal: 1.7, hard: 1.9 })); this.men.push({ e, dead: false, t: 0 }); left++; } }
     // nobody falls for a good while (he's far off, or he can't shake them): the Fence takes one by itself

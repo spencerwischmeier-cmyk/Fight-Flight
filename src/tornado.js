@@ -32,7 +32,7 @@ export class Tornado {
     if (f && !P.dead && n > 0) {
       const v = f.path ?? f.forward, along = v.x * q.x + v.z * q.z;
       // with it he gains, against it he loses; and it draws him in, gently, so that he has to hold his circle
-      const gain = along > 0.35 ? 46 * n * (along - 0.2) / 0.8 : along < -0.2 ? 30 * n * along : 0; if (gain) f.speed = clamp(f.speed + gain * dt * (f.speed > 520 && gain > 0 ? Math.max(0, (640 - f.speed) / 120) : 1), 95, 700); this.slung = clamp(this.slung + (gain > 6 ? dt * 0.28 * n + 0.02 * dt : -dt * 0.12), 0, 1);
+      const gain = along > 0.35 ? 72 * n * (along - 0.2) / 0.8 : along < -0.2 ? 30 * n * along : 0; if (gain) f.speed = clamp(f.speed + gain * dt * (f.speed > 520 && gain > 0 ? Math.max(0, (640 - f.speed) / 120) : 1), 95, 700); this.slung = clamp(this.slung + (gain > 6 ? dt * 0.28 * n + 0.02 * dt : -dt * 0.12), 0, 1);
       if (gain > 0 && this.slung > 0.6 && !this.toldSling) { this.toldSling = true; this.on.sling?.(f.speed); } if (this.slung < 0.15) this.toldSling = false;
       const pull = 16 * n * n * n; f.pos.x += (q.inX * pull + q.x * 10 * n) * dt; f.pos.z += (q.inZ * pull + q.z * 10 * n) * dt;
       const shake = smooth(320, 40, skin) * up * this.k; if (shake > 0) { f.bank += shake * 0.55 * Math.sin(this.t * 17) * dt * 6; f.heading += shake * 0.10 * Math.sin(this.t * 13.3 + 1) * dt * 3; f.buffet = Math.max(f.buffet ?? 0, shake * 0.8); } this.shake = shake;
