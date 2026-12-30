@@ -97,7 +97,8 @@ const WEIGH = /* glsl */`
 `;
 const WORDS = /* glsl */`
   float night8 = smoothstep(4.0, 9.0, uAmbK);
-  if (w.x > 0.01) {
+  float dry8 = 1.0 - river;      // (what lies in the river is the river: it was painted before these words)
+  if (w.x * dry8 > 0.01) {
     vec3 c8 = abs(land.x) < 24500.0 && abs(land.y) < 24500.0 ? field9(land, mid, fine, big, night8) : vec3(0.094, 0.071, 0.024) * (0.86 + 0.28 * mid); vec2 side8 = vec2(-F8.up.y, F8.up.x);
     // what lies between two fields: a strip of rough grass, a track with two ruts along the short ends, and hedges: where one stands it has its foot here, and throws its shadow into the field behind it
     float px8 = max(0.12, 0.7 * metres), hs8 = hedgeSide8(F8), he8 = hedgeEnd8(F8), hb8 = hedgeBorder8(F8), few8 = smoothstep(9.0, 26.0, metres), dw8 = textureLod(uNoise, land / 53.0, max(0.0, log2(wide8 * 128.0 / 53.0))).g; vec3 rough8 = mix(vec3(0.050, 0.050, 0.017), vec3(0.098, 0.070, 0.026), dw8);
@@ -119,9 +120,9 @@ const WORDS = /* glsl */`
     { vec2 e8 = land - vec2(${f(PARADE.x)}, ${f(PARADE.z)}), q8 = vec2(e8.x * 0.8660254 + e8.y * 0.5, e8.y * 0.8660254 - e8.x * 0.5); if (abs(q8.x) < 1560.0 && abs(q8.y) < 480.0) { float m8 = max(0.15, 0.7 * metres); vec3 lawn8 = vec3(0.118, 0.122, 0.046) * (0.8 + 0.4 * fine) * (1.0 + 0.10 * bands8(q8.y, 14.0, metres)); c8 = mix(c8, lawn8, smoothstep(480.0, 420.0, abs(q8.y)) * smoothstep(1560.0, 1500.0, abs(q8.x))); vec3 slab8 = vec3(0.155, 0.150, 0.140) * (0.86 + 0.28 * mid) * (1.0 - 0.14 * max(rows8(q8.x, 12.0, 0.12, metres), rows8(q8.y, 12.0, 0.12, metres))), tar8 = vec3(0.072, 0.071, 0.072) * (0.8 + 0.4 * fine);
       float run8 = (1.0 - smoothstep(23.0 - m8, 23.0 + m8, abs(q8.y))) * step(abs(q8.x), ${f(PARADE.length / 2)}), taxi8 = (1.0 - smoothstep(9.0 - m8, 9.0 + m8, abs(q8.y - 84.0))) * step(abs(q8.x), ${f(PARADE.length / 2)}), link8 = step(abs(q8.y - 42.0), 44.0) * (1.0 - smoothstep(9.0 - m8, 9.0 + m8, min(abs(abs(q8.x) - ${f(PARADE.length / 2 - 12)}), abs(q8.x + 200.0)))), apron8 = step(abs(q8.x), 700.0) * step(92.0, q8.y) * step(q8.y, 250.0);
       c8 = mix(c8, slab8, max(apron8, max(taxi8, link8))); c8 = mix(c8, tar8, run8); if (run8 > 0.1) { c8 = mix(c8, vec3(0.44), run8 * min(1.0, 0.9 / (0.3 + metres)) * max(rows8(q8.x, 60.0, 15.0, metres) * (1.0 - smoothstep(0.45, 0.6 + m8, abs(q8.y))), 1.0 - smoothstep(0.45, 0.6 + m8, abs(abs(q8.y) - 21.5)))); float z8 = ${f(PARADE.length / 2)} - abs(q8.x); c8 = mix(c8, vec3(0.42), step(12.0, z8) * step(z8, 42.0) * rows8(q8.y + 1.8, 3.6, 0.9, metres) * 0.9); } shade8 *= 1.0 - max(run8, apron8); } }
-    alb = mix(alb, c8, w.x); N = normalize(mix(N, Ng, 0.4 * w.x)); shade8 *= w.x;
+    alb = mix(alb, c8, w.x * dry8); N = normalize(mix(N, Ng, 0.4 * w.x * dry8)); shade8 *= w.x * dry8;
   }
-  if (w.y > 0.01) { // stone, brick and soot
+  if (w.y * dry8 > 0.01) { // stone, brick and soot
     vec2 e8 = land - vec2(9000.0, -2000.0); float r8 = length(e8), px8 = max(0.12, 0.7 * metres); vec3 c8;
     if (r8 < 6100.0) { float cob8 = metres < 0.5 ? 1.3 * grey8(uRills, 0, land, goX, goY, 11.0) : 0.0, dw8 = textureLod(uNoise, land / 53.0, max(0.0, log2(wide8 * 128.0 / 53.0))).g; c8 = mix(vec3(0.034, 0.034, 0.035), vec3(0.052, 0.046, 0.040), mid) * (1.0 + cob8) * (0.78 + 0.44 * fine); c8 = mix(c8, vec3(0.100, 0.054, 0.012), 0.35 * smoothstep(0.58, 0.76, dw8 + 0.25 * (mid - 0.5)) * (1.0 - night8));      // (leaves that the wind has swept together)
       float sub8 = smoothstep(4180.0, 4240.0, r8); if (sub8 > 0.0) { float k8 = floor((atan(e8.y, e8.x) + 3.14159265) / 0.62831853) + 0.5, m8 = k8 * 0.62831853 - 3.14159265; vec2 d8 = vec2(cos(m8), sin(m8)); vec3 yard8 = plots8(vec2(dot(e8, vec2(-d8.y, d8.x)), dot(e8, d8)), 27.0, 10.5, int(k8), fine, dw8, px8) * 0.85; c8 = mix(c8, yard8, sub8); }
@@ -136,7 +137,7 @@ const WORDS = /* glsl */`
         float dw9 = textureLod(uNoise, land / 53.0, max(0.0, log2(wide8 * 128.0 / 53.0))).g, w9 = min(abs(mod(land.y + 7480.0, 246.0) - 123.0), abs(mod(land.x + 4650.0, 1180.0) - 590.0)); vec3 sett9 = vec3(0.070, 0.064, 0.058) * (0.8 + 0.4 * fine); c8 = mix(c8, sett9, 1.0 - smoothstep(6.0 - px8, 6.2 + px8, w9)); c8 = mix(c8, vec3(0.110, 0.102, 0.092), 0.7 * (1.0 - smoothstep(0.25, 0.4 + px8, abs(w9 - 6.4))) * min(1.0, 0.8 / (0.3 + metres)));
         float r9 = abs(abs(mod(land.y + 7480.0, 492.0) - 262.0) - 0.75); c8 = mix(c8, vec3(0.16, 0.155, 0.155), 0.8 * (1.0 - smoothstep(0.07, 0.12 + px8, r9)) * min(1.0, 0.25 / (0.1 + metres))); c8 = mix(c8, vec3(0.010, 0.010, 0.011), 0.85 * smoothstep(0.60, 0.70, dw9)); gloss = max(gloss, 0.7 * w.y * smoothstep(0.62, 0.70, dw9)); c8 = mix(c8, vec3(0.008, 0.008, 0.009) * (0.6 + 0.9 * fine), smoothstep(0.60, 0.66, mid) * smoothstep(12.0, 26.0, w9)); if (land.x < -4400.0 && abs(land.y + 7600.0) < 70.0 || land.x > -2720.0 && land.x < -1000.0 && abs(land.y + 7600.0) < 65.0) { float d8 = abs(land.y + 7600.0); c8 = vec3(0.090, 0.087, 0.082) * (0.85 + 0.3 * fine); c8 = mix(c8, vec3(0.044), 1.0 - smoothstep(24.0 - px8, 24.0 + px8, d8)); c8 = mix(c8, vec3(0.40), rows8(land.x, 60.0, 15.0, metres) * (1.0 - smoothstep(0.45, 0.6 + px8, d8)) * min(1.0, 0.9 / (0.3 + metres))); } }
     }
-    alb = mix(alb, c8, w.y);
+    alb = mix(alb, c8, w.y * dry8);
   }
   if (uFrost8 > 0.0) { float dw7 = textureLod(uNoise, land / 53.0, max(0.0, log2(wide8 * 128.0 / 53.0))).g, f8 = uFrost8 * (1.0 - river) * (0.16 + 0.30 * smoothstep(0.1, -0.7, back) + 0.22 * lies.b + 0.40 * smoothstep(0.56, 0.72, 0.5 * fine + 0.5 * dw7) + (w.x > 0.5 ? 0.35 * smoothstep(9.0, 1.0, min(F8.side, F8.end)) * step(0.0, F8.sideWay) : 0.0)) * (1.0 - 0.75 * w.w - 0.55 * w.y); alb = mix(alb, vec3(0.40, 0.43, 0.48), min(f8, 0.55)); }
 `;
