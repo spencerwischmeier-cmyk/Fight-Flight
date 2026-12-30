@@ -8,7 +8,7 @@ import { flashAt } from '../storm.js';
 // Steam and smoke that always stand there: [x, z, metres over the ground, what differs from a middling one]. The two Sisters
 const VENTS = [[2660, 1935, 390, 17, 62], [2540, 2085, 240, 12, 44], [2400, 2010, 330, 15, 55], [2215, 2125, 210, 11, 40], [2060, 2035, 360, 16, 60], [2830, 1835, 190, 10, 38]];          // (all along the edge where the two mouths of the lava meet the water: x, z, how high, how wide at the foot, seconds until it's gone)
 export const STAND = [
-  ...VENTS.map(([x, z, high, r0, life], i) => [x, z, 0, { high, slow: 13 + 3 * (i % 3), wind: 8 + 1.5 * (i % 3), hold: 14, r0, grow: 0.17, spread: 0.20, pale: 0.86, life, k: 0.82, soft: 1 }]),
+  ...VENTS.map(([x, z, high, r0, life], i) => [x, z, 0, { high, slow: 13 + 3 * (i % 3), wind: 8 + 1.5 * (i % 3), hold: 11 + 2 * (i % 4), r0, grow: 0.17, spread: 0.19, pale: 0.86, life: 1.5 * life, k: 0.82, soft: 1 }]),
   [3000, -17200, 0, { high: 420, slow: 26, r0: 55, pale: 0.55, life: 160, k: 1, soft: 1 }], [6200, -17900, 0, { high: 340, slow: 26, r0: 45, pale: 0.50, life: 140, k: 1, soft: 1 }],
 ];
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
