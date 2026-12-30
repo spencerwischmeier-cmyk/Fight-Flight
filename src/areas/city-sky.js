@@ -8,7 +8,7 @@ import { GRADES } from '../grade.js';
 
 const NONE = [0, 0], W = 65536, MID = 32768, smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const HEAPS = { kind: 'heaps', lift: 500, dense: 1, fill: 0.3, billow: 1, drift: 6 }, LAMPLIT = [[MID - 800, MID - 3000, 15000]];
-// What the city's lamps throw on its clouds (city-air.js takes it down with the lamps): each lit sky has its strength in `cloud.glow`
+// What the city's lamps throw on its clouds (city-air.js takes it down with the lamps): each lit sky has its strength in `cloud.glow` (not with `kind: 'few'`: there `thin` is a sheet of cloud of its own over the town)
 
 // ---- 69: the fog on the water. It lies where water is, and spills a little over the quays: [x, z] of the Lull, and the bay (docs/AREAS.md, "The map")
 const LULL = [[2600, -20400], [1800, -16500], [2900, -13500], [2200, -10800], [400, -9000], [300, -7200], [1500, -5600], [1400, -4200], [900, -2900], [1000, -1600], [1000, -400]];
@@ -36,7 +36,7 @@ export const SKY = {
   festival: { el: 24, az: 238, E0: 1.55, mie: 1.1, ms: 1.6, dust: 0, sat: 0.62, tint: [1.14, 1.26, 1.72], sunTint: [0.60, 0.62, 0.72], disc: 0, stars: 0.7, air: 1.15, landSun: 1.4, landAmb: 20, env: 4.6, caps: NONE, under: [0, 0, 0],
     water: [0.010, 0.016, 0.026], glint: 0.5, sea: [0.3, 0], trails: 0.3, ice: 0, veil: [0.56, 0.80, 0.44, 0.88], veilK: 0.08, veilTint: [1.05, 0.95, 0.98], cloudSun: 1.1, cloudAmb: 1.4, lamps: 1,
     gap: { dark: 0.95, light: 1.5, over: 0.92, haze: 0.62, top: 9, torn: 0.15, wide: [70, 200], pale: [0.95, 0.90, 1.05], deep: [1.03, 1.0, 1.0] },
-    cloud: { kind: 'few', lift: 900, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.78, to: 1.02, family: 0.3, open: [MID - 1000, MID + 500, 16000], thin: LAMPLIT, glow: 0.8 } },
+    cloud: { kind: 'few', lift: 900, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.78, to: 1.02, family: 0.3, open: [MID - 1000, MID + 500, 16000] } },
   // 64: evening, and it comes down in sheets: a low lid with the whole city's lamps on it from below, orange over downtown, brown at the rim
   downpour: { el: 28, az: 250, E0: 3.2, mie: 1.1, ms: 1.6, dust: 0, sat: 0.60, tint: [0.92, 0.78, 0.74], lift: 0.8, sunTint: [0.070, 0.068, 0.072], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.80, 0.62, 0.52], air: 1.7, damp: 1.1,
     water: [0.018, 0.018, 0.021], glint: 0.6, sea: [0.55, 0.05], under: [1, 0, 0], cloudSun: 1.0, cloudAmb: 1.0, landSun: 1.0, landAmb: 11, env: 3.4, caps: NONE, trails: 0, ice: 0, lamps: 1, rains: 1, warm: 0.8, calm: 1,
@@ -61,7 +61,7 @@ export const SKY = {
   // 68: no lamp anywhere. A half moon high in the south, stars down to the roofs for the first time in a hundred years; roofs of silver, streets one cannot see the ground of
   candlepower: { el: 52, az: 196, E0: 1.75, mie: 0.65, ms: 1.5, dust: 0, sat: 0.62, tint: [1.10, 1.42, 2.0], sunTint: [0.84, 0.92, 1.0], disc: 15, discSize: [0.0100, 0.0118], stars: 1.6, air: 0.85, landSun: 5.2, landAmb: 13, env: 4.6, caps: NONE, under: [0, 0, 0],
     water: [0.010, 0.016, 0.024], glint: 1, sea: [0.35, 0], trails: 0.4, ice: 0.3, veil: [0.62, 0.84, 0.50, 0.90], veilK: 0.12, veilTint: [0.95, 1, 1.05], cloudSun: 1.5, cloudAmb: 1.2, lamps: 1,
-    cloud: { kind: 'few', lift: 1100, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.80, to: 1.02, family: 0.3, open: [MID - 1000, MID - 1500, 17000], thin: LAMPLIT, glow: 0.8 } },
+    cloud: { kind: 'few', lift: 1100, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.80, to: 1.02, family: 0.3, open: [MID - 1000, MID - 1500, 17000] } },
   // 69: white-gold: fog on every water, seventy metres of it, and towers, masts and bridges standing out of it into clean sun
   seafog: { el: 12, az: 104, E0: 15.5, mie: 0.8, ms: 1.55, dust: 0.42, dustTo: [1.18, 1.03, 0.92], belt: 0.3, sat: 0.98, tint: [1.02, 1.0, 1.0], sunTint: [1.08, 1.0, 0.86], disc: 320, stars: 0, air: 1.2, landSun: 1.3, landAmb: 2.2, env: 2.4, caps: NONE, under: [0, 0, 0],
     water: [0.018, 0.050, 0.062], glint: 0.9, sea: [0.15, 0], trails: 0.8, ice: 0.8, veil: [0.55, 0.80, 0.44, 0.88], veilK: 0.26, veilTint: [1.04, 0.98, 0.95], cloudSun: 1.15, cloudAmb: 1.15, lamps: 0.45,

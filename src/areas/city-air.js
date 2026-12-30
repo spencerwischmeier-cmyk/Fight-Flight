@@ -12,11 +12,14 @@ export function* build(kit) {
   // the fireworks (src/fireworks.js): there for whoever calls for them, game.scenery.fireworks; their picture is fetched with the first shell
   const F = kit.scenery.fireworks = new Fireworks(), P = game.combat; let look = null, asked = false; if (P) P.fireworks = F; kit.later(() => { F.clear(); look?.end(); if (P?.fireworks === F) P.fireworks = null; }); kit.later(on('end', () => F.clear()) ?? (() => {}));
   const eye = { x: 0, y: 0, z: 0 }, away = s => Math.hypot(near(s.x - eye.x), s.y - eye.y, near(s.z - eye.z)); let upT = -9, bigT = -9;
+  const booms = [];
   kit.later(F.on((what, s) => {
     if (!asked && kit.land.u) { asked = true; import('../fireworks-look.js').then(m => { look = new m.FireworksLook({ T: kit.THREE, group: kit.group, own: t => kit.use(t), noise: kit.land.u.uNoise, F }); }).catch(e => console.warn('The fireworks did not come:', e)); }
-    const d = away(s), S = game.sound; if (what === 'up') { if (d < 2500 && F.t - upT > 1.2) { upT = F.t; S?.play?.('rocketUp', { gain: 0.6 * smooth(2500, 300, d), pos: s }); } }
+    if (what === 'clear') { booms.length = 0; return; } const d = away(s), S = game.sound; if (what === 'up') { if (d < 2500 && F.t - upT > 1.2) { upT = F.t; S?.play?.('rocketUp', { gain: 0.6 * smooth(2500, 300, d), pos: s }); } }
     else if (d < 9000 && F.t - bigT > (s.great ? 0 : 0.35)) { bigT = F.t; const g = (s.great ? 1 : 0.6) * (0.15 + 0.85 * smooth(7000, 500, d)), at = F.t + Math.min(2.2, d / 1100); booms.push({ at, g, x: s.x, y: s.y, z: s.z }); }
-  })); const booms = [];
+  }));
+  // the people's lights (src/people-lights.js): game.scenery.people(P) shows them, people(null) takes them away. Mission 68 makes them
+  let crowd = null, asks = 0; kit.scenery.people = P2 => { const n = ++asks; crowd?.mesh && (crowd.mesh.visible = false); if (!P2) { crowd = null; return; } import('../people-lights-look.js').then(m => { if (n !== asks || !kit.group) return; crowd = new m.PeopleLook({ T: kit.THREE, group: kit.group, own: t => kit.use(t), P: P2 }); }).catch(e => console.warn('The people\'s lights did not come:', e)); }; kit.later(() => { asks++; crowd = null; });
   const share = [['stacks', 0.42], ['glasshouse', 0.22], ['oldwater', 0.12], ['ironside', 0.08], ['terraces', 0.06], ['suburbs', 0.10]];          // (who lights the cloud over the middle of it)
   let ticked = 0; kit.later(on('tick', dt => { ticked = 0; L.update(dt); F.update(dt); }) ?? (() => {}));
   kit.each((camera, time, dt) => {
@@ -26,6 +29,7 @@ export function* build(kit) {
     city.glow = glow; const c = camera.position; eye.x = c.x; eye.y = c.y; eye.z = c.z;
     for (let i = booms.length - 1; i >= 0; i--) if (F.t >= booms[i].at) { const b = booms[i]; booms.splice(i, 1); game.sound?.play?.('fireworkBig', { gain: b.g, pos: b }); }
     look?.see(camera, game.renderer?.domElement?.height ?? 780);
+    crowd?.see(camera, game.renderer?.domElement?.height ?? 780);
     // (what lights roofs and walls: the two strongest)
     { let a = null, b = null; for (const l of F.lights) if (l.k > 0.02) { if (!a || l.k > a.k) { b = a; a = l; } else if (!b || l.k > b.k) b = l; } const f = L.flash, q = L.flashC; for (let i = 0; i < 2; i++) { const l = i ? b : a, o = i * 4, h = i * 3; f[o + 3] = l ? 0.5 * l.k : 0; if (l) { f[o] = near(l.x - MID); f[o + 1] = l.y; f[o + 2] = near(l.z - MID); q[h] = l.c[0]; q[h + 1] = l.c[1]; q[h + 2] = l.c[2]; } } }
   });
