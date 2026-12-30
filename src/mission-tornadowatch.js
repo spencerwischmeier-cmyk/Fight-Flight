@@ -81,7 +81,7 @@ export class TornadoWatch extends Charterlands {
   }
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player; for (const N of this.storms ?? []) N.update(dt); this._hunt(dt); const N = this.N; this.idle = (this.idle ?? 0) + dt; if (this.tw?.storm && N) { this.tw.storm.x = N.x; this.tw.storm.z = N.z; }
-    const d = N ? N.off(P.pos) : 9e9; if (n === 0) { f.total = 0; f.far = N ? Math.max(0, d - 1100) : undefined; f.complete = !!N && N.k > 0.75 && d < 1150 && !P.dead; }
+    const d = N ? N.off(P.pos) : 9e9; if (n === 0) { f.total = 0; f.far = N ? Math.max(0, d - 1100) : undefined; f.complete = !!N && N.k > 0.75 && !P.dead && (d < 1150 || this._left() === 0); }
     if (n === 1) {
       const need = this.pick({ easy: 5, normal: 7, hard: 8 }), got = this._gone() - this.gone0; f.total = need; f.done = Math.min(need, got); f.complete = got >= need || this._left() <= 3;
       // (he circles and circles and nobody's near enough: the one who hangs on closest is drawn in)
