@@ -9,7 +9,7 @@ import { CityLight } from '../city-light.js';
 import { seenAt } from '../in-sight.js';
 import { MID } from './heights.js';
 import { game, on } from '../game.js';
-const SEE = { small: 1500, near: 850, low: 5200 }, PICTURE = 'art/city-fronts.webp', S = 512;
+const SEE = { small: 1500, near: 720, mid: 1600, low: 3800 }, PICTURE = 'art/city-fronts.webp', S = 512;
 
 // ---- the three shapes: x and z from -1 to 1, y from 0 to 1. aFace: 0 a wall, 4 a flat roof, 5 a round wall, 6 a slope, 7 a gable's end; uv.x: how far along the wall
 function shape(T, kind) {
@@ -60,10 +60,10 @@ export class Houses {
     // which places are in the picture, and how far off (the order hardly changes from frame to frame: sorted by moving each to its place)
     let mark = 17; for (let i = 0; i < L.length; i++) { const p = L[i]; let d = seenAt(p.x + MID, p.y, p.z + MID, p.r + 10); if (d >= 0) { d = Math.max(0, Math.hypot(d, 0) - p.r); if (d > SEE.low && p.y1 - p.y0 < 60) d = -1; } F[i] = d < 0 ? 1e9 : d; }
     for (let i = 1; i < O.length; i++) { const k = O[i], f = F[k]; let j = i - 1; while (j >= 0 && F[O[j]] > f) { O[j + 1] = O[j]; j--; } O[j + 1] = k; }
-    for (let i = 0; i < O.length && F[O[i]] < 1e9; i++) { const f = F[O[i]]; mark = (Math.imul(mark, 31) + O[i] * 4 + (f < SEE.small ? 2 : f < SEE.near ? 1 : 0)) | 0; }
+    for (let i = 0; i < O.length && F[O[i]] < 1e9; i++) { const f = F[O[i]]; mark = (Math.imul(mark, 31) + O[i] * 4 + (f < SEE.near ? 0 : f < SEE.small ? 1 : f < SEE.mid ? 2 : 3)) | 0; }
     if (mark !== this.mark) {
       this.mark = mark; for (const d of this.draws) d.n = 0; let places = 0;
-      for (let i = 0; i < O.length; i++) { const k = O[i], f = F[k]; if (f >= 1e9) break; places++; for (const r of L[k].runs) { if (r.cls === 1 ? f > SEE.small : r.cls === 2 ? f > SEE.near : r.cls === 3 ? f <= SEE.near : false) continue; const d = this.draws[r.shape], a = d.a.array; for (let q = r.from; q < r.to && d.n < a.length; q++) a[d.n++] = q; } }
+      for (let i = 0; i < O.length; i++) { const k = O[i], f = F[k]; if (f >= 1e9) break; places++; for (const r of L[k].runs) { if (r.cls === 1 ? f > SEE.small : r.cls === 2 ? f > SEE.near : r.cls === 3 ? f <= SEE.near || f > SEE.mid : r.cls === 4 ? f <= SEE.mid : r.cls === 5 ? f <= SEE.near : false) continue; const d = this.draws[r.shape], a = d.a.array; for (let q = r.from; q < r.to && d.n < a.length; q++) a[d.n++] = q; } }
       let all = 0, tri = 0; for (const d of this.draws) { d.g.instanceCount = d.n; d.m.visible = d.n > 0; if (d.n) { d.a.clearUpdateRanges(); d.a.addUpdateRange(0, d.n); d.a.needsUpdate = true; } all += d.n; tri += d.n * d.tri; } this.drawn.pieces = all; this.drawn.triangles = tri; this.drawn.places = places;
     }
     // his own aircraft, for the glass
