@@ -1117,7 +1117,7 @@ function finish(r, t) {
   if (game.sound?.sting) game.sound.sting(t.won ? 'win' : 'lose');
   else if (t.won) game.sound?.beep(880, 0.12, 0.16); else game.sound?.beep(220, 0.3, 0.16, 'sawtooth');
   say(!t.won ? 'mLose' : m.low && !t.seen && m.calls?.ghost ? m.calls.ghost : m.calls?.win ?? (t.damage < 1 && !t.losses && !m.convoy ? 'mFlawless' : 'mWin')          // (a mission's own last word before the common one: it is the story's)
-    , 9, 0.4, 6);
+    , 9, 0.4, 9);      // (nine seconds: the enemy's own last words may take seven)
   mood(null);
 }
 

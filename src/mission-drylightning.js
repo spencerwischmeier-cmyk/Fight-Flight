@@ -88,7 +88,7 @@ export class DryLightning extends Holm {
     for (const r of all) this.ghosts.push({ r, x: r.e.pos.x, y: r.e.pos.y, z: r.e.pos.z, fx: r.e.fwd.x, fz: r.e.fwd.z, k: 1, t: this.t });
     if (takes && mine) { this.stung++; C._hurt?.(this.pick(this.K.hurt), 'flak'); this.tell.toast('Struck. You were the highest', 'bad'); this.heard.delete('w68Struck'); this.once('w68Struck', 7, 0.4, 5); }
     else if (takes) { this.gone1++; top.lit = 9; top.slip = Math.min(top.slip, 0.01); const hurt = Math.round(top.e.maxHp * this.pick(this.K.struck)); this.tell.toast('It hit him: he\'s burning', 'good'); C._hitEnemy(top.e, hurt, 'missile'); if (!this.heard.has('t68Him')) this.once('t68Him', 8, 0.6, 7); else this.once('c68Burn', 7, 0.6, 7); }
-    if (this.phase === 0 && this.pt > 4) this.once('a68Seen', 6, 0, 3);
+    if (this.phase === 0 && this.pt > 4) this.once('a68Seen', 7, 0, 7);
   }
   // ---- the last one, low along the fire
   _run(e, dt) {
