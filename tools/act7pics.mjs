@@ -22,12 +22,14 @@ const L = {
   'dont-wake-it': [...to('dont-wake-it', 1), { pilot: true }, { until: ['J.i >= 3', 120, 'the third look'] }, { pilot: false }, ...four('dont-wake-it', 1.6, put([-1700, 2765, -2500], [-600, 2720, -2800], 16), eye(26, -11, 4, [-600, 2670, -2800], 60))],
   timber: [...to('timber', 3), alone, { pilot: false }, { pass: 5.2 }, ...four('timber', 0.7, put([1800, 150, -60], [2800, 200, -170], 24), view(25, -10, -2, [2230, 330, -760], 64))],
   candlepower: [...to('candlepower', 2), alone, { pilot: true }, { pass: 36 }, { pilot: false }, ...four('candlepower', 1.5, put([-560, 800, -4480], [-1560, 700, -2700], 18), eye(26, -12, 3, [-1560, 500, -2700], 62))],
-  'wide-load': [...to('wide-load', 2, { sz: -700, leaf: 1, hull: 100 }), { pass: 1.5 }, { pilot: false }, ...[[930, 132, -480, 40], [920, 118, -520, 52], [905, 145, -500, 40]].flatMap(([x, y, z, at], i) => { const p = put([x, y, z], [1010, y - 7, -1100], 14), n = 'wide-load' + (i ? '-' + 'bc'[i - 1] : ''); return [p, eye(27, -12, 8, [1040, at, -900], 60), { rest: 900 }, { pic: 'x', k: 90 }, p, { pic: n, k: 4 }]; })],
+  'wide-load': [...to('wide-load', 2, { sz: -700, leaf: 1, hull: 100 }), { pass: 1.5 }, { pilot: false }, ...[[930, 132, -480, 40], [920, 118, -520, 52], [905, 145, -500, 40]].flatMap(([x, y, z, at], i) => { const p = put([x, y, z], [1010, y - 7, -1100], 14), n = 'wide-load' + (i ? '-' + 'bc'[i - 1] : ''); return [p, eye(27, -12, 8, [1040, at, -900], 60), { rest: 900 }, { pic: 'x', k: 90 }, p, { pic: n, k: 12 }]; })],
   'the-crown': [...to('the-crown', 1), { pilot: true }, { pass: 6 }, { pilot: false }, ...four('the-crown', 1, put([-1950, 640, -1050], [-800, 670, -2800], -18), eye(26, -11, 2, [-520, 960, -2800], 64))],
 };
 export const chosen = only => (!only || only === 'all' ? Object.keys(L) : only.split(',')).flatMap(k => L[k] ?? []);
+// which of the frames of each is the picture (without a word: the first)
+const BEST = { 'window-cleaners': 'b', 'founders-night': 'c', 'extension-cord': 'f', 'speed-limit': 'e', candlepower: 'd', timber: 'e', 'the-crown': 'd' };
 if (globalThis.process?.argv?.[1]?.endsWith('act7pics.mjs') && process.argv[2] === 'save') {
   const { spawnSync } = await import('node:child_process'), fs = await import('node:fs');
-  for (const id of (process.argv[3] ?? Object.keys(L).join()).split(',')) { const f = `shots/${process.env.TAG ?? 'pp'}-${id}.jpg`, name = `${id}${process.env.NEW ?? '-2'}`; if (!fs.existsSync(f)) { console.log('no', f); continue; }
+  for (const id of (process.argv[3] ?? Object.keys(L).join()).split(',')) { const f = `shots/${process.env.TAG ?? 'pp'}-${id}${BEST[id] ? '-' + BEST[id] : ''}.jpg`, name = `${id}${process.env.NEW ?? '-2'}`; if (!fs.existsSync(f)) { console.log('no', f); continue; }
     spawnSync('convert', [f, '-quality', '76', '-define', 'webp:method=6', `art/pic2-${name}.webp`]); spawnSync('convert', [f, '-resize', '1040x520', '-quality', '74', '-define', 'webp:method=6', `art/pic-${name}.webp`]); console.log(name); }
 }
