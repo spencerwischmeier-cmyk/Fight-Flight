@@ -53,9 +53,9 @@ export const BELLOWS = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), GUNS = ['turret', 'launcher', 'radar'], NEWS = ['breath', 'shot', 'sea', 'down', 'step', 'rises'];
 let who = null; for (const k of NEWS) on(`bellows:${k}`, d => who?._news(k, d));          // (one ear for the whole game: whoever flies the sixtieth now hears it)
 export class Sixty extends Holm {
-  constructor(...a) { super(...a); wantBehind('bellows')?.catch?.(() => {}); const w = this.was; this.K = null; this.omen = null; this.shown = !!w; this.gone0 = new Set(w?.gone ?? []); this.parts = w?.parts ?? 0; this.pay = w?.pay ?? 0; this.dodged = w?.dodged ?? 0; this.wearT = 0; this.helpT = 0; this.theirs = new Set(); this.down1 = false; who = this; this._send(); this._far(); }
+  constructor(...a) { super(...a); wantBehind('bellows')?.catch?.(() => {}); const w = this.was; this.K = null; this.omen = null; this.shown = false; this.gone0 = new Set(w?.gone ?? []); this.parts = w?.parts ?? 0; this.pay = w?.pay ?? 0; this.dodged = w?.dodged ?? 0; this.wearT = 0; this.helpT = 0; this.theirs = new Set(); this.down1 = false; who = this; this._send(); this._far(); }
   _far() { const O = this.thing('bellows'); if (O) { O.more = 1; O.hide = false; O.wake = 0; } }
-  _send() { const Q = behind('bellows'), C = this.C, w = this.was; if (!Q?.bellows || this.K) return; this.K = Q.bellows(C); if (w && w.phase !== 0 && w.up !== false) { C.spawnBellows?.({ film: false, gone: [...this.gone0] }); this.shown = true; } }
+  _send() { const Q = behind('bellows'), C = this.C, w = this.was; if (!Q?.bellows || this.K) return; this.K = Q.bellows(C); void w; }          // (taken up again, it's step() that sends it: what's kept is the part before)
   _news(k, d) { if (this.phase < 0) return; if (k === 'down') this.down1 = true; else if (k === 'breath' && d?.full && this.phase === 2 && this.pt > 22) this.once('t70Now', 7, 0, 4); else if (k === 'rises') this.heat && (this.heat.v = 0); }
   count(...kinds) { const K = this.K; let n = 0; if (K) for (const e of K.slots) if (kinds.includes(e.fort?.kind) && !K.left[e.fortI]) n++; return n; }
   begin(n) {
