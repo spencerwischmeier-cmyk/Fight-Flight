@@ -31,7 +31,7 @@ export const REDBURN = {
     { goal: 'Keep it off the Rows', plan: 'Keep the lava off the huts', mood: 'boss', objective: { type: 'job' }, at: { ...F(1700, 100), y: 520, toward: F(-100, -2450) }, start: { toast: 'They blew the west bank', say: 'v63Blew' }, done: { toast: 'It\'s shut' }, rest: 0.6 },
     { goal: 'Break the last gate', plan: 'Both winches of the last gate', mood: 'boss', objective: { type: 'job' }, at: { ...F(1500, -300), y: 480, toward: F(400, -2760) }, start: { toast: 'Two winches hold it', say: 'a63Last' }, done: { toast: 'All three' }, rest: 4 },
   ],
-  plan: () => ({ centre: [200, 200], span: 8200, aims: ['0.0', '1.0', '2.0', '2.1', '3.0'], lines: [
+  plan: () => ({ centre: [300, 2600], span: 13000, aims: ['0.0', '1.0', '1.1', '1.2', '2.0'], lines: [
     [{ t: 0, ...me([p2(F(3300, 6500)), p2(F(2450, 1500)), p2(F(1700, -600))], 420), look: { at: p2(F(2000, 1500)), d: 1.3, yaw: 14, pitch: 28 } }],
     [{ t: 0.05, side: 'goal', ring: { at: p2(F(2700, -700)), r: 380, name: 'Number Three' }, look: { at: p2(F(1700, -1200)), d: 0.8, yaw: -16, pitch: 34 } }, { t: 0.4, side: 'goal', ring: { at: p2(F(1900, -1880)), r: 380, name: 'Number Two' } }, { t: 0.65, side: 'friend', ring: { at: p2(F(-600, -1500)), r: 380, name: 'The Rows' } }],
     [{ t: 0, side: 'goal', ring: { at: p2(F(1150, -3060)), r: 380, name: 'Number One' }, look: { at: p2(F(700, -2400)), d: 0.9, yaw: 20, pitch: 32 } }, { t: 0.4, ...foe('cargo', 2, 'They want it shut', p2(F(2300, -3200)), p2(F(1050, -1750)), 0) }, { t: 0.6, ...pal('cargo', 1, 'Nobody gets burned here', p2(F(-600, -1500)), p2(F(-500, -1450)), 0) }],
@@ -73,7 +73,7 @@ export class RedBurn extends Holm {
     const R = this.thing('rows'); R?.people?.(1);
     if (n === 0) { this.thing('gates')?.reset?.(); this.lava?.reset?.(); this.thing('works')?.whole?.(); if (!this.wing) { this.wing = this.C.spawnFriends?.(1, { bearing: -55, distance: 180, hold: 3, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } } }
     // (from a checkpoint: what has burned already has burned)
-    if (n >= 2 && !this.runs.three) this._done(2); if (n >= 3 && !this.runs.two) this._done(1);
+    if (n >= 2 && !this.runs.three) { this._done(2); this.gone3 = Math.max(this.gone3, 1); } if (n >= 3 && !this.runs.two) { this._done(1); this.gone3 = Math.max(this.gone3, 2); }
     if (n >= 4 && !this.drops[0]) { this.put('rows1', (CRAGS[0].s - 24) / (longOf('rows1') + 40)); this.thing('gates')?.bank?.(0, 1); this.thing('gates')?.crag?.(0, 1); this.drops[0] = { t: 99, j: 0 }; this.put('rows2', (CRAGS[1].s - 24) / (longOf('rows2') + 40)); this.thing('gates')?.bank?.(1, 1); this.thing('gates')?.crag?.(1, 1); this.drops[1] = { t: 99, j: 1 }; }
     if (n <= 1 && !this.doors[2]) { this._gate(2, 'Gate three'); this._guns(3); this.m.words['Gate three'] = 'GATE'; }
     if (n === 2) { this._gate(1, 'Gate two'); this._guns(2); if (this.pick({ easy: 0, normal: 1, hard: 1 }) && !this.wrong) { const g = BANKS[1]; this.left = this.stand([{ kind: 'fuel', as: 'bank', ...F(g.x, g.z), y: g.y + 3, even: true, k: this._spec({ id: 'bank', name: 'West bank', many: 'banks', tag: 'NOT THIS', armour: this.pick({ easy: 90, normal: 90, hard: 90 }), score: 0, shy: () => 0.45 }) }])[0]; } }
