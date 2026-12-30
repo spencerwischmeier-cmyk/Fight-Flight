@@ -4,9 +4,9 @@
 // Three lanes lie side by side in it (v -49, 0, 49), each 45 m clear between columns. At five stations hammers forty metres wide come down in them, or a furnace stands there and the lane is shut. A hammer is either up (he goes under it) or down (he goes over it): there is always a way.
 //   beat(t)          where a hammer is at t seconds of its own time: { y: 1 up .. 0 down, on: 'up' | 'groan' | 'fall' | 'down' | 'lift' }: two seconds up, a groan, down, and slowly up again: 4.8 s in all
 //   hall             his place in it: { inside, s, v, h, deep }, what it does (`run` 0 to 1.6: how fast; `t`), `help` 0 to 1 (how much he is led), `slot`: the way through the next station { n, s, lane, high, v, h, sure } or null, `struck`: a hammer he has met (whoever reads it takes it away)
-import { LEVEL } from './charter-works-plan.js';
+import { LEVEL as LEVELS } from './charter-plan.js';
 const { abs, min, max, sign, sin, hypot, atan2, asin } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-export const LINE1 = { x0: -4500, x1: -2700, z: -7600, long: 1800, half: 75, high: 85, y: LEVEL };
+export const LINE1 = { x0: -4500, x1: -2700, z: -7600, long: 1800, half: 75, high: 85, y: LEVELS.overtime };
 export const LANES = [-49, 0, 49], WIDE = 40, THICK = 14, HEAD = 26, LOW = 8, HIGH = 46, TOP = 74;          // (a hammer: how wide, how thick along the hall, how high its head is; its underside down and up; the lowest beam under the roof)
 export const MIDS = { low: 27, high: 54 };          // where he is in the middle of the way, under one that is up and over one that is down
 // what stands in each lane of each station (from its north side to its south): a number: a hammer, and when in the beat it begins (0 to 1); 'shut': a furnace from the floor to the roof; null: nothing
@@ -27,11 +27,19 @@ export function rest() { hall.run = 0.7; hall.help = 0; hall.slot = null; hall.s
 const B = {};
 // the hall goes on by dt seconds. near: { s, v, way (1 east, -1 west), speed }: whoever is flying in it; a hammer keeps still for the last second before he is there, so that what he saw is what he meets
 export function tick(dt, near = null) {
-  hall.t += dt * hall.run; for (const c of CRANES1) { const k = ((hall.t / c.secs + c.at) % 2 + 2) % 2; c.v = 52 * sin((k < 1 ? k : 2 - k) * Math.PI - Math.PI / 2); }
+  hall.t += dt * hall.run;
+  // (what a crane carries is drawn aside when he comes straight at it: seen, and never quite in the way)
+  for (const c of CRANES1) { const k = ((hall.t / c.secs + c.at) % 2 + 2) % 2; let to = 52 * sin((k < 1 ? k : 2 - k) * Math.PI - Math.PI / 2); if (near) { const left = (c.s - near.s) * near.way; if (left > -30 && left < near.speed * 1.6) { const d = c.v - near.v; if (abs(d) < 30) to = c.v + sign(d || 1) * 26; else to = c.v; } } c.v = clamp(c.v + clamp(to - c.v, -34 * dt, 34 * dt), -58, 58); }
+  const S = near ? hall.slot : null;
   for (const h of HAMMERS) {
-    const own = h.own ??= 0; let go = dt * hall.run; const now = beat(h.phase + own, B);
+    const own = h.own ??= 0; let go = dt * hall.run; const now = beat(h.phase + own, B), up = now.on === 'up' || now.on === 'groan';
     if (hall.still) { if (now.on === 'up') go = 0; else go = max(go, dt * 0.6); }          // (switched off: each goes up once more and stays there)
-    else if (near) { const left = (h.s - near.s) * near.way, secs = left / max(60, near.speed); if (left > -26 && secs < 1.15) { if (now.on === 'up' || now.on === 'groan') go = min(go, max(0, now.t < 2.45 ? 2.45 - now.t : 0)); else if (now.on === 'down') go = min(go, max(0, 3.98 - now.t)); } }
+    else if (near) {
+      const left = (h.s - near.s) * near.way, secs = left / max(60, near.speed), his = S?.sure && S.n === h.n && S.lane === h.lane; if (left > -26 && (secs < 1.15 || his)) {
+        if (his && S.high) { if (up) go = max(go * 1.4, now.t < 2.0 && secs < 1.3 ? dt * 5 : 0); else if (now.on === 'down') go = min(go, max(0, 3.98 - now.t)); else if (now.on === 'lift') go *= 2.2; } else if (his) { if (up) go = min(go, max(0, 1.98 - now.t)); else go = max(go * 1.4, secs < 1.3 ? dt * 3 : 0); }
+        else if (up) go = min(go, max(0, now.t < 2.45 ? 2.45 - now.t : 0)); else if (now.on === 'down') go = min(go, max(0, 3.98 - now.t));
+      }
+    }
     h.own = own + go; const b = beat(h.phase + h.own, B); if (b.on !== h.on) { h.was = h.on; h.on = b.on; h.news = b.on; } h.y = b.y; h.left = b.left / max(0.2, hall.run);
   }
 }
