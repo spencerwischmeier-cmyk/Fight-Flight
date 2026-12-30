@@ -6,7 +6,6 @@ import { LINES } from './mission-lines.js';
 import { SPEAKERS } from './mission-rivals.js';
 import { JOBS } from './mission-act2.js';
 import { LINES_SEVEN, CLOSING_SEVEN } from './mission-lines-7.js';
-import { stub, Stub } from './mission-stub-7.js';
 
 // ---- 61 Rush Hour: LAND
 import { RUSHHOUR, RushHour } from './mission-rushhour.js';

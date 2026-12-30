@@ -15,7 +15,7 @@ export const THECROWN = {
   brief: ['a80Brief1', 'v80Brief2', 't80Brief3'],
   expect: 'Six Needles stand in the streets: it\'s dark there and nothing locks, so shoot their claws with your gun. Then its lenses, while they shine. Then shoot the lids off its jars.',
   suits: { by: 'turn', text: 'One that turns tight between houses and has a good gun.' },
-  lives: 3, par: 400, ranks: { S: 12400, A: 9800, B: 6200, easy: { S: 9900, A: 7800, B: 4900 }, hard: { S: 15200, A: 12200, B: 7700 } },
+  lives: 3, par: 400, ranks: { S: 11400, A: 9200, B: 6200, easy: { S: 9600, A: 7800, B: 4900 }, hard: { S: 12600, A: 10600, B: 7700 } },
   hints: { down: 'Do what the words across the picture say, right away. Down in the streets most of it can\'t touch you.' },
   goal: { island: 'The Halo', reach: 2600 },
   start: { at: { ...H(-1500, 4600), y: 760, toward: H(-1100, -2800) } },

@@ -38,10 +38,10 @@ export const SKY = {
     gap: { dark: 0.95, light: 1.5, over: 0.92, haze: 0.62, top: 9, torn: 0.15, wide: [70, 200], pale: [0.95, 0.90, 1.05], deep: [1.03, 1.0, 1.0] },
     cloud: { kind: 'few', lift: 900, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.78, to: 1.02, family: 0.3, open: [MID - 1000, MID + 500, 16000] } },
   // 64: evening, and it comes down in sheets: a slate-blue lid, and over downtown the whole city's lamps on it from below, orange
-  downpour: { el: 28, az: 250, E0: 2.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.62, tint: [0.80, 0.82, 1.00], lift: 0.5, sunTint: [0.070, 0.068, 0.072], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.62, 0.60, 0.70], air: 1.7, damp: 1.1,
-    water: [0.018, 0.018, 0.021], glint: 0.6, sea: [0.55, 0.05], under: [1, 0, 0], cloudSun: 1.0, cloudAmb: 1.0, landSun: 1.0, landAmb: 14, env: 3.8, caps: NONE, trails: 0, ice: 0, lamps: 1, rains: 1, warm: 0.8, calm: 1,
-    gap: { dark: 0.86, light: 1.15, over: 0.72, haze: 0.42, top: 8, torn: 0.3, wide: [190, 220], pale: [1.55, 0.86, 0.52], deep: [0.96, 0.97, 1.08] },
-    cloud: { kind: 'storm', lift: -480, dense: 1, fill: 0.5, billow: 0.95, ragged: 0.05, drift: 7, clear: -0.08, whole: 0.10, cover: 1, thick: [0.12, 0.18], towers: [0.86, 0.97], tall: 0.6, thin: LAMPLIT, glow: 3.4 } },
+  downpour: { el: 28, az: 250, E0: 1.55, mie: 1.1, ms: 1.6, dust: 0, sat: 0.62, tint: [0.70, 0.84, 1.14], lift: 0.4, sunTint: [0.070, 0.068, 0.072], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.52, 0.60, 0.78], air: 1.7, damp: 1.1,
+    water: [0.018, 0.018, 0.021], glint: 0.6, sea: [0.55, 0.05], under: [1, 0, 0], cloudSun: 0.9, cloudAmb: 0.9, landSun: 1.0, landAmb: 21, env: 5.4, caps: NONE, trails: 0, ice: 0, lamps: 1, rains: 1, warm: 0.8, calm: 1,
+    gap: { dark: 0.86, light: 0.95, over: 0.70, haze: 0.42, top: 8, torn: 0.3, wide: [190, 220], pale: [0.92, 0.80, 0.80], deep: [0.86, 0.96, 1.16] },
+    cloud: { kind: 'storm', lift: -480, dense: 1, fill: 0.5, billow: 0.95, ragged: 0.05, drift: 7, clear: -0.08, whole: 0.10, cover: 1, thick: [0.12, 0.18], towers: [0.86, 0.97], tall: 0.6, thin: LAMPLIT, glow: 1.3 } },
   // 65: the last hour of sun, straight down the cross streets from the west: long shadows, every west wall on fire
   goldenhour: { el: 7, az: 262, E0: 18, mie: 0.9, ms: 1.55, dust: 0.45, dustTo: [1.24, 0.94, 0.86], belt: 0.7, sat: 1.10, tint: [0.98, 0.95, 1.02], sunTint: [1.30, 0.86, 0.55], disc: 300, stars: 0, air: 0.95, landSun: 1.35, landAmb: 1.9, env: 2.7, caps: NONE, under: [0, 0, 0.7],
     water: [0.010, 0.038, 0.060], glint: 1, sea: [0.55, 0], trails: 0.8, ice: 0.2, flakes: 0.8, veil: [0.48, 0.74, 0.38, 0.84], veilK: 0.42, veilTint: [1.10, 0.90, 0.88], cloudSun: 1.35, cloudAmb: 1.0, lamps: 0.45,
@@ -83,6 +83,6 @@ Object.assign(SKY, { overcast: SKY.leaden, night: SKY.festival, dawn: SKY.rushho
 const G = (of, more) => ({ ...GRADES[of], ...more });
 Object.assign(GRADES, {
   rushhour: G('dawn', { exposure: 0.84, meter: 0.24, black: 0.055, power: 0.95, sat: 1.0, others: 0.85, ink: 0.3 }), goldenhour: G('dusk', { exposure: 0.80, meter: 0.17, black: 0.040, power: 0.90, sat: 1.02 }), highdawn: G('dawn', { exposure: 0.80, meter: 0.24, black: 0.045, power: 0.94, sat: 1.02 }), openmorning: G('dawn', { exposure: 0.82, meter: 0.22, black: 0.050, power: 0.93, sat: 1.0 }),
-  festival: G('night', { exposure: 0.80, black: 0.012, power: 0.84, sat: 0.95, dull: 0.12, others: 1.15 }), downpour: G('night', { exposure: 0.76, black: 0.015, power: 0.84, sat: 1.0, dull: 0.12, others: 1.15 }), candlepower: G('night', { exposure: 0.80, black: 0.015, power: 0.88, sat: 0.60, dull: 0.55, shade: [0.72, 0.94, 1.30], others: 1.25 }),
+  festival: G('night', { exposure: 0.80, black: 0.012, power: 0.84, sat: 0.95, dull: 0.12, others: 1.15 }), downpour: G('night', { exposure: 0.86, black: 0.015, power: 0.84, sat: 1.0, dull: 0.12, others: 1.15 }), candlepower: G('night', { exposure: 0.80, black: 0.015, power: 0.88, sat: 0.60, dull: 0.55, shade: [0.72, 0.94, 1.30], others: 1.25 }),
   crownnight: G('night', { exposure: 0.80, black: 0.012, power: 0.84, sat: 0.98, dull: 0.12, others: 1.15 }), crownmorning: G('dawn', { exposure: 0.82, meter: 0.20, black: 0.045, power: 0.90, sat: 1.02 }), leaden: G('overcast', { exposure: 0.70, meter: 0.42, black: 0.060, power: 0.94 }), seafog: G('dawn', { exposure: 0.72, meter: 0.34, black: 0.050, power: 0.96, sat: 0.94 }),
 });
