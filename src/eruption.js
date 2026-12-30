@@ -39,7 +39,7 @@ export const QUIET = { high: 1500, slow: 42, wind: 17, hold: 30, r0: 175, grow: 
 const _q = {}, BY = { name: 'Old Smoke', kills: 0, pos: { x: 0, y: 0, z: 0 } };
 export class Volcano {
   constructor() { this.heightAt = () => 0; this.world = null; this.ears = []; this.vent = { ...SMOKE }; this.wind = WIND; this.quiet = 1; this.seed = 5; this.t = 0; this.reset(); }
-  reset() { this.blows = []; this.bombs = []; this.fountains = []; this.curtains = []; this.jets = []; this.bolts = []; this.steams = this.steams?.filter(s => s.stays) ?? []; this.hits = []; this.hot = 0; this.version = (this.version ?? 0) + 1; this.nextBolt = 0; this.quiet = 1; this.mine = false; this.safe = false; this.burnt = 0; this.passed = 0; }
+  reset() { this.blows = []; this.bombs = []; this.fountains = []; this.curtains = []; this.jets = []; this.bolts = []; this.steams = this.steams?.filter(s => s.stays) ?? []; this.hits = []; this.hot = 0; this.version = (this.version ?? 0) + 1; this.nextBolt = 0; this.glim = null; this.quiet = 1; this.mine = false; this.safe = false; this.burnt = 0; this.passed = 0; }
   _rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
   on(f) { this.ears.push(f); return () => { this.ears = this.ears.filter(g => g !== f); }; }
   tell(what, thing) { for (const f of this.ears) f(what, thing); }
@@ -72,6 +72,8 @@ export class Volcano {
   // a column of steam or smoke that stands (the lava running into the sea, a chimney, a wreck of the ground): { x, z, y, high, r0, pale (0.05 black to 0.9 white), k (how much), wind }; stays: over the end of a flight too
   steam(o) { const s = { pale: 0.85, k: 1, high: 420, slow: 26, wind: 11, hold: 16, r0: 60, grow: 0.22, spread: 0.12, heat: 0, stays: false, seed: this._rnd(), t0: this.t, t1: 1e9, life: 70, ...o, y: o.y ?? Math.max(0, this.heightAt(o.x, o.z)) }; s.end = () => { s.t1 = Math.min(s.t1, this.t); }; this.steams.push(s); this.version++; return s; }
   jet({ x, z, wait = 4, high = 600, k = 1, r = 150 } = {}) { const j = { x, z, y: 0, wait, high, k, r, t0: this.t + wait, seed: this._rnd(), swelled: false, blown: false, gone: false }; this.jets.push(j); if (this.jets.length > 12) this.jets.shift(); this.tell('swell', j); return j; }
+  // light inside the cloud, no bolt to be seen: { x, y, z } its middle, k how bright
+  sheet(x, y, z, k = 0.5) { this.glim = { x, y, z, k, t0: this.t }; }
   bolt(a, b) { const s = { a: { ...a }, b: { ...b }, t0: this.t, seed: this._rnd() }; this.bolts.push(s); if (this.bolts.length > 4) this.bolts.shift(); this.tell('bolt', s); return s; }
 
   // ---- how deep in it he is
