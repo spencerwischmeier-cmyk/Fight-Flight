@@ -46,10 +46,10 @@ export class Seventy extends Halcyon {
   begin(n) {
     this.wearT = 0; this.helpT = 0; this.helped = 0;
     if (n === 0) { this.after3(7.5, () => this.once('b80Last', 7, 0, 9)); }
-    if (n === 1) { this.after3(this.pick({ easy: 46, normal: 36, hard: 34 }), () => this._roofs(this.pick({ easy: 1, normal: 2, hard: 2 }))); this.after3(this.pick({ easy: 999, normal: 100, hard: 92 }), () => this._roofs(this.pick({ easy: 1, normal: 1, hard: 2 }))); this.after3(this.pick({ easy: 40, normal: 56, hard: 64 }), () => this._two()); this.after3(66, () => this.once('t80Speed', 5, 0, 9)); }
+    if (n === 1) { this.after3(this.pick({ easy: 46, normal: 36, hard: 34 }), () => this._roofs(this.pick({ easy: 1, normal: 2, hard: 2 }))); this.after3(this.pick({ easy: 999, normal: 100, hard: 92 }), () => this._roofs(this.pick({ easy: 1, normal: 1, hard: 2 }))); this.after3(this.pick({ easy: 40, normal: 56, hard: 64 }), () => this._two()); this.after3(66, () => this.once('t80Speed', 5, 0, 16)); }
     if (n === 1 || n === 3) this.after3(n > 1 ? 1 : 30, () => { try { this.tell.scenery?.()?.prepareSky?.('crownmorning', true); } catch (e) { /* it comes a little later, then */ } });          // (the sunrise is worked out a little a frame while he fights: it has to be there the moment the ring goes into the bay)
     if (n === 2) { this.after3(19, () => this.once('x80Inside', 6, 0, 9)); this.after3(this.pick({ easy: 20, normal: 34, hard: 60 }), () => this._two()); this.after3(this.pick({ easy: 999, normal: 40, hard: 24 }), () => this._roofs(2)); }
-    if (n === 3) { this.after3(15, () => this.once('v80Labels', 6, 0, 9)); this.after3(this.pick({ easy: 22, normal: 27, hard: 34 }), () => this._jaybird()); this.after3(58, () => this.once('v80Twelfth', 5, 0, 12)); this.after3(74, () => this.once('t80Roofs', 5, 0, 12)); }
+    if (n === 3) { this.after3(15, () => this.once('v80Labels', 6, 0, 9)); this.after3(this.pick({ easy: 22, normal: 27, hard: 34 }), () => this._jaybird()); this.after3(58, () => this.once('v80Twelfth', 6, 0, 12)); this.after3(74, () => this.once('t80Roofs', 6, 0, 12)); }
     if (n === 4) { this.C.friends?.forEach?.(f => { if (f.alive) f.after = 'jets'; }); }
   }
   // theirs, over the roofs: they can lock whoever is above them, and nobody in the streets
@@ -57,14 +57,16 @@ export class Seventy extends Halcyon {
   // Ember Two comes when it has been going on for a while
   _two() { if (this.winged) return; this.winged = true; const l = this.C.spawnFriends?.(1, { bearing: 170, distance: 1100, hold: 4, quiet: true }) ?? []; l.forEach(f => { f.name = 'Ember Two'; f.hp = f.maxHp = 700; f.after = 'jets'; }); if (l.length) { this.tell.toast('Ember Two is here', 'good'); this.once('w80Two', 6, 0.3, 9); } this.mates = [...(this.mates ?? []), ...l]; }
   // ...and in the counting room, out of nowhere, two mirror-bright jets
-  _jaybird() { if (this.jay || this.C.player.dead) return; const l = this.C.spawnFriends?.(2, { bearing: 200, distance: 1000, hold: 4, quiet: true }) ?? []; if (!l.length) return; this.jay = l; l.forEach((f, i) => { f.name = i ? 'Jaybird\'s brother' : 'Jaybird'; f.hp = f.maxHp = 900; f.after = 'jets'; }); this.jayT = 0; this.tell.toast('Two bright jets: Jaybird', 'good'); this.once('j80Hi', 8, 0.2, 9); this.once('w80Ask', 8, 4.4, 9); this.once('j80Free', 8, 7.0, 9); this.once('j80Once', 8, 9.6, 9); }
+  _jaybird() { if (this.jay || this.C.player.dead) return; const l = this.C.spawnFriends?.(2, { bearing: 200, distance: 1000, hold: 4, quiet: true }) ?? []; if (!l.length) return; this.jay = l; l.forEach((f, i) => { f.name = i ? 'Jaybird\'s brother' : 'Jaybird'; f.hp = f.maxHp = 900; f.after = 'jets'; }); this.jayT = 0; this.tell.toast('Two bright jets: Jaybird', 'good'); this.once('j80Hi', 8, 0.2, 14); this.once('w80Ask', 8, 4.4, 14); this.once('j80Free', 8, 7.0, 14); this.once('j80Once', 8, 9.6, 14); }          // (these four belong together: they wait rather than get lost)
   // she takes lids as well: one after a while whatever he does, more if he is slow (the last three are his)
   _pops(dt) { const K = this.K; if (!this.jay || K.phase !== 'open') return; this.jayT += dt; if (this.jayT < this.pick({ easy: 16, normal: 22, hard: 34 }) || K.lids > 7 || K.st.open < 0.5) return; const by = this.jay.find(f => f.alive); if (!by) return; this.jayT = this.pick({ easy: 4, normal: 2, hard: 0 }); const c = K.slots.at(-1), one = c.maxHp / 11; c.hp = Math.max(one * 3.05, c.hp - one); this.once('j80Pop', 6, 0.4, 8); this.tell.toast('Jaybird got a lid', 'good'); }
   // who is slow is helped: after a while in one step what is left of it wears thin, down to the one hit that is his
   _wear(dt, n) {
     const K = this.K, most = n === 1 ? this.pick({ easy: 55, normal: 95, hard: 160 }) : n === 2 ? this.pick({ easy: 45, normal: 80, hard: 140 }) : this.pick({ easy: 45, normal: 80, hard: 140 }); if (n < 1 || n > 3 || this.C.player.dead) return; this.wearT += dt; if (this.wearT < most) return; const k = dt * Math.min(3, 1 + (this.wearT - most) / 60), kind = n === 1 ? 'launcher' : n === 2 ? 'engine' : 'core';
-    for (const e of K.slots) if (K.left[e.fortI] && e.fort?.kind === kind) { const low = n === 3 ? 110 : 36, by = n === 3 ? 8 : 3.4; if (e.hp > low && (n < 3 || K.phase === 'open')) e.hp = Math.max(low, e.hp - by * k); }
+    for (const e of K.slots) if (K.left[e.fortI] && e.fort?.kind === kind) { const low = n === 3 && this.wearT < most + 40 ? 110 : 36, by = n === 3 ? 8 : 3.4; if (e.hp > low && (n < 3 || K.phase === 'open')) e.hp = Math.max(low, e.hp - by * k); }
   }
+  // (who goes round and round in there and never gets his nose on it: after a good while a friend takes the last lid. Not on Hard)
+  _last(n) { const K = this.K; if (n !== 3 || K.phase !== 'open' || K.st.open < 0.6 || this.C.player.dead || this.wearT < this.pick({ easy: 125, normal: 200, hard: 1e9 })) return; const by = this.jay?.find(f => f.alive) ?? this.mates?.find(f => f.alive), e = K.slots.at(-1); if (!by || e.hp > 120) return; this.C._kill(e, 'missile', by); this.tell.toast(`${by.name} got the last lid`, 'good'); }
   // ...and when it goes on too long Ember Two takes one himself (it is not on his account)
   _mates(dt, n) {
     if (n < 1 || n > 2 || !this.winged || this.helped >= 2 || this.wearT < (n === 1 ? this.pick({ easy: 70, normal: 110, hard: 190 }) : this.pick({ easy: 60, normal: 95, hard: 160 })) || (this.helpT -= dt) > 0) return; const by = this.mates?.find(f => f.alive), K = this.K, C = this.C; if (!by) return;
@@ -82,11 +84,11 @@ export class Seventy extends Halcyon {
       this.shown = true; if (to > 1) for (let i = 0; i < 6; i++) this.gone0.add(i); if (to > 2) for (let i = 6; this.gone0.size < 12; i++) this.gone0.add(i); if (to < 4) this.C.spawnCrown?.({ film: false, gone: [...this.gone0] }); else { this.down1 = true; const O = this.thing('crown'); if (O) O.show = 'none'; } }
     for (let i = 0; i < K.slots.length; i++) if (K.left[i] === false && !this.gone0.has(i)) { this.gone0.add(i); if (!this.theirs.has(i)) { this.parts++; this.pay += K.slots[i].k?.score ?? 300; } }
     const S1 = game.boss?.b, was = this.blowOn; this.blowOn = S1 ?? null; if (was && !S1 && P.damage <= (this.dmg0 ?? 0) + 12) this.dodged++; if (S1 && !was) this.dmg0 = P.damage;
-    const falling = K.phase === 'falling' || (K.phase === 'none' && this.pt > 3) || this.down1, at0 = K.step ?? 0; this._wear(dt, n); this._mates(dt, n); if (n === 3) this._pops(dt); if (n < 4 && !falling) this._near(dt, K, P);
+    const falling = K.phase === 'falling' || (K.phase === 'none' && this.pt > 3) || this.down1, at0 = K.step ?? 0; this._wear(dt, n); this._mates(dt, n); if (n === 3) { this._pops(dt); this._last(n); } if (n < 4 && !falling) this._near(dt, K, P);
     if (n === 1) {
       f.total = 6; f.done = Math.min(6, this.count('launcher')); f.complete = f.done >= 6 || at0 > 0 || falling;
       // (Dispatch says the way to the one he goes for, once for each)
-      const t = this.C.target; if (t?.own === K && t.fortI < 6 && t !== this.told && !game.boss?.film && this.pt > 3) { this.told = t; this.wayT = 1.2; } if (this.told && (this.wayT = (this.wayT ?? 0) - dt) < 0 && this.wayT > -1) { this.wayT = -2; if (this.C.target === this.told && this.told.dist > 700) this.once(SITE[this.told.fortI][2], 6, 0, 8); }
+      const t = this.C.target; if (t?.own === K && t.fortI < 6 && t !== this.told && !game.boss?.film && this.pt > 3) { this.told = t; this.wayT = 1.2; } if (this.told && (this.wayT = (this.wayT ?? 0) - dt) < 0 && this.wayT > -1) { this.wayT = -2; if (this.C.target === this.told && this.told.dist > 700) this.once(SITE[this.told.fortI][2], 6, 0, 10); }
     } else if (n === 2) { f.total = 6; f.done = Math.min(6, this.count('engine')); f.complete = f.done >= 6 && K.phase === 'open' || at0 > 1 && K.phase === 'open' || falling; }
     else if (n === 3) { f.total = 11; f.done = Math.min(11, K.lids ?? 0); f.complete = falling; }
     else this._morning(dt, f, K);
