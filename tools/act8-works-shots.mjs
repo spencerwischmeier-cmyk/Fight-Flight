@@ -2,7 +2,8 @@
 import { ACT_EIGHT } from '../src/mission-act8.js';
 import { flying, whole } from './act8shots.mjs';
 export const SKIES = Object.fromEntries(ACT_EIGHT.map(m => [m.id, m.sky]));
-const pics = (id, n, step, first = 1) => Array.from({ length: n }, (_, i) => [{ pass: i ? step : first }, { pic: `${id}${String(i).padStart(2, '0')}`, k: 8 }]).flat();
+// (K: frames really drawn before each picture: a camera that eases over needs a second of them)
+const pics = (id, n, step, first = 1, K = step > 1.5 ? 70 : 8) => Array.from({ length: n }, (_, i) => [{ pass: Math.max(0.05, (i ? step : first) - (K > 8 ? K / 60 : 0)) }, { pic: `${id}${String(i).padStart(2, '0')}`, k: K }]).flat();
 const SHOTS = {
   train: [{ begin: ['loose-change'] }, { until: flying }, { pilot: true }, ...pics('train', 12, 3.4, 7)],
   cut: [{ begin: ['loose-change'] }, { until: flying }, { pilot: true }, { until: ['J.T && J.T.last > 1', 60, 'the first is loose'] }, ...pics('cut', 15, 0.45, 0.2)],
