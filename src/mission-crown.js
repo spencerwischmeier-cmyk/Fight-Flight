@@ -88,7 +88,7 @@ export class Seventy extends Halcyon {
     if (n === 1) {
       f.total = 6; f.done = Math.min(6, this.count('launcher')); f.complete = f.done >= 6 || at0 > 0 || falling;
       // (Dispatch says the way to the one he goes for, once for each)
-      const t = this.C.target; if (t?.own === K && t.fortI < 6 && t !== this.told && !game.boss?.film && this.pt > 3) { this.told = t; this.wayT = 1.2; } if (this.told && (this.wayT = (this.wayT ?? 0) - dt) < 0 && this.wayT > -1) { this.wayT = -2; if (this.C.target === this.told && this.told.dist > 700) this.once(SITE[this.told.fortI][2], 6, 0, 10); }
+      const t = this.C.target, e = t?.own === K && t.fortI < 6 ? t : null; this.wayQ = (this.wayQ ?? 8) - (game.boss?.film ? 0 : dt); if (e !== this.told) { this.told = e; this.wayT = 1.2; } if (e && (this.wayT -= dt) < 0 && this.wayQ < 0 && e.dist > 700 && !this.heard.has(SITE[e.fortI][2])) { this.wayQ = 7.5; this.once(SITE[e.fortI][2], 7, 0, 8); }          // (wayQ: not before the first words are said, nor two of them on each other's heels)
     } else if (n === 2) { f.total = 6; f.done = Math.min(6, this.count('engine')); f.complete = f.done >= 6 && K.phase === 'open' || at0 > 1 && K.phase === 'open' || falling; }
     else if (n === 3) { f.total = 11; f.done = Math.min(11, K.lids ?? 0); f.complete = falling; }
     else this._morning(dt, f, K);

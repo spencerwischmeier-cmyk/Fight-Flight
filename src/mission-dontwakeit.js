@@ -33,10 +33,10 @@ export const DONTWAKE = {
     { goal: 'Down in the streets', plan: 'Stay under the roofs, out to the bay', mood: 'boss', objective: { type: 'job' }, at: { ...H(-1500, -2450), y: 330, toward: H(-1500, 600) }, done: { toast: 'You\'re out from under it' }, rest: 0 },
     { goal: 'Out in the open', plan: false, mood: 'city', objective: { type: 'job' }, at: { ...H(-600, -2800 + 3600), y: 1200, toward: H(-600, 5200) } },
   ],
-  plan: () => ({ centre: [-1700, -700], span: 9000, aims: ['0.0', '1.0', '2.0', '2.0'], lines: [
+  plan: () => ({ centre: [-1700, -700], span: 9000, aims: ['0.0', '1.0', '2.0', '2.1'], lines: [
     [{ t: 0, side: 'goal', ring: { at: p2(H(...M)), r: 900, name: 'The Halo' }, look: { at: p2(H(...M)), d: 1.2, yaw: -30, pitch: 26 } }],
     [{ t: 0.05, ...me([p2(H(-600 - 3900, -2800 - 1600)), p2(H(-600 - 930, -2800 + 130)), ...[1, 2, 3, 5].map(i => p2(H(-600 + LOOKS[i][0], -2800 + LOOKS[i][2])))], 2700), draws: 4, look: { at: p2(H(...M)), d: 0.7, yaw: 40, pitch: 40 } }],
-    [{ t: 0.05, side: 'goal', beacon: { at: p2(H(...M)), r: 200 }, look: { at: p2(H(...M)), d: 0.6, yaw: 120, pitch: 24 } }],
+    [{ t: 0.05, side: 'goal', beacon: { at: p2(H(...M)), r: 200 }, look: { at: p2(H(...M)), d: 0.6, yaw: 120, pitch: 24 } }, { t: 0.4, ...me([p2(H(-900, -2900)), p2(H(-1500, -1900)), p2(H(-1500, -300)), p2(H(-1450, 600))], 260), draws: 3 }],
   ] }),
   *ahead(C) { if (C?.jet) yield* readyCrown(); },
 };
@@ -67,10 +67,11 @@ export class Wake extends Halcyon {
     for (const q of this.lamps) { const [w, r, y, mid, swing, quick, tilt] = q.L, a = (mid + swing * Math.sin(t * quick + w)) * D, e = (tilt + 5 * Math.sin(t * quick * 0.7 + w)) * D; this.at0(Math.sin(w * D) * r, y, -Math.cos(w * D) * r, q.p); q.d.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); q.k = 1.7 * this.lampK; if (quiet) continue; _v.subVectors(P, q.p); const s = _v.dot(q.d); if (s > 30 && s < 900 && _v.addScaledVector(q.d, -s).length() < 14 + 0.055 * s) lit = true; }
     if (O) O.lamps = this.awake && this.lampK < 0.05 ? null : this.lamps; this.inLight = lit; if (lit) this.once('w76Lamps', 8, 0, 4); return lit;
   }
+  // (what the others have to say about the jars waits for "Too loud")
   // how much noise he makes: the throttle, his guns, the wind on him when he's too quick; and being seen counts as much
   _hears(dt) {
     const F = game.flight, P = this.C.player, K = this.pick({ easy: 0.30, normal: 0.44, hard: 0.60 }); if (!F || P.dead) return; const shot = Math.max(0, this.shots - (P.ammo ?? 0)); this.shots = P.ammo ?? 0; let n = 0; const push = clamp((F.spool ?? F.boost ?? 0), 0, 1); if (push > 0.12) n += K * push; if (shot) n += 0.9; if (F.speed > 255) n += 0.12 * (F.speed - 255) / 30; const lit = this._lamps(dt); if (lit) n += K * 0.95;
-    this.noise = clamp(this.noise + (n > 0 ? n : -0.075) * dt, 0, 1); this.loudT = n > 0.2 ? this.loudT + dt : 0; if (this.loudT > 0.8 && this.noise > 0.45 && !lit) this.once('a76Loud', 8, 0, 4); if (this.calmT > 0) { this.calmT -= dt; this.noise = Math.min(this.noise, 0.5); }
+    this.noise = clamp(this.noise + (n > 0 ? n : -0.075) * dt, 0, 1); this.loudT = n > 0.2 ? this.loudT + dt : 0; if (this.loudT > 0.8 && this.noise > 0.45 && !lit) { if (this.once('a76Loud', 9, 0, 8) && this.sixT != null && this.sixT < 9.8) this.sixT -= 4.4; } if (this.calmT > 0) { this.calmT -= dt; this.noise = Math.min(this.noise, 0.5); }
     if (this.noise >= 1) { this.stirs++; this.noise = 0.25; this.calmT = 6; this.tell.boom?.(P.pos, 1, 'hullGroan'); game.haptics?.pulse?.(0.7, 0.3, 900); game.rig?.knock?.(0.008); if (this.stirs > 2) { this.facts.failed = 'woken'; return; } this.tell.toast(this.stirs === 1 ? 'It stirs. Hold still' : 'Once more and it\'s awake', 'bad'); if (this.stirs === 1) this.once('a76Stirs', 9, 0.4, 7); else this.once('a76Again', 9, 0.4, 7); }
   }
   // a glider: what his turns cost him is halved, or he'd pay for every look twice
@@ -84,8 +85,8 @@ export class Wake extends Halcyon {
   step(dt, n) {
     moreCrown(); const f = this.facts, P = this.C.player, F = game.flight; if (this.awake) this.wakeT += dt; this._air(dt); this._glides(n < 2 && !this.awake && !P.dead);
     if (n < 2) {
-      this._hears(dt); this.sure = this.awake ? null : this.noise; if (f.failed) return; if (this.hold > 0) this.hold -= dt; const q = this.hold > 0 ? null : LOOKS[this.i]; f.total = n === 0 ? 0 : 6; f.done = Math.min(6, this.i); if (q && !P.dead) { this.at0(q[0], q[1], q[2], _w); const d = _w.distanceTo(P.pos), R = this.pick({ easy: 185, normal: 150, hard: 125 }); if (n === 0) f.far = Math.max(0, this.far(_w) - 100); if (this.i === 0 && d < 1700) this.once('v76Hello', 7, 0, 6); if (d < R) { this.i++; if (this.noise < 0.3) this.clean++; game.sound?.beep?.(660 + 60 * this.i, 0.10, 0.10); this.tell.toast(this.i < 6 ? `Got it: ${6 - this.i} to go` : 'Eleven little lights', 'good'); this.once(q[3] === 'v76Six' ? 'v76Eleven' : q[3], 8, 0.2, 9); if (this.i === 5) { this.once('v76Six', 8, 4.4, 9); this.hold = 7; } if (this.i === 6) this._last(); } }
-      if (n === 0) { f.complete = this.i > 0 || this.far(this.at0(0, 0, 0, _v)) < 1000; } else { f.complete = !!this.awake; if (this.sixT != null) { this.sixT += dt; if (this.sixT > 7.1) this.once('w76Cities', 7, 0, 7); if (this.sixT > 9.8) this.once('e76Dock', 9, 0, 6); if (this.sixT > 16.3) this.once('a76Wakes', 9, 0, 6); if (this.sixT > 19.2) this._wakes(); } } return;
+      this._hears(dt); this.sure = this.awake ? null : this.noise; if (f.failed) return; if (this.hold > 0) this.hold -= dt; const q = this.hold > 0 ? null : LOOKS[this.i]; f.total = n === 0 ? 0 : 6; f.done = Math.min(6, this.i); if (q && !P.dead) { this.at0(q[0], q[1], q[2], _w); const d = _w.distanceTo(P.pos), R = this.pick({ easy: 185, normal: 150, hard: 125 }); if (n === 0) f.far = Math.max(0, this.far(_w) - 100); if (this.i === 0 && d < 1700) this.once('v76Hello', 7, 0, 6); if (d < R) { this.i++; if (this.noise < 0.3) this.clean++; game.sound?.beep?.(660 + 60 * this.i, 0.10, 0.10); this.tell.toast(this.i < 6 ? `Got it: ${6 - this.i} to go` : 'Eleven little lights', 'good'); this.once(q[3] === 'v76Six' ? 'v76Eleven' : q[3], 8, 0.2, 9); if (this.i === 5) { this.once('v76Six', 8, 4.4, 9); this.hold = 7; this.t5 = this.t; } if (this.i === 6) this._last(); } }
+      if (n === 0) { f.complete = this.i > 0 || this.far(this.at0(0, 0, 0, _v)) < 1000; } else { f.complete = !!this.awake; if (this.sixT != null) { this.sixT += dt; if (this.sixT > 7.1) this.once('w76Cities', 8, 0, 10); if (this.sixT > 9.8) this.once('e76Dock', 9, 0, 6); if (this.sixT > 16.3) this.once('a76Wakes', 9, 0, 6); if (this.sixT > 19.2) this._wakes(); } } return;
     }
     this.sure = null; const O = this.at0(0, 0, 0, _v), r = this.far(O), under = P.pos.y < this.hy - 260;
     if (n === 2) {
@@ -100,7 +101,7 @@ export class Wake extends Halcyon {
     if (O) O.lamps = L.map((q, i) => { const c = (this.cones ??= [])[i] ??= {}; c.p = q.p; c.d = q.d; c.long = q.long; c.wide = q.wide; c.k = q.k0; return c; }); if (off && L[0].k0 < 0.03 && O) O.lamps = null;
     if (lit && !P.dead && !(P.invuln > 0)) { if ((this.burnT = (this.burnT ?? 0) - dt) <= 0) { this.burnT = 0.25; this.C._hurt?.(this.pick({ easy: 1.2, normal: 2.2, hard: 3.4 }), 'gun'); if (!this.told9) { this.told9 = true; this.tell.toast('Out of its light: get down', 'bad'); } } }
   }
-  _last() { this.sixT = 0; }
+  _last() { this.sixT = Math.min(0, this.t - (this.t5 ?? -99) - 11.2); }          // (whoever is there before she has said all of it: the rest waits as long)
   _wakes() { if (this.awake) return; this.awake = 1; this.wakeT = 0; this.once('a76Wakes', 9, 0, 6); const P = this.C.player; this.tell.boom?.(P.pos, 1, 'crownDescends'); game.haptics?.pulse?.(1, 1, 1200); game.rig?.hit?.(0.04); try { this.tell.scenery?.()?.changeSky?.('openmorning', 12); } catch (e) { /* as it was */ } }
   // down there four million people look up: five seconds from the Rond, the thing bare over the roofs
   _look() { const G = game.boss; if (!G?.glimpse) return; const e = this.eye9 ??= new THREE.Vector3(), a = this.at9 ??= new THREE.Vector3(); this.world(860, -2050, 26, e); this.world(-420, -2800, 1130, a); try { G.glimpse({ s: 5.5, eye: e, at: a, fov: 66 }); } catch (x) { /* no page */ } }

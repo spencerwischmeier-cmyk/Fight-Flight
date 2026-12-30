@@ -22,7 +22,7 @@ for (const k of ENEMY_KINDS) { const g = buildEnemyShape(k), c = g.userData.cast
 for (const id of ['sf26', 'vg31', 'cj3', 'cd33', 'gw34']) { await wantShape(id); const g = buildFriendMid(id), c = castersOfCraft(buildAircraft(id, { plain: true }).paint, g); g.computeBoundingBox(); const why = inside(c, g.boundingBox.clone().expandByScalar(0.6)); check(`${id}: read off its outlines, wings, tail and body`, !why && c.sheets.length >= 3 && c.tubes.length === 1, why || JSON.stringify(c.sheets.length)); }
 
 const names = new Set(); for (const f of ['pairs.js', 'mission-hardfrost.js']) for (const m of fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8').matchAll(/name: '([^']+)'[^}]*?paint: '#/g)) names.add(m[1]);
-check('every named ace has a coat of his own', names.size >= 8 && [...names].every(n => LIVERY[n]), [...names].filter(n => !LIVERY[n]).join()); check('and no two the same pattern', new Set(Object.values(LIVERY).map(l => l[0])).size === Object.keys(LIVERY).length);
+check('every named ace has a coat of his own', names.size >= 8 && [...names].every(n => LIVERY[n]), [...names].filter(n => !LIVERY[n]).join()); check('and no two the same pattern', (L => new Set(L.map(([, l]) => l[0])).size === L.length)(Object.entries(LIVERY).filter(([n]) => !/^(Jaybird|Her brother)$/.test(n))));      // (Jaybird and her brother wear one pattern in two colors, and never meet him whose it is)
 { const t = livery('Gannet', [1, 1, 1]); check('it travels with his colour, nose and all', t.length === 3 && t.coat[3] === 1.5 && t.nose.length === 3); }
 
 // an island of its own: a round hill in the sea, on a grid as the game's are
