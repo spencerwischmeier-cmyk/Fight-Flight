@@ -85,9 +85,12 @@ const RADIO = {
   // (the second act's)
   evensong: [400, 2950, 2.9, 0.68, 1650],         // the other side's controller: a desk like Sundial's, further off, a room behind it
   courier: [640, 2600, 4.0, 0.52, 1900],          // a small jet's, tinny and close
+  dispatch: [280, 3500, 1.5, 0.74, 1500],         // the traffic desk of Halcyon: a good old microphone, a room full of screens
+  broker: [150, 4400, 0.7, 0.76, 1000],          // he pays for a clean line: close, warm, no crackle
+  jaybird: [500, 3000, 2.8, 0.62, 2000],          // a small fast jet's
   commodore: [210, 2700, 1.9, 0.82, 900],         // a ship's bridge: low, and much room round it
 };
-const ROOM = { wren: [0.13, 0.16], evensong: [0.052, 0.2], commodore: [0.075, 0.34] };      // what comes back of a voice: how late, how much (the gorge's walls, a room, a bridge of steel)
+const ROOM = { dispatch: [0.04, 0.14], wren: [0.13, 0.16], evensong: [0.052, 0.2], commodore: [0.075, 0.34] };      // what comes back of a voice: how late, how much (the gorge's walls, a room, a bridge of steel)
 // Some takes came out of the studio louder or softer than their fellows: each of these is brought to within 2 dB of the middle of its speaker's (tools/cliplab.mjs voice), or of the effect's best take
 const EVEN = { 'crewcheer-1': 3, 'tooldrop-1': 1.4, 'tooldrop-2': 2, 'tooldrop-3': 0.75, 'tooldrop-4': 2.1, 'flagrope-1': 1.3, 'tannoy-3': 1.15, 'crewshout-3': 1.25, 'flak-2': 2.2, 'flak-3': 3, 'graze-2': 2, 'rattle-2': 1.8, 'scrape-2': 1.7, 'boomfar-1': 1.5, 'debris-1': 1.6, 'bigboom-2': 1.5, 'boomb-2': 1.6, 'touchdown-2': 1.3,
   'mobjective-1a': 1.3, 'mobjective-2a': 1.5, 'm2armour-1a': 1.3, 'toclear-1a': 1.35, 'm9gap-1a': 1.35, 'chstreak1-1a': 1.3, 'chlow1-1a': 0.78, 'chstorm1-1a': 0.75, 'sbdown-1a': 0.62,
