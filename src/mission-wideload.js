@@ -51,7 +51,7 @@ const KIND = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), Q = {}, SIL = { gunRange: 0, flakRange: 0, mslRange: 0 };
 export class WideLoad extends Halcyon {
   constructor(...a) {
-    super(...a); this.hush.off = true; this.good = true; const w = this.was ?? {}; this.hull = w.hull ?? 100; this.sz = w.sz ?? FROM; this.sv = 20; this.leaf = w.leaf ?? 0; this.mast = w.mast ?? 0; this.things = []; this.sunk = w.sunk ?? 0; this.early = w.early ?? 0; this.hits = w.hits ?? 0; this.pins = []; this.film = 0; this.wait = 0; this.k = this.pick({ easy: 0.7, normal: 0.95, hard: 0.92 }); this.slow = this.pick({ easy: 1.35, normal: 1.12, hard: 1.15 }); this.luck = this.pick({ easy: 0.6, normal: 0.4, hard: 0.34 });
+    super(...a); this.hush.off = true; this.good = true; const w = this.was ?? {}; this.hull = w.hull ?? 100; this.sz = w.sz ?? FROM; this.sv = 20; this.leaf = w.leaf ?? 0; this.mast = w.mast ?? 0; this.things = []; this.sunk = w.sunk ?? 0; this.early = w.early ?? 0; this.hits = w.hits ?? 0; this.pins = []; this.film = 0; this.wait = 0; this.k = this.pick({ easy: 0.7, normal: 0.95, hard: 0.92 }); this.slow = this.pick({ easy: 1.35, normal: 1.12, hard: 1.2 }); this.luck = this.pick({ easy: 0.6, normal: 0.4, hard: 0.34 });
   }
   get S() { return this.tell.scenery?.() ?? {}; }
 

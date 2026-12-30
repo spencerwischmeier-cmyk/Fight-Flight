@@ -59,8 +59,8 @@ export class RushHour extends Halcyon {
   begin(n) {
     if (n === 0 && !this.wing) { this.wing = this.C.spawnFriends?.(1, { bearing: 62, distance: 180, hold: 14, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } this.after3(4.2, () => this.once('w71Wow', 5, 0, 3)); }
     if (n === 1) this._roofs();          // (nothing is marked while he first sees the city)
-    if (n === 1) { this.tell.beep?.(620, 0.12, 0.2); this.after3(3.6, () => this.once('t71Down', 9, 0, 9)); this.after3(31, () => this.once('t71Speed', 4, 0, 4)); }
-    if (n === 2) { for (const g of this.guns) if (!g.dead) this.sleep(g); this.after3(0.4, () => this._send()); this.after3(6.5, () => this.once('v71Eight', 9, 0, 8)); this.after3(11.5, () => this.once('t71Water', 9, 0, 9)); this.after3(17, () => this.once('w71Follow', 4, 0, 4)); }
+    if (n === 1) { this.tell.beep?.(620, 0.12, 0.2); this.after3(5.7, () => this.once('t71Down', 9, 0, 9)); this.after3(31, () => this.once('t71Speed', 7, 0, 5)); }
+    if (n === 2) { for (const g of this.guns) if (!g.dead) this.sleep(g); this.after3(0.4, () => this._send()); this.after3(6.5, () => this.once('v71Eight', 9, 0, 8)); this.after3(11.5, () => this.once('t71Water', 9, 0, 9)); this.after3(17.5, () => this.once('w71Follow', 5, 0, 8)); }
     if (n === 3) { this.tell.boom?.(this.world(-1500, -900, 60, _v), 1, 'cityHorns'); this.after3(2.2, () => this.once('t71Horns', 8, 0, 9)); this.after3(9.5, () => this.once('b71Bye', 7, 0, 8)); }
   }
   // four at a time, from the north down over the avenues, high enough to be seen against the sky
@@ -87,10 +87,10 @@ export class RushHour extends Halcyon {
     const f = this.facts, C = this.C, P = C.player, m = this.map(P.pos, _q), wet = shore(m.x, m.z) > 0; this.cab.on = false; this.where.on = false; if (P.dead) return;
     if (n === 0) {
       const d = m.z - 3850; f.far = Math.max(0, d); if (!this.under && Math.abs(d) < 60 && P.pos.y < 78 && m.x > -4900 && m.x < 1500) { this.under = true; this.tell.toast('Under the bridge', 'good'); }
-      if (m.z < 4700 && this.pt > 8) this.once('b71Hello', 8, 0, 9); f.complete = m.z < 2300 || this.pt > 60; return;
+      if (m.z < 4700 && this.pt > 9.6) this.once('b71Hello', 5, 0, 9); f.complete = m.z < 2300 || this.pt > 60; return;
     }
     if (n === 1) {
-      f.total = 4; const left = this.fallen(this.guns, g => { const k = 4 - this.guns.filter(q => !q.dead).length + 0; this.tell.toast('Roof cleared', 'good'); this.once(['', 't71Roof1', '', 't71Roof3'][k], 5, 0.6, 2.5); void g; }); f.done = 4 - left;
+      f.total = 4; const left = this.fallen(this.guns, g => { const k = 4 - this.guns.filter(q => !q.dead).length + 0; this.tell.toast('Roof cleared', 'good'); this.once(['', 't71Roof1', '', 't71Roof3'][k], 6, 0.6, k === 3 ? 8 : 3); void g; }); f.done = 4 - left;
       for (const g of this.guns) if (!g.dead) this.sleep(g, P.pos.y < g.y + 22);
       const over = P.pos.y > 300 && m.z < -500 && m.z > -5600 && m.x > -3900 && m.x < 1300; this.highT = over ? this.highT + dt : Math.max(0, this.highT - dt); if (over && this.highT > 3) { this.once('t71High', 7, 0, 6); if (!this.toldHigh) { this.toldHigh = true; this.tell.toast('Too high: below the roofs they can\'t see you', 'warn'); } }
       if (m.z < -550 && P.pos.y < 200) this.low += dt; this._drive(dt, m); f.complete = left === 0 && this.pt > 4; if (f.complete) this.once('t71Roofs', 8, 0.4, 7); return;
@@ -108,7 +108,7 @@ export class RushHour extends Halcyon {
   kill(e, how) {
     super.kill(e, how); const i = this.eight.indexOf(e); if (i < 0 || e.counted) return; e.counted = true; if (how === 'friend') return;      // (what Ember Two does is not on his bill)
     const m = this.map(e.pos, {}), wet = shore(m.x, m.z) > -30;
-    if (wet) { this.splash++; this.tell.toast('Splash', 'good'); if (this.splash === 1) this.once('t71Splash', 6, 0.5, 4); } else { this.fell++; this.tell.toast('That came down in the streets', 'bad'); this.once(this.fell === 1 ? 't71Land' : 't71Land2', 7, 0.3, 5); }
+    if (wet) { this.splash++; this.tell.toast('Splash', 'good'); if (this.splash === 1) this.once('t71Splash', 6, 0.5, 7); } else { this.fell++; this.tell.toast('That came down in the streets', 'bad'); this.once(this.fell === 1 ? 't71Land' : 't71Land2', 7, 0.3, 5); }
   }
   points(put, n) {
     const P = this.C.player, W = this.m.words; if (n <= 0) { const p = this.world(-1650, 3780, 0, _v); W.Bridge = 'UNDER'; put(p.x, 48, p.z, 'Bridge'); return; }
