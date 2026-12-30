@@ -65,8 +65,8 @@ void main() {
   else if (kind > 4.5) { alb = vTint * (0.75 + 0.4 * wash) * (1.0 - 0.18 * sin(vWall.x * 9.0) * smoothstep(0.5, 0.1, w.x * vGrid.x)); }
   else {                                                                              // ---- a wall with windows
     float row = floor(c.y), col = floor(c.x); vec2 g = c - vec2(col, row), n = TILES[layer]; bool glassy = fi == 0 || fi >= 8 && fi < 12; float cs = seed * 251.0 + floor(N.x * 2.0 + 0.5) * 3.0 + floor(N.z * 2.0 + 0.5) * 7.0;
-    vec2 d1 = H2(vec2(row, cs)), pick; if (fi == 6) pick = vec2(floor(H1(vec2(col, cs)) * 4.0) - col, floor(mod(H1(vec2(col, cs + 3.0)) * 4.0 + row, 4.0))); else pick = floor(d1 * n);
-    vec2 at = vec2((c.x + pick.x) / n.x, (pick.y + 1.0 - g.y) / n.y); vec3 pic = textureGrad(uFronts, vec3(at, float(layer)), dFdx(vec2(c.x, -c.y)) / n, dFdy(vec2(c.x, -c.y)) / n).rgb; pic *= pic; float lum = dot(pic, vec3(0.3, 0.55, 0.15));
+    vec2 d1 = H2(vec2(row, cs)), pick; if (fi == 6) pick = vec2(floor(H1(vec2(col, cs)) * 4.0) - col, floor(mod(H1(vec2(col, cs + 3.0)) * 4.0 + row, 4.0))); else pick = wm > 0.28 ? vec2(0.0, mod(row, n.y)) : floor(d1 * n);      // (small in the picture the photograph is left whole: thrown anew for every floor it was a crawl of dots)
+    vec2 at = vec2((c.x + pick.x) / n.x, (wm > 0.28 && fi != 6 ? -c.y : pick.y + 1.0 - g.y) / n.y); vec3 pic = textureGrad(uFronts, vec3(at, float(layer)), dFdx(vec2(c.x, -c.y)) / n, dFdy(vec2(c.x, -c.y)) / n).rgb; pic *= pic; float lum = dot(pic, vec3(0.3, 0.55, 0.15));
     vec4 q = PANES[layer]; if (fi == 8) q = vec4(0.012, 0.988, 0.012, 0.985); else if (fi == 9) q = vec4(0.02, 0.98, 0.012, 0.88); else if (fi == 10) q = vec4(0.0, 1.0, 0.18, 0.72); else if (fi == 11) q = vec4(0.16, 1.0, 0.0, 0.93); else if (fi == 12) q = vec4(0.30, 0.70, 0.22, 0.70);
     if (fi == 12 && H1(vec2(col, row) + cs) < 0.25) q = vec4(0.12, 0.88, 0.02, 0.72);
     float pane = cover1(g.x, q.x, q.y, w.x) * cover1(g.y, q.z, q.w, w.y), door = clamp((6.2 - vWall.y) / max(fwidth(vWall.y), 0.02) + 0.5, 0.0, 1.0) * step(vMid.z, 14.0) * step(30.0, vMid.w);
