@@ -177,7 +177,7 @@ const MAKE = {
     return out; },
   // house over house up the hill: rows along it, bent as the hill is
   * terraces() { const r = dice(7006), out = []; lanes.terraces = [];
-    for (let j = 0; j < 62; j++) { if (j % 4 === 0) yield; let x = 3500 + 90 * r(); const z0 = -6260 - j * 100; while (x < 10500) { const w = 24 + 34 * r(), a = 0.16 * Math.sin(x / 900 + j * 0.05) + 0.05 * Math.sin(x / 310), z = z0 + 210 * Math.cos(x / 1300) - 60; x += w; if (r() < 0.86 && z > -12500) { const l = fit({ q: 'terraces', x, z, w, d: 9 + 5 * r(), a }, 20, 16); if (l && quarterAt(l.x, l.z) === 5) { l.seed = r(); l.kind = 'terrace'; l.high = 9 + 9 * r(); out.push(l); } } x += w + (r() < 0.2 ? 34 : 12); } }
+    for (let j = 0; j < 62; j++) { if (j % 4 === 0) yield; let x = 3500 + 90 * r(); const z0 = -6260 - j * 100; while (x < 10500) { const w = 24 + 34 * r(), a = 0.16 * Math.sin(x / 900 + j * 0.05) + 0.05 * Math.sin(x / 310), z = z0 + 210 * Math.cos(x / 1300) - 60; x += w; if (r() < 0.74 && z > -12500) { const l = fit({ q: 'terraces', x, z: z + 30 * (r() - 0.5), w: w * (0.6 + 0.4 * r()), d: 9 + 5 * r(), a: a + 0.10 * (r() - 0.5) }, 20, 16); if (l && quarterAt(l.x, l.z) === 5) { l.seed = r(); l.kind = 'terrace'; l.high = 9 + 9 * r(); out.push(l); } } x += w + (r() < 0.2 ? 34 : 12); } }
     return out; },
   * greenhead() { const r = dice(7007), out = []; lanes.greenhead = [];
     for (let z = -5900; z < 1900; z += 150) for (let x = -12500; x < -8500; x += 150) { if (r() < 0.45) continue; const l = fit({ q: 'greenhead', x: x + 90 * r(), z: z + 90 * r(), w: 9 + 9 * r(), d: 7 + 5 * r(), a: r() * 3.14 }, 40, 12); if (!l || quarterAt(l.x, l.z) !== 6) continue; l.seed = r(); l.kind = 'villa'; l.high = 7 + 5 * r(); out.push(l); }
