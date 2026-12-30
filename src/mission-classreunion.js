@@ -93,7 +93,7 @@ export class Reunion extends Charterlands {
   }
   // the place off his wing, in his own turn (after Thorn in src/mission-moments.js)
   _sits(S, dt) {
-    const C = this.C, e = S.e, f = C.flight, P = C.player; S.t += dt; e.dist = e.pos.distanceTo(P.pos); e.cooldown = 9; e.truce = true; if (!f) return; const side = S.id === 'rime' ? -1 : 1, tall = (game.camera?.aspect ?? 2) < 1, off = this.phase < 4 ? 95 : tall ? 20 : 31, back = this.phase < 4 ? 60 : tall ? -72 : -13;          // (on a phone held upright they fly ahead of him, or they'd be out of the picture)
+    const C = this.C, e = S.e, f = C.flight, P = C.player; S.t += dt; e.dist = e.pos.distanceTo(P.pos); e.cooldown = 9; e.truce = true; if (!f) return; const side = S.id === 'rime' ? -1 : 1, tall = (game.camera?.aspect ?? 2) < 1, off = this.phase < 4 ? 95 : tall ? 17 : 31, back = this.phase < 4 ? 60 : tall ? -26 : -13;          // (on a phone held upright they fly ahead of him, or they'd be out of the picture)
    
     if (S.gone) { const w = Math.min(1, S.t / 1.4); _a.copy(S.way); _g.set(e.pos.x + _a.x * 2000, e.pos.y + 250, e.pos.z + _a.z * 2000); C._fly(e, _g, e.turn * 1.2, 340, dt); void w; return; }
     _a.copy(P.pos).addScaledVector(f.right, side * off).addScaledVector(f.forward, -back).addScaledVector(f.up, 5); const low = this.land(_a.x, _a.z) + 30; _a.y = Math.max(_a.y, low); const W = S.v ??= P.vel.clone(), w = S.at ??= _a.clone(); if (dt > 0 && w.distanceToSquared(_a) < 8100) { _b.subVectors(_a, w).multiplyScalar(1 / dt); W.lerp(_b, 1 - Math.exp(-dt * 9)); } w.copy(_a); _a.sub(e.pos); const l = _a.length(), close = clamp(1 - (l - 60) / 240), v = Math.min(240, l * (0.5 + close * 0.9)); _a.multiplyScalar(v / (l || 1)).add(W);
