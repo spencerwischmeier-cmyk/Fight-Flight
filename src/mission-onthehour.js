@@ -122,11 +122,14 @@ export class OnTheHour extends Holm {
   }
   // four seconds from beside the mountain: what he brought there, and what came up under it. He flies on by himself meanwhile, and nothing can happen to him
   _show(Q, got) {
-    const B = this.tell.boss?.(); if (!B?.glimpse || this.C.player.dead) return; const m = new THREE.Vector3(); for (const p of got) m.add(p); m.multiplyScalar(1 / got.length); let x = m.x - Q.x, z = m.z - Q.z; const l = Math.hypot(x, z) || 1; x /= l; z /= l; const P = this.C.player.pos, s = -z * (P.x - Q.x) + x * (P.z - Q.z) > 0 ? -1 : 1;          // (from the side he isn't on)
-    const eye = new THREE.Vector3(Q.x + x * 500 - z * s * 2500, 0, Q.z + z * 500 + x * s * 2500); eye.y = Math.max(this.land(eye.x, eye.z) + 160, VENT[2] + 330); this.film = { t: 0, at: new THREE.Vector3(Q.x + x * 260, VENT[2] + 420, Q.z + z * 260), y: VENT[2] + 420 }; if (!B.glimpse({ s: 4.4, eye, at: this.film.at, fov: 50 })) this.film = null;
+    const B = this.tell.boss?.(); if (!B?.glimpse || this.C.player.dead) return; const m = new THREE.Vector3(), v = new THREE.Vector3(); let k = 0; for (const b of this.big) if (b.doomed && !b.dead && b.e.alive) { m.add(b.e.pos); v.add(b.e.vel); k++; } if (!k) return; m.multiplyScalar(1 / k); v.multiplyScalar(1 / k); void got;
+    // (beside the nearest of them and a little past it, so that they come toward the picture and the mountain stands behind them)
+    let x = m.x - Q.x, z = m.z - Q.z; const l = Math.hypot(x, z) || 1; x /= l; z /= l; const P = this.C.player.pos, s = -z * (P.x - Q.x) + x * (P.z - Q.z) > 0 ? -1 : 1, eye = new THREE.Vector3(m.x + v.x * 1.1 + x * 560 - z * s * 330, 0, m.z + v.z * 1.1 + z * 560 + x * s * 330); eye.y = Math.max(this.land(eye.x, eye.z) + 90, m.y - 70);
+    this.film = { t: 0, at: new THREE.Vector3(), Q, m, v }; this._aims(); if (!B.glimpse({ s: 4.4, eye, at: this.film.at, fov: 56 })) this.film = null;
   }
+  _aims() { const F = this.film, u = Math.min(F.t, 1.6), k = 0.62 * smooth(4.0, 1.0, F.t); F.at.set(F.Q.x + (F.m.x + F.v.x * u - F.Q.x) * k, VENT[2] + 250 + 420 * smooth(0.4, 4.4, F.t), F.Q.z + (F.m.z + F.v.z * u - F.Q.z) * k); F.at.y += (F.m.y - F.at.y) * k; }
   step(dt, n) {
-    if (this.film) { const F = this.film; F.t += dt; F.at.y = F.y + 330 * smooth(0.5, 4.4, F.t); if (F.t > 5) this.film = null; }
+    if (this.film) { const F = this.film; F.t += dt; this._aims(); if (F.t > 5) this.film = null; }
     const f = this.facts, all = WAYS[n].length; this.V.mine = true; if (!this.thing('volcano')) this.V.update(dt); this._clock(dt); let left = 0; for (const b of this.big) { if (b.dead) continue; if (!b.e.alive) { b.dead = true; this.count++; if (!b.taken && !b.doomed) this.shot = (this.shot ?? 0) + 1; continue; } if (b.dropped && this.far(b.e.pos) > 7000) { b.dead = true; this.C.remove?.(b.e); this.count++; continue; } if (!b.dropped) left++; }
     f.total = all; f.done = all - left; const baited = this.big.filter(b => !b.dead && b.state === 'bait').length; this.baited = baited;
     if (!this.told1 && this.C.player.fired && this.big.some(b => !b.dead && b.e.hp < b.e.maxHp - 1)) { this.told1 = true; this.tell.toast('That hardly scratched him', 'info'); this.once('w66Scratch', 6, 0.3, 7); }
