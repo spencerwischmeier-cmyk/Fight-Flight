@@ -320,7 +320,7 @@ export class MissionRun {
       if (p.failed) return this._end(false, p.failed);
       if (!p.complete) return;
       this.io.resupply?.();
-      if (ph.done) this.io.notice?.({ kind: 'good', ...ph.done });
+      if (ph.done) this.io.notice?.({ kind: 'good', ...ph.done, ...(facts?.job?.said ? { say: null } : null) });      // (said: the job has spoken the part's last words itself, so the plain call would only make the next part's first words wait)
       this.st = null;
       if (this.phase >= m.phases.length - 1) return this._end(true, 'won');
       if (ph.friends && !st.home && !ph.friends.stay) this.io.friendsHome?.();       // wingmen are a phase's own: they leave as it ends, unless told to `stay`

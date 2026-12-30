@@ -533,7 +533,7 @@ const drawn = () => (game.jet?.scene ? behind('act2') : null);
 // And what a mission of the second act may do (src/mission-act2.js).
 const jobbed = {
   ship: () => (ship && game.carrier?.pos ? game.carrier : null), north: m => drawn()?.putNorth?.(m) ?? null, lamps: on => game.scenery?.north?.lamps?.(on), boss: () => game.boss, hunted, hunt: h => { hunt = h; },          // (hunt: a great ship of the class's own, counted as the Nightwharf is: src/mission-longnight.js)
-  raft: (at, bare) => drawn()?.putRaft(at, bare) ?? null, beams: n => drawn()?.putLamps(n) ?? null, targets: () => targets, boost: () => game.flight?.boost ?? 0, beaten: () => RIVALS.filter(r => saved[r.id]?.cleared), leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a),
+  raft: (at, bare) => drawn()?.putRaft(at, bare) ?? null, beams: n => drawn()?.putLamps(n) ?? null, targets: () => targets, boost: () => game.flight?.boost ?? 0, beaten: () => RIVALS.filter(r => saved[r.id]?.cleared), leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a), unsay: key => game.sound?.unsay?.(key) ?? false,
   toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape), harbour: () => game.scenery?.harbour, base: () => game.scenery?.base, scenery: () => game.scenery, wrap, noLeaks: () => { ui.leakBox.hidden = true; },
   narrow: () => globalThis.innerWidth < globalThis.innerHeight, bolt: (x, y, z) => game.scenery?.storm?.strikeOn?.(x, y, z), convoy: () => drove, rival: () => rival, level: (x, z) => (game.scenery?.heightAt ? levelSpot(game.scenery.heightAt, x, z, 420, {}) : null), boom: (pos, gain, name = 'bigBoom') => game.sound?.play?.(name, { pos, gain, ref: 1800 }),
 };

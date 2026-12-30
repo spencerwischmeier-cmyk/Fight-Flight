@@ -1192,6 +1192,8 @@ export class Sound {
   }
 
   // Stop the radio and the gun at once: the sortie is over.
+  // A line that was asked for and no longer holds (he has turned to another target since) is taken back while it still waits. Somebody who is talking already finishes.
+  unsay(key) { const n = this.radio.queue.length; this.radio.queue = this.radio.queue.filter(q => q.key !== key); return this.radio.queue.length < n; }
   hush() {
     if (!this.ctx) return;
     this._cut(this.radio); this._cut(this.cockpit); this.radio.queue.length = 0; this.cockpit.queue.length = 0; this._gunStop(); for (const q of this.late) q.name = ''; this.places.clear();
