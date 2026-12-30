@@ -20,7 +20,7 @@ export const DONTWAKE = {
   checkpoints: true, brief: ['v76Brief1', 'a76Brief2', 't76Brief3'],
   expect: 'Your engine\'s at idle: nose down for speed, nose up for height. The throttle, your gun and its lamps wake it. Six marks, then out through the bottom and into the streets.',
   suits: { by: 'turn', text: 'A light one that turns tight and is slow to fall out of the sky.' },
-  lives: 4, par: 190, ranks: { S: 5050, A: 4400, B: 3600, easy: { S: 4050, A: 3500, B: 2800 }, hard: { S: 5250, A: 4500, B: 3700 } }, worth: {},
+  lives: 4, par: 190, ranks: { S: 5150, A: 4400, B: 3600, easy: { S: 4150, A: 3500, B: 2800 }, hard: { S: 5250, A: 4500, B: 3700 } }, worth: {},
   whys: { woken: 'It woke up with you inside' }, hints: { woken: 'Dive to get your speed back, not the throttle. Go around its lamps.', down: 'Stay a little farther from the iron. When it wakes, go straight down and don\'t stop.' },
   bar: 'Noise', barOnly: true, words: { Gallery: 'LOOK', Spires: 'LOOK', Needle: 'LOOK', Eye: 'LOOK', Mouth: 'LOOK', Middle: 'LOOK INSIDE', Around: 'AROUND', Down: 'DOWN', 'The avenue': 'IN HERE', 'The bay': 'OUT' },
   goal: { island: 'The Halo', reach: 6000 },
