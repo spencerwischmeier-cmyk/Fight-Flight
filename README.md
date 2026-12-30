@@ -1,7 +1,7 @@
 # Fight Flight
 
 An arcade air-combat game for phones, in the style of Ace Combat 7. You fly one of forty-four invented aircraft over the
-ocean, its mountain islands and harbor towns and six more countries, through clouds you can hide in and weather that turns
+ocean, its mountain islands and harbor towns and seven more countries, through clouds you can hide in and weather that turns
 while you fight. One is yours from the start, some can be bought with credits, and the rest are won: three in every act, and
 others with medals. There is a campaign of eighty missions in eight acts, each in a country of its own (home
 islands, a snowy north, desert canyons, a jungle river delta, high mountains, volcano islands, a great city on a bay, and the autumn plains round the enemy's own capital) and each with a giant waiting at its end. Beside it: extras, six rivals to

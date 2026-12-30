@@ -6,7 +6,6 @@ import { LINES } from './mission-lines.js';
 import { SPEAKERS } from './mission-rivals.js';
 import { JOBS } from './mission-act2.js';
 import { LINES_EIGHT, CLOSING_EIGHT } from './mission-lines-8.js';
-import { stub, Stub } from './mission-stub-8.js';
 
 // ---- 71 Front Door: LAND
 import { FRONTDOOR, FrontDoor } from './mission-frontdoor.js';

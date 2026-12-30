@@ -1,0 +1,91 @@
+[
+ {
+  "area": "home",
+  "sky": "dusk",
+  "name": "home-b",
+  "over": 45,
+  "off": 480,
+  "down": -1,
+  "from": 190,
+  "at": [
+   1381,
+   -2245
+  ]
+ },
+ {
+  "area": "north",
+  "sky": "night",
+  "name": "north-b",
+  "over": 45,
+  "off": 380,
+  "down": -3,
+  "from": 262,
+  "at": [
+   25501,
+   -19969
+  ]
+ },
+ {
+  "area": "desert",
+  "sky": "dusk",
+  "name": "desert-a",
+  "over": 120,
+  "off": 2600,
+  "down": 1,
+  "from": 90,
+  "near": "The Organ"
+ },
+ {
+  "area": "delta",
+  "sky": "dusk",
+  "name": "delta-b",
+  "over": 28,
+  "off": 360,
+  "down": 0,
+  "from": 100,
+  "at": [
+   2700,
+   8780
+  ]
+ },
+ {
+  "area": "peaks",
+  "sky": "lantern",
+  "name": "peaks-a",
+  "over": 160,
+  "off": 1100,
+  "down": -2,
+  "from": 200,
+  "near": "The Harp"
+ },
+ {
+  "area": "fire",
+  "sky": "dusk",
+  "name": "fire-b",
+  "over": 60,
+  "off": 800,
+  "down": -1,
+  "from": 150,
+  "near": "Hammer Quay"
+ },
+ {
+  "area": "city",
+  "sky": "festival",
+  "name": "city-c",
+  "over": 45,
+  "off": 650,
+  "down": -2,
+  "from": 190,
+  "near": "The Pier"
+ },
+ {
+  "area": "charter",
+  "sky": "goldenend",
+  "name": "charter-b",
+  "over": 45,
+  "off": 430,
+  "down": -1,
+  "from": 84,
+  "near": "Tuppence"
+ }
+]

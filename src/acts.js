@@ -30,7 +30,7 @@ export const ACTS = [
   { act: 5, id: 'peaks', boss: 'The Stairkeeper', name: 'The Highstair', country: 'The Highstair', line: 'One road, one railway, and the dams that light the factories. Thin air, and no room to turn.', missions: CARDS_FIVE, closing: [], ready: true },
   { act: 6, id: 'fire', boss: 'The Bellows', name: 'Smokeholm', country: 'Smokeholm', line: 'What the factories were making stands among the volcanoes, nearly finished.', missions: CARDS_SIX, closing: [], ready: true },
   { act: 7, id: 'city', boss: 'The Crown', name: 'Halcyon', country: 'Halcyon', line: 'A city of four million who never signed anything. We come to keep it standing.', missions: CARDS_SEVEN, closing: [], ready: true },
-  { act: 8, id: 'charter', boss: 'The Countinghouse', name: 'The Charterlands', country: 'The Charterlands', line: 'Their own country. Most of the people in it are tired of this as well.', missions: CARDS_EIGHT, closing: [], ready: false },
+  { act: 8, id: 'charter', boss: 'The Countinghouse', name: 'The Charterlands', country: 'The Charterlands', line: 'Their own country. Most of the people in it are tired of this as well.', missions: CARDS_EIGHT, closing: [], ready: true },
 ];
 // The fourth act and those after it are not there when the game starts: the lists know their missions as small cards (src/act4-cards.js), and everything else of the act, its phases, classes and radio, is fetched with the
 // first of its briefings and laid into the same cards. `whole(4)`: a promise of the act with all of it; `lateOf(id)`: that promise while a mission is only a card yet, else null.
