@@ -4,6 +4,7 @@
 import { lieOf } from './charter-shape.js';
 import { PARISHES, PARISH, PN, TURNS, ROADS, RAILS, VILLAGES, hash, woods, SPOKES, PARADE, BASE, outOf, fieldAt } from './charter-plan.js';
 import { FIELD_GLSL } from './charter-forest.js';
+import { SIGNET_SHADE } from './charter-shade.js';
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, f = v => Number(v).toFixed(1);
 
 /** how much of each of its four grounds: open country (fields), what people have built over, rock, wood */
@@ -11,8 +12,10 @@ export function ground(x, z, h, slope, out) {
   const g = lieOf(x, z); out[0] = out[1] = out[2] = out[3] = 0; if (g.built) { out[1] = 1; return; }
   const wood = g.wood > 0.4 ? 1 : g.wood > 0.05 ? 0.4 : 0, rock = wood ? 0 : smooth(0.75, 1.1, slope) * smooth(150, 320, h); out[3] = wood; out[2] = rock * (1 - wood); out[0] = 1 - wood - out[2];
 }
+// (four numbers for a shader without three.js: this file runs in the threads too)
+const v4 = () => ({ x: 0, y: 0, z: 0, w: 0, isVector4: true, set(x, y, z, w) { this.x = x; this.y = y; this.z = z; this.w = w; return this; }, toArray(a = [], o = 0) { a[o] = this.x; a[o + 1] = this.y; a[o + 2] = this.z; a[o + 3] = this.w; return a; } });
 /** the sky's frost on it (77) and how it stands with the wind: set by charter.js */
-export const UNIFORMS = { uParish: { value: null }, uNearPar: { value: null }, uKinds: { value: null }, uWays8: { value: null }, uFrost8: { value: 0 }, uWind8: { value: { x: 1, y: 0 } } };
+export const UNIFORMS = { uParish: { value: null }, uNearPar: { value: null }, uKinds: { value: null }, uWays8: { value: null }, uFrost8: { value: 0 }, uWind8: { value: { x: 0, y: 0 } }, uSign8: { value: [v4(), v4(), v4()] }, uSignIs8: { value: [v4(), v4(), v4()] }, uSignWord: { value: null }, uSigShade: { value: null }, uSigShadeOn: { value: 0 } };
 
 export function* maps(kit) {
   const { THREE } = kit, hang = (name, d, w, h, type, look) => { const t = new THREE.DataTexture(d, w, h, look === 'one' ? THREE.RedFormat : THREE.RGBAFormat, type ?? THREE.UnsignedByteType), l = look === 'soft'; t.minFilter = l ? THREE.LinearFilter : THREE.NearestFilter; t.magFilter = l ? THREE.LinearFilter : THREE.NearestFilter; t.generateMipmaps = false; t.unpackAlignment = 1; t.needsUpdate = true; kit.use(t); UNIFORMS[name].value = t; kit.land.lend.renderer?.initTexture?.(t); };
@@ -35,7 +38,19 @@ export function* maps(kit) {
 const v3 = c => `vec3(${c.map(v => Number(v).toFixed(4)).join(', ')})`;
 //                      stubble                barley                 plough                 winter green           pasture                maize                  pumpkins               meadow                 orchard
 export const TONES = [[0.215, 0.143, 0.060], [0.270, 0.148, 0.026], [0.050, 0.027, 0.017], [0.030, 0.070, 0.017], [0.062, 0.076, 0.022], [0.125, 0.064, 0.021], [0.090, 0.052, 0.020], [0.094, 0.100, 0.031], [0.056, 0.064, 0.020], [0.058, 0.050, 0.018]];
-const PARS = FIELD_GLSL + /* glsl */`
+const SIGN_GLSL = /* glsl */`
+uniform vec4 uSign8[3], uSignIs8[3]; uniform sampler2D uSignWord;
+// what people have mown and laid out: charter-signs.js
+void sign8(vec2 land, float fine, inout vec3 c) {
+  for (int i = 0; i < 3; i++) { vec4 s8 = uSignIs8[i]; if (s8.x <= 0.0) continue; vec2 d = land - uSign8[i].xy; float L = s8.x; if (dot(d, d) > L * L * 1.25) continue; vec2 q = vec2(dot(d, uSign8[i].zw), dot(d, vec2(-uSign8[i].w, uSign8[i].z))); float px = max(0.3, 0.8 * wide8); int k = int(s8.z + 0.5);
+    if (k == 0) { float shaft = min(0.13 * L - abs(q.y), min(q.x + L, 0.36 * L - q.x)), head = min(((L - q.x) * 0.60 - abs(q.y)) * 0.857, q.x - 0.28 * L), m = max(shaft, head); vec3 mown = vec3(0.360, 0.285, 0.112) * (1.0 + 0.16 * bands8(q.y, 4.5, metres)) * (0.85 + 0.3 * fine); c = mix(c, vec3(0.024, 0.030, 0.010), 0.72 * smoothstep(-15.0 - px, -2.0, m)); c = mix(c, mown, smoothstep(-px, px, m)); }
+    else if (k == 1) { float e = q.x + abs(q.y) * 0.85, u = e / (0.62 * L) + 1.4, a = (fract(u) - 0.5) * 0.62 * L, m = min(0.105 * L - abs(a), 0.62 * L - abs(q.y)); if (u < 0.0 || u > 3.0) m = -99.0; c = mix(c, c * 0.55, 0.6 * smoothstep(-6.0 - px, 0.0, m)); float cloth = 1.0; if (wide8 < 1.6) { vec2 h = abs(fract(vec2(q.y / 9.0, a / 6.5)) - 0.5); cloth = mix(1.0 - smoothstep(0.42, 0.46, max(h.x, h.y)), 0.86, smoothstep(0.5, 1.6, wide8)); } c = mix(c, vec3(0.62, 0.63, 0.64) * (0.88 + 0.24 * fine), smoothstep(-px, px, m) * cloth); }
+    else if (k == 2) { vec2 u = vec2(q.x / (2.0 * L) + 0.5, q.y / (0.6875 * L) + 0.5); if (u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0) { float a = textureGrad(uSignWord, u, vec2(wide8 / (2.0 * L), 0.0), vec2(0.0, wide8 / (0.6875 * L))).r; c = mix(c, c * 0.50, 0.65); c = mix(c, vec3(0.66, 0.66, 0.65) * (0.88 + 0.24 * fine), smoothstep(0.35, 0.65, a)); } }
+    else { float r = length(q), w = 0.075 * L + 1.2 * wide8, m = 1.0 - smoothstep(w * 0.5, w, abs(r - 0.86 * L)), dash = 0.45 + 0.55 * step(0.5, fract(atan(q.y, q.x) * 3.8197 + uTime * 0.25)); c = mix(c, s8.w > 1.0 ? vec3(0.16, 0.95, 0.22) : vec3(1.05, 0.98, 0.85), m * dash * 0.92 * min(s8.w, 1.0)); if (s8.w > 1.0) c = mix(c, vec3(0.16, 0.95, 0.22), 0.16 * (1.0 - smoothstep(0.80 * L, 0.86 * L, r))); }
+  }
+}
+`;
+const PARS = FIELD_GLSL + SIGNET_SHADE + /* glsl */`
 uniform sampler2D uWays8, uRills; uniform float uFrost8; uniform vec2 uWind8;
 const vec3 TONE8[10] = vec3[10](${TONES.map(v3).join(', ')});
 float shade8 = 0.0, wide8 = 1.0; Field8 F8; vec2 way8 = vec2(63.0); float town8 = 0.0;
@@ -43,8 +58,16 @@ float grey8(sampler2D t, int c, vec2 at, vec2 x, vec2 y, float size) { return te
 // a line every 'gap' metres, 'half1' wide to each side, at 'v' across; it goes over into its mean before it shimmers (px: metres of ground under a point, across the lines)
 float rows8(float v, float gap, float half1, float px) { float d = abs(fract(v / gap + 0.5) - 0.5) * gap, s = max(px * 0.6, 0.03), mean = 2.0 * half1 / gap; return mix(mean, (1.0 - smoothstep(half1 - s, half1 + s, d)) * min(1.0, half1 / (0.6 * px + 0.001) + 0.0001), 1.0 - smoothstep(gap * 0.20, gap * 0.42, px)); }
 float bands8(float v, float gap, float px) { float a = fract(v / (2.0 * gap)); float s = clamp(px / gap, 0.02, 0.5); return (smoothstep(0.0, s, a) - smoothstep(0.5, 0.5 + s, a) - 0.5) * (1.0 - smoothstep(0.35, 0.8, px / gap)); }
+// what lies behind people's houses: long narrow plots, no two alike: beds in rows, a patch of grass, fruit trees, a yard, a shed; low fences here and there. at: metres along and across the street, deep: how long a plot is, wide: how wide
+vec3 plots8(vec2 at, float deep, float wide, int own, float fine, float dw8, float px8) {
+  int j = int(floor(at.y / deep + 0.5)); float b0 = cut8(own + 7, j, deep, 71); if (at.y < b0) { j--; b0 = cut8(own + 7, j, deep, 71); } float b1 = cut8(own + 7, j + 1, deep, 71); int row = own * 31 + j; int i = int(floor(at.x / wide + 0.5)); float c0 = cut8(row, i, wide, 72); if (at.x < c0) { i--; c0 = cut8(row, i, wide, 72); } float c1 = cut8(row, i + 1, wide, 72);
+  float o = dice8(row, i, 73), q = dice8(row, i, 74), e = min(at.x - c0, c1 - at.x), v = at.y - b0, far = smoothstep(2.0, 7.0, wide8); vec3 c = o < 0.30 ? vec3(0.042, 0.052, 0.017) : o < 0.50 ? mix(vec3(0.050, 0.034, 0.018), vec3(0.036, 0.052, 0.015), 0.75 * rows8(at.x, 1.5, 0.35, wide8)) : o < 0.72 ? vec3(0.050, 0.054, 0.018) : o < 0.86 ? vec3(0.078, 0.060, 0.036) : vec3(0.074, 0.052, 0.018);
+  c *= (0.70 + 0.55 * fine) * (0.80 + 0.40 * q); if (o > 0.50 && o < 0.72 && far < 1.0) { vec2 k = vec2(at.x - c0, v) / 6.5, h = fract(k) - 0.5; float r1 = length(h) * 6.5 + 1.4 * (dw8 - 0.5); c = mix(c, mix(vec3(0.110, 0.058, 0.014), vec3(0.060, 0.056, 0.015), q) * (0.8 + 0.5 * fine), (1.0 - far) * step(0.8, e) * (1.0 - smoothstep(2.0 - px8, 2.2 + px8, r1))); }
+  if (q > 0.62) { vec2 h = abs(vec2(at.x - 0.5 * (c0 + c1), v - (5.0 + 14.0 * o))) - vec2(1.6 + 1.4 * o, 2.2 + 2.0 * q); float m = max(h.x, h.y); c = mix(c, c * 0.35, (1.0 - far) * (1.0 - smoothstep(0.6, 1.6 + px8, m))); c = mix(c, mix(vec3(0.120, 0.045, 0.026), vec3(0.070, 0.066, 0.064), step(0.8, q)), (1.0 - far) * (1.0 - smoothstep(-px8, px8, m))); }
+  if (o > 0.35) c = mix(c, vec3(0.022, 0.022, 0.008), 0.8 * (1.0 - smoothstep(0.25, 0.5 + px8, e)) * min(1.0, 0.9 / (0.3 + metres))); c = mix(c, vec3(0.085, 0.066, 0.042) * (0.8 + 0.4 * fine), (1.0 - smoothstep(1.3 - px8, 1.6 + px8, min(v, b1 - at.y))) * min(1.0, 2.2 / (0.8 + metres))); return c;      // (and a path between two rows of them)
+}
 vec3 field9(vec2 land, float mid, float fine, float big, float night) {
-  int k = F8.kind; vec2 side = vec2(-F8.up.y, F8.up.x), at = F8.at, gx = vec2(dot(goX, F8.up), dot(goX, side)), gy = vec2(dot(goY, F8.up), dot(goY, side)); float edge = min(F8.side, min(F8.end, F8.border));
+  int k = F8.kind; if (k == 9 && land.x < -9200.0 && land.x > -12900.0 && land.y > 900.0 && land.y < 2100.0) k = 4; vec2 side = vec2(-F8.up.y, F8.up.x), at = F8.at, gx = vec2(dot(goX, F8.up), dot(goX, side)), gy = vec2(dot(goY, F8.up), dot(goY, side)); float edge = min(F8.side, min(F8.end, F8.border));
   // (the last twelve metres before a field's short end are worked across: where they turned the plough)
   if (F8.end < 12.0 && k != 7 && k != 4 && k != 8) { at = at.yx; gx = gx.yx; gy = gy.yx; }
   float px = max(length(vec2(gx.y, gy.y)), 0.02), all = max(length(gx), length(gy)); vec2 st = at.yx, sx = gx.yx, sy = gy.yx; vec3 c = TONE8[k]; float g = 0.0, one = F8.seed;
@@ -54,7 +77,7 @@ vec3 field9(vec2 land, float mid, float fine, float big, float night) {
     if (one > 0.30 && all < 3.2 && edge > 9.0) { vec2 b = vec2(at.x / 37.0, at.y / 27.0), i = floor(b), q = (b - i - 0.5) * vec2(37.0, 27.0); q.x += 22.0 * (dice8(int(i.x), int(i.y), F8.n + 31) - 0.5); float there = step(dice8(int(i.x), int(i.y), F8.n + 32), 0.85), soft = max(0.18, all * 0.6), fade = 1.0 - smoothstep(1.4, 3.2, all); vec2 s8 = vec2(dot(uSunAz, F8.up), dot(uSunAz, side)); float run = min(1.7 * length(uSunDir.xz) / max(uSunDir.y, 0.04), 13.0); vec2 e = q + s8 * clamp(dot(q, -s8), 0.0, run);
       shade8 = max(shade8, there * fade * (1.0 - smoothstep(0.95 - soft, 1.0 + soft, length(e)))); float in1 = there * fade * (1.0 - smoothstep(0.95 - soft, 1.0 + soft, max(abs(q.x) * 1.05, abs(q.y) * 0.8))); c = mix(c, vec3(0.33, 0.225, 0.088) * (0.85 + 0.35 * dot(q, s8)), in1); if (in1 > 0.4) shade8 = 0.0; } }
   else if (k == 1) { g = all < 2.4 ? 1.25 * grey8(uOwn, 0, st, sx, sy, 34.0) : 0.0; c = mix(c, vec3(0.080, 0.046, 0.013), 0.75 * rows8(at.y, 24.0, 0.55, px));      // (the wind in it: broad waves that run, pale where the ears lie over)
-    if (all < 14.0) { vec2 wind = p - uWind8 * uTime * 15.0; float wave = textureLod(uNoise, wind / 210.0, max(0.0, log2(all * 128.0 / 210.0))).r - 0.5 + 0.7 * (textureLod(uNoise, wind / 63.0 + 0.4, max(0.0, log2(all * 128.0 / 63.0))).g - 0.5); c *= 1.0 + 0.85 * wave * (1.0 - smoothstep(6.0, 14.0, all)); } }
+    if (all < 14.0) { vec2 wind = p - uWind8; float wave = textureLod(uNoise, wind / 210.0, max(0.0, log2(all * 128.0 / 210.0))).r - 0.5 + 0.7 * (textureLod(uNoise, wind / 63.0 + 0.4, max(0.0, log2(all * 128.0 / 63.0))).g - 0.5); c *= 1.0 + 0.85 * wave * (1.0 - smoothstep(6.0, 14.0, all)); } }
   else if (k == 2) { g = all < 1.2 ? 1.3 * grey8(uOwn, 2, st, sx, sy, 13.0) : 0.0; c *= 1.0 + 0.30 * bands8(at.y, 7.0, px) * (0.5 + abs(dot(uSunAz, side))); c = mix(c, c * vec3(1.35, 1.25, 1.15), smoothstep(0.45, 0.62, mid) * 0.6); }
   else if (k == 3) { g = all < 1.8 ? 1.15 * grey8(uOwn, 3, st, sx, sy, 22.0) : 0.0; c = mix(c, vec3(0.066, 0.047, 0.027), 0.8 * rows8(at.y, 24.0, 0.5, px)); c = mix(c, vec3(0.068, 0.055, 0.025), 0.35 * smoothstep(0.50, 0.66, mid)); }
   else if (k == 4) { g = all < 3.0 ? 1.2 * grey8(uRills, 1, land, goX, goY, 60.0) : 0.0; c = mix(c, vec3(0.100, 0.078, 0.030), 0.6 * smoothstep(0.42, 0.64, fine * 0.5 + mid * 0.5)); }
@@ -86,11 +109,12 @@ const WORDS = /* glsl */`
     // meadows by the river, reeds at its edge
     float wet8 = smoothstep(-150.0, -90.0, shoreM + 40.0 * (mid - 0.5)); if (wet8 > 0.0) c8 = mix(c8, mix(vec3(0.052, 0.068, 0.021), vec3(0.108, 0.090, 0.033), smoothstep(0.35, 0.65, 0.6 * fine + 0.4 * dw8)) * (1.0 + 1.2 * (metres < 3.0 ? grey8(uRills, 1, land, goX, goY, 60.0) : 0.0)), wet8); c8 = mix(c8, vec3(0.17, 0.110, 0.045) * (0.6 + 0.8 * dw8), smoothstep(-16.0 - 9.0 * dw8, -7.0, shoreM));
     // villages: gardens, orchards and yards between the houses
-    if (town8 > 0.01) { vec2 g8 = vec2(dot(land, F8.up), dot(land, side8)) / vec2(31.0, 24.0), i8 = floor(g8), e8 = (0.5 - abs(g8 - i8 - 0.5)) * vec2(31.0, 24.0); float o8 = dice8(int(i8.x), int(i8.y), 61); vec3 y8 = o8 < 0.35 ? vec3(0.044, 0.062, 0.018) : o8 < 0.55 ? vec3(0.092, 0.062, 0.030) : o8 < 0.75 ? vec3(0.076, 0.050, 0.020) : vec3(0.036, 0.048, 0.015); y8 *= 0.75 + 0.5 * fine; y8 = mix(y8, vec3(0.032, 0.028, 0.011), (1.0 - smoothstep(0.5, 0.9 + px8, min(e8.x, e8.y))) * min(1.0, 1.4 / (0.6 + metres))); c8 = mix(c8, y8, smoothstep(0.35, 0.6, town8 + 0.25 * (mid - 0.5))); }
+    if (town8 > 0.01) { vec2 g8 = vec2(dot(land, F8.up), dot(land, side8)); vec3 y8 = plots8(g8, 46.0, 19.0, F8.n, fine, dw8, px8); c8 = mix(c8, y8, smoothstep(0.35, 0.6, town8 + 0.25 * (mid - 0.5))); }
     // roads: stone and gravel between two verges
     { float d8 = abs(way8.x), half8 = 3.4; bool field8r = abs(land.y - ${f(BASE.z)}) < 62.0 && land.x > ${f(BASE.x - 1520)} && land.x < ${f(BASE.x + 1520)}; if (field8r) half8 = 13.0; if (d8 < 24.0) { c8 = mix(c8, rough8 * 1.05, (1.0 - smoothstep(half8 + 4.0, half8 + 5.5 + px8, d8)) * 0.9); vec3 road8 = field8r ? vec3(0.105, 0.102, 0.098) * (0.85 + 0.3 * fine) : mix(vec3(0.150, 0.130, 0.098), vec3(0.108, 0.097, 0.078), smoothstep(0.5, 1.1, abs(d8 - 1.4))) * (0.8 + 0.4 * fine); if (field8r) { road8 = mix(road8, vec3(0.42), rows8(land.x, 30.0, 7.0, metres) * (1.0 - smoothstep(0.22, 0.30 + px8, d8)) * min(1.0, 0.5 / (0.1 + metres))); road8 = mix(road8, vec3(0.38), (1.0 - smoothstep(0.3, 0.45 + px8, abs(d8 - 12.0))) * min(1.0, 0.7 / (0.1 + metres))); }
       c8 = mix(c8, road8, (1.0 - smoothstep(half8 - px8, half8 + px8, d8)) * min(1.0, 2.0 * half8 / (0.4 * half8 + metres))); if (!field8r) shade8 = max(shade8, 0.5 * up8 * (1.0 - smoothstep(6.0, 12.0, d8)) * smoothstep(0.35, 0.65, dw8)); } }
     { float d8 = abs(way8.y); if (d8 < 20.0) { c8 = mix(c8, rough8, 1.0 - smoothstep(9.0, 16.0, d8)); c8 = mix(c8, vec3(0.105, 0.095, 0.088), (1.0 - smoothstep(4.6 - px8, 5.2 + px8, d8)) * min(1.0, 9.0 / (4.0 + metres))); } }
+    sign8(land, fine, c8);
     // Parade Field: its runway, the way beside it, the apron
     { vec2 e8 = land - vec2(${f(PARADE.x)}, ${f(PARADE.z)}), q8 = vec2(e8.x * 0.8660254 + e8.y * 0.5, e8.y * 0.8660254 - e8.x * 0.5); if (abs(q8.x) < 1560.0 && abs(q8.y) < 480.0) { float m8 = max(0.15, 0.7 * metres); vec3 lawn8 = vec3(0.118, 0.122, 0.046) * (0.8 + 0.4 * fine) * (1.0 + 0.10 * bands8(q8.y, 14.0, metres)); c8 = mix(c8, lawn8, smoothstep(480.0, 420.0, abs(q8.y)) * smoothstep(1560.0, 1500.0, abs(q8.x))); vec3 slab8 = vec3(0.155, 0.150, 0.140) * (0.86 + 0.28 * mid) * (1.0 - 0.14 * max(rows8(q8.x, 12.0, 0.12, metres), rows8(q8.y, 12.0, 0.12, metres))), tar8 = vec3(0.072, 0.071, 0.072) * (0.8 + 0.4 * fine);
       float run8 = (1.0 - smoothstep(23.0 - m8, 23.0 + m8, abs(q8.y))) * step(abs(q8.x), ${f(PARADE.length / 2)}), taxi8 = (1.0 - smoothstep(9.0 - m8, 9.0 + m8, abs(q8.y - 84.0))) * step(abs(q8.x), ${f(PARADE.length / 2)}), link8 = step(abs(q8.y - 42.0), 44.0) * (1.0 - smoothstep(9.0 - m8, 9.0 + m8, min(abs(abs(q8.x) - ${f(PARADE.length / 2 - 12)}), abs(q8.x + 200.0)))), apron8 = step(abs(q8.x), 700.0) * step(92.0, q8.y) * step(q8.y, 250.0);
@@ -99,20 +123,22 @@ const WORDS = /* glsl */`
   }
   if (w.y > 0.01) { // stone, brick and soot
     vec2 e8 = land - vec2(9000.0, -2000.0); float r8 = length(e8), px8 = max(0.12, 0.7 * metres); vec3 c8;
-    if (r8 < 6100.0) { float cob8 = metres < 0.5 ? 1.3 * grey8(uRills, 0, land, goX, goY, 11.0) : 0.0, dw8 = textureLod(uNoise, land / 53.0, max(0.0, log2(wide8 * 128.0 / 53.0))).g; c8 = mix(vec3(0.070, 0.068, 0.067), vec3(0.098, 0.088, 0.074), mid) * (1.0 + cob8) * (0.78 + 0.44 * fine); c8 = mix(c8, vec3(0.215, 0.120, 0.022), 0.45 * smoothstep(0.56, 0.74, dw8 + 0.25 * (mid - 0.5)));      // (leaves that the wind has swept together)
-      float sub8 = smoothstep(4180.0, 4240.0, r8); if (sub8 > 0.0) { vec3 yard8 = mix(vec3(0.046, 0.058, 0.018), vec3(0.088, 0.062, 0.028), smoothstep(0.40, 0.60, dw8)) * (0.75 + 0.5 * fine); c8 = mix(c8, yard8, sub8 * 0.85); }
-      if (abs(r8 - 3475.0) < 24.0) { float d8 = abs(r8 - 3475.0); c8 = mix(c8, vec3(0.092, 0.090, 0.090) * (0.85 + 0.3 * fine), 1.0 - smoothstep(8.0 - px8, 8.0 + px8, d8)); }
+    if (r8 < 6100.0) { float cob8 = metres < 0.5 ? 1.3 * grey8(uRills, 0, land, goX, goY, 11.0) : 0.0, dw8 = textureLod(uNoise, land / 53.0, max(0.0, log2(wide8 * 128.0 / 53.0))).g; c8 = mix(vec3(0.034, 0.034, 0.035), vec3(0.052, 0.046, 0.040), mid) * (1.0 + cob8) * (0.78 + 0.44 * fine); c8 = mix(c8, vec3(0.100, 0.054, 0.012), 0.35 * smoothstep(0.58, 0.76, dw8 + 0.25 * (mid - 0.5)) * (1.0 - night8));      // (leaves that the wind has swept together)
+      float sub8 = smoothstep(4180.0, 4240.0, r8); if (sub8 > 0.0) { float k8 = floor((atan(e8.y, e8.x) + 3.14159265) / 0.62831853) + 0.5, m8 = k8 * 0.62831853 - 3.14159265; vec2 d8 = vec2(cos(m8), sin(m8)); vec3 yard8 = plots8(vec2(dot(e8, vec2(-d8.y, d8.x)), dot(e8, d8)), 27.0, 10.5, int(k8), fine, dw8, px8) * 0.85; c8 = mix(c8, yard8, sub8); }
+      if (abs(r8 - 3475.0) < 24.0) { float d8 = abs(r8 - 3475.0); c8 = mix(c8, vec3(0.046, 0.045, 0.046) * (0.85 + 0.3 * fine), 1.0 - smoothstep(8.0 - px8, 8.0 + px8, d8)); }
       // (the avenues: a wide way of worn stone between two walks under yellow trees)
       { float a8 = 1e4; ${SPOKES.map(s => `{ vec2 b = land - vec2(${f(s.x0)}, ${f(s.z0)}), d = vec2(${Math.cos(s.a).toFixed(6)}, ${Math.sin(s.a).toFixed(6)}); float u = dot(b, d); if (u > -30.0 && u < ${f(Math.hypot(s.x1 - s.x0, s.z1 - s.z0))}) a8 = min(a8, abs(b.y * d.x - b.x * d.y) * ${(22 / (s.wide / 2)).toFixed(3)}); }`).join(' ')}
-        if (a8 < 22.0) { vec3 way9 = vec3(0.100, 0.097, 0.095) * (0.85 + 0.3 * fine); c8 = mix(c8, way9, 1.0 - smoothstep(9.0 - px8, 9.0 + px8, a8)); c8 = mix(c8, vec3(0.42, 0.255, 0.050), 0.75 * smoothstep(3.6 + px8, 2.0, abs(a8 - 14.5)) * smoothstep(0.30, 0.52, dw8) * (1.0 - 0.5 * night8)); } }
+        if (a8 < 22.0) { vec3 way9 = vec3(0.050, 0.048, 0.047) * (0.85 + 0.3 * fine); c8 = mix(c8, way9, 1.0 - smoothstep(9.0 - px8, 9.0 + px8, a8)); c8 = mix(c8, vec3(0.230, 0.125, 0.020), 0.8 * smoothstep(3.6 + px8, 2.0, abs(a8 - 14.5)) * smoothstep(0.30, 0.52, dw8) * (1.0 - 0.6 * night8)); } }
     } else { // Overtime and Carry
-      float soot8 = 0.5 * mid + 0.5 * fine; c8 = mix(vec3(0.060, 0.053, 0.047), vec3(0.096, 0.086, 0.074), smoothstep(0.36, 0.62, soot8)); bool yard9 = land.x > 690.0; vec2 q8 = land - vec2(2450.0, -6800.0);
-      if (yard9 && abs(q8.y) < 120.0 && abs(q8.x) < 1560.0) { c8 = mix(vec3(0.092, 0.080, 0.070), vec3(0.120, 0.104, 0.090), soot8); c8 = mix(c8, vec3(0.055, 0.044, 0.036), 0.6 * rows8(q8.y, 6.0, 1.5, metres)); c8 = mix(c8, vec3(0.26, 0.25, 0.25), 0.8 * rows8(abs(fract(q8.y / 6.0 + 0.5) - 0.5) * 6.0 - 0.72, 90.0, 0.06, metres) * (1.0 - smoothstep(0.3, 1.2, metres))); }
-      else { float slab8 = max(rows8(land.x, 24.0, 0.15, metres), rows8(land.y, 24.0, 0.15, metres)); c8 *= 1.0 - 0.35 * slab8; c8 = mix(c8, vec3(0.095, 0.098, 0.045), 0.7 * smoothstep(0.55, 0.66, mid) * smoothstep(0.42, 0.55, fine)); if (land.x < -4400.0 && abs(land.y + 7600.0) < 70.0 || land.x > -2720.0 && land.x < -1000.0 && abs(land.y + 7600.0) < 65.0) { float d8 = abs(land.y + 7600.0); c8 = vec3(0.150, 0.146, 0.138) * (0.85 + 0.3 * fine); c8 = mix(c8, vec3(0.070), 1.0 - smoothstep(24.0 - px8, 24.0 + px8, d8)); c8 = mix(c8, vec3(0.40), rows8(land.x, 60.0, 15.0, metres) * (1.0 - smoothstep(0.45, 0.6 + px8, d8)) * min(1.0, 0.9 / (0.3 + metres))); } }
+      float soot8 = 0.5 * mid + 0.5 * fine; c8 = mix(vec3(0.030, 0.026, 0.024), vec3(0.058, 0.049, 0.042), smoothstep(0.36, 0.62, soot8)) * (1.0 + (metres < 0.6 ? 0.9 * grey8(uRills, 0, land, goX, goY, 14.0) : 0.0)); bool yard9 = land.x > 690.0; vec2 q8 = land - vec2(2450.0, -6800.0);
+      if (yard9 && abs(q8.y) < 120.0 && abs(q8.x) < 1560.0) { c8 = mix(vec3(0.040, 0.034, 0.030), vec3(0.060, 0.051, 0.044), soot8); c8 = mix(c8, vec3(0.024, 0.019, 0.016), 0.6 * rows8(q8.y, 6.0, 1.5, metres)); c8 = mix(c8, vec3(0.17, 0.165, 0.165), 0.8 * rows8(abs(fract(q8.y / 6.0 + 0.5) - 0.5) * 6.0 - 0.72, 90.0, 0.06, metres) * (1.0 - smoothstep(0.3, 1.2, metres))); }
+      else { // (roads of setts between the halls, a pair of rails in every other one, pools of oil and rain, heaps of coal)
+        float dw9 = textureLod(uNoise, land / 53.0, max(0.0, log2(wide8 * 128.0 / 53.0))).g, w9 = min(abs(mod(land.y + 7480.0, 246.0) - 123.0), abs(mod(land.x + 4650.0, 1180.0) - 590.0)); vec3 sett9 = vec3(0.070, 0.064, 0.058) * (0.8 + 0.4 * fine); c8 = mix(c8, sett9, 1.0 - smoothstep(6.0 - px8, 6.2 + px8, w9)); c8 = mix(c8, vec3(0.110, 0.102, 0.092), 0.7 * (1.0 - smoothstep(0.25, 0.4 + px8, abs(w9 - 6.4))) * min(1.0, 0.8 / (0.3 + metres)));
+        float r9 = abs(abs(mod(land.y + 7480.0, 492.0) - 262.0) - 0.75); c8 = mix(c8, vec3(0.16, 0.155, 0.155), 0.8 * (1.0 - smoothstep(0.07, 0.12 + px8, r9)) * min(1.0, 0.25 / (0.1 + metres))); c8 = mix(c8, vec3(0.010, 0.010, 0.011), 0.85 * smoothstep(0.60, 0.70, dw9)); gloss = max(gloss, 0.7 * w.y * smoothstep(0.62, 0.70, dw9)); c8 = mix(c8, vec3(0.008, 0.008, 0.009) * (0.6 + 0.9 * fine), smoothstep(0.60, 0.66, mid) * smoothstep(12.0, 26.0, w9)); if (land.x < -4400.0 && abs(land.y + 7600.0) < 70.0 || land.x > -2720.0 && land.x < -1000.0 && abs(land.y + 7600.0) < 65.0) { float d8 = abs(land.y + 7600.0); c8 = vec3(0.090, 0.087, 0.082) * (0.85 + 0.3 * fine); c8 = mix(c8, vec3(0.044), 1.0 - smoothstep(24.0 - px8, 24.0 + px8, d8)); c8 = mix(c8, vec3(0.40), rows8(land.x, 60.0, 15.0, metres) * (1.0 - smoothstep(0.45, 0.6 + px8, d8)) * min(1.0, 0.9 / (0.3 + metres))); } }
     }
     alb = mix(alb, c8, w.y);
   }
-  if (uFrost8 > 0.0) { float f8 = uFrost8 * (1.0 - river) * smoothstep(0.25, 0.60, 0.5 * fine + 0.5 * mid + 0.15) * (1.0 - 0.45 * w.w - 0.35 * w.y); alb = mix(alb, vec3(0.50, 0.53, 0.58), 0.62 * f8); }
+  if (uFrost8 > 0.0) { float dw7 = textureLod(uNoise, land / 53.0, max(0.0, log2(wide8 * 128.0 / 53.0))).g, f8 = uFrost8 * (1.0 - river) * (0.16 + 0.30 * smoothstep(0.1, -0.7, back) + 0.22 * lies.b + 0.40 * smoothstep(0.56, 0.72, 0.5 * fine + 0.5 * dw7) + (w.x > 0.5 ? 0.35 * smoothstep(9.0, 1.0, min(F8.side, F8.end)) * step(0.0, F8.sideWay) : 0.0)) * (1.0 - 0.75 * w.w - 0.55 * w.y); alb = mix(alb, vec3(0.40, 0.43, 0.48), min(f8, 0.55)); }
 `;
 const v = x => Number(x).toFixed(4);
 // the roof of the wood: the photograph of one from above, twice over itself, larger and turned; stands of fir in it by the same noise that chooses the trees which stand in it near by (treeVert)
@@ -132,12 +158,13 @@ const ROOF = /* glsl */`
     float side5 = smoothstep(0.10, 0.35, 1.0 - flat1.y); leafy *= 1.0 - 0.45 * side5; vec2 heap5 = 1.35 * (slow5.rg - 0.5) - 0.16; float e5b = deep5 - 0.47; lean5 = vec3(heap5.x * (0.5 + 1.1 * far5), 0.0, heap5.y * (0.5 + 1.1 * far5)) * roof; reach5 = mix(1.0, smoothstep(0.05, 0.50, deep5) * 1.12, roof * (1.0 - 0.6 * far5)); reach5 *= 1.0 - 0.45 * roof * side5;
     if (uDayK.w > 0.0) reach5 *= 1.0 - 0.72 * uDayK.w * roof * smoothstep(0.05, 0.80, dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz));
   }`;
-const SHADE = /* glsl */`  if (shade8 > 0.0) { sun *= 1.0 - min(shade8, 1.0); open *= 1.0 - (0.20 + 0.34 * uDayK.w) * min(shade8, 1.0); }
+const SHADE = /* glsl */`  { vec2 e8 = land - vec2(9000.0, -2000.0); if (dot(e8, e8) < 3.9e7) { vec2 s8 = signetShade(land, vWorld.y + 0.6, vec2(0.0)); sun *= s8.x; open *= s8.y; } }
+  if (shade8 > 0.0) { sun *= 1.0 - min(shade8, 1.0); open *= 1.0 - (0.20 + 0.34 * uDayK.w) * min(shade8, 1.0); }
 `;
 export const groundOf = () => ({ ground,
   grounds: [{ name: 'fields', colour: [0.2, 0.142, 0.06], picture: 'fields', scale: 0.01, strong: 0, patchy: 0 }, { name: 'stone', colour: [0.13, 0.125, 0.12], picture: 'stones', scale: 0.01, strong: 0, patchy: 0.5 }, { name: 'rock', colour: [0.150, 0.138, 0.124], picture: 'rock', scale: 26 }, { name: 'wood', colour: [0.130, 0.070, 0.022], picture: 'crowns', scale: 150, words: ROOF }],
   picture: 'art/charter-ground.webp', drawn: 'art/charter-ground-2.webp', trees: [['art/charter-roof.webp', 768], ['art/charter-trees.webp', 896]], rimGround: [1, 0, 0, 0],
-  glsl: { pars: PARS, weigh: WEIGH, ground: WORDS, shade: SHADE },
+  glsl: { pars: PARS + SIGN_GLSL, weigh: WEIGH, ground: WORDS, shade: SHADE },
 });
 /** what is where, for the scatter: hedges near the edge of an open field; the wood */
 export const hedgeWhere = (x, z) => { const g = lieOf(x, z); if (g.built || g.wood > 0 || g.river > -14 || g.still > -12 || g.rail < 20 || g.road < 8 || outOf(x, z) < 6100) return 0; const f1 = fieldAt(x, z); return f1.kind !== 9 && f1.p.kind !== 1 && Math.min(f1.side, f1.end, f1.border) < 42 ? 1 : 0; };

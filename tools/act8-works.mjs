@@ -7,7 +7,8 @@ export function pilots(T) {
   by.overtime = how => {
     const J = M().job, n = M().run.phase; inp.boost = 0; inp.brake = 0; inp.gun = false;
     if (n === 0) { const e = near(jets(), P, 1500), r = near(J.locks.filter(r => !r.dead && r.e.alive).map(r => r.e), P); if (e && how !== 'calm') { dog(e); hills(130); } else if (r) { strafe(r, { close: 380 }); hills(100); } else { go({ x: M().goal.x, z: M().goal.z }, 700); hills(); } return; }
-    if (n === 3) { const m = J.world(-7600, -7000, 0); go({ x: m.x, z: m.z }, 420); hills(); return; }
+    if (n === 2) { const e = near(jets(), P); if (e) { dog(e); hills(130); } else { go({ x: M().goal.x, z: M().goal.z }, 700); hills(); } return; }
+    if (n === 4) { const m = J.world(-7600, -7000, 0); go({ x: m.x, z: m.z }, 420); hills(); return; }
     const x = wrap(P.x - MID), z = wrap(P.z - MID), way = n === 1 ? 1 : -1, mouth = way > 0 ? LINE1.x0 : LINE1.x1, top = k() < 0.7 ? 150 : k() < 0.9 ? 185 : 215;
     if (hall.inside) {
       const S = hall.slot, w = hall.way, y0 = LEVEL; let a; if (S && how !== 'straight') a = toward({ x: MID + LINE1.x0 + S.s + w * 40, y: y0 + S.h, z: MID + LINE1.z + S.v }); else a = toward({ x: MID + (w > 0 ? LINE1.x1 : LINE1.x0) + w * 300, y: y0 + 44, z: MID + LINE1.z }); inp.brake = f.speed > top + 6 ? 1 : 0; inp.boost = f.speed < top - 30 ? 0.6 : 0; void a;
