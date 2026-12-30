@@ -56,3 +56,4 @@ export function* standBellows(kit) {
   kit.later(() => { if (one?.held) one.held.clear?.(); if (one) one.held = null; dropBellows(); });
 }
 void ROOT; void STEP; void makeBones;
+export { standBellows as build };          // (as fire.js asks its parts)
