@@ -26,7 +26,7 @@ export class Hush {
     if (this.was) { this.inT += dt; this.outT = 0; } else { this.outT += dt; if (this.outT > HUSH.out) this.inT = 0; }
     const before = this.on; this.on = this.was ? this.on || this.inT > HUSH.inn : this.on && this.outT < HUSH.out; if (!live || this.off || P.dead) this.on = false;
     this.k += ((this.on ? 1 : 0) - this.k) * Math.min(1, dt * (this.on ? 2.2 : 3.5));
-    if (this.on !== before) { this.long = 0; if (live && !P.dead) J.tell.boom?.(P.pos, 0.8, this.on ? 'hushIn' : 'hushOut'); J.hushed?.(this.on); if (this.on && !this.told) { this.told = 1; J.tell.toast('The Hush: no locks, no radar', 'bad'); } } else this.long += dt;
+    if (this.on !== before) { this.long = 0; if (live && !P.dead) J.tell.boom?.(P.pos, 0.8, this.on ? 'hushWave' : 'hushOut'); J.hushed?.(this.on); if (this.on && !this.told) { this.told = 1; J.tell.toast('The Hush: no locks, no radar', 'bad'); } } else this.long += dt;
     // who is out of a gun's reach has no box and no blip. (Whoever is unseen for a reason of the mission's own is left alone)
     const far = this.reach ?? HUSH.reach[J.level] ?? 1700, S = this.shy;
     if (this.on) for (const e of C.enemies) { if (!e.alive) { if (S.delete(e)) e.unseen = false; continue; } const mine = S.has(e); if (e.unseen && !mine) continue; const d = e.pos.distanceTo(P.pos), hide = !this.show(e) && d > (mine ? far : far * 1.12); if (hide !== mine) { e.unseen = hide; if (hide) S.add(e); else S.delete(e); } }
