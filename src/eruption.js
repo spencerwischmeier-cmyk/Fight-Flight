@@ -30,7 +30,7 @@ export const SOUND = 340;
 export const riseOf = (P, age) => P.high * (1 - Math.exp(-age / P.slow));
 export const driftOf = (P, age) => P.wind * (age - P.hold * (1 - Math.exp(-age / P.hold)));
 export const wideOf = (P, age) => P.r0 * (0.62 + 0.38 * Math.min(1, age / 2.5)) + P.grow * riseOf(P, age) + P.spread * driftOf(P, age);
-export const BLOW = { high: 4700, slow: 15, wind: 15, hold: 40, r0: 230, grow: 0.23, spread: 0.10 };
+export const BLOW = { high: 4900, slow: 16, wind: 15, hold: 44, r0: 270, grow: 0.25, spread: 0.10 };
 export const QUIET = { high: 900, slow: 30, wind: 15, hold: 26, r0: 120, grow: 0.16, spread: 0.095 };
 
 export class Volcano {
@@ -41,7 +41,7 @@ export class Volcano {
   tell(what, thing) { for (const f of this.ears) f(what, thing); }
 
   // ---- it goes off
-  blow({ at = null, k = 1, wait = 4, bombs = 22, aim = [], spread = [1300, 4200], high = null, seed = null, lasts = 26, blast = 150 } = {}) {
+  blow({ at = null, k = 1, wait = 4, bombs = 22, aim = [], spread = [1300, 4200], high = null, seed = null, lasts = 48, blast = 150 } = {}) {
     if (seed != null) this.seed = Math.max(1, Math.floor(seed * 7919) % 2147483646);
     const v = at && typeof at === 'object' ? { x: at.x, z: at.z, y: at.y ?? this.heightAt(at.x, at.z), r: at.r ?? 120 } : this.vent;
     const P = { ...BLOW, high: high ?? BLOW.high * (0.55 + 0.45 * k), r0: v.r * 0.77 * Math.sqrt(k), slow: BLOW.slow };
@@ -96,7 +96,7 @@ export class Volcano {
     this.hot = hot;
     for (const b of this.bombs) if (!b.fell && t >= b.t1) { b.fell = true; b.when = t; this.tell('land', b); }
     for (let i = this.bombs.length - 1; i >= 0; i--) if (t > this.bombs[i].t1 + 16) { this.bombs[i].gone = true; this.bombs.splice(i, 1); }
-    for (let i = this.blows.length - 1; i >= 0; i--) if (t > this.blows[i].stop + 95) this.blows.splice(i, 1);
+    for (let i = this.blows.length - 1; i >= 0; i--) if (t > this.blows[i].stop + 72) this.blows.splice(i, 1);
     for (const j of this.jets) if (!j.blown && t >= j.t0) { j.blown = true; this.tell('jet', j); } for (let i = this.jets.length - 1; i >= 0; i--) if (t > this.jets[i].t0 + 34) this.jets.splice(i, 1);
     for (let i = this.fountains.length - 1; i >= 0; i--) if (t > this.fountains[i].t1 + 8) { this.fountains.splice(i, 1); this.version++; }
     for (let i = this.steams.length - 1; i >= 0; i--) if (t > this.steams[i].t1 + this.steams[i].life) { this.steams.splice(i, 1); this.version++; }

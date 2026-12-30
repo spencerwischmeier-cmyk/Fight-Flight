@@ -31,13 +31,13 @@ void main() {
   float th = position.x * 1.80; vec3 N = face * cos(th) + side * sin(th), T = side * cos(th) - face * sin(th);
   // the picture lies still on the smoke while the eye goes round it
   float az = atan(to.z, to.x) - aAge.w; az = aAge.w + az - 6.2831853 * floor(az / 6.2831853 + 0.5); float turn = dot(side, vec3(-to.z, 0.0, to.x)) > 0.0 ? 1.0 : -1.0;
-  float rate = (aRise.x / aRise.y + length(aBlow.xy)) / (3.6 * aFoot.w * 1.1), M = V / rate, big = clamp(log2(3.4 * w / M), 0.0, 7.0), L = floor(big), fr = smoothstep(0.15, 0.85, big - L);
+  float rate = (aRise.x / aRise.y + length(aBlow.xy)) / (2.3 * aFoot.w), M = V / rate, big = clamp(log2(2.3 * w / M), 0.0, 7.0), L = floor(big), fr = smoothstep(0.15, 0.85, big - L);
   vAt = vec4((th * turn + az * along.y * along.y) * w / M * turn, (aAge.x - age) * rate, big, aBlow.w * 3.0);
-  float k = exp2(-L), h = textureLod(uBoil, vAt.xy * k + vec2(0.37, 0.61) * L + vAt.w, 3.0).a, h2 = textureLod(uBoil, vAt.xy * k * 0.5 + vec2(0.37, 0.61) * (L + 1.0) + vAt.w, 3.0).a; h = mix(h, h2, fr);
+  float k = exp2(-L), h = textureLod(uBoil, vAt.xy * k + vec2(0.37, 0.61) * L + vAt.w, 4.0).a, h2 = textureLod(uBoil, vAt.xy * k * 0.5 + vec2(0.37, 0.61) * (L + 1.0) + vAt.w, 4.0).a; h = mix(h, h2, fr);
   float foot1 = smoothstep(0.0, 1.2, run / aFoot.w); p += N * w * (1.0 + (h - 0.44) * mix(0.95, 0.70, aLook.w) * foot1);
   vDist = length(cameraPosition - p); vec3 eye = (cameraPosition - p) / vDist; float old = smoothstep(0.30, 1.0, age / aAge.z);
-  vHow = vec4(dot(N, eye), old, aLook.x, aLook.z * smoothstep(0.5, 1.6, vDist / w) * (aAge.y > 0.0 ? smoothstep(0.0, 9.0, age - B) : 1.0));
-  vEnd = vec4(run / (aFoot.w * 7.5), aLook.y, aLook.w, risen / (0.4 * aFoot.w));
+  vHow = vec4(dot(N, eye), old, aLook.x, aLook.z * smoothstep(0.5, 1.6, vDist / w) * (aAge.y > 0.0 ? smoothstep(-6.0, 14.0, age - B) : 1.0));
+  vEnd = vec4(run / (aFoot.w * 3.4), aLook.y, aLook.w, risen / (0.4 * aFoot.w));
   vSun = vec3(dot(uSunDir, T), dot(uSunDir, along), dot(uSunDir, N)); vUp = vec3(T.y, along.y, N.y);
   vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), thinAir(vDist, cameraPosition.y));
   vec3 b = uBolt.xyz - p; float b2 = dot(b, b); vFlash = vec3(0.62, 0.66, 1.0) * uBolt.w * (0.35 + max(dot(N, b) / sqrt(b2 + 1.0), 0.0)) * 90000.0 / (b2 + 90000.0);
@@ -58,14 +58,14 @@ void main() {
   float in1 = vHow.x * 1.25 + (h - 0.40) * (0.85 + 0.3 * soft1) + 0.02 - old * old * (0.35 + 0.9 * (0.62 - h)), soft = mix(0.16, 0.55, soft1) + 0.5 * old * old;
   float a = smoothstep(0.0, soft, in1 - (1.0 - min(vHow.w, 1.0)) * 0.5) * (1.0 - 0.80 * old * old) * mix(1.0, 0.86, soft1) * smoothstep(-0.2, 1.0, vEnd.w + (h - 0.5)); a = min(a * min(1.0, vHow.w * 1.6), 0.992); if (a < 0.006) discard;
   // the light: on the whole of it, round as it is, and on each bulge; and in every crease its shade
-  float body = clamp(0.34 + 0.80 * vSun.z + 0.12 * vSun.y, 0.03, 1.0), rim = max(-vSun.z, 0.0), crease = smoothstep(0.10, 0.62, h) * 0.72 + 0.28;
+  float body = clamp(0.34 + 0.80 * vSun.z + 0.12 * vSun.y, 0.03, 1.0), rim = max(-vSun.z, 0.0), crease = smoothstep(0.12, 0.62, h) * 0.80 + 0.20;
   float sun = body * max(m * 1.30 - 0.12 + 1.45 * dot(lean, vSun.xy) + 0.34 * vSun.z * (h - 0.2), 0.0) * crease + rim * rim * (1.0 - a) * 1.2, sky = (m * (0.95 + 0.42 * vUp.z) + 0.55 * dot(lean, vUp.xy)) * crease;
   float night = 1.0 - smoothstep(0.12, 0.30, uSmokeSky.g), pale = vHow.z, shade = pale * (1.0 + 0.7 * old * (1.0 - pale)) * mix(1.0, mix(3.0, 1.0, pale), night);
   vec3 hue = mix(vec3(1.0, 0.925, 0.84), vec3(1.0), smoothstep(0.15, 0.6, pale)), skyL = mix(uSmokeSky, vec3(dot(uSmokeSky, vec3(0.25, 0.60, 0.15))), 0.35);
   vec3 col = shade * hue * (uSmokeSun * sun * 1.55 + skyL * max(sky, 0.03) * 1.30 + vFlash * max(m * 0.9 + 0.5 * dot(lean, vec2(0.3, -0.6)), 0.05));
   // the fire that is still in it, down in the creases of its foot, and its light on the bulges over them
-  float near1 = exp(-vEnd.x), T = clamp(near1 * vEnd.y * 1.30 + (0.42 - m) * 1.7 + (0.36 - h) * 1.1 - 0.34, 0.0, 1.1) * smoothstep(0.02, 0.25, near1 * vEnd.y);
-  vec3 glow = vec3(12.0, 4.6, 0.7) * pow(vec3(T), vec3(1.8, 2.8, 4.0)) * vec3(1.0, 0.45 + 0.55 * uFireK, uFireK * uFireK) * uFireK, lit = vec3(1.0, 0.30, 0.09) * vEnd.y * near1 * near1 * uFireK * (0.10 + 0.55 * max(0.5 * m - lean.y * 0.8, 0.0)) * mix(0.35, 1.0, night); col *= 1.0 - 0.85 * min(1.0, glow.r * 0.4);
+  float near1 = exp(-vEnd.x), T = clamp(near1 * vEnd.y * 0.95 + (0.40 - m) * 1.9 + (0.34 - h) * 1.3 - 0.30, 0.0, 1.1) * smoothstep(0.02, 0.25, near1 * vEnd.y);
+  vec3 glow = vec3(12.0, 4.6, 0.7) * pow(vec3(T), vec3(1.8, 2.8, 4.0)) * vec3(1.0, 0.45 + 0.55 * uFireK, uFireK * uFireK) * uFireK, lit = vec3(1.0, 0.30, 0.09) * vEnd.y * near1 * uFireK * (0.10 + 0.55 * max(0.5 * m - lean.y * 0.8, 0.0)) * mix(0.35, 1.0, night); col *= 1.0 - 0.85 * min(1.0, glow.r * 0.4);
   gl_FragColor = vec4(mix(uHaze, col + lit, vLeft) * a + glow * vLeft * a, a) * (1.0 - cloudInFront(vDist));
 }`;
 
@@ -92,7 +92,7 @@ void main() {
     if (over > 0.0 || kind > 0.5) return; p = at(head); vec3 to = normalize(cameraPosition - p), r = normalize(vec3(to.z, 0.0, -to.x)), u = cross(to, r); vDist = length(cameraPosition - p); float s = max(aHow.x, vDist * 0.0016); p += (r * position.x + u * position.y) * s * 1.35 + to * s; vAt = vec4(position.xy, seed, 0.0); vHow = vec4(0.0, 0.0, kind, 1.0);
   } else {
     float s = head - position.y * tail, age = now - s, e = 0.05; vec3 c = at(s), go = at(min(s + e, aWay.w + 0.1)) - at(max(s - e, 0.0)); vec3 along = go / max(length(go), 1e-3), to = cameraPosition - c; vDist = length(to); to /= vDist; vec3 side = cross(along, to); float f = length(side); side /= max(f, 1e-3);
-    float w = kind > 0.5 ? aHow.x * (0.35 + 0.50 * pow(age, 0.75)) * (1.0 - 0.55 * smoothstep(0.25, 0.0, position.y)) : aHow.x * 0.85 + 4.6 * pow(age, 0.80) + aHow.x * 0.30 * pow(age, 0.6); w *= smoothstep(-0.001, 0.06, position.y) * 0.6 + 0.4; w = max(w, vDist * 0.0011);
+    float w = kind > 0.5 ? aHow.x * (0.35 + 0.50 * pow(age, 0.75)) * (1.0 - 0.55 * smoothstep(0.25, 0.0, position.y)) : aHow.x * 1.0 + 9.0 * pow(age, 0.75) + aHow.x * 0.7 * pow(age, 0.6); w *= smoothstep(-0.001, 0.06, position.y) * 0.6 + 0.4; w = max(w, vDist * 0.0011);
     p = c + vec3(uWindOf.x, 0.0, uWindOf.y) * age * 0.55 + vec3(0.0, kind > 0.5 ? 0.0 : 1.5 * age, 0.0) + side * position.x * w;
     vAt = vec4(position.x, s * length(aWay.xyz) / (aHow.x * 3.0 + 70.0) + seed, seed, position.y); vHow = vec4(age, (1.0 - smoothstep(0.55, 1.0, position.y)) * (kind > 0.5 ? 1.0 - smoothstep(0.5, 1.6, over / aHow.y) : exp(-age / (aHow.y * 0.55))) * smoothstep(0.04, 0.30, f + 0.1), kind, clamp((over > 0.0 ? 1.0 - over * 1.2 : 1.0), 0.0, 1.0));
   }
@@ -109,7 +109,7 @@ void main() {
   }
   vec4 A = texture2D(uBoil, vec2(vAt.x * 0.20 + vAt.z, vAt.y)), B = texture2D(uBoil, vec2(vAt.x * 0.46 + vAt.z * 1.3, vAt.y * 2.6)); float h = A.a * 0.6 + B.a * 0.4, m = A.b + (B.b - 0.5) * 0.6, c = abs(vAt.x), old = smoothstep(0.0, 9.0, vHow.x);
   float finger = step(0.5, vHow.z), a = smoothstep(0.0, 0.20 + 0.45 * old, 0.72 - c + (h - 0.46) * (0.7 + 0.5 * old) - (1.0 - vHow.y) * 0.55) * smoothstep(0.0, 0.25, vHow.y) * mix(0.94, 0.99, finger); if (a < 0.006) discard;
-  float white = finger * clamp(smoothstep(0.16, 0.0, vAt.w) * 1.2 + smoothstep(0.50, 0.95, c + (h - 0.5) * 0.7) * 0.75 * smoothstep(0.0, 2.5, vHow.x) , 0.0, 1.0), pale = mix(mix(0.075, 0.14, old) * mix(1.0, 2.4, night), 0.80, white);
+  float white = finger * clamp(smoothstep(0.16, 0.0, vAt.w) * 1.2 + smoothstep(0.50, 0.95, c + (h - 0.5) * 0.7) * 0.75 * smoothstep(0.0, 2.5, vHow.x) , 0.0, 1.0), pale = mix(mix(0.055, 0.12, old) * mix(1.0, 2.4, night), 0.80, white);
   vec3 col = pale * mix(vec3(1.0, 0.92, 0.84), vec3(1.0), white) * (uSmokeSun * max(m * 1.2 - 0.05 + (A.g - 0.5) * 1.6 + (0.5 - c) * 0.3, 0.0) + uSmokeSky * m * 1.4); float T = (1.0 - finger) * exp(-vHow.x * 1.9) * vHow.w * clamp(1.25 - c * 1.1 - h * 0.5, 0.0, 1.0);
   gl_FragColor = vec4(mix(uHaze, col, vLeft) * a + fire * T * T * vLeft * a, a) * (1.0 - cloudInFront(vDist));
 }`;
@@ -141,7 +141,7 @@ export class EruptionLook {
     const v = V.vent; if (V.quiet > 0) { const back = V.blows.length ? since : 1e9; this._plume(S, c, v.x, v.y - 170, v.z, QUIET, W.x, W.z, 0.31, 4000 + t, back < 1e8 ? back : 0, 260, V.quietPale ?? 0.42, 0.55, V.quiet, 0.85); }
     for (const B of V.blows) { const q = t - B.t0; if (q <= -1.5) continue;
       if (q < 9) this._plume(s, c, B.x, B.y - 60, B.z, { high: 520 * B.k, slow: 5, wind: 14, hold: 9, r0: B.r * 0.5, grow: 0.42, spread: 0.2 }, W.x, W.z, B.seed, q + 1.5, Math.max(0, q), 11, 0.80, 0, 1, 0.7);      // (the white puff before it)
-      if (q > 0) this._plume(S, c, B.x, B.y - 120, B.z, B.P, W.x, W.z, B.seed, q, Math.max(0, t - B.stop), 125, 0.085, 1.0 * B.k, 1, 0); }
+      if (q > 0) this._plume(S, c, B.x, B.y - 120, B.z, B.P, W.x, W.z, B.seed, q, Math.max(0, t - B.stop) * 0.35, 150, 0.060, B.k * (0.45 + 0.55 * Math.exp(-q / 14)), Math.max(0, 1 - Math.max(0, t - B.stop) / 70), 0); }
     for (const o of V.steams) this._plume(s, c, o.x, o.y, o.z, o, W.x, W.z, o.seed, o.stays ? 4000 + t : t - o.t0, Math.max(0, t - o.t1), o.life, o.pale, o.heat, o.k, 0.8);
     // where a rock comes down: black earth thrown up, and the smoke of it
     for (const b of V.bombs) if (b.fell) this._plume(s, c, b.x1, b.y1 - 6, b.z1, b.y1 < 1 ? { high: 120 + b.r * 6, slow: 1.6, wind: 7, hold: 6, r0: b.r * 1.6, grow: 0.24, spread: 0.2 } : { high: 110 + b.r * 7, slow: 2.2, wind: 8, hold: 7, r0: b.r * 1.9, grow: 0.34, spread: 0.25 }, W.x, W.z, b.seed, t - b.t1, Math.max(0, t - b.t1 - 1.3), 15, b.y1 < 1 ? 0.7 : 0.11, b.y1 < 1 ? 0 : 0.8, 1, 0.35);
