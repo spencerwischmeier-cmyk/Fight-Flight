@@ -43,7 +43,7 @@ function solve(x, z) {
   const d = G.rail = railD(x, z); if (d < 260 && s < -6 && out > 5200) { const y = railD.y, u = Math.max(0, d - 17), up = y - 1.1 + u * 0.62, down = y - 6.6 - u * 0.30; if (h > up) h = up; else if (h < down) { const over = seg(x, z, VIADUCT.from[0], VIADUCT.from[1], VIADUCT.to[0], VIADUCT.to[1]); if (over > 60) { const near = s > -160 ? smooth(-12, -160, s) : 1; h = mix(h, down, near * smooth(60, 200, over)); } } }
   G.road = out > 5200 ? roadD(x, z) : 400;
   // woods
-  if (!built && s < -9 && q < -9 && flat < 0.9) { const f = fieldAt(x, z); if (f.kind === 9) { let k = smooth(15, 34, d) * smooth(9, 24, G.road) * smooth(9, 26, -s) * smooth(9, 24, -q); if (k > 0) k *= bare(x, z); if (k > 0) { const t = (15.5 + 5 * noise(x / 95, z / 95) + 3.5 * noise(x / 37, z / 37)) * k; G.wood = k; G.trees = t; h += t; } } }
+  if (!built && s < -9 && q < -9 && flat < 0.9) { const f = fieldAt(x + 62 * noise(x / 170, z / 170 + 3) + 30 * noise(x / 61 + 5, z / 61), z + 62 * noise(x / 170 + 9, z / 170) + 30 * noise(x / 61, z / 61 + 7)); if (f.kind === 9) {      /* (torn: a wood does not end where the ruler does) */ let k = smooth(15, 34, d) * smooth(9, 24, G.road) * smooth(9, 26, -s) * smooth(9, 24, -q); if (k > 0) k *= bare(x, z); if (k > 0) { const t = (12 + 5 * noise(x / 95, z / 95) + 5 * noise(x / 37, z / 37)) * k; G.wood = k; G.trees = t; h += t; } } }
   G.city = out; G.built = built; G.h = h; return G;
 }
 export const height = (x, z) => solve(x, z).h;

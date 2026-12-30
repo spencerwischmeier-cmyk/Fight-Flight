@@ -36,23 +36,23 @@ void main() {
 #else
   if (!stands(at, wide, own)) return; float pick1 = fract(own.x * 7.13 + own.y * 3.71), ground;
 #if HOW == 2
-  { Field8 F = field8(at); if (F.kind == 9) return; vec2 side = vec2(-F.up.y, F.up.x); float a = F.side + (1.0 - hedgeSide8(F)) * 1e3, b = F.end + (1.0 - hedgeEnd8(F)) * 1e3, c = F.border, m = min(a, min(b, c)); if (m > 0.62 * uCells.z) return;
+  { Field8 F = field8(at); vec2 side = vec2(-F.up.y, F.up.x); float a = F.side + (1.0 - hedgeSide8(F)) * 1e3, b = F.end + (1.0 - hedgeEnd8(F)) * 1e3, c = F.border, m = min(a, min(b, c)); if (m > 0.62 * uCells.z) return;
     at -= m == a ? side * F.sideWay * a : m == b ? F.up * F.endWay * b : F.borderWay * c; at += (own.xy - 0.5) * 1.5; vec4 way8 = textureLod(uWays8, at / 40960.0 + 0.5 + 0.5 / 1024.0, 0.0); if (abs(way8.r - 0.50196) * 127.0 < 11.0 || abs(way8.g - 0.50196) * 127.0 < 14.0 || way8.b > 0.3) return;
     ground = landAt(at); bool tree = pick1 < 0.22; make1 = tree ? (pick1 < 0.06 ? 2 : pick1 < 0.11 ? 0 : pick1 < 0.15 ? 3 : pick1 < 0.185 ? 6 : 1) : 7; float k = smoothstep(1.0, 0.82, length(at - uEye.xz) / uReachOut); high = (tree ? mix(8.5, 15.0, own.z) : mix(3.4, 5.8, own.z)) * k; sink = tree ? 0.04 : 0.10; }
 #else
   // (which tree: stands of beech, of maple, of birch, dark firs in families, as the painted roof has its colours)
   float n1 = textureLod(uNoise, at / 610.0 + 0.23, 0.0).g, n2 = textureLod(uNoise, at / 230.0 + 0.61, 0.0).r; ground = landAt(at);
 #if HOW == 0
-  float fir8 = 0.08 + 0.75 * smoothstep(0.55, 0.68, n1 + 0.15 * (n2 - 0.5)); make1 = pick1 < fir8 ? 4 : 0; if (make1 == 0) { float q = fract(own.z * 13.7 + 0.8 * (n2 - 0.5)); make1 = q < 0.30 ? 0 : q < 0.52 ? 1 : q < 0.72 ? 2 : q < 0.86 ? 6 : 3; } high = mix(15.0, 23.0, own.y) * (make1 == 4 ? 1.18 : 1.0) * smoothstep(1.0, 0.86, length(at - uEye.xz) / uReachOut); sink = 0.60 + 0.10 * own.x;
+  float fir8 = 0.20 + 0.66 * smoothstep(0.52, 0.66, n1 + 0.20 * (n2 - 0.5)); make1 = pick1 < fir8 ? 4 : 0; if (make1 == 0) { float q = fract(own.z * 13.7 + 0.8 * (n2 - 0.5)); make1 = q < 0.36 ? 0 : q < 0.47 ? 1 : q < 0.76 ? 2 : q < 0.86 ? 6 : 3; } high = mix(13.0, 26.0, own.y * own.y) * (make1 == 4 ? 1.25 : 1.0) * smoothstep(1.0, 0.86, length(at - uEye.xz) / uReachOut); sink = 0.42 + 0.16 * own.x;
 #else
-  make1 = pick1 < 0.62 ? 4 : pick1 < 0.76 ? 2 : pick1 < 0.88 ? 0 : 3; high = mix(24.0, 36.0, own.y) * (make1 == 4 ? 1.0 : 0.84) * smoothstep(1.0, 0.90, length(at - uEye.xz) / uReachOut); sink = 0.50 + 0.08 * own.x;
+  make1 = pick1 < 0.80 ? 4 : pick1 < 0.88 ? 2 : pick1 < 0.94 ? 0 : 3; high = mix(24.0, 36.0, own.y) * (make1 == 4 ? 1.0 : 0.84) * smoothstep(1.0, 0.90, length(at - uEye.xz) / uReachOut); sink = 0.40 + 0.10 * own.x;
 #endif
 #endif
 #endif
   if (high < 0.4) return; vec3 foot = vec3(at.x - uEye.x, ground - cameraPosition.y, at.y - uEye.z), in1 = normalize(foot), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), over = cross(right, in1); float down1 = smoothstep(0.46, 0.72, -in1.y + 0.10 * (own.z - 0.5)); vec3 up = normalize(mix(vec3(0.0, 1.0, 0.0), over, max(0.62 * smoothstep(0.10, 0.60, -in1.y), down1)));
   wide = high * mix(WIDE8[make1], make1 == 5 ? 0.24 : make1 == 4 ? 0.50 : make1 == 7 ? 1.2 : 0.95, down1); float tall = mix(high, wide, down1); vec3 mid1 = foot + vec3(0.0, high * mix(0.5 - sink, 0.72 - sink, down1), 0.0) - in1 * high * 0.10, from = mid1 + right * position.x * wide * 0.5 + up * position.y * tall * 0.5;
   vUv = position.xy; vPic = vec4(float(make1 % 4), down1, float(make1 / 4), own.y < 0.5 ? 1.0 : -1.0); vSun = vec3(dot(uSunDir, right), dot(uSunDir, up), dot(uSunDir, cross(right, up))); vTop = vec3(0.0, up.y, cross(right, up).y); vFrom = from;
-  vTint = mix(vec3(0.80, 0.84, 0.92), vec3(1.16, 1.06, 0.90), fract(own.z * 7.31)) * (0.86 + 0.28 * fract(own.x * 5.7)); if (make1 == 7) vTint *= mix(vec3(0.72, 0.82, 0.62), vec3(1.05, 0.88, 0.74), fract(own.x * 11.3));
+  { float a = fract(own.z * 7.31), b = fract(own.x * 5.7); vTint = (a < 0.34 ? mix(vec3(0.66, 0.70, 0.72), vec3(0.80, 0.78, 0.74), a * 2.9) : a < 0.60 ? vec3(0.70, 0.98, 0.80) : mix(vec3(0.92, 0.90, 0.90), vec3(1.14, 1.04, 0.84), (a - 0.6) * 2.5)) * (0.72 + 0.50 * b); if (make1 == 4 || make1 == 5) vTint = vec3(0.80 + 0.4 * b); } if (make1 == 1) vTint *= vec3(0.66, 0.68, 0.9); if (make1 == 6) vTint *= vec3(0.8, 0.8, 0.8); if (make1 == 7) vTint *= mix(vec3(0.72, 0.82, 0.62), vec3(1.05, 0.88, 0.74), fract(own.x * 11.3));
   vec3 w = cameraPosition + from; float dist = length(from); vec2 uv = at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w; float open = textureLod(uOpen, uv + 0.5 / uGrid.w, 0.0).r, sun = clamp((textureLod(uShade, uv, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0); vec2 sea1 = seaOver(w, cloudSun(w.xz)); sun *= sea1.x; if (uBigAt.w > 0.0) sun *= bigShade(w, uSunDir).x;
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(ground / 1400.0, 0.0, 1.0)) * uSunK; float late = uDayK.w; sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * late); vLit = sunE * (sun * 0.3183); vAmb = (uAmbSky * 1.61 + vec3(0.8, 0.95, 1.15) * (uFill * 0.72)) * (uAmbK * mix(0.45, 1.0, open) * (1.0 + 1.5 * late)); vAmb = dayShade(vAmb, sunE, 0.75, open, sun) * 1.08;
   float haze = uHazeB * airShare(cameraPosition.y, ground); vLeft = airLeft(haze * dist, thinAir(dist, cameraPosition.y)); vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); vAmb = seaLit(vAmb, sea1.y); vAir = seaLit(vAir, sea1.y);
@@ -65,12 +65,17 @@ void main() {
 export const treeFrag = VEILS => /* glsl */`
 precision highp float; uniform sampler2D uCloudTex, uPics; uniform vec3 uSunDir; uniform vec2 uVeilRes; uniform float uCloudLow, uAmbK;${VEILS}
 varying vec3 vFrom, vLit, vAmb, vLeft, vAir, vSun, vTop; varying vec4 vPic; varying vec2 vUv; varying vec3 vTint;
+#if HOW < 2
+#define HANG -0.55
+#else
+#define HANG -1.3
+#endif
 void main() {
   vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.494 * vPic.w) / 4.0, (vUv.y * 0.494 + 0.5 + floor(vPic.z + 0.5)) / 4.0); vec4 t = texture2D(uPics, at1, -0.4); if (vPic.y > 0.0) t = mix(t, texture2D(uPics, at1 + vec2(0.0, 0.5), -0.4), vPic.y); if (t.a < 0.42) discard;
-  vec3 c = t.rgb * t.rgb; float l = dot(c, vec3(0.30, 0.60, 0.10)), hang = smoothstep(-1.0, 0.1, vUv.y * vTop.y + 0.8 * vTop.z); vec3 alb = c * vTint * 0.50;
+  vec3 c = t.rgb * t.rgb; float l = dot(c, vec3(0.30, 0.60, 0.10)), hang = smoothstep(HANG, HANG + 0.95, vUv.y * vTop.y + 0.8 * vTop.z); hang *= hang; vec3 alb = mix(c, vec3(l), 0.18) * vTint * 0.38;
   // (round, and every clump of leaves lit from its own top)
   vec3 n = normalize(vec3(vUv.x * vPic.w * vPic.w * 0.80, vUv.y * 0.55 + 0.35 * vTop.y, 0.70 + 0.35 * vTop.z)); float d1 = dot(n, vSun), into = max(-vSun.z, 0.0), sky1 = smoothstep(0.0, 0.42, l);
-  vec3 col = alb * (vLit * (max(d1 * 0.86 + 0.14, 0.0) * 1.9 * (0.45 + 0.75 * sky1) * mix(0.45, 1.0, hang)) + vAmb * (0.62 + 0.62 * sky1) * mix(0.55, 1.0, hang) * 1.25) + alb * vec3(1.35, 1.05, 0.45) * vLit * (0.15 + 1.5 * into * into) * hang;
+  vec3 col = alb * (vLit * (max(d1 * 0.86 + 0.14, 0.0) * 1.9 * (0.45 + 0.75 * sky1) * mix(0.14, 1.0, hang)) + vAmb * (0.62 + 0.62 * sky1) * mix(0.28, 1.0, hang) * 1.25) + alb * vec3(1.35, 1.05, 0.45) * vLit * (0.15 + 1.5 * into * into) * hang;
   col = mix(col, dot(col, vec3(0.30, 0.60, 0.10)) * vec3(0.62, 0.82, 1.10), 0.55 * smoothstep(6.5, 10.0, uAmbK)); col = mix(vAir, col, vLeft);
   if (uCloudSea.w > 0.5) col = throughSea(col, cameraPosition + vFrom, length(vFrom)); else if (cameraPosition.y > uCloudLow) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = col * cl.a + cl.rgb; }
   gl_FragColor = vec4(col, 1.0);
