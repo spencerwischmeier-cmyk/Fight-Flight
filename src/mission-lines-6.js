@@ -91,7 +91,7 @@ Object.assign(LINES_SIX, {
 // ======================================================================== 66: On the Hour (SMOKE)
 Object.assign(LINES_SIX, {
   a66Brief1: a('Heavy bombers in armor are on their way to our boats on the beach. Missiles just bounce off.'),
-  t66Brief2: t('Old Smoke\'s going off like a clock now, down to the second. I\'ve never seen that. It\'s awful. I love it.'),
+  t66Brief2: t('Old Smoke goes off like a clock now. To the second. It\'s awful. I love it.'),
   a66Brief3: a('So you\'re the bait. Bring them over the mountain on time, and don\'t be there yourself.'),
   a66Go: a('Bombers from the north, headed for the beach. Get in front of them and let them see you.'),
   a66Nose: a('Missiles won\'t do it, Ember One. Fly right across their noses.', 'calm, urging'),
