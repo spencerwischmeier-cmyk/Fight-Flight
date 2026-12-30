@@ -37,7 +37,7 @@ export class PeopleLights {
     for (const a of this.aims) if (a.e && (!a.e.alive || !this.who.includes(a.e))) { a.e.shone = 0; a.e = null; }
     for (const e of this.who) if (e.alive && !this.aims.some(a => a.e === e)) { const a = this.aims.find(q => !q.e && q.on < 0.05); if (a) { a.e = e; a.x = near(e.pos.x - m.x) + (Math.random() - 0.5) * 500; a.y = e.pos.y + 150; a.z = near(e.pos.z - m.z) + (Math.random() - 0.5) * 500; a.k = 0; } }
     for (const a of this.aims) {
-      const e = a.e; if (e) { const x = near(e.pos.x - m.x), z = near(e.pos.z - m.z), q = Math.min(1, dt / 0.30); a.x += near(x - a.x) * q; a.z += near(z - a.z) * q; a.y += (e.pos.y - a.y) * q; if (ask) a.want = e.self ? 0 : this._shine(a.x, a.y, a.z);          // (self: himself, or a place: beams, and no glow of its own) a.k += ((a.want ?? 0) - a.k) * Math.min(1, dt * ((a.want ?? 0) > a.k ? 1.6 : 1.0)); e.shone = a.k; }
+      const e = a.e; if (e) { const x = near(e.pos.x - m.x), z = near(e.pos.z - m.z), q = Math.min(1, dt / 0.30); a.x += near(x - a.x) * q; a.z += near(z - a.z) * q; a.y += (e.pos.y - a.y) * q; if (ask) a.want = e.self ? 0 : this._shine(a.x, a.y, a.z); a.k += ((a.want ?? 0) - a.k) * Math.min(1, dt * ((a.want ?? 0) > a.k ? 1.6 : 1.0)); e.shone = a.k; }
       else a.k = Math.max(0, a.k - dt); a.on += ((e ? 1 : 0) - a.on) * Math.min(1, dt * 1.8);
     }
   }
