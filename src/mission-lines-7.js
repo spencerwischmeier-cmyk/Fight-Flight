@@ -133,6 +133,7 @@ Object.assign(LINES_SEVEN, {
   t74Hook2: t('Got it. Four masts. And don\'t hang it on my tram wires.'),
   w74Saws: w('Little drones, dead ahead. Are those... saws? They brought saws!'),
   t74Sawing: t('One\'s sitting on the cable. I can hear it sawing. Get it off there.'),
+  t74Switch: t('It\'s in. But I\'m not throwing the switch with saws on my cable. Shoot \'em off.'),
   t74Sawn: t('And that\'s one less handyman.'),
   w74Mine: w('That one\'s mine. You just keep pulling.'),
   t74Lights2: t('The whole north side\'s back on. Porch lights, everything. One more to go.'),
