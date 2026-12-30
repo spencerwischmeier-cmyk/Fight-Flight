@@ -14,15 +14,15 @@ const BOLT = 64;
 const PLUME_VERT = /* glsl */`
 attribute vec4 aFoot, aRise, aBlow, aAge, aLook;      // foot, half its width there; how high, how soon (s), wider for each metre risen, for each metre blown; the wind (x, z), seconds before it has it, seed; age of its head, of its last, how old it gets, the eye's bearing; how pale, how hot, how much, how soft
 uniform float uHazeB; uniform vec3 uSunDir;
-varying vec4 vAt, vHow; varying vec3 vSun, vUp, vLeft, vFlash; varying vec4 vEnd; varying float vDist;
+varying vec4 vAt, vHow; varying vec3 vSun, vUp, vLeft, vFlash; varying vec4 vEnd; varying float vDist, vWide;
 uniform vec4 uBolt; uniform sampler2D uBoil;
 ${AIR_GLSL}
 vec3 way(float a) { float d = a - aBlow.z * (1.0 - exp(-a / aBlow.z)); return aFoot.xyz + vec3(aBlow.x * d, aRise.x * (1.0 - exp(-a / aRise.y)), aBlow.y * d); }
 float gone(float a) { return aRise.x * (1.0 - exp(-a / aRise.y)) + length(aBlow.xy) * (a - aBlow.z * (1.0 - exp(-a / aBlow.z))); }
 void main() {
   gl_Position = vec4(0.0, 0.0, 2.0, 1.0); float A = min(aAge.x, aAge.z), B = max(aAge.y, 0.0); if (A <= B + 0.05 || aLook.z < 0.02) return;
-  // (the corners lie evenly along its length, not along its age)
-  float l0 = gone(B), l1 = gone(A), want = mix(l0, l1, position.y), lo = B, hi = A; for (int i = 0; i < 9; i++) { float m = 0.5 * (lo + hi); if (gone(m) < want) lo = m; else hi = m; } float age = 0.5 * (lo + hi), e = 0.06 + 0.01 * age;
+  // (the corners lie along its length, not along its age, and closer together where it is thin)
+  float l0 = gone(B), l1 = gone(A), want = mix(l0, l1, pow(position.y, 1.5)), lo = B, hi = A; for (int i = 0; i < 9; i++) { float m = 0.5 * (lo + hi); if (gone(m) < want) lo = m; else hi = m; } float age = 0.5 * (lo + hi), e = 0.06 + 0.01 * age;
   vec3 p = way(age), go = (way(age + e) - way(max(age - e, 0.0))) / (age + e - max(age - e, 0.0)); float V = max(length(go), 0.5); vec3 along = go / V;
   float run = want, risen = p.y - aFoot.y, blown = run - risen, w = aFoot.w * (0.62 + 0.38 * min(1.0, age / 2.5)) + aRise.z * risen + aRise.w * blown, seed = aBlow.w * 40.0, ph = (aAge.x - age) * 0.21 + seed;
   { float wave = V * 14.0 / w; w *= 1.0 + 0.12 * sin(ph * 2.1) * smoothstep(0.7, 2.2, wave) + 0.08 * sin(ph * 4.7 + 1.3) * smoothstep(1.6, 4.0, wave); }      // (swellings no shorter than it is wide: shorter ones were the rings of a worm)
@@ -38,7 +38,7 @@ void main() {
   vAt = vec4((th * turn + az * along.y * along.y) * w / M * turn, (aAge.x - age) * rate, big, aBlow.w * 3.0);
   float k = exp2(-L), h = textureLod(uBoil, vAt.xy * k + vec2(0.37, 0.61) * L + vAt.w, 4.0).a, h2 = textureLod(uBoil, vAt.xy * k * 0.5 + vec2(0.37, 0.61) * (L + 1.0) + vAt.w, 4.0).a; h = mix(h, h2, fr);
   float foot1 = smoothstep(0.0, 1.2, run / aFoot.w); p += N * w * (1.0 + (h - 0.44) * mix(0.95, 0.40, aLook.w) * foot1);
-  vDist = length(cameraPosition - p); vec3 eye = (cameraPosition - p) / vDist; float old = smoothstep(0.30, 1.0, age / aAge.z);
+  vWide = w; vDist = length(cameraPosition - p); vec3 eye = (cameraPosition - p) / vDist; float old = smoothstep(0.30, 1.0, age / aAge.z);
   vHow = vec4(dot(N, eye) + 0.55 * endOn, old, aLook.x, aLook.z * smoothstep(40.0, 240.0 + 0.10 * w, vDist) * (aAge.y > 0.0 ? smoothstep(-6.0, 14.0, age - B) : 1.0));
   vEnd = vec4(run / (aFoot.w * 3.4), aLook.y, aLook.w, risen / (0.4 * aFoot.w));
   vSun = vec3(dot(uSunDir, T), dot(uSunDir, along), dot(uSunDir, N)); vUp = vec3(T.y, along.y, N.y);
@@ -48,7 +48,7 @@ void main() {
 }`;
 const PLUME_FRAG = /* glsl */`
 uniform sampler2D uBoil; uniform vec3 uSmokeSun, uSmokeSky, uHaze; uniform float uFireK, uGlow;
-varying vec4 vAt, vHow; varying vec3 vSun, vUp, vLeft, vFlash; varying vec4 vEnd; varying float vDist;
+varying vec4 vAt, vHow; varying vec3 vSun, vUp, vLeft, vFlash; varying vec4 vEnd; varying float vDist, vWide;
 ${FAR_PARS}
 vec4 boil(vec2 p, vec2 gx, vec2 gy, float L, float f, float s) {
   float k = exp2(-L) * s; vec4 t = textureGrad(uBoil, p * k + vec2(0.37, 0.61) * L + vAt.w, gx * k, gy * k);
@@ -56,10 +56,11 @@ vec4 boil(vec2 p, vec2 gx, vec2 gy, float L, float f, float s) {
 }
 void main() {
   if (vHow.w < 0.02) discard; vec2 p = vAt.xy, gx = dFdx(p), gy = dFdy(p); float L = floor(vAt.z), f = smoothstep(0.15, 0.85, vAt.z - L), old = vHow.y, soft1 = vEnd.z;
-  float fine2 = 1.0 - 0.45 * min(soft1, 1.0);      // (steam is soft: large forms, hardly any small ones on them. With all of them it was crumpled paper)
-  float blur = 1.0 + 7.0 * min(soft1, 1.0), blur0 = exp2(-L) * 512.0 * length(vec2(length(gx), length(gy))); blur = max(blur, min(soft1, 1.0) * 14.0 / max(blur0, 0.05)); vec4 A = boil(p, gx * blur, gy * blur, L, f, 1.0), C = boil(p + (A.rg - 0.5) * 0.08, gx * (1.0 + 0.5 * blur), gy * (1.0 + 0.5 * blur), L, f, 3.7);      /* (and its forms run into one another: read sharp they were folded paper) */ float h = A.a * (1.0 - 0.30 * fine2) + C.a * 0.30 * fine2, m = A.b + (C.b - 0.5) * 0.70 * fine2; vec2 lean = (A.rg - 0.50196) * 2.0 * (1.0 + 0.2 * min(soft1, 1.0)) + (C.rg - 0.50196) * 1.15 * fine2;
-  if (vDist < 4200.0) { vec4 D = boil(p + (C.rg - 0.5) * 0.03, gx, gy, L, f, 13.1); float fine = (1.0 - smoothstep(2200.0, 4200.0, vDist)) * fine2 * fine2 * 0.8; m += (D.b - 0.5) * 0.55 * fine; lean += (D.rg - 0.50196) * 0.8 * fine; h += (D.a - 0.5) * 0.10 * fine; }
-  float in1 = vHow.x * 1.25 + (h - 0.40) * (0.85 + 0.3 * soft1) + 0.02 - old * old * (0.35 + 0.9 * (0.62 - h)), soft = mix(0.16, 0.55, soft1) + 0.55 * clamp((soft1 - 0.95) * 4.0, 0.0, 1.0) + 0.5 * old * old;
+  float nearK = 1.0 - smoothstep(1.2 * vWide, 6.0 * vWide, vDist), fine2 = 1.0 - (0.45 - 0.35 * nearK) * min(soft1, 1.0);      // (steam is soft: large forms, hardly any small ones on them. With all of them it was crumpled paper)
+  float blur = 1.0 + (7.0 - 5.0 * nearK) * min(soft1, 1.0), blur0 = exp2(-L) * 512.0 * length(vec2(length(gx), length(gy))); blur = max(blur, min(soft1, 1.0) * mix(14.0, 7.0, nearK) / max(blur0, 0.05)); vec4 A = boil(p, gx * blur, gy * blur, L, f, 1.0), C = boil(p + (A.rg - 0.5) * 0.08, gx * (1.0 + 0.5 * blur), gy * (1.0 + 0.5 * blur), L, f, 3.7);      /* (and its forms run into one another: read sharp they were folded paper) */ float h = A.a * (1.0 - 0.30 * fine2) + C.a * 0.30 * fine2, m = A.b + (C.b - 0.5) * 0.70 * fine2; vec2 lean = (A.rg - 0.50196) * 2.0 * (1.0 + 0.2 * min(soft1, 1.0)) + (C.rg - 0.50196) * 1.15 * fine2;
+  if (vDist < 5200.0) { vec4 D = boil(p + (C.rg - 0.5) * 0.03, gx, gy, L, f, 13.1); float fine = (1.0 - smoothstep(2600.0, 5200.0, vDist)) * fine2; m += (D.b - 0.5) * 0.70 * fine; lean += (D.rg - 0.50196) * 0.95 * fine; h += (D.a - 0.5) * 0.16 * fine;
+    if (vDist < 1500.0) { vec4 E = boil(p + (D.rg - 0.5) * 0.012, gx, gy, L, f, 43.0); fine *= 1.0 - smoothstep(500.0, 1500.0, vDist); m += (E.b - 0.5) * 0.65 * fine; lean += (E.rg - 0.50196) * 0.8 * fine; h += (E.a - 0.5) * 0.12 * fine; } }
+  float in1 = vHow.x * 1.25 + (h - 0.40) * (0.85 + 0.3 * soft1) + 0.02 - old * old * (0.35 + 0.9 * (0.62 - h)), soft = mix(0.20, 0.55, soft1) + 0.55 * clamp((soft1 - 0.95) * 4.0, 0.0, 1.0) + 0.5 * old * old;
   float a = smoothstep(0.0, soft, in1 - (1.0 - min(vHow.w, 1.0)) * 0.5) * (1.0 - 0.80 * old * old) * mix(1.0, 0.86, soft1) * smoothstep(-0.2, 1.0, vEnd.w + (h - 0.5)); a = min(a * min(1.0, vHow.w * 1.6), 0.992); if (a < 0.006) discard;
   // the light: on the whole of it, round as it is, and on each bulge; and in every crease its shade
   float flat1 = clamp((soft1 - 0.95) * 4.0, 0.0, 1.0); m = mix(m, 0.5, 0.65 * flat1); lean *= 1.0 - 0.75 * flat1; float body = clamp(0.26 + 0.86 * vSun.z + 0.12 * vSun.y, 0.02, 1.0), rim = max(-vSun.z, 0.0), crease = mix(smoothstep(0.12, 0.62, h) * 0.80 + 0.20, 0.9, 0.8 * flat1);
