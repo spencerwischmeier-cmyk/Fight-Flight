@@ -40,7 +40,7 @@ void main() {
   if (vPart > 6.5) sh.x = 1.0; vec3 facing = min(skyLow(N.xz + 1e-4, 0.0997), vec3(0.4)), amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * low) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * uAmbK; amb = dayShade(amb, sunE, up, 1.0, 1.0);
   vec3 r = reflect(rd, N), env = skyLow(r.xz, asin(clamp(r.y, 0.02, 1.0))); float fr = 0.10 + 0.5 * pow(1.0 - clamp(-dot(rd, N), 0.0, 1.0), 4.0);
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sh.x * 0.3183 + amb) + (env * 0.5 + sunE * sh.x * pow(max(dot(r, uSunDir), 0.0), 30.0) * 0.6) * fr * metal * (0.22 + 1.8 * alb); if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vP + vec3(32768.0, 0.0, 32768.0), N) * 0.3183;
-  col *= 1.0 - 0.72 * smoothstep(2.0, 5.5, uLamps); if (vPart < 6.5) col += alb * vec3(1.0, 0.60, 0.28) * uLamps * (0.030 + 0.030 * max(-N.y, 0.0) + 0.05 * pow(1.0 - abs(dot(N, rd)), 3.0)); col = mix(vHaze, col, airLeft(vAir * dist, thinAir(dist, cameraPosition.y))); gl_FragColor = vec4(col, 1.0);
+  col *= 1.0 - 0.72 * smoothstep(2.0, 5.5, uLamps); if (vPart < 6.5) col += alb * vec3(1.0, 0.60, 0.28) * uLamps * (0.058 + 0.030 * max(-N.y, 0.0) + 0.05 * pow(1.0 - abs(dot(N, rd)), 3.0)); col = mix(vHaze, col, airLeft(vAir * dist, thinAir(dist, cameraPosition.y))); gl_FragColor = vec4(col, 1.0);
 }`;
 export const SHADERS = [['bells and gate', VERT, FRAG]];
 export function* build(kit, city) {
