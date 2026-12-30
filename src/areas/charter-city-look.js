@@ -107,8 +107,8 @@ void main() {
     // ---- behind the glass: a few lamps in the night; when its quarter wakes nearly every window, and then floor by floor they go down into the cellars
     if (night > 0.001) {
       float wk = vWake.x, up9 = clamp(vWall.y / h, 0.0, 1.0), d1 = H1(vec2(col, row) + cs * 1.7), on0 = step(d1, 0.055 * uAwake), late = 260.0 * H1(vec2(cs, 8.0)) + 130.0 * d1; float on2 = step(0.0, wk - late) * step(d1, 0.80), down = wk - vWake.y; on2 *= 1.0 - smoothstep(0.0, 1.0, (down - 500.0 * (1.0 - up9) - 200.0 * d1) * 0.05) * step(0.5, vWake.y); on0 *= 1.0 - step(0.5, vWake.y) * step(0.0, down - 600.0);
-      float far1 = smoothstep(0.22, 0.60, wm), on1 = max(on0, on2), mean = max(0.055 * uAwake * (1.0 - step(0.5, vWake.y)), step(0.0, wk - late) * 0.62 * (1.0 - step(0.5, vWake.y) * smoothstep(0.0, 700.0, down))); if (far1 > 0.0) { vec2 g0 = floor(c / vec2(3.0, 1.0)); on1 = mix(on1, (step(H1(g0 + cs), mean) * 0.8 + mean * 0.15) * (1.0 - 0.62 * smoothstep(0.1, 0.5, mean)), far1); pane = mix(pane, 0.26, far1); }
-      glowing += mix(vec3(1.0, 0.52, 0.20), vec3(1.0, 0.76, 0.46), fract(d1 * 31.0)) * (on1 * pane * (0.55 + 0.9 * fract(d1 * 17.0)));
+      float far1 = smoothstep(0.22, 0.60, wm), on1 = max(on0, on2), mean = max(0.055 * uAwake * (1.0 - step(0.5, vWake.y)), step(0.0, wk - late) * 0.62 * (1.0 - step(0.5, vWake.y) * smoothstep(0.0, 700.0, down))); if (far1 > 0.0) { vec2 g0 = floor(c / vec2(3.0, 1.0)); on1 = mix(on1, (step(H1(g0 + cs), mean) * 0.8 + mean * 0.15) * (1.0 - 0.38 * smoothstep(0.1, 0.5, mean)), far1); pane = mix(pane, 0.26, far1); }
+      glowing += mix(vec3(1.0, 0.50, 0.17), vec3(1.0, 0.72, 0.38), fract(d1 * 31.0) * (1.0 - 0.7 * far1)) * (1.0 + 0.5 * step(0.0, wk)) * (on1 * pane * (0.55 + 0.9 * fract(d1 * 17.0)));
       if (vWake.y > 0.5) glowing += vec3(1.0, 0.50, 0.18) * 0.9 * step(0.0, down - 700.0) * step(vWall.y, 2.6) * step(1.4, vWall.y) * step(abs(g.x - 0.5), 0.2);      // (the cellars' small windows)
     }
   }
