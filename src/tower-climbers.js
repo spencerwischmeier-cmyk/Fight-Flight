@@ -14,22 +14,22 @@ function shape() {
   box(0, -0.4, 2.7, 4.4, 8.6, 2.4, 0, { tw: 0.72, th: 0.86 }); box(0, 4.6, 2.5, 3.2, 2.6, 1.9, 0, { tw: 0.7, th: 0.7 }); box(0, -0.4, 4.05, 2.4, 6.4, 0.7, 1, { tw: 0.8, th: 0.9 }); box(0, -5.2, 2.6, 3.0, 1.8, 1.6, 0, { tw: 0.8, th: 0.7 }); box(0, 2.5, 4.2, 1.6, 1.2, 1.0, 0); drum(-1.5, -4.2, 4.0, 0.62, 4.2, 0); drum(1.5, -4.2, 4.0, 0.62, 4.2, 0);
   for (const s of [-1, 1]) { box(s * 0.95, 5.75, 2.9, 0.62, 0.42, 0.5, 2); box(s * 0.62, -6.05, 2.7, 0.5, 0.3, 0.6, 2); for (let r = 0; r < 4; r++) box(s * 2.25, 3.6 - r * 2.4, 2.6, 1.0, 1.15, 1.25, r === 0 || r === 3 ? 4 : 0, { tw: 0.8, th: 0.8 }); }
   drum(0, -5.6, 5.3, 0.30, 9.5, 3, 6); drum(0, 3.9, 5.3, 0.30, 5.4, 3, 6, 0.03); box(0, -2, 4.8, 0.9, 0.5, 1.2, 0); box(0, 1.6, 4.8, 0.9, 0.5, 1.2, 0);
-  for (let l = 0; l < 8; l++) for (let s = 0; s < 3; s++) { const w = [[0.52, 0.42], [0.40, 0.13], [0.55, 0.05]][s]; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, b = a + Math.PI / 2, m = (a + b) / 2, c = (t, r) => [Math.cos(t) * r * 1.35, Math.sin(t) * r * 1.35, 0], n = [Math.cos(m), Math.sin(m), 0]; quad([c(a, w[0]), c(b, w[0]), c(b, w[1]), c(a, w[1])], n, [[l, s, 0, 5], [l, s, 0, 5], [l, s, 1, 5], [l, s, 1, 5]]); } }
+  for (let l = 0; l < 8; l++) for (let s = 0; s < 3; s++) { const w = [[0.50, 0.38], [0.36, 0.15], [0.30, 0.02]][s]; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, b = a + Math.PI / 2, m = (a + b) / 2, c = (t, r) => [Math.cos(t) * r * 1.35, Math.sin(t) * r * 1.35, 0], n = [Math.cos(m), Math.sin(m), 0]; quad([c(a, w[0]), c(b, w[0]), c(b, w[1]), c(a, w[1])], n, [[l, s, 0, 5], [l, s, 0, 5], [l, s, 1, 5], [l, s, 1, 5]]); } }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(N), 3)); g.setAttribute('aBit', new THREE.BufferAttribute(Float32Array.from(B), 4)); g.setIndex(I); return g;
 }
 const VERT = /* glsl */`
 precision highp float; precision highp int; attribute vec4 aBit, aAt, aHow, aWay; uniform vec3 uEye; varying vec3 vP, vN, vFrom, vOwn; varying vec2 vKind; varying float vHurt;
 // aAt: where its middle is on the wall (metres from the country's middle), its size; aHow: metres climbed (of its own), dead (0 to 1), one over the wall's radius (0: flat), which joints are gone (bits); aWay: out of the wall (x, z), over the edge (0 on the wall, 1 lying on the roof), -
-const float L1 = 4.1;
+const float L1 = 4.7;
 void main() {
   float dead = aHow.y, size = aAt.w; vec3 p = position, n = normal; vKind = vec2(aBit.w, 0.0); vHurt = dead; int gone = int(aHow.w + 0.5);
   if (aBit.x > -0.5) {
     int l = int(aBit.x + 0.5), r = l % 4; float side = l < 4 ? -1.0 : 1.0, row = float(r); int joint = (side > 0.0 ? 1 : 0) + (r > 1 ? 2 : 0); bool off = (gone & (1 << joint)) != 0;
-    vec3 hip = vec3(side * 2.1, 3.6 - row * 2.4, 2.5), rest = vec3(side * (5.5 + 0.7 * sin(row * 2.1 + 0.6)), (3.6 - row * 2.4) * 1.62, 0.0), foot = rest;
+    vec3 hip = vec3(side * 2.1, 3.6 - row * 2.4, 2.5), rest = vec3(side * (6.5 + 0.8 * sin(row * 2.1 + 0.6)), (3.6 - row * 2.4) * 1.75, 0.0), foot = rest;
     float u = fract(aHow.x / 4.84 + row * 0.5 + (side > 0.0 ? 0.5 : 0.0) + row * 0.07), s = clamp((u - 0.62) / 0.38, 0.0, 1.0); foot.y += u < 0.62 ? mix(1.5, -1.5, u / 0.62) : mix(-1.5, 1.5, s * s * (3.0 - 2.0 * s)); foot.z += sin(3.14159 * s) * 1.8;
     if (l != 0 && l != 5 && l != 2) foot = mix(foot, vec3(side * (2.0 + 0.3 * row), hip.y * 0.9 - 0.8, 6.4), dead); if (off) foot = hip + vec3(side * 1.6 + 0.5 * sin(aHow.x * 1.3 + row), -5.6, 1.4 + 0.5 * cos(aHow.x * 1.7 + row * 2.0));
     vec3 d = foot - hip; float len = min(length(d), 2.0 * L1 * 0.985); d = normalize(d); foot = hip + d * len; vec3 out1 = normalize(vec3(side * 0.45, 0.0, 1.0) - d * dot(vec3(side * 0.45, 0.0, 1.0), d)); vec3 knee = hip + d * len * 0.5 + out1 * sqrt(max(L1 * L1 - 0.25 * len * len, 0.05));
-    vec3 a = aBit.y < 0.5 ? hip : aBit.y < 1.5 ? knee : foot + vec3(0.0, 0.0, 0.55), b = aBit.y < 0.5 ? knee : aBit.y < 1.5 ? foot : foot - vec3(0.0, 0.0, 0.25), w = normalize(b - a), x = normalize(cross(w, vec3(0.13, 1.0, 0.07))), y = cross(w, x);
+    vec3 a = aBit.y < 0.5 ? hip : aBit.y < 1.5 ? knee : foot + vec3(0.0, 0.0, 0.9), b = aBit.y < 0.5 ? knee : aBit.y < 1.5 ? foot : foot - vec3(0.0, 0.0, 0.25), w = normalize(b - a), x = normalize(cross(w, vec3(0.13, 1.0, 0.07))), y = cross(w, x);
     p = mix(a, b, aBit.z) + x * position.x + y * position.y; n = x * normal.x + y * normal.y; vKind.y = aBit.y + aBit.z;
   } else if (aBit.w > 3.5 && aBit.w < 4.5) { int joint = (position.x > 0.0 ? 1 : 0) + (position.y < 0.0 ? 2 : 0); if ((gone & (1 << joint)) != 0) vKind.x = 6.0; }
   vOwn = p; if (dead > 0.0) { float c = cos(dead * 0.42), s = sin(dead * 0.42); p.xy = vec2(p.x * c - p.y * s, p.x * s + p.y * c); n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c); p.y -= dead * 1.1; }
@@ -54,15 +54,15 @@ void main() {
 // where its feet have been: a star in the pane under each hold, scratches between them
 const TRAIL_V = /* glsl */`
 precision highp float; attribute vec4 aAt, aWay, aHow; uniform vec3 uEye; varying vec2 vUv; varying vec3 vFrom; varying float vSize;
-void main() { float size = aAt.w; vec3 out3 = vec3(aWay.x, 0.0, aWay.y), right = vec3(aWay.y, 0.0, -aWay.x); float x = position.x * 7.0 * size, y = mix(aWay.w, aAt.y, position.y); vUv = vec2(x / size, (y - aWay.w) / size); vSize = size; vec3 P = vec3(aAt.x, y, aAt.z) + right * x + out3 * (0.3 - x * x * 0.5 * aHow.z); vFrom = vec3(P.x - uEye.x, P.y - cameraPosition.y, P.z - uEye.z) ; vFrom *= 0.9985; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vFrom, 1.0); }`;
+void main() { float size = aAt.w; vec3 out3 = vec3(aWay.x, 0.0, aWay.y), right = vec3(aWay.y, 0.0, -aWay.x); float x = position.x * 8.4 * size, y = mix(aWay.w, aAt.y, position.y); vUv = vec2(x / size, (y - aWay.w) / size); vSize = size; vec3 P = vec3(aAt.x, y, aAt.z) + right * x + out3 * (0.3 - x * x * 0.5 * aHow.z); vFrom = vec3(P.x - uEye.x, P.y - cameraPosition.y, P.z - uEye.z) ; vFrom *= 0.9985; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vFrom, 1.0); }`;
 const TRAIL_F = /* glsl */`
 precision highp float; varying vec2 vUv; varying vec3 vFrom; varying float vSize; uniform sampler2D uNoise;
 ${LIT}
 float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
-  float px = max(fwidth(vUv.x), fwidth(vUv.y)), a = 0.0; vec2 g = vec2(3.4, 3.03), c = floor(vUv / g + 0.5); float near1 = 1.0 - smoothstep(0.12, 0.7, px);
-  for (int i = -1; i <= 1; i++) { vec2 k = c + vec2(0.0, float(i)); if (abs(k.x) < 0.5) continue; float r0 = h1(k), r1 = h1(k + 7.0); vec2 q = vUv - (k * g + (vec2(r0, r1) - 0.5) * vec2(1.6, 1.4)); float r = length(q), t = atan(q.y, q.x), s = abs(fract((t + 0.25 * sin(r * 3.0 + r0 * 20.0)) * (1.1 + 0.8 * r1) + r0) - 0.5) / (1.1 + 0.8 * r1) * r, ring = abs(fract(r * 1.5 + r1 + 0.1 * sin(t * 5.0)) - 0.5) / 1.5; float far1 = 1.2 + 1.3 * r1; a = max(a, max(1.0 - smoothstep(0.0, 0.045 + px, s), 0.6 * (1.0 - smoothstep(0.0, 0.03 + px, ring))) * smoothstep(far1, 0.2, r) * near1); a = max(a, 0.32 * smoothstep(far1 * 0.9, 0.1, r)); }
-  float scr = texture2D(uNoise, vec2(vUv.x * 0.55, vUv.y * 0.021)).r; a = max(a, 0.45 * smoothstep(0.62, 0.74, scr) * smoothstep(6.4, 4.0, abs(vUv.x)) * smoothstep(0.8, 2.0, abs(vUv.x))); a *= smoothstep(0.0, 2.0, vUv.y); if (a < 0.02) discard;
+  float px = max(fwidth(vUv.x), fwidth(vUv.y)), a = 0.0; vec2 g = vec2(4.3, 3.03), c = floor(vUv / g + 0.5); float near1 = 1.0 - smoothstep(0.12, 0.7, px);
+  for (int i = -1; i <= 1; i++) { vec2 k = c + vec2(0.0, float(i)); if (abs(k.x) < 0.5) continue; float r0 = h1(k), r1 = h1(k + 7.0); vec2 q = vUv - (k * g + (vec2(r0, r1) - 0.5) * vec2(1.6, 1.4)); float r = length(q), t = atan(q.y, q.x), n1 = 5.0 + floor(4.0 * r1), a1 = t * n1 / 6.2832 + r0 + 0.16 * sin(t * 3.0 + r0 * 30.0) + 0.05 * sin(r * 9.0 + r1 * 17.0), s = abs(fract(a1) - 0.5) / n1 * 6.2832 * r, ring = abs(fract(r * 1.5 + r1 + 0.1 * sin(t * 5.0)) - 0.5) / 1.5; float far1 = 1.2 + 1.3 * r1; a = max(a, max(1.0 - smoothstep(0.0, 0.045 + px, s), 0.6 * (1.0 - smoothstep(0.0, 0.03 + px, ring))) * smoothstep(far1, 0.2, r) * near1); a = max(a, 0.32 * smoothstep(far1 * 0.9, 0.1, r)); }
+  float scr = texture2D(uNoise, vec2(vUv.x * 0.55, vUv.y * 0.021)).r; a = max(a, 0.45 * smoothstep(0.62, 0.74, scr) * smoothstep(8.0, 5.0, abs(vUv.x)) * smoothstep(0.8, 2.0, abs(vUv.x))); a *= smoothstep(0.0, 2.0, vUv.y); if (a < 0.02) discard;
   float dist = length(vFrom); vec3 light = uAmbSky * uAmbK * 1.6 + uSunLow * uSunK * 0.10 * max(uSunDir.y, 0.0); vec3 rd = vFrom / dist, air = airColor(skyLow(rd.xz, 0.004), uAmbSky, dist, uSunDir.y); gl_FragColor = vec4(mix(air, vec3(0.78, 0.83, 0.86) * light, airLeft(uHazeB * dist, dist)), a * 0.85);
 }`;
 export const SHADERS = [['climbers', VERT, FRAG], ['their trail', TRAIL_V, TRAIL_F]];
@@ -72,8 +72,8 @@ export function climbers(job) {
   const body = new THREE.Mesh(g, up.kit.use(new THREE.ShaderMaterial({ name: 'climbers', vertexShader: VERT, fragmentShader: FRAG, uniforms: u, side: THREE.DoubleSide }))), trail = new THREE.Mesh(q, up.kit.use(new THREE.ShaderMaterial({ name: 'their trail', vertexShader: TRAIL_V, fragmentShader: TRAIL_F, uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide }))); body.name = 'climbers'; trail.name = 'their trail'; trail.renderOrder = 3; for (const m of [body, trail]) { m.frustumCulled = false; m.matrixAutoUpdate = false; up.group.add(m); }
   const each = () => {
     let n = 0; const A = at.array, H = how.array, W = way.array, put = (x, y, z, size, walked, dead, curve, bits, nx, nz, over, from) => { if (n >= MOST) return; const o = n++ * 4; A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = size; H[o] = walked / size; H[o + 1] = dead; H[o + 2] = curve; H[o + 3] = bits; W[o] = nx; W[o + 1] = nz; W[o + 2] = over; W[o + 3] = from; };
-    const seen = new Set(); for (const c of job.climbers) { const w = c.w, over = c.state === 'plant' ? Math.min(1, c.top / 3) : c.state === 'gone' ? 1 : 0; seen.add(c.i); put(w.x - w.nz * c.s - w.nx * 7 * over, c.y + (over ? 5 * over : 0), w.z + w.nx * c.s - w.nz * 7 * over, 1.15, c.walked, c.dead, 0, 0, w.nx, w.nz, over, c.from); }
-    for (const [i, y, s] of job.hung) { if (seen.has(i)) continue; const w = job.W[i]; if (w) put(w.x - w.nz * s, y, w.z + w.nx * s, 1.15, 0, 1, 0, 0, w.nx, w.nz, 0, y - 60); }
+    const seen = new Set(); for (const c of job.climbers) { const w = c.w, over = c.state === 'plant' ? Math.min(1, c.top / 3) : c.state === 'gone' ? 1 : 0; seen.add(c.i); put(w.x - w.nz * c.s - w.nx * 7 * over, c.y + (over ? 5 * over : 0), w.z + w.nx * c.s - w.nz * 7 * over, 1.45, c.walked, c.dead, 0, 0, w.nx, w.nz, over, c.from); }
+    for (const [i, y, s] of job.hung) { if (seen.has(i)) continue; const w = job.W[i]; if (w) put(w.x - w.nz * s, y, w.z + w.nx * s, 1.45, 0, 1, 0, 0, w.nx, w.nz, 0, y - 60); }
     const B = job.big; if (B) { let bits = 0; for (const r of job.joints) if (r.dead) bits |= 1 << ((r.sx > 0 ? 1 : 0) + (r.sy < 0 ? 2 : 0)); const R = job._radius(B.y); put(SPIRE.x, B.y, SPIRE.z + R + 0.5, BIG, B.walked, B.over && B.t > 5 ? Math.min(1, (B.t - 5) * 0.5) : 0, 1 / R, bits, 0, 1, 0, 60); }
     g.instanceCount = q.instanceCount = n; body.visible = trail.visible = n > 0; for (const a of [at, how, way]) a.needsUpdate = true;
   };
