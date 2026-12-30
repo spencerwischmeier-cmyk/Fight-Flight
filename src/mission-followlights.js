@@ -110,17 +110,17 @@ export class FollowLights extends Holm {
     if (b.state === 'moored' || b.state === 'run' || b.state === 'down' && f.pos.y < 40) { this._water(b, f, dt); return; }
     if (b.state === 'down') { C._fly(f, _a.set(f.pos.x + f.fwd.x * 900, 8, f.pos.z + f.fwd.z * 900), 0.12, 110, dt); f.pos.y = Math.max(5, f.pos.y - 14 * dt); C._pose?.(f); return; }
     // the ash: it eats their engines
-    const a = this.ash(m, f.pos.y); b.ash = a > 0.35 ? b.ash + dt : Math.max(0, b.ash - 0.7 * dt); if (b.ash > 2.5) { f.hp -= f.maxHp * 0.030 * a * dt; if ((b.sm = (b.sm ?? 0) - dt) <= 0) { b.sm = 0.25; this.smoke(_w.copy(f.pos), 0.6, 2); } if (b.state !== 'stray') this.once('d64Ash', 7, 0, 7); }
+    const a = this.ash(m, f.pos.y); b.ash = a > 0.35 ? b.ash + dt : Math.max(0, b.ash - 0.7 * dt); if (b.ash > 2.5 && !this.wait) { f.hp -= f.maxHp * this.pick({ easy: 0.014, normal: 0.020, hard: 0.026 }) * a * dt; if ((b.sm = (b.sm ?? 0) - dt) <= 0) { b.sm = 0.25; this.smoke(_w.copy(f.pos), 0.6, 2); } if (b.state !== 'stray') this.once('d64Ash', 7, 0, 7); }
     let v = 190, to = _a;
     if (b.state === 'up') { const [x, z] = cw(3400, 60 * (b.i - 1)); this.world(x, z, 230 + 16 * b.i, to); v = clamp(b.t * 9 + 70, 70, 180); if (b.t > 14 && !this.seen) v = 150; }
     else if (b.state === 'stray') { const o = this.lost, q = b.t * 0.10; this.world(o.x + Math.cos(q) * 520, o.z + Math.sin(q) * 420, 330 + 40 * Math.sin(b.t * 0.3), to); v = b.t < 16 ? 250 : 150; f.hp = Math.max(f.hp, f.maxHp * 0.25); }
     else if (this.held > 0 || this.blind) {
-      if (b === this._ln?.[0] || !this._ln?.[0]) { if (this.blind) { const q = (b.q = (b.q ?? Math.atan2(f.fwd.z, f.fwd.x)) + 0.16 * dt); to.set(f.pos.x + Math.cos(q) * 900, 250, f.pos.z + Math.sin(q) * 900); v = 150; } else { b.q = Math.atan2(this.head?.z ?? f.fwd.z, this.head?.x ?? f.fwd.x); to.set(f.pos.x + Math.cos(b.q) * 1200, 250, f.pos.z + Math.sin(b.q) * 1200); v = 172; } }
+      if (b === this._ln?.[0] || !this._ln?.[0]) { if (this.wait) { const q = b.t * 0.16 + b.i, o = this.calm; this.world(o.x + Math.cos(q) * 720, o.z + Math.sin(q) * 420, 260 + 20 * b.i, to); v = 160; } else if (this.blind) { const q = (b.q = (b.q ?? Math.atan2(f.fwd.z, f.fwd.x)) + 0.16 * dt); to.set(f.pos.x + Math.cos(q) * 900, 250, f.pos.z + Math.sin(q) * 900); v = 150; } else { b.q = Math.atan2(this.head?.z ?? f.fwd.z, this.head?.x ?? f.fwd.x); to.set(f.pos.x + Math.cos(b.q) * 1200, 250, f.pos.z + Math.sin(b.q) * 1200); v = 172; } }
       else { const p = this._ln[Math.max(0, this._ln.indexOf(b) - 1)].f; to.copy(p.pos).addScaledVector(p.fwd, -260); to.y = 250 + 14 * b.i; v = clamp(p.speed + (f.pos.distanceTo(p.pos) - 330) * 0.12, 120, 235); }
     } else {
       // down the way he came: each keeps so far behind him along it
       const L = this.way, n = L.length; while (b.k < n - 2 && this._past(L[b.k], L[b.k + 1], m) > 1) b.k++; const p = L[b.k], q = L[Math.min(n - 1, b.k + 1)], u = clamp(this._past(p, q, m), 0, 1); b.s = p.s + (q.s - p.s) * u; b.off = Math.hypot(p.x + (q.x - p.x) * u - m.x, p.z + (q.z - p.z) * u - m.z);
-      const rank = Math.max(0, this._line().indexOf(b)), want = this.head1 - BACK[rank], P1 = P.vel.length(); v = clamp(P1 + (want - b.s) * 0.11, 130, this.N.fast * (a > 0.4 ? 0.85 : 1)); this._on(b.s + 240 + f.speed * 0.9, Q2); this.world(Q2.x, Q2.z, clamp(Q2.y, 130, 430) + 10 * b.i, to); if (b.off > 430 && b.i) this.once('d64Wide', 5, 0, 7);
+      const rank = Math.max(0, this._line().indexOf(b)), want = this.head1 - (this.near ? 150 + 125 * rank : BACK[rank]), P1 = P.vel.length(); v = clamp(P1 + (want - b.s) * 0.11, 130, this.N.fast * (a > 0.4 ? 0.85 : 1)); this._on(b.s + 240 + f.speed * 0.9, Q2); this.world(Q2.x, Q2.z, clamp(Q2.y, 130, 430) + 10 * b.i, to); if (b.off > 430 && b.i) this.once('d64Wide', 5, 0, 7);
     }
     b.v = v; C._fly(f, to, f.turn * (b.state === 'follow' ? 1.35 : 1), v, dt); C._wear(f);
   }
@@ -167,6 +167,7 @@ export class FollowLights extends Holm {
   _stray() {
     const b = this.boats[2]?.state !== 'down' && !this.gone[2] ? this.boats[2] : this._line().at(-1); if (!b || this._line().length < 2) { this.found = true; return; } const m = this.map(b.f.pos, {}); this._bolt([m.x + 60, m.z], 1); const [x, z] = cw(7760, 4700); this.lost = { x, z }; b.state = 'stray'; b.t = 0; b.lamp = 0; b.f.hp = Math.max(b.f.hp, b.f.maxHp * 0.7); this.strayB = b; this.flareT = 2.5; this.flare = null; this.left = this.pick({ easy: 95, normal: 78, hard: 64 }); this.once('d64Third', 8, 0.5, 8); this.after3(7, () => this.once('a64Flare', 7, 0, 9));
     // the others wait: round and round where they are
+    { const l = this._line()[0]; let c = 7000, w = 4600; if (l) { const q = this.map(l.f.pos, {}), dx = q.x - H0[0], dz = q.z - H0[1], c1 = dx * C1[0] + dz * C1[1], g = GAPS.reduce((a, b) => (Math.abs(b[0] - c1) < Math.abs(a[0] - c1) ? b : a)); c = c1 > g[0] ? g[0] + 1000 : g[0] - 1000; w = dx * W[0] + dz * W[1]; } const [x, z] = cw(c, w); this.calm = { x, z }; }          // (between two walls, where the air is clear)
     this.wait = true; this.blind = true; this.held = 0; this.blindT = -200;
   }
   _find(dt) {
@@ -188,8 +189,9 @@ export class FollowLights extends Holm {
     // (the lamp in the next gap: that is where he goes, and where they hold to when he leaves them)
     const g = GAPS[Math.min(this.next, 4)]; this.guide = this.next < 5 ? cw(...g) : cw(...OUT); if (n > 0 && this.next < 5 && c > g[0] + 120 && Math.abs(w - g[1]) < 1500) { this.next++; if (this.next < 5) this.tell.toast(['', 'First gap', 'Second gap', 'Third gap', 'Fourth gap'][this.next], 'good'); }
     if (n === 0) {
-      const up = this.boats.filter(b => b?.state === 'up'), b = up[0]; if (b && !this.seen) { const dx = P.pos.x - b.f.pos.x, dz = P.pos.z - b.f.pos.z, d = Math.hypot(dx, dz), front = (dx * b.f.fwd.x + dz * b.f.fwd.z) / (d || 1); f.far = Math.max(0, d - 200); if (!P.dead && d < 1250 && front > 0.15 && P.pos.y < 700 && up.length === 3 && b.t > 3) { this.seen = true; for (const q of up) q.state = 'follow'; this._again(); this.once('d64See', 8, 0, 8); } } else if (!this.seen) f.far = undefined; f.complete = !!this.seen; if (this.pt > 34) this.once('a64Front', 6, 0, 8); return;
+      const up = this.boats.filter(b => b?.state === 'up'), b = up[0]; if (b && !this.seen) { const dx = P.pos.x - b.f.pos.x, dz = P.pos.z - b.f.pos.z, d = Math.hypot(dx, dz), front = (dx * b.f.fwd.x + dz * b.f.fwd.z) / (d || 1); f.far = Math.max(0, d - 200); if (!P.dead && d < 1250 && front > 0.15 && P.pos.y < 700 && b.t > 2 && up.length >= 2) { this.seen = true; for (const q of up) q.state = 'follow'; this._again(); this.once('d64See', 8, 0, 8); } } else if (!this.seen) f.far = undefined; f.complete = !!this.seen; if (this.pt > 34) this.once('a64Front', 6, 0, 8); return;
     }
+    if (this.seen) for (const b of this.boats) if (b?.state === 'up') { b.state = 'follow'; b.k = 0; }
     this._sparks(dt); if (this.pt > 5 && !this.blind && P.vel.length() > 330) this.once('d64Slow', 6, 0, 7); if (!this.wait) this._lamps(dt); f.left = this.held > 0 ? this.held : undefined;
     if (n === 1) { f.complete = this.next >= 2 && !this.blind; if (this.next === 1 && this.pt > 14) this.once('a64Lantern', 5, 0, 8); return; }
     if (n === 2) { const left = this.up(this.foes); f.complete = this.next >= 3 && this.sent >= 2 && left === 0 && !this.blind || this.pt > 100 && this.next >= 3; if (left && this.next >= 3 && this.pt > 60) for (const e of this.foes) if (e.alive && !e.sent) { e.sent = true; this.home(e, 1, -0.4); } if (left === 0 && this.sent >= 2) this.once('w64Clear', 5, 0.2, 7); return; }
@@ -197,13 +199,16 @@ export class FollowLights extends Holm {
     if (n === 4) { f.complete = (c > GAPS[4][0] + 260 || this.next > 4 && c > GAPS[4][0] + 150) && !this.blind; return; }
     // out: behind a white moment the sun is there; then a look back at the wall they came out of
     if (!this.lit) return; this.lit.t += dt; if (this.lit.t > 1.5 && !this.lit.air) { this.lit.air = true; if (this.S.ashes) { this.S.ashes.over = 0; this.S.ashes.ask(false); } }
-    if (this.lit.t > 2.5 && !this.lit.shown) { this.lit.shown = true; this._look(); } f.complete = this.lit.t > 13;
+    if (this.lit.t > 2.5 && !this.lit.shown) { this.lit.shown = true; this._look(); } if (this.S.ashWalls) this.S.ashWalls.clear9 = 0.16; f.complete = this.lit.t > 13;
   }
   _light() { this.lit = { t: 0 }; this.held = 0; this.blind = this.wait = false; this.once('d64Sun', 9, 2.6, 9); this.after3(9, () => this.once('a64Morrow', 6, 0, 8)); for (const e of this.foes) if (e.alive) this.home(e, 1, -1); }
   _look() {
-    const B = this.tell.boss?.(), P = this.C.player; if (!B?.glimpse || P.dead) return; const l = Math.hypot(P.fwd.x, P.fwd.z) || 1, x = P.fwd.x / l, z = P.fwd.z / l, eye = new THREE.Vector3(P.pos.x + x * 1350 - z * 120, Math.max(60, P.pos.y - 70), P.pos.z + z * 1350 + x * 120); this.eyeAt = P.pos.clone(); if (B.glimpse({ s: 4.8, eye, at: this.eyeAt, fov: 34 })) this.film = 4.8;
+    // (the eye flies before him and looks back: his aircraft, the three behind him, and all of the black wall)
+    const B = this.tell.boss?.(), P = this.C.player; if (P.dead) return; const l = Math.hypot(P.fwd.x, P.fwd.z) || 1, x = P.fwd.x / l, z = P.fwd.z / l, L = this._line(); L.forEach((b, i) => { const back = 150 + 125 * i, side = [46, -62, 30][i]; b.v = 235; const f = b.f; f.pos.set(P.pos.x - x * back - z * side, P.pos.y + 10 + 9 * i, P.pos.z - z * back + x * side); f.fwd.set(x, 0, z); f.speed = 235; f.vel.set(x * 235, 0, z * 235); f.bank = 0; this.C._pose?.(f); }); this._again(); this.near = true;
+    if (!B?.glimpse) return; this.eye9 = new THREE.Vector3(); this.eyeAt = new THREE.Vector3(); this._eye(); if (B.glimpse({ s: 5, eye: this.eye9, at: this.eyeAt, fov: 40 })) this.film = B;
   }
-  update(dt, run) { super.update(dt, run); if (this.film > 0) { this.film -= dt; const P = this.C.player; this.eyeAt.copy(P.pos).addScaledVector(P.fwd, -330); } }
+  _eye() { const P = this.C.player, l = Math.hypot(P.fwd.x, P.fwd.z) || 1, x = P.fwd.x / l, z = P.fwd.z / l; this.eye9.set(P.pos.x + x * 46 - z * 13, P.pos.y - 5, P.pos.z + z * 46 + x * 13); this.eyeAt.set(P.pos.x - x * 120 + z * 10, P.pos.y + 13, P.pos.z - z * 120 - x * 10); if (this.film?.film?.eye) this.film.film.eye.copy(this.eye9); }
+  update(dt, run) { super.update(dt, run); if (this.film) { this._eye(); if (!this.film.film) this.film = null; } }
 
   points(put, n) {
     const P = this.C.player, b = this.lead;
