@@ -4,4 +4,5 @@ export const WORN = {
   delta: 'art/land-delta-b2b9cdce.bin',
   peaks: 'art/land-peaks-958d3b2b.bin',
   fire: 'art/land-fire-e9cf6e7f.bin',
+  charter: 'art/land-charter-a358545a.bin',
 };
