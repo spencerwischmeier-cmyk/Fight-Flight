@@ -39,7 +39,7 @@ export const QUIET = { high: 1500, slow: 42, wind: 17, hold: 30, r0: 175, grow: 
 const _q = {}, BY = { name: 'Old Smoke', kills: 0, pos: { x: 0, y: 0, z: 0 } };
 export class Volcano {
   constructor() { this.heightAt = () => 0; this.world = null; this.ears = []; this.vent = { ...SMOKE }; this.wind = WIND; this.quiet = 1; this.seed = 5; this.t = 0; this.reset(); }
-  reset() { this.blows = []; this.bombs = []; this.fountains = []; this.curtains = []; this.jets = []; this.bolts = []; this.steams = this.steams?.filter(s => s.stays) ?? []; this.hits = []; this.hot = 0; this.version = (this.version ?? 0) + 1; this.nextBolt = 0; this.glim = null; this.quiet = 1; this.mine = false; this.safe = false; this.burnt = 0; this.passed = 0; }
+  reset() { this.blows = []; this.bombs = []; this.fountains = []; this.curtains = []; this.jets = []; this.bolts = []; this.steams = this.steams?.filter(s => s.stays) ?? []; this.hits = []; this.hot = 0; this.version = (this.version ?? 0) + 1; this.nextBolt = 0; this.glim = null; this.cutAt = 1e9; this.cutHead = 1e9; this.calmFrom = 1e9; this.quiet = 1; this.mine = false; this.safe = false; this.burnt = 0; this.passed = 0; }
   _rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
   on(f) { this.ears.push(f); return () => { this.ears = this.ears.filter(g => g !== f); }; }
   tell(what, thing) { for (const f of this.ears) f(what, thing); }
@@ -50,6 +50,7 @@ export class Volcano {
     const v = at && typeof at === 'object' ? { x: at.x, z: at.z, y: at.y ?? this.heightAt(at.x, at.z), r: at.r ?? 120 } : this.vent;
     const P = { ...BLOW, high: high ?? BLOW.high * (0.55 + 0.45 * k), r0: v.r * 0.77 * Math.sqrt(k), slow: BLOW.slow };
     const B = { x: v.x, y: v.y, z: v.z, r: v.r, k, wait, t0: this.t + wait, stop: this.t + wait + lasts * (0.6 + 0.4 * k), P, bombs: [], seed: this._rnd(), puffed: false, gone: false, shocked: false };
+    if (v === this.vent) { const head = this.t > this.calmFrom ? B.t0 - 1.5 - this.calmFrom : this.cutAt > 1e8 ? 1e9 : 0; if (head > 0) { this.cutHead = head; this.cutAt = B.t0 - 1.5; } this.calmFrom = B.stop + 6; }          // (its own quiet plume is cut off at the vent, drifts away, and begins again when all is over: see src/eruption-look.js)
     this.blows.push(B); if (this.blows.length > 3) this.blows.shift();
     for (let i = 0; i < bombs; i++) {
       const q = aim[i], a = this._rnd() * 6.2832, d = spread[0] + (spread[1] - spread[0]) * Math.sqrt(this._rnd()); let x = q ? q[0] : v.x + Math.cos(a) * d, z = q ? q[1] : v.z + Math.sin(a) * d;
