@@ -68,7 +68,7 @@ export const SKY = {
     water: [0.012, 0.018, 0.028], glint: 1, sea: [0.25, 0], trails: 0.6, ice: 0.4, flakes: 0.7, veil: [0.56, 0.80, 0.46, 0.88], veilK: 0.20, veilTint: [1.05, 0.98, 0.95], cloudSun: 1.8, cloudAmb: 1.4, lamps: 1,
     cloud: { kind: 'fog', lay: layMist, lift: -1397, dense: 0.20, fill: 0.42, billow: 0.7, drift: 1, cover: 0.90, thick: [0.0130, 0.0190] } },
   // 77: white: the first frost, a sun without warmth in it, high thin cloud, no wind; one hears it
-  firstfrost: { el: 7.5, az: 52, E0: 16, mie: 0.6, ms: 1.6, dust: 0.1, dustTo: [1.12, 1.0, 0.98], belt: 0, sat: 0.9, tint: [0.72, 0.99, 1.16], sunTint: [1.38, 0.95, 0.44], disc: 260, stars: 0, air: 0.62, landSun: 4.0, landAmb: 1.75, env: 2.6, caps: NONE, under: [0, 0, 0],
+  firstfrost: { el: 7.5, az: 52, E0: 16, mie: 0.6, ms: 1.6, dust: 0.1, dustTo: [1.12, 1.0, 0.98], belt: 0, sat: 0.9, tint: [0.72, 0.99, 1.16], sunTint: [1.34, 1.03, 0.46], disc: 260, stars: 0, air: 0.62, landSun: 4.0, landAmb: 1.75, env: 2.6, caps: NONE, under: [0, 0, 0],
     water: [0.022, 0.048, 0.060], glint: 0.8, sea: [0.05, 0], trails: 0.9, ice: 1, flakes: 0.5, veil: [0.46, 0.78, 0.30, 0.82], veilK: 0.42, veilTint: [1.06, 0.98, 0.98], cloudSun: 1.2, cloudAmb: 1.0, lamps: 0.4,
     gap: { dark: 0.80, light: 1.7, over: 0.84, haze: 0.4, top: 3.6, torn: 0.45, wide: [20, 70], pale: [1.72, 1.02, 0.46], deep: [0.86, 0.98, 1.10] },
     cloud: { kind: 'sheet', family: 1, rags: 0.8, lift: 3000, dense: 0.45, fill: 0.2, billow: 0.6, clear: 0.60, whole: 0.95, cover: 0.55, thick: [0.04, 0.09] } },
