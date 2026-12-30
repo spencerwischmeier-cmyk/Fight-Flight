@@ -4,7 +4,7 @@
 import standIn from './airframe-sj50.js';
 
 export default {
-  id: 'qt90', name: 'QT-90 Quoit', short: 'Quoit', kind: 'Beam weapon', price: Infinity, prize: 'act-8-third', serial: 'QT 90-062',
+  id: 'qt90', name: 'QT-90 Quoit', short: 'Quoit', kind: 'Beam weapon', price: Infinity, prize: 'clear-the-countinghouse', serial: 'QT 90-062',
   act: 8, place: 'third',
   about: 'Light runs round its ring, faster and faster.',
   won: 'The Quoit\'s yours. Don\'t look into it, Ember One. I did.',

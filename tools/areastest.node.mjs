@@ -9,7 +9,7 @@ let fails = 0; const check = (name, ok, more = '') => { if (!ok) fails++; consol
 let seed = 7; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647, spot = (r = 20000) => (dice() * 2 - 1) * r;
 
 check('eight countries, one an act', AREAS.length === 8 && AREAS.every((a, i) => a.act === i + 1 && a.id && a.name && a.line));
-check('home is asked elsewhere, and what is not made yet is null', areaOf('home') === null && areaOf('charter') === null && worldOf('north') === 'home');
+check('home is asked elsewhere, and what is not made yet is null', areaOf('home') === null && areaOf('nowhere') === null && worldOf('north') === 'home');
 for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.land)) {
   const say = w => `${A.id}: ${w}`, it = areaOf(A.id), H = it.heights, n = H.n;
   // asked one by one (as a mission's stand-ins do), before anything is made
@@ -85,6 +85,6 @@ for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.lan
   const p = A.go('desert'); frames.splice(0).forEach(f => f()); await run(A.go('home')); await run(p); check('turned back half way: home, and the half made land given back', A.at === 'home' && alive === 0 && homeIn && answers === 'home' && A.busy === 0);
   fail = true; let told = ''; await run(A.go('desert')).catch(e => { told = e.message; }); fail = false; check('it cannot be made: home stays, and whoever asked is told', told === 'no room' && A.at === 'home' && alive === 0 && homeIn && A.busy === 0);
   await run(A.go('desert')); check('and the next time it comes', A.at === 'desert' && alive === 1);
-  let no = ''; await A.go('charter').catch(e => { no = e.message; }); check('a country that is not made yet is refused', /No such/.test(no) && A.at === 'desert');
+  let no = ''; await A.go('nowhere').catch(e => { no = e.message; }); check('a country that is not there is refused', /No such/.test(no) && A.at === 'desert');
 }
 console.log(fails ? `${fails} FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);

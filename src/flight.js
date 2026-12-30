@@ -347,11 +347,11 @@ export class Flight {
       // a high-G turn trades speed for turn: no thrust to speak of, and a lot of drag
       acc = -HIGH_G_DRAG * tune.drag * pull * pull * Math.min(1.2, v / CRUISE);
     } else {
-      let target = CRUISE + input.boost * (BOOST * tune.top - CRUISE) - brakeIn * (CRUISE - BRAKE_TO * tune.stall);
+      const cruise = this.pace ?? CRUISE; let target = cruise + input.boost * (BOOST * tune.top - cruise) - brakeIn * (this.pace ? cruise - Math.max(stallV + 5, cruise - 24) : CRUISE - BRAKE_TO * tune.stall);      // (pace: beside something fast he flies at its speed with the throttle let go: src/mission-loosechange.js)
       if (this.stalled) target = Math.max(target, CRUISE);
       if (this.glide != null && !this.stalled && input.boost < 0.1) target = Math.min(target, v - this.glide / 1.2);      // (glide: engine at idle, he's a glider: so many metres a second slower every second, and height is what he pays with: src/mission-dontwakeit.js)
       // (let go of the throttle and the jet coasts down; the air brake is what stops it)
-      acc = clamp((target - v) * 1.2, -(COAST + (AIR_BRAKE - COAST) * brakeIn), IDLE + (THRUST * tune.thrust * (this.choke ?? 1) - IDLE) * this.spool);      // (choke: ash in the engine, src/ash.js)
+      acc = clamp((target - v) * 1.2, -(this.pace && input.boost < 0.1 ? 62 : COAST + (AIR_BRAKE - COAST) * brakeIn), IDLE + (THRUST * tune.thrust * (this.choke ?? 1) - IDLE) * this.spool);      // (choke: ash in the engine, src/ash.js)
       acc -= TURN_DRAG * tune.drag * pull * pull * (v / CRUISE) * (v / CRUISE);     // hard turning scrubs speed off
       if (this._sn.free > 0 && v < stallV + 45) acc = Math.max(acc, 14);            // (out of a snap turn the engines hold it up)
     }
@@ -745,6 +745,7 @@ export class CameraRig {
       flight.eye?.(cam.position, flight.pos);      // (never in a house: src/areas/city-solid.js)
       // aim a little ahead of the jet so it sits in the lower part of the frame
       this._t.set(-slideX, -slideY, -ahead * (1 - lookBack)).applyQuaternion(this._q).add(flight.pos);
+      flight.view?.(cam.position, this._t, this._up, dt);      // (a mission's own way of looking at it: src/mission-loosechange.js)
       this._m.lookAt(cam.position, this._t, this._up);
       cam.quaternion.setFromRotationMatrix(this._m);
     }

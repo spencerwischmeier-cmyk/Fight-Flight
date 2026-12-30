@@ -11,6 +11,8 @@ import { SHADERS as PEAKS_AIR } from '../src/areas/peaks-air.js';
 import { SHADERS as FALLS } from '../src/areas/peaks-falls.js';
 import { SHADERS as FIREWORKS } from '../src/fireworks-look.js'; import { SHADERS as FLASHLIGHTS } from '../src/people-lights-look.js';          // act 7 (LAMPS)
 import { SHADERS as HOUSES } from '../src/areas/city-towers-look.js'; import { SHADERS as CLIMBERS } from '../src/tower-climbers.js'; import { SHADERS as FELLED } from '../src/tower-timber.js';          // act 7 (TOWERS)
+import { SHADERS as FLAK } from '../src/fence-look.js'; import { SHADERS as CHARTER_AIR } from '../src/areas/charter-air.js'; import { SHADERS as FENCES8 } from '../src/areas/charter-fences.js'; import { SHADERS as TORNADO } from '../src/tornado-look.js';          // act 8 (SKIES)
+import { SHADERS as SIGNET } from '../src/areas/charter-city-look.js'; import { SHADERS as SIGNET_BELLS } from '../src/areas/charter-walls.js'; import { SHADERS as WAKEUP78 } from '../src/wakeup-show.js'; import { SHADERS as EVERYBODY79 } from '../src/everybody-show.js';          // act 8 (SIGNET)
 import { SHADERS as ERUPTS } from '../src/eruption-look.js';
 import { SHADERS as ASHWALLS } from '../src/ash-walls.js'; import { SHADERS as MOLTEN } from '../src/fire-molten.js'; import { SHADERS as HEADLAMPS } from '../src/follow-lamps.js';
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/glsl'); fs.mkdirSync(dir, { recursive: true });
@@ -22,4 +24,5 @@ for (const A of AREAS.filter(a => a.land).map(a => a.land)) { const R = [...(A.w
 for (const [n, d] of [['stones', ['STONE']], ['palms', ['PALM']], ['heads of trees', ['CROWN 0']], ['trees set down on a ledge', ['CROWN 0', 'LISTED', 'MISTY 0.003']], ['heads of trees in mist', ['CROWN 0', 'MISTY 0.003']], ['giants', ['CROWN 2', 'MISTY 0.003']], ['trees at a bank', ['CROWN 3', 'MISTY 0.003']], ['firs', ['CROWN 4', 'MISTY 0.003']], ['bushes and trees', []]]) put(n, BODY_VERT, BODY_FRAG, d); put('their dark', DARK_VERT, DARK_FRAG); put('the dark of a palm', DARK_VERT, DARK_FRAG, ['FRONDS']); put('the dark of a fir', DARK_VERT, DARK_FRAG, ['CONIFER', 'MISTY 0.003']); put('the dust of a giant', DUST_VERT, DUST_FRAG); put('the spray of a fall', SPRAY_VERT, SPRAY_FRAG); for (const s of [...STEAM, ...PEAKS_AIR, ...FALLS]) put(...s);
 for (const [n, v, f] of [...ERUPTS, ...ASHWALLS, ...MOLTEN, ...HEADLAMPS]) put(`fire: ${n}`, v, f);
 for (const [n, v, f] of [...FIREWORKS, ...FLASHLIGHTS, ...HOUSES, ...CLIMBERS, ...FELLED]) put(`city: ${n}`, v, f);
+for (const [n, v, f] of [...FLAK, ...CHARTER_AIR, ...FENCES8, ...TORNADO, ...SIGNET, ...SIGNET_BELLS, ...WAKEUP78, ...EVERYBODY79]) put(`charter: ${n}`, v, f);
 const r = spawnSync(exe, args, { encoding: 'utf8', env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } }); process.stdout.write(r.stdout + r.stderr.split('\n').filter(l => !/MESA|libEGL/.test(l)).join('\n')); process.exit(r.status === 2 ? 0 : r.status ?? 0);

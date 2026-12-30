@@ -1485,6 +1485,7 @@ function showDebrief() {
 // What is said as an act's last mission is won: what is over, and what opens. (One who has gone past missions that came in later is told how many of them are left.)
 function overWords(a) {
   const next = ACTS[a.act], left = sumUp(a.missions, saved), n = left.missions - left.cleared, on = made(next ?? {}) ? `, and ${next.missions[0].name} opens the ${nth(next.act)}` : '';
+  if (a.act === ACTS.length) return `The war's over. Go outside.${n ? ` (${n === 1 ? 'One mission' : `${inWords(n)[0].toUpperCase()}${inWords(n).slice(1)} missions`} of the last act ${n === 1 ? 'is' : 'are'} still there to fly.)` : ''}`;          // (nothing comes after the last act)
   return n ? `The last of the ${nth(a.act)} act is won${on}. ${n === 1 ? 'One mission' : `${inWords(n)[0].toUpperCase()}${inWords(n).slice(1)} missions`} of it ${n === 1 ? 'is' : 'are'} still to fly.` : `The ${nth(a.act)} act is over${on}.`;
 }
 // The page at the end of an act: every mission's best rank and quickest time, the totals, the act's last words, and what comes next. For an act whose last mission is won.
@@ -1521,6 +1522,7 @@ function showEnd(n = 1) {
     ui.endJets.textContent = words; ui.endJets.hidden = !words;
   }
   open('end', lead ? ui.endAct : ui.endMenu);
+  if (n === ACTS.length) import('./goodnight.js').then(g => g.endPage(ui.end)).catch(() => {}); else for (const k of ['#end-night', '#end-witness']) ui.end.querySelector?.(k)?.remove();          // (the last act's page has his name on it, and the way back to the page he signed: goodnight.js)
   hush();
   words.forEach((k, i) => game.sound?.say?.(k, { pri: 5, wait: 0.6 + i * 0.1, ttl: 40, every: 1 }));       // (read out once recorded; the words are on the screen)
 }

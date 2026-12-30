@@ -4,7 +4,7 @@
 import standIn from './airframe-sv21.js';
 
 export default {
-  id: 'hr61', name: 'HR-61 Haar', short: 'Haar', kind: 'Ambusher', price: Infinity, prize: 'act-8-first', serial: 'HR 61-078',
+  id: 'hr61', name: 'HR-61 Haar', short: 'Haar', kind: 'Ambusher', price: Infinity, prize: 'clear-tornado-watch', serial: 'HR 61-078',
   act: 8, place: 'first',
   about: 'For eight seconds there is nobody there.',
   won: 'The Haar\'s yours. Wave, so I know where you are.',

@@ -80,6 +80,15 @@ const FILMS = {
       { secs: 3.4, fov: 48, by: 1, way: [w(-5350, 300, 1150), w(-4950, 318, 700)], see: [w(-2100, 330, -2300), w(-1800, 400, -2700)] },
     ];
   },
+  // out of the mist over the red forest, toward the one beam of sun and what stands in it; the poplar road to a village that has its shutters open; and up to the Great Gate with the Plinth over it
+  charter() {
+    const w = (x, y, z) => [x + 32768, y, z + 32768];
+    return [
+      { secs: 3.4, fov: 40, way: [w(-16900, 330, -3600), w(-16100, 322, -3500)], see: [w(4000, 420, -2300), w(5200, 470, -2200)] },
+      { secs: 3.1, fov: 50, way: [w(-4900, 120, 5300), w(-5250, 96, 4750)], see: [w(-6700, 40, 3250), w(-6850, 52, 3050)] },
+      { secs: 3.6, fov: 42, by: 1, way: [w(3300, 235, -520), w(3950, 250, -700)], see: [w(8900, 330, -1900), w(8950, 440, -1950)] },
+    ];
+  },
 };
 // For a country nobody has made pictures for: three of its places, each come up to from the side, higher over high ground.
 function plain(S) {

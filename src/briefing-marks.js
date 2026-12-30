@@ -39,10 +39,10 @@ export function kindOf(c, id) {
   const q = c.units; if (!q) return null; if (q.shape === 'me') return `jet-${game.progress?.selected?.jet ?? 'sf26'}`; if (q.jet) return `jet-${q.jet}`; const n = q.name || c.is || '', flies = /^(fighter|ace|drone|heavy|heli)$/.test(q.shape); for (const [r, k] of NAMED) if (r.test(n) && (!flies || k === 'tamarisk')) return k;      // (what flies for the train is no train)
   if (id === 'nine-bells' && q.shape === 'bomber') return q.h > 700 ? 'tugs' : 'glider';
  
-  if (id === 'stiltmarket' && q.shape === 'cargo') return 'longboat'; if (q.shape === 'fort') return id === 'nightwharf' ? 'nightwharf' : id === 'the-bellows' ? 'bellows' : id === 'the-crown' ? 'crown' : 'stairkeeper'; if (q.shape === 'warship' && id === 'old-patience') return 'patience'; if (q.shape === 'warship' && id === 'the-ferryman') return 'ferryman'; const k = SHAPE[q.shape] ?? q.shape; return k in FIGURES ? k : null;
+  if (id === 'stiltmarket' && q.shape === 'cargo') return 'longboat'; if (q.shape === 'fort') return id === 'nightwharf' ? 'nightwharf' : id === 'the-bellows' ? 'bellows' : id === 'the-crown' ? 'crown' : id === 'the-countinghouse' ? 'count' : 'stairkeeper'; if (q.shape === 'warship' && id === 'old-patience') return 'patience'; if (q.shape === 'warship' && id === 'the-ferryman') return 'ferryman'; const k = SHAPE[q.shape] ?? q.shape; return k in FIGURES ? k : null;
 }
 // The one it is all about hangs over its place, large: the great foes, a rival's own aircraft, and else what is named first of theirs (smaller, and only while it is spoken of).
-const GREAT = new Set(['nightwharf', 'stairkeeper', 'bellows', 'crown', 'patience', 'ferryman', 'ironwake', 'hollowtide', 'longnight']);
+const GREAT = new Set(['nightwharf', 'stairkeeper', 'bellows', 'crown', 'count', 'patience', 'ferryman', 'ironwake', 'hollowtide', 'longnight']);
 // (a place can be what it is all about: by the name of its cue)
 const PLACES = { 'hard-frost': ['Farwatch', 'farwatch', 0.5], evensong: ['What has he kept?', 'longnight', 0.7, 1] };      // (1: nobody has seen it yet: it stands there in static, without its weak places)
 // where a cue has it: { at, to, h }

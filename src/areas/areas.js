@@ -6,6 +6,7 @@ import { AREA as delta } from './delta.js';
 import { AREA as peaks } from './peaks.js';
 import { AREA as fire } from './fire.js';
 import { AREA as city } from './city.js';
+import { AREA as charter } from './charter.js';
 
 // (`ready`: a player can be sent there; one with `land` that is not ready yet is seen with ?area=<id> only)
 export const AREAS = [
@@ -16,7 +17,7 @@ export const AREAS = [
   { id: 'peaks', act: 5, name: 'The Highstair', line: 'Deep valleys, dams, and passes above the clouds.', ready: true, land: peaks },
   { id: 'fire', act: 6, name: 'Smokeholm', line: 'Volcano islands, black sand and ash.', ready: true, land: fire },
   { id: 'city', act: 7, name: 'Halcyon', line: 'A great city on a bay, lit all night.', ready: true, land: city },
-  { id: 'charter', act: 8, name: 'The Charterlands', line: 'Factories, railways and wide autumn plains.', ready: false },
+  { id: 'charter', act: 8, name: 'The Charterlands', line: 'Factories, railways and wide autumn plains.', ready: false, land: charter },
 ];
 // Hoarfell lies in the far corner of the home islands' own world: one and the same land
 export const worldOf = id => (id === 'north' ? 'home' : id);
