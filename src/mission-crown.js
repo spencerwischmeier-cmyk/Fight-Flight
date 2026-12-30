@@ -48,12 +48,12 @@ export class Seventy extends Halcyon {
     if (n === 0) { this.after3(7.5, () => this.once('b80Last', 7, 0, 9)); }
     if (n === 1) { this.after3(this.pick({ easy: 46, normal: 36, hard: 34 }), () => this._roofs(this.pick({ easy: 1, normal: 2, hard: 2 }))); this.after3(this.pick({ easy: 999, normal: 100, hard: 92 }), () => this._roofs(this.pick({ easy: 1, normal: 1, hard: 2 }))); this.after3(this.pick({ easy: 40, normal: 56, hard: 64 }), () => this._two()); this.after3(66, () => this.once('t80Speed', 5, 0, 9)); }
     if (n === 1 || n === 3) this.after3(n > 1 ? 1 : 30, () => { try { this.tell.scenery?.()?.prepareSky?.('crownmorning', true); } catch (e) { /* it comes a little later, then */ } });          // (the sunrise is worked out a little a frame while he fights: it has to be there the moment the ring goes into the bay)
-    if (n === 2) { this.after3(13, () => this.once('x80Inside', 6, 0, 9)); this.after3(this.pick({ easy: 20, normal: 34, hard: 60 }), () => this._two()); this.after3(this.pick({ easy: 999, normal: 40, hard: 24 }), () => this._roofs(2)); }
+    if (n === 2) { this.after3(19, () => this.once('x80Inside', 6, 0, 9)); this.after3(this.pick({ easy: 20, normal: 34, hard: 60 }), () => this._two()); this.after3(this.pick({ easy: 999, normal: 40, hard: 24 }), () => this._roofs(2)); }
     if (n === 3) { this.after3(15, () => this.once('v80Labels', 6, 0, 9)); this.after3(this.pick({ easy: 22, normal: 27, hard: 34 }), () => this._jaybird()); this.after3(58, () => this.once('v80Twelfth', 5, 0, 12)); this.after3(74, () => this.once('t80Roofs', 5, 0, 12)); }
     if (n === 4) { this.C.friends?.forEach?.(f => { if (f.alive) f.after = 'jets'; }); }
   }
   // theirs, over the roofs: they can lock whoever is above them, and nobody in the streets
-  _roofs(n) { if (this.C.player.dead || this.K?.phase === 'falling' || this.jets().length > 2) return; const P = this.map(this.C.player.pos, {}), s = P.x > M[0] ? -1 : 1; this.come(n, 'fighter', M[0] + s * 3600 - HALCYON['The Halo'][0], M[1] + 2600 - HALCYON['The Halo'][1], 1250, this.C.player.pos, { hold: 9 }); this.once('a80Jets', 6, 0.6, 9); }
+  _roofs(n) { if (this.C.player.dead || this.K?.phase === 'falling' || this.jets().length > 2) return; const P = this.map(this.C.player.pos, {}), s = P.x > M[0] ? -1 : 1; this.come(n, 'fighter', M[0] + s * 3600 - HALCYON['The Halo'][0], M[1] + 2600 - HALCYON['The Halo'][1], 1250, this.C.player.pos, { hold: 9 }); this.once('a80Jets', 6, 0.6, 14); }
   // Ember Two comes when it has been going on for a while
   _two() { if (this.winged) return; this.winged = true; const l = this.C.spawnFriends?.(1, { bearing: 170, distance: 1100, hold: 4, quiet: true }) ?? []; l.forEach(f => { f.name = 'Ember Two'; f.hp = f.maxHp = 700; f.after = 'jets'; }); if (l.length) { this.tell.toast('Ember Two is here', 'good'); this.once('w80Two', 6, 0.3, 9); } this.mates = [...(this.mates ?? []), ...l]; }
   // ...and in the counting room, out of nowhere, two mirror-bright jets
@@ -73,8 +73,8 @@ export class Seventy extends Halcyon {
   step(dt, n, run) {
     if (!this.K) this._send(); this.K?.more?.(); const f = this.facts, K = this.K, P = this.C.player;
     if (n === 0) {
-      this.world(M[0], M[1], 900, _v); const d = this.far(_v); f.far = Math.max(0, d - 1700); if (this.omen == null && (d < 5200 || this.pt > 24) && this.pt > 9) this.omen = 0;
-      if (this.omen != null) { this.omen += dt; const k = Math.min(1, this.omen / SEEN); if (K) K.omen?.(k); else game.boss?.omen?.(k); if (this.omen > 2) this.once('w80Still', 7, 0, 6); if (this.omen > 5.5) this.once('t80Dogs', 7, 0, 6); if (this.omen > 9) this.once('a80Down', 8, 0, 5); if ((this.omen >= SEEN || d < 900) && !P.dead && K) { this.shown = true; this.C.spawnCrown?.({ film: true }); f.complete = true; } }
+      this.world(M[0], M[1], 900, _v); const d = this.far(_v); f.far = Math.max(0, d - 1700); if (this.omen == null && (d < 5200 || this.pt > 24) && this.pt > 13.5) this.omen = 0;
+      if (this.omen != null) { this.omen += dt; const k = Math.min(1, this.omen / SEEN); if (K) K.omen?.(k); else game.boss?.omen?.(k); if (this.omen > 2) this.once('w80Still', 7, 0, 6); if (this.omen > 5.5) this.once('t80Dogs', 7, 0, 7); if (this.omen > 9) this.once('a80Down', 8, 0, 5); if ((this.omen >= SEEN || d < 900) && !P.dead && K) { this.shown = true; this.C.spawnCrown?.({ film: true }); f.complete = true; } }
       return;
     }
     if (!K) { f.complete = false; return; } if (!this.shown) {          // (taken up again: it hangs there, as much of it gone as that part needs)
@@ -86,7 +86,7 @@ export class Seventy extends Halcyon {
     if (n === 1) {
       f.total = 6; f.done = Math.min(6, this.count('launcher')); f.complete = f.done >= 6 || at0 > 0 || falling;
       // (Dispatch says the way to the one he goes for, once for each)
-      const t = this.C.target; if (t?.own === K && t.fortI < 6 && t !== this.told && !game.boss?.film && this.pt > 3) { this.told = t; this.wayT = 1.2; } if (this.told && (this.wayT = (this.wayT ?? 0) - dt) < 0 && this.wayT > -1) { this.wayT = -2; if (this.C.target === this.told && this.told.dist > 700) this.once(SITE[this.told.fortI][2], 6, 0, 5); }
+      const t = this.C.target; if (t?.own === K && t.fortI < 6 && t !== this.told && !game.boss?.film && this.pt > 3) { this.told = t; this.wayT = 1.2; } if (this.told && (this.wayT = (this.wayT ?? 0) - dt) < 0 && this.wayT > -1) { this.wayT = -2; if (this.C.target === this.told && this.told.dist > 700) this.once(SITE[this.told.fortI][2], 6, 0, 8); }
     } else if (n === 2) { f.total = 6; f.done = Math.min(6, this.count('engine')); f.complete = f.done >= 6 && K.phase === 'open' || at0 > 1 && K.phase === 'open' || falling; }
     else if (n === 3) { f.total = 11; f.done = Math.min(11, K.lids ?? 0); f.complete = falling; }
     else this._morning(dt, f, K);
