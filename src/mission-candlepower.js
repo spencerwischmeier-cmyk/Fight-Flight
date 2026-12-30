@@ -109,7 +109,7 @@ export class Candlepower extends Halcyon {
     // (nobody down for a good while: Ember Two takes one of those the lamps are on)
     this.idle = (this.idle ?? 0) + dt; if ((n === 1 || n === 3) && this.idle > this.pick({ easy: 32, normal: 45, hard: 75 })) { const r = this.men.find(q => !q.dead && !q.home && q.e.alive && (q.e.shone ?? 0) > 0.5 && q.e !== C.target) ?? this.men.find(q => !q.dead && !q.home && q.e.alive); if (r) { this.idle = 0; C._kill?.(r.e, 'missile', this.two ??= { name: 'Ember Two', friend: true, kills: 0, alive: true, pos: P.pos }); } }
     if (!this.won) L.follow(this.herT > 0 ? [this.top9] : this._list()); if (this.herT > 0) { this.herT -= dt; L.bright = 1 + 1.4 * Math.min(1, this.herT); } else L.bright = 1; const m = this.pick(this.K.many);
-    if (n === 0) { f.total = 2; f.done = this.men.length ? 2 - left : 0; f.complete = this.men.length > 1 && left === 0; if (this.lock1 && this.men.some(r => !r.dead && r.e.alive && (r.e.shone ?? 0) > 0.5)) this.once('a78Lock', 8, 0, 4); }
+    if (n === 0) { f.total = 2; f.done = this.men.length ? 2 - left : 0; f.complete = this.men.length > 1 && left === 0; if (this.lock1 && this.men.some(r => !r.dead && r.e.alive && (r.e.shone ?? 0) > 0.5)) this.once('a78Lock', 8, 0, 7); }
     if (n === 1) {
       const all = this.pick({ easy: 5, normal: 5, hard: 6 }); if (this.sent < all && (this.waveT -= dt) <= 0 && left < m) { const i = this.sent++; this._send(i + 10, i === 3 || i === 5); this.waveT = 3; } f.total = all; f.done = this.sent - left; f.complete = this.sent >= all && left === 0; this._light(clamp(0.05 + 0.032 * f.done, 0, 0.27), 7000, 4);
     }
