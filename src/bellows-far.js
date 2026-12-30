@@ -1,6 +1,6 @@
 // What is seen of the Bellows from all over Smokeholm, the whole act long: its scaffolding, its cranes and the bow of its neck over the Hearth's rim, in smoke, with one slow breath a minute that glows in it. Two draws of iron and lattice, two of scaffolding, one of smoke.
 // The same meshes are the fight's (src/bellows.js takes them over: `held`), so nothing is there twice. The country fetches it with its other things:
-//   import('../bellows-far.js').then(m => m.standBellows(kit))       a generator, in fire.js's things(kit)
+//   (this file, from fire.js).then(m => m.standBellows(kit))       a generator, in fire.js's things(kit)
 //   game.scenery.bellows      { aim: { h, t } or null (where its head points when it is awake, radians: 59), gather: 0 to 1 (it draws in and the fire climbs), climb, flash: 1 to 0 (it has just fired), at: Vector3 (its foot, in the world), more: 0 to 1 (how much of it is out of the smoke: a little more each mission), breath: 0 to 1 now, wake: 0 to 1 (it lifts its neck: 59), hide: true }
 // In Node, or before the chip's part is there, `theBellows()` is null and nobody minds.
 import * as THREE from 'three';
