@@ -10,7 +10,7 @@ const f = v => Number(v).toFixed(1), inLamb = (x, z) => x < -9400 && x > -15700 
 // how much of each of its four grounds: ash and sand, rough lava, rock (sheer) and smooth lava (level), cinders. On Lamb Holm: earth, grass, rock, heather; on the Basins: sinter, wet sinter, rock, gravel
 export function ground(x, z, h, slope, out) {
   const v = lies(x, z), t = v >> 4, old = (v & 15) / 15, wall = smooth(0.62, 0.98, slope); out[0] = out[1] = out[2] = out[3] = 0;
-  if (t === 0) { out[0] = 1 - 0.55 * smooth(0.30, 0.62, slope); out[3] = 0.55 * smooth(0.30, 0.62, slope); }
+  if (t === 0) { const rough = 0.6 * smooth(0.30, 0.62, slope); out[0] = 1 - rough; out[1] = rough; }
   else if (t === 1) { const drift = old * 0.62 * smooth(0.34, 0.06, slope) * smooth(-0.25, 0.25, noise(x / 170, z / 170) + 0.6 * (old - 0.5)); out[0] = drift; out[1] = 1 - drift; }
   else if (t === 2) { out[2] = 0.75; out[1] = 0.10; out[0] = 0.15 + 0.5 * old * smooth(-0.1, 0.3, noise(x / 140, z / 140)); }
   else if (t === 3) { out[3] = 1; }
