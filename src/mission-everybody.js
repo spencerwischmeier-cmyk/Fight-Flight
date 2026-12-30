@@ -14,7 +14,7 @@ import { game } from './game.js';
 const A = at('The Great Gate'), DEG = Math.PI / 180, UP = new THREE.Vector3(0, 1, 0);
 // Where the three go round (metres of the map): over the fields before the city, never over a village. y: how high; r: how wide; v: metres a second
 export const SHIPS = [
-  { name: 'The Invoice', x: -700, z: 700, r: 1650, y: 1350, v: 92, a: -0.6 }, { name: 'The Overdraft', x: 900, z: -500, r: 1350, y: 1250, v: 80, a: 1.2 }, { name: 'The Fine Print', x: -500, z: 500, r: 1700, y: 1150, v: 96, a: -1.4 },
+  { name: 'The Invoice', x: 100, z: 800, r: 1650, y: 1350, v: 92, a: -0.6 }, { name: 'The Overdraft', x: 1150, z: -450, r: 1350, y: 1250, v: 80, a: 1.2 }, { name: 'The Fine Print', x: 250, z: 500, r: 1700, y: 1150, v: 96, a: -1.4 },
 ];
 // the third one's engines, in her own metres: forward, up, to the right
 export const ENGINES = [[-16, -9, -42], [-16, -9, 42], [-22, -8, -74], [-22, -8, 74], [-28, -7, -106], [-28, -7, 106]], BIG = 1.6;      // (BIG: so many times as large as she's drawn: four hundred meters from tip to tip)
@@ -26,6 +26,8 @@ export const WHO = {
   jaybird: { name: 'Jaybird', n: 1, aircraft: 'bk61', here: 'j89Here', with: 'j89With', toast: 'Jaybird\'s with you' },
   rime: { name: 'Rime and Clinker', n: 2, aircraft: 'gw34', other: 'th92', here: 'r89Here', with: 'r89With', toast: 'Rime and Clinker have her guns' },
 };
+/** the first of Stilt's boats on the Blotter, and how far it is from one to the next: the row runs toward the town */
+export const LAKE = { x: 12900, z: 9000, dx: -14, dz: -40 };
 const START = { x: -5200, z: 1500 };
 export const EVERYBODY = {
   id: 'everybody', name: 'Everybody', place: 'The Great Gate', sky: 'bigsky', hour: 'A huge afternoon', kind: 'dogfight', act: 8, area: 'charter',
@@ -48,7 +50,7 @@ export const EVERYBODY = {
     { goal: 'The third: six engines', plan: 'One full of guns', objective: { type: 'job' }, at: { ...A(-3600, 1800), y: 1500, toward: A(0, 0) }, start: { toast: 'And the last one', say: 'a89Ship3' }, rest: 1.4, mood: 'everybody' },
     { goal: 'Keep the track clear', plan: 'Ten past four', objective: { type: 'job' }, at: { ...A(900, 700), y: 900, toward: A(2600, -1700) }, start: { toast: 'Box Nine has a question', say: 'n89Time' }, rest: 2, mood: 'everybody' },
   ],
-  plan: () => { const q = i => p2(A(SHIPS[i].x, SHIPS[i].z)); return { centre: [-3800, 900], span: 14500, aims: ['1.0', '1.1', '1.2', '1.3', '2.1'], lines: [
+  plan: () => { const q = i => p2(A(SHIPS[i].x, SHIPS[i].z)); return { centre: [-3800, 900], span: 14500, aims: ['0.1', '1.0', '1.1', '1.2', '2.1'], lines: [
     [{ t: 0, ...me([p2(A(START.x, START.z)), p2(A(-900, 300))], 1500), look: { at: [-3800, 900], d: 1.35, yaw: -24, pitch: 32 } }, { t: 0.05, side: 'foe', ring: { at: p2(A(1200, -800)), r: 2600, name: 'Everybody they\'ve got' } }],
     [{ t: 0, ...foe('fort', 1, 'All missiles', p2(A(2600, -900)), q(0), 1900), look: { at: q(0), d: 1.05, yaw: 14, pitch: 34 } }, { t: 0.34, ...foe('fort', 1, 'All armor', p2(A(3600, 600)), q(1), 1700) }, { t: 0.66, ...foe('fort', 1, 'All guns', p2(A(1500, 2600)), q(2), 1500) }],
     [{ t: 0, ...me([p2(A(START.x, START.z)), p2(A(-900, 300))], 1500), look: { at: [0, 0], d: 0.8, yaw: -30, pitch: 26 } }, { t: 0.2, side: 'goal', ring: { at: [0, 0], r: 420, name: 'The Great Gate' } }],
@@ -74,8 +76,8 @@ export class Everybody extends Charterlands {
   }
   step(dt, n) {
     const f = this.facts, P = this.C.player, m = this.map(P.pos, _q); this.partT += dt; const H = this.tell.scenery?.()?.heard; if (H) H.bigFight = this.share * 0.8;
-    if (this.shot) { const Q = this.shot; Q.t += dt; if (Q.film !== this.tell.boss?.()?.film) this.shot = null; else { this._eye9(Q.film.eye, Q.t, Q.side); Q.film.at3.copy(P.pos).addScaledVector(P.fwd, -14); } }
-    if (this.lakeFilm) { if (this.lakeFilm !== this.tell.boss?.()?.film) this.lakeFilm = null; else { this.lakeFilm.eye.x += dt * 9; this.lakeFilm.eye.z -= dt * 5; this.lakeFilm.eye.y += dt * 0.5; } }
+    if (this.shot) { const Q = this.shot; Q.t += dt; if (Q.film !== this.tell.boss?.()?.film) this.shot = null; else { this._eye9(Q.film.eye, Q.t, Q.side); Q.film.at3.copy(P.pos).addScaledVector(P.fwd, -10); this._beside9(dt); } }
+    if (this.lakeFilm) { if (this.lakeFilm !== this.tell.boss?.()?.film) this.lakeFilm = null; else { this.lakeFilm.eye.x -= dt * 3; this.lakeFilm.eye.z -= dt * 9; this.lakeFilm.eye.y += dt * 0.6; if ((this.lakeT = (this.lakeT ?? 0) - dt) <= 0) { this.lakeT = 0.05; const i = Math.floor(Math.random() * 14), q = this.world(LAKE.x + LAKE.dx * i + (i % 2 ? 26 : -6), LAKE.z + LAKE.dz * i, 22, _v).clone(); (this.sky9 ??= { pos: new THREE.Vector3(), vel: new THREE.Vector3() }).pos.copy(this.world(LAKE.x - 700 + rnd(900), LAKE.z - 1500 + rnd(500), 1100 + rnd(500), _w)); this.shoot(q, this.sky9, 0, 20); } } }
     this._crowd(dt, n); for (const p of this.pals) this._pal(p, dt); if (this.ship) this._sails(this.ship, dt);
     if (n === 0) {
       const need = this.pick({ easy: 4, normal: 6, hard: 8 }), T = this.pal; f.total = need; f.done = Math.min(need, this.got); if (!T && (this.got >= Math.ceil(need / 2) || this.pt > 38)) this._calls('tamarisk'); f.complete = this.got >= need && this.pal?.state === 'with' && !P.dead;
@@ -115,17 +117,20 @@ export class Everybody extends Charterlands {
     p.t += dt; const P = this.C.player, C = this.C; if (p.state === 'waits') { for (const f of p.list) if (f.alive && f.pos.distanceTo(P.pos) < PAST && !P.dead) { p.state = 'with'; p.t = 0; this.tell.toast(p.W.toast, 'good'); this.once(p.W.with, 8, 0.2, 8); this.tell.beep?.(660, 0.18, 0.12); game.haptics?.pulse?.(0.4, 0.3, 160); this._seen9(p); break; } return; }
     if (p.state !== 'with') return;
     // (Tamarisk: whoever is on his tail, or near him, is theirs)
-    if (p.id === 'tamarisk' && (p.T -= dt) <= 0) { p.T = this.pick({ easy: 2.6, normal: 3.6, hard: 4.6 }); let b = null, bd = 1900; for (const e of this.jets(this._j ??= [])) { const d = e.pos.distanceTo(P.pos), back = _v.subVectors(e.pos, P.pos).dot(P.fwd) < 0 ? 0.5 : 1; if (d * back < bd) { bd = d * back; b = e; } } const f = p.list[Math.floor(Math.random() * p.list.length)]; if (b && f?.alive) { for (let k = 0; k < 7; k++) this.after3(k * 0.09, () => { if (f.alive && b.alive) this.shoot(f.pos, b, 0, 10); }); this.after3(0.7, () => { if (b.alive) C._hitEnemy?.(b, b.maxHp * 0.62, 'gun', f); }); } }
+    if (p.id === 'tamarisk' && (p.T -= dt) <= 0) { p.T = this.pick({ easy: 2.6, normal: 3.6, hard: 4.6 }); let b = null, bd = 1900; for (const e of this.jets(this._j ??= [])) { const d = e.pos.distanceTo(P.pos), back = _v.subVectors(e.pos, P.pos).dot(P.fwd) < 0 ? 0.5 : 1; if (d * back < bd) { bd = d * back; b = e; } } const f = p.list[Math.floor(Math.random() * p.list.length)]; (this.nobody ??= { friend: true, name: '', kills: 0, alive: true }).name = p.W.name; if (b && f?.alive) { for (let k = 0; k < 7; k++) this.after3(k * 0.09, () => { if (f.alive && b.alive) this.shoot(f.pos, b, 0, 10); }); this.after3(0.7, () => { if (b.alive) C._hitEnemy?.(b, b.maxHp * 0.62, 'gun', f); }); } }
   }
   // each of them has his moment: two and a half seconds from before his nose, looking back: his own aircraft, and who's beside it now
   _seen9(p) {
-    const B = this.tell.boss?.(), P = this.C.player; if (!B?.glimpse || P.dead) return; const eye = this._eye9(new THREE.Vector3(), 0), to = P.pos.clone(); if (!B.glimpse({ s: 2.7, eye, at: to, fov: 48 })) return; this.shot = { film: B.film, t: 0, side: p.id === 'jaybird' ? 1 : -1 };
-    const h = Math.hypot(P.fwd.x, P.fwd.z) || 1, fx = P.fwd.x / h, fz = P.fwd.z / h; p.list.forEach((f, i) => { const s = i % 2 ? 1 : -1, r = 24 + 17 * i, k = p.list.length > 1 ? s : 1; f.pos.set(P.pos.x - fx * (10 + 13 * i) - fz * k * r, P.pos.y + 4 + i * 3, P.pos.z - fz * (10 + 13 * i) + fx * k * r); f.fwd.set(fx, 0, fz); f.speed = P.speed; f.vel.copy(f.fwd).multiplyScalar(P.speed); this.C._pose?.(f); });
+    const B = this.tell.boss?.(), P = this.C.player; if (!B?.glimpse || P.dead) return; const eye = this._eye9(new THREE.Vector3(), 0), to = P.pos.clone(); if (!B.glimpse({ s: 2.7, eye, at: to, fov: 56 })) return; this.shot = { film: B.film, t: 0, side: p.id === 'jaybird' ? 1 : -1 };
+    const h = Math.hypot(P.fwd.x, P.fwd.z) || 1, fx = P.fwd.x / h, fz = P.fwd.z / h; p.list.forEach((f, i) => { const s = i % 2 ? 1 : -1, r = 19 + 13 * i, k = p.list.length > 1 ? s : 1; f.pos.set(P.pos.x - fx * (7 + 9 * i) - fz * k * r, P.pos.y + 2 + i * 2.5, P.pos.z - fz * (7 + 9 * i) + fx * k * r); f.fwd.set(fx, 0, fz); f.speed = P.speed; f.vel.copy(f.fwd).multiplyScalar(P.speed); this.C._pose?.(f); });
   }
-  _eye9(out, t, side = -1) { const P = this.C.player, h = Math.hypot(P.fwd.x, P.fwd.z) || 1, fx = P.fwd.x / h, fz = P.fwd.z / h, d = 74 - 9 * t, r = side * (22 + 6 * t); return out.set(P.pos.x + fx * d - fz * r, P.pos.y + 7 + 2.5 * t, P.pos.z + fz * d + fx * r); }
+  // (while it lasts they keep their places to a hair)
+  _beside9(dt) { const p = this.pal, P = this.C.player; if (!p) return; const h = Math.hypot(P.fwd.x, P.fwd.z) || 1, fx = P.fwd.x / h, fz = P.fwd.z / h, t = this.shot?.t ?? 0; void dt; p.list.forEach((f, i) => { if (!f.alive) return; const s = i % 2 ? 1 : -1, r = 19 + 13 * i, k = p.list.length > 1 ? s : 1; f.pos.set(P.pos.x - fx * (7 + 9 * i) - fz * k * r, P.pos.y + 2 + i * 2.5 + 0.9 * Math.sin(t * 1.7 + i * 2), P.pos.z - fz * (7 + 9 * i) + fx * k * r); f.fwd.copy(P.fwd); f.speed = P.speed; f.vel.copy(P.vel); f.bank = 0.10 * Math.sin(t * 1.3 + i); this.C._pose?.(f); }); }
+  _eye9(out, t, side = -1) { const P = this.C.player, h = Math.hypot(P.fwd.x, P.fwd.z) || 1, fx = P.fwd.x / h, fz = P.fwd.z / h, d = 34 - 3 * t, r = side * (13 + 3 * t); return out.set(P.pos.x + fx * d - fz * r, P.pos.y + 4.5 + 1.4 * t, P.pos.z + fz * d + fx * r); }
   // the lake: Stilt's boats in a row, their guns up, the town and the whole fight behind them; and Drover, who mends what's come loose
   _lake() {
-    const P = this.C.player, B = this.tell.boss?.(); this.once('d89Here', 8, 0, 10); this.once('s89Boats', 8, 4.2, 12); this.lake = 0.001; if (B?.glimpse && !P.dead) { const eye = this.world(12930, 9230, 17, new THREE.Vector3()), to = this.world(12050, 7800, 44, new THREE.Vector3()); this.lakeFilm = B.glimpse({ s: 5.6, eye, at: to, fov: 54 }) ? B.film : null; }
+    const P = this.C.player, B = this.tell.boss?.(); this.once('d89Here', 8, 0, 10); this.once('s89Boats', 8, 4.2, 12); this.lake = 0.001; if (B?.glimpse && !P.dead) { const eye = this.world(LAKE.x + 34, LAKE.z + 46, 20.5, new THREE.Vector3()), to = this.world(LAKE.x - 90, LAKE.z - 330, 62, new THREE.Vector3()); this.lakeFilm = B.glimpse({ s: 6, eye, at: to, fov: 56 }) ? B.film : null; }
+    { const f = this.C.spawnFriends?.(1, { aircraft: 'transport', bearing: 0, distance: 3000, hold: 999, quiet: true })?.[0]; if (f) { f.name = 'Drover'; f.tag = f.tagHit = null; f.after = 'none'; let t = 0; const l = Math.hypot(LAKE.dx, LAKE.dz); f.pilot = (g, dt) => { t += dt; const s = -140 + 74 * t; this.world(LAKE.x + 42 + LAKE.dx / l * s, LAKE.z + LAKE.dz / l * s, 30 + 5 * t + 0.8 * t * t, g.pos); g.fwd.set(LAKE.dx / l, 0.08, LAKE.dz / l).normalize(); g.speed = 74; g.vel.copy(g.fwd).multiplyScalar(74); g.bank = 0.12 * Math.sin(t); this.C._pose?.(g); if (t > 7) { g.alive = false; g.pilot = null; } }; f.pilot(f, 0); this.drover = f; } }
     this.show?.boats?.(true); this.after3(6, () => this.show?.boats?.(false)); if (!P.dead && (P.damage > 0 || P.ammo < 60)) { P.damage = Math.max(0, P.damage - 50); P.ammo = Math.max(P.ammo, 40); P.flares = Math.max(P.flares, 3); this.after3(5.2, () => this.tell.toast('Drover patched you up', 'good')); }
   }
   _leave(p) { if (p.state === 'gone') return; p.state = 'gone'; p.t = 0; }
@@ -141,7 +146,7 @@ export class Everybody extends Charterlands {
   _carry(S) { const c = Math.cos(S.h), s = Math.sin(S.h), cb = Math.cos(S.bank), sb = Math.sin(S.bank); for (const r of S.parts) { const e = r.e, u = r.at[0] * BIG, w = r.at[1] * BIG, v = r.at[2] * BIG, y = w * cb - v * sb, r1 = v * cb + w * sb, p = this.world(S.x + c * u - s * r1, S.z + s * u + c * r1, 0, _v); e.pos.set(p.x, S.y + y - u * S.dive, p.z); e.base = e.pos.y; e.vel?.set?.(c * S.K.v, 0, s * S.K.v); } }
   _sails(S, dt) {
     S.t += dt; if (S.state === 'in' && S.t > 14) S.state = 'fight';
-    if (S.state === 'falls') { S.fallT += dt; const k = Math.min(1, S.fallT / 9); S.vy = (S.vy ?? 0) + 11 * dt; S.x += Math.cos(S.h) * S.K.v * (1 - 0.4 * k) * dt; S.z += Math.sin(S.h) * S.K.v * (1 - 0.4 * k) * dt; S.y -= S.vy * dt; S.dive = 0.10 + 0.42 * k; S.bank += (S.roll ?? 0.05) * dt; const g = this.land(this.world(S.x, S.z, 0, _v).x, _v.z);
+    if (S.state === 'falls') { S.fallT += dt; const k = Math.min(1, S.fallT / 9); S.vy = (S.vy ?? 0) + 11 * dt; S.x += Math.cos(S.h) * S.K.v * (1 - 0.4 * k) * dt; S.z += Math.sin(S.h) * S.K.v * (1 - 0.4 * k) * dt; S.y -= S.vy * dt; S.dive = 0.10 + 0.42 * k; S.bank += (S.roll ?? 0.05) * dt; { const w = Math.atan2(Math.sin(2.6 - S.h), Math.cos(2.6 - S.h)); S.h += clamp(w, -0.16 * dt, 0.16 * dt); }      /* (away from the town, whichever way she went) */ const g = this.land(this.world(S.x, S.z, 0, _v).x, _v.z);
       if ((S.puffT = (S.puffT ?? 0) - dt) <= 0) { S.puffT = 0.07; const p = this.world(S.x + rnd(120), S.z + rnd(120), S.y + rnd(16), _w); this.smoke(p, 4.4, 14); if (Math.random() < 0.12) this.C.explode?.(p.clone(), 2.2, 0.6); }
       if (S.y < g + 22) { S.y = g + 14; S.state = 'down'; const p = this.world(S.x, S.z, g + 12, _w).clone(); for (let i = 0; i < 7; i++) this.C.explode?.(_v.copy(p).add(_w.set(rnd(120), 10 + 20 * Math.random(), rnd(120))).clone(), 4.5, 1); this.tell.boom?.(p, 1, 'bigBoom'); this.tell.shake?.(0.6); this.C.scars?.columns?.add?.(p, 1, 1400, this.C.now); game.shake?.(0.6); S.over = true; this.ships++; this.share *= 0.9; }
       return; }
@@ -213,6 +218,6 @@ export class Everybody extends Charterlands {
   }
   rows() { return [...super.rows(), ['Gunships', `${this.ships} of 3`, this.ships * 900], ...(this.gate9 ? [['Box Nine, on time', this.hits ? `${this.hits} hits` : 'Not a scratch', Math.max(300, 1200 - this.hits * 300)]] : [])]; }
   keep() { return { ...super.keep(), kills: this.kills, met: [...this.met], ships: this.ships }; }
-  release() { this.released = true; const c = this.tell.scenery?.()?.charter; super.release(); this.show?.release?.(); for (const p of this.pals) for (const f of p.list) { f.pilot = null; f.alive = false; } for (const f of this.wing ?? []) if (f.alive) f.alive = false; this.train?.H?.stop?.(); const H = this.tell.scenery?.()?.heard; if (H) H.bigFight = 0; if (c?.gate && !this.gate9) c.gate(0); }
+  release() { this.released = true; const c = this.tell.scenery?.()?.charter; super.release(); this.show?.release?.(); for (const p of this.pals) for (const f of p.list) { f.pilot = null; f.alive = false; } for (const f of [...this.wing ?? [], this.drover]) if (f?.alive) { f.alive = false; f.pilot = null; } this.train?.H?.stop?.(); const H = this.tell.scenery?.()?.heard; if (H) H.bigFight = 0; if (c?.gate && !this.gate9) c.gate(0); }
 }
 const _q9 = new THREE.Vector3(); void DEG; void UP;
