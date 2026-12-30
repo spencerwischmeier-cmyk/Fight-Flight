@@ -4,10 +4,10 @@
 // A corner knows what it is made of (aLook.x), where on it (aLook.yz, metres; on walls the metres along the wall and the height), how dark it stands (aLook.w), which bone carries it (aWho.x), which part it belongs to (aWho.y) and one number more (aWho.z).
 //   countSteps(simple)   the house (near by, or a twentieth of it for far off)       hallSteps()   what is inside it, a small world of its own       pose(M, st), legs(...)   how it stands       solid(...), inHall(...)   what is hit
 import * as THREE from 'three';
-import { Bag } from './bellows-shape.js';
+import { Bag as Sack } from './bellows-shape.js';
 
 const TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, h1 = x => { const q = Math.sin(x * 12.9898 + 4.1) * 43758.5453; return q - Math.floor(q); }, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-export const NAME = 'The Countinghouse', HALF = 750, TOP = 240, ROOF = 575, LIFT = 680, KNEEL = 104, SPIRE = 330;
+export const NAME = 'The Countinghouse', HALF = 750, TOP = 240, ROOF = 575, LIFT = 680, KNEEL = 104, SPIRE = 480;
 // how far out the wall stands at a height
 export const wallAt = y => HALF - (HALF - ROOF) * clamp(y / TOP);
 // what a corner is made of
@@ -17,7 +17,7 @@ export const HIPS = [[-345, -300], [345, -300], [-345, 60], [345, 60], [-345, 42
 export const LEAF = { x: 330, z: -HALF + 4, wide: 328, y0: 4, y1: 230 }, DOOR = { x: 318, y: 226 };          // (the two leaves of its front: their hinges)
 export const DRAWER = { wide: 480, y: -30, high: 34, z0: -704, long: 330, out: 330 }, BELL = [0, -84, 260], BELLY = { x: 222, y0: -62, y1: 96, z0: -500, z1: 560 };          // (the drawer: half as wide, its foot, how high, where its front board is, how deep, how far it shoots out; the bell's hook; the machine that hangs under the house)
 export const RACK = [[-252, 62], [-252, 2], [-252, -56], [-150, -98], [0, -98], [150, -98], [252, -56], [252, 2], [252, 62]];          // (its nine rods: x, y; they run from front to back, down its sides and along under it)
-export const PALACE = { z: 296, x: 330, deep: 186, high: 112, step: 46, tx: 452, tz: 252 };          // (its middle, half its width and depth, how high its house over the square; the terrace it stands on: high, half wide, half deep)
+export const PALACE = { z: 296, x: 330, deep: 186, high: 100, step: 40, tx: 452, tz: 252 };          // (its middle, half its width and depth, how high its house over the square; the terrace it stands on: high, half wide, half deep)
 export const B = { body: 0, leaf: 1, drawer: 3, bell: 4, palace: 5, tower: 10, gun: 14, thigh: 18, shin: 24, foot: 30, gov: 36, sleeve: 42 }, BONES = 48;
 export const RODS = 9, BEADS = 10, REGISTER = 8, GATES = 4;
 // what he can hit: four gun towers, six knees, and in its belly the pins of the Balance (one place that moves on from pin to pin)
@@ -30,6 +30,7 @@ export const PARTS = [
 export const CORE = PARTS.length - 1, KNEE1 = 4, PUSH = 20, SINK = 21;          // (PUSH: the tag of what comes out through the stone as it wakes, the number wheels of its front; SINK: of the stone that makes way for them)
 
 // ---------------------------------------------------------------- helpers
+class Bag extends Sack { as(kind, bone = this.bone, tag = 0, ex = 0, shade = 1) { return super.as(kind, bone, tag, ex, shade); } }          // (what belongs to a part says so each time)
 // a face with its own numbers: corners [place], uv [[u, v], ...], out: which way it looks
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 function face(G, p, uv, out, s = [1, 1, 1, 1]) { let n = cross(sub(p[1], p[0]), sub(p[3], p[0])); if (dot(n, n) < 1e-6) n = cross(sub(p[2], p[1]), sub(p[3], p[1])); const l = Math.hypot(...n) || 1, k = dot(n, out) < 0 ? -1 / l : 1 / l; n = n.map(v => v * k); G.quad([p[0], n, uv[0][0], uv[0][1], s[0]], [p[1], n, uv[1][0], uv[1][1], s[1]], [p[2], n, uv[2][0], uv[2][1], s[2]], [p[3], n, uv[3][0], uv[3][1], s[3]]); }
@@ -50,17 +51,17 @@ function course(G, side, u0, u1, y, h, o, kind = STONE) { const k = G.kind; G.ki
 function pinnacle(G, x, z, y, w, h, kind = SLATE) { const r = w / 2; G.at(x, 0, z); const c = [[-r, y, -r], [r, y, -r], [r, y, r], [-r, y, r]], N = [[0, 0.2, -1], [1, 0.2, 0], [0, 0.2, 1], [-1, 0.2, 0]]; const k0 = G.kind; G.kind = kind; for (let k = 0; k < 4; k++) G.tri([c[k], N[k], 0, 0], [c[(k + 1) % 4], N[k], w, 0], [[0, y + h, 0], N[k], w / 2, h]); G.kind = k0; G.at(); }
 // a tower of the palace: storeys that draw in, tall windows, little spires on its shoulders and a great one
 function tower(G, x, z, y0, w, high, tiers, simple) {
-  let y = y0, a = w; const each = high * 0.70;
+  let y = y0, a = w; const each = high * 0.66;
   for (let t = 0; t < tiers; t++) {
     const h = each * (t === 0 ? 0.52 : 0.48 / (tiers - 1)), r = a / 2, b = r * 0.95; G.kind = WALL;
     for (let k = 0; k < 4; k++) { const c = Math.cos(k * TAU / 4), s = Math.sin(k * TAU / 4), P = (u, v, d) => [x + c * u + s * d, v, z - s * u + c * d]; const U = 40 * k + x; face(G, [P(-r, y, r), P(r, y, r), P(b, y + h, b), P(-b, y + h, b)], [[U - r, y], [U + r, y], [U + b, y + h], [U - b, y + h]], [s, 0, c], [0.8, 0.8, 1, 1]);
       // (ribs up its edges and its middle)
       if (!simple) { G.kind = STONE; for (const e of w > 60 ? [-1, 0, 1] : [-1, 1]) { const u = e * r * 0.92, q = Math.max(2.2, a * 0.05), d = r + q * 0.9; face(G, [P(u - q, y, d), P(u + q, y, d), P(u + q * 0.7, y + h * 1.05, d - r + b), P(u - q * 0.7, y + h * 1.05, d - r + b)], [[0, y], [2 * q, y], [2 * q, y + h], [0, y + h]], [s, 0.1, c]); for (const j of [-1, 1]) face(G, [P(u + j * q, y, r - 2), P(u + j * q, y, d), P(u + j * q * 0.7, y + h * 1.05, d - r + b), P(u + j * q * 0.7, y + h * 1.05, b - 2)], [[0, y], [q, y], [q, y + h], [0, y + h]], [c * j, 0, -s * j], [0.7, 0.9, 0.9, 0.7]); } G.kind = WALL; } }
     G.kind = SLATE; face(G, [[x - b, y + h, z - b], [x + b, y + h, z - b], [x + b, y + h, z + b], [x - b, y + h, z + b]], [[0, 0], [a, 0], [a, a], [0, a]], [0, 1, 0]);
-    if (!simple) for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pinnacle(G, x + i * r * 0.90, z + j * r * 0.90, y + h, a * 0.16, a * (0.62 + 0.3 * h1(x + t + i * 3 + j)));
+    if (!simple) for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pinnacle(G, x + i * r * 0.90, z + j * r * 0.90, y + h, a * 0.17, a * (0.80 + 0.5 * h1(x + t + i * 3 + j)));
     y += h; a *= 0.70;
   }
-  pinnacle(G, x, z, y, a * 1.25, high - each);
+  pinnacle(G, x, z, y, a * 1.12, high - each);
 }
 
 // ---------------------------------------------------------------- the house
@@ -119,14 +120,34 @@ function* roof(G, simple) {
   ring(P.tx, P.tz, simple ? [[TOP, T2, 14, 4, WALL]] : [[TOP, TOP + 34, 6, 2, WALL], [TOP + 34, TOP + 38, 7, 7, STONE], [TOP + 38, T2 + 4, 3, 3, STONE]], PAVE);
   ring(P.x, P.deep, simple ? [[T2, T3, 0, 0, WALL]] : [[T2, T2 + 8, 5, 5, STONE], [T2 + 8, T2 + 28, 0, 0, ARCADE], [T2 + 28, T2 + 32, 4, 4, STONE], [T2 + 32, T3 - 8, 0, 0, WALL], [T3 - 8, T3, 5, 5, STONE]], SLATE); G.at(); yield;
   // (the spires in five sheaves, which lean apart at the end: a middle one and four round it)
-  let i = 0; for (const [x, z, w, h, t, g] of SPIRES) { if (simple && w < 44) continue; G.at().as(WALL, B.palace + g); tower(G, x, P.z + z, T3 - 10, w, h - P.high, simple ? 2 : t, simple); if (++i % 5 === 4) yield; } G.at();
+  let i = 0; for (const [x, z, w, h, t, g] of SPIRES) { if (simple && w < 54) continue; G.at().as(WALL, B.palace + g); tower(G, x, P.z + z, T3 - 10, w, h - P.high, simple ? 2 : t, simple); if (++i % 5 === 4) yield; } G.at();
 }
 // [x, z from the palace's middle, how wide its foot, how high over the square, storeys, which sheaf]
 export const SPIRES = [
-  [0, 0, 122, 330, 4, 0], [-78, -40, 64, 286, 3, 0], [78, -40, 64, 280, 3, 0], [-70, 48, 56, 262, 3, 0], [70, 48, 56, 268, 3, 0], [0, -92, 52, 236, 3, 0],
-  [-168, -78, 74, 262, 3, 1], [-268, -128, 58, 214, 3, 1], [-132, -150, 46, 190, 2, 1], [-226, -44, 44, 196, 2, 1], [-308, -168, 40, 172, 2, 1],
-  [168, -78, 74, 254, 3, 2], [268, -128, 58, 220, 3, 2], [132, -150, 46, 186, 2, 2], [230, -48, 44, 192, 2, 2], [308, -168, 40, 176, 2, 2],
-  [-172, 86, 70, 238, 3, 3], [-272, 132, 56, 206, 3, 3], [-120, 146, 44, 184, 2, 3], [172, 86, 70, 244, 3, 4], [272, 132, 56, 200, 3, 4], [122, 146, 44, 188, 2, 4],
+  [0, 0, 112, 480, 4, 0],
+  [-76, -36, 62, 410, 4, 0],
+  [76, -36, 62, 396, 4, 0],
+  [-66, 54, 54, 362, 4, 0],
+  [66, 54, 54, 378, 4, 0],
+  [0, -92, 50, 330, 3, 0],
+  [-166, -72, 70, 366, 4, 1],
+  [-266, -128, 56, 290, 3, 1],
+  [-120, -150, 40, 240, 2, 1],
+  [-216, -40, 38, 250, 2, 1],
+  [-308, -164, 36, 214, 2, 1],
+  [-192, -152, 34, 206, 2, 1],
+  [166, -72, 70, 350, 4, 2],
+  [266, -128, 56, 302, 3, 2],
+  [120, -150, 40, 234, 2, 2],
+  [220, -44, 38, 244, 2, 2],
+  [308, -164, 36, 220, 2, 2],
+  [192, -152, 34, 200, 2, 2],
+  [-170, 86, 66, 326, 3, 3],
+  [-270, 130, 54, 272, 3, 3],
+  [-114, 148, 38, 230, 2, 3],
+  [170, 86, 66, 338, 3, 4],
+  [270, 130, 54, 264, 3, 4],
+  [116, 148, 38, 236, 2, 4],
 ];
 // its gun towers: a turret with a round back, and two barrels as long as a street is wide
 function guns(G, simple) {
