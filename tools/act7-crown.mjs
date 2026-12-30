@@ -24,8 +24,10 @@ export function pilots(T) {
     }
     // inside its hand: what shines, or the lids; over the band before he is at it, and in again
     const kind = n === 2 ? 'engine' : 'core', L = K.slots.filter(e => e.alive && e.fort.kind === kind); let e = S.k?.alive && S.k.fort.kind === kind && !S.k.shut ? S.k : null; if (!e) { let d = 1e9; for (const x of L) { const v = new V().subVectors(x.pos, f.pos), q = Math.abs(v.length() - 700) + (x.shut ? 1500 : 0) - 700 * v.normalize().dot(f.forward); if (q < d) { d = q; e = x; } } S.k = e; S.out = false; }
+    if (K.lit9) S.lit = (S.lit ?? 0) + 1 / 60; else S.lit = Math.max(0, (S.lit ?? 0) - 1 / 60); const jink = S.lit > late() + 0.6;
     const P = K.pos; if (!e) { toward({ x: P.x, y: P.y + 300, z: P.z }); T.hills(); return; } if (c.target !== e) { c.target = e; c.lock = 0; c.locked = false; c.picked = true; } const a = look(e.pos), stop = n === 2 ? 330 : 360; if (!S.out && a.d < stop) { S.out = true; S.t = 0; } if (S.out) { S.t = (S.t ?? 0) + 1 / 60; if (S.t > (n === 2 ? 4 : 5.5) && (a.d > 850 || S.t > 11)) { S.out = false; S.k = null; } }
     if (S.out) toward({ x: f.pos.x + f.forward.x * 330 + (n === 3 ? f.right.x * 60 : 0), y: S.t < 2.4 ? P.y + 420 : P.y + 260, z: f.pos.z + f.forward.z * 330 + (n === 3 ? f.right.z * 60 : 0) }); else { toward(e.pos); inp.gun = a.d < 1080 && Math.hypot(a.ex, a.ey) < aim() + (n === 3 ? 70 : 26) / a.d; if (c.locked && !e.shut) fire(); }
+    if (jink) { toward({ x: f.pos.x + f.forward.x * 260 + f.right.x * 300, y: clamp(f.pos.y - 60, P.y - 130, P.y + 260), z: f.pos.z + f.forward.z * 260 + f.right.z * 300 }); inp.gun = false; }
     for (const q of [0.7, 1.3]) { const x = K.own?.(new V().copy(f.pos).addScaledVector(f.forward, f.speed * q)); if (x && K.S.solid(x.x, x.y, x.z, 34)) { toward({ x: f.pos.x + f.forward.x * 200, y: f.pos.y + (f.pos.y > P.y - 40 ? 500 : -300), z: f.pos.z + f.forward.z * 200 }); inp.gun = false; break; } } dodge(K, b); if (f.pos.y < 700) T.hills(80);
   };
   const wake = () => {
@@ -36,6 +38,7 @@ export function pilots(T) {
       for (const q of [0.8, 1.5, 2.3]) { const x = new V().copy(f.pos).addScaledVector(f.forward, f.speed * q); if (J.hit(x, 26)) { const o = J.at0(0, 0, 0, new V()); toward({ x: f.pos.x + f.forward.x * 200, y: f.pos.y + (f.pos.y > o.y - 20 ? 320 : -260), z: f.pos.z + f.forward.z * 200 }); break; } }
       if ((f.speed < 118 || S0(f, J)) && J.noise < 0.45) inp.boost = 1; return;
     }
+    if (n === 3 && k) { inp.boost = 0; const d9 = Math.hypot(k.x - f.pos.x, k.z - f.pos.z) || 1, u9 = Math.min(1, 700 / d9), on = Math.abs(f.pos.x - k.x) < 190, y9 = on ? Math.max(190, f.pos.y - 260) : Math.max(620, f.pos.y - 200), a = toward({ x: f.pos.x + (k.x - f.pos.x) * u9, y: y9, z: f.pos.z + (k.z - f.pos.z) * u9 }); if (Math.abs(a.ex) > 0.6 || f.speed > 210) inp.brake = 0.8; if (!on) T.hills(60); return; }
     inp.boost = 1; if (k) { toward(k); for (const q of [0.5, 1.0]) { const x = new V().copy(f.pos).addScaledVector(f.forward, f.speed * q); if (J.hit(x, 20)) { toward({ x: f.pos.x + f.forward.x * 200 + f.right.x * 160, y: f.pos.y - 300, z: f.pos.z + f.forward.z * 200 + f.right.z * 160 }); break; } } } else { const e = T.near(T.jets(), T.P, 9000); if (e) T.dog(e); else { const p = own(-600, 3800, 0); toward({ x: p.x, y: 1300, z: p.z }); } } T.hills(120);
   };
   const S0 = (f, J) => f.pos.y < J.hy - 420;
