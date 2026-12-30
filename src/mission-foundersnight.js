@@ -14,13 +14,13 @@ export const FOUNDERS = {
   brief: ['a73Brief1', 'v73Brief2', 't73Brief3'],
   expect: 'Radar can\'t see them. Wait for the big bursts: for two seconds they\'re black shapes, and you can lock.',
   suits: { by: 'turn', text: 'A quick one. You get two seconds a burst.' },
-  lives: 4, par: 260, ranks: { S: 11000, A: 9000, B: 6400, easy: { S: 9500, A: 7800, B: 5600 }, hard: { S: 13000, A: 10600, B: 7600 } },
+  lives: 4, par: 260, ranks: { S: 14600, A: 12800, B: 10000, easy: { S: 12200, A: 10900, B: 8600 }, hard: { S: 16900, A: 14600, B: 11400 } },
   hints: { down: 'Stay out over the bay and keep turning. Two of them are pilots, not drones.', job: 'Whoever dives for a barge can be seen all the way down. Go for him first.' },
   whys: { show: 'Too many barges went dark', dark: 'The waterfront went dark' },
   words: { Barge: 'SAVE IT' },
   goal: { island: 'Halcyon Bay', reach: 9000 },
   start: { at: { ...B(-1500, 7600), y: 760, toward: B(-600, 1500) } },
-  show: { every: { easy: 4.6, normal: 5.2, hard: 5.8 }, hold: { easy: 3.4, normal: 2.7, hard: 2.2 }, dives: { easy: 15, normal: 11, hard: 8.5 }, loses: { easy: 6, normal: 5, hard: 4 }, near: { easy: 1000, normal: 800, hard: 650 }, bomber: { easy: 480, normal: 700, hard: 950 }, speed: { easy: 86, normal: 96, hard: 106 } },
+  show: { every: { easy: 4.6, normal: 5.2, hard: 5.8 }, hold: { easy: 3.4, normal: 2.7, hard: 2.2 }, dives: { easy: 15, normal: 11, hard: 8.5 }, loses: { easy: 6, normal: 5, hard: 4 }, near: { easy: 1000, normal: 800, hard: 650 }, bomber: { easy: 450, normal: 620, hard: 900 }, speed: { easy: 84, normal: 90, hard: 104 } },
   calls: { win: 'a73Win' },
   phases: [
     {

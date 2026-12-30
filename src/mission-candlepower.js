@@ -19,7 +19,7 @@ export const CANDLEPOWER = {
   whys: { quiet: 'Dispatch went off the air' },
   goal: { island: 'The Rond', reach: 9000 },
   start: { at: { ...R(-1500, 4600), y: 820, toward: R(-1500, -3000) } },
-  dark: { reach: { easy: 1600, normal: 1250, hard: 950 }, cost: { easy: 0.7, normal: 1.0, hard: 1.15 }, tough: { easy: 1.0, normal: 1.3, hard: 1.8 }, many: { easy: 2, normal: 3, hard: 3 } },
+  dark: { reach: { easy: 1600, normal: 1250, hard: 950 }, cost: { easy: 0.7, normal: 1.0, hard: 1.5 }, tough: { easy: 1.0, normal: 1.15, hard: 1.5 }, many: { easy: 2, normal: 3, hard: 3 } },
   calls: { win: 'a78Win' },
   phases: [
     {
@@ -110,7 +110,7 @@ export class Candlepower extends Halcyon {
     if (!this.won) L.follow(this._list()); const m = this.pick(this.K.many);
     if (n === 0) { f.total = 2; f.done = this.men.length ? 2 - left : 0; f.complete = this.men.length > 1 && left === 0; if (this.first1 && this.men.some(r => (r.e.shone ?? 0) > 0.5)) this.once('a78Lock', 8, 0.4, 6); }
     if (n === 1) {
-      const all = 6; if (this.sent < all && (this.waveT -= dt) <= 0 && left < m) { const i = this.sent++; this._send(i + 10, i === 3 || i === 5); this.waveT = 3; } f.total = all; f.done = this.sent - left; f.complete = this.sent >= all && left === 0; this._light(clamp(0.05 + 0.032 * f.done, 0, 0.27), 7000, 4);
+      const all = this.pick({ easy: 5, normal: 5, hard: 6 }); if (this.sent < all && (this.waveT -= dt) <= 0 && left < m) { const i = this.sent++; this._send(i + 10, i === 3 || i === 5); this.waveT = 3; } f.total = all; f.done = this.sent - left; f.complete = this.sent >= all && left === 0; this._light(clamp(0.05 + 0.032 * f.done, 0, 0.27), 7000, 4);
     }
     if (n === 2) { f.total = 0; f.complete = !!this.over; this.she = Math.max(this.she, 25); }
     if (n === 3) {
