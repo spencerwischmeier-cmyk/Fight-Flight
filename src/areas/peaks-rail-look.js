@@ -41,11 +41,11 @@ const KINDS = /* glsl */`
 `;
 // (what gives light of its own by day as well: set by the paint, laid on after the light. uLitUp: how brightly the windows of a train burn just now)
 const PARS = 'vec3 lineOwn = vec3(0.0); uniform float uLitUp;\n', SHINE = '  vec3 shine = vec3(1.0, 0.7, 0.38);';
-const LAST = '  } else {                                                   // ---- ribbed steel', WAS = '  vTint = aTint;';
+const LAST = /\n {2}\} else \{[^\n]*(?=\n\s*float run = textureLod)/, WAS = '  vTint = aTint;';
 export function railLook(kit, bits = null, patch = null) {
   const look = kit.lend.builtLook(); let f = look.fragmentShader ?? '', v = look.vertexShader ?? '';
-  if (!f.includes(LAST) || !v.includes(WAS)) console.warn('The line has no paint: the towns\' shader has changed.');
-  look.fragmentShader = f.replace(LAST, KINDS.slice(1) + LAST).replace('void main() {', PARS + 'void main() {').replace(SHINE, `${SHINE}\n  col += lineOwn;`); look.uniforms = { ...look.uniforms, uLitUp: kit.railLit ??= { value: 0.3 } };
+  if (!LAST.test(f) || !v.includes(WAS)) console.warn('The line has no paint: the towns\' shader has changed.');
+  look.fragmentShader = f.replace(LAST, m => KINDS.replace(/\n$/, '') + m).replace('void main() {', PARS + 'void main() {').replace(SHINE, `${SHINE}\n  col += lineOwn;`); look.uniforms = { ...look.uniforms, uLitUp: kit.railLit ??= { value: 0.3 } };
   if (bits) {
     look.uniforms = { ...look.uniforms, uBit: bits.how, uBitAt: bits.at };
     look.vertexShader = v.replace('void main() {', `attribute float aBit; uniform vec4 uBit[${BITS}]; uniform vec3 uBitAt[${BITS}];\nvoid main() {`).replace(WAS, `${WAS}

@@ -64,13 +64,13 @@ const KINDS = /* glsl */`
   } else if (hk == 37.0) {                                   // ---- what shines
     float on1 = hz < 0.5 ? 1.0 : hz < 1.5 ? step(fract(uTime * 0.55 + hs), 0.5) : smoothstep(0.35, 0.5, abs(fract(hp.x / 9.0 - uTime * 0.8 + hs) - 0.5)); lineOwn = vTint.rgb * on1 * (0.06 + 2.6 * smoothstep(0.2, 4.0, uLamps)); alb = vTint.rgb * 0.5; glow = 0.0; gloss = 0.4; if (hz > 2.5) { always1 = uHers; lineOwn = vTint.rgb * (0.10 + 2.6 * smoothstep(0.2, 4.0, uLamps)); }
 `;
-const PARS = `vec3 lineOwn = vec3(0.0); float always1 = 0.0; uniform float uRows, uFlow, uBusy, uHers; uniform vec3 uSodium;\n${LIT_GLSL}\n`, SHINE = '  vec3 shine = vec3(1.0, 0.7, 0.38);', LAST = '  } else {                                                   // ---- ribbed steel';
+const PARS = `vec3 lineOwn = vec3(0.0); float always1 = 0.0; uniform float uRows, uFlow, uBusy, uHers; uniform vec3 uSodium;\n${LIT_GLSL}\n`, SHINE = '  vec3 shine = vec3(1.0, 0.7, 0.38);', LAST = /\n {2}\} else \{[^\n]*(?=\n\s*float run = textureLod)/;          // (the towns' last kind, ribbed steel: found by the line that follows it. The joined files, which a player gets, have no comments in their shaders: tools/bareglsl.mjs)
 // what may be told to all of it: rows of Mercy's windows, how the traffic flows and how much of it there is, whether Dispatch's lamp burns, the colour of the street lamps
 export const cityNow = kit => ({ uRows: { value: 99 }, uFlow: { value: 1 }, uBusy: { value: 0.62 }, uHers: { value: 1 }, uSodium: { value: new kit.THREE.Vector3(1.0, 0.62, 0.28) } });
 export function cityLook(kit, patch = null) {
   const look = kit.lend.builtLook(), f = look.fragmentShader ?? '', U = kit.cityNow ??= cityNow(kit);
-  if (!f.includes(LAST) || !f.includes(SHINE)) console.warn('The bridges have no paint: the towns\' shader has changed.');
-  look.fragmentShader = f.replace(LAST, KINDS.slice(1) + LAST).replace('void main() {', PARS + 'void main() {').replace(SHINE, `  { float lit9 = cityLit(mod(vWorld.xz - 0.0, 65536.0) - 32768.0); glow *= lit9; lineOwn *= max(lit9, always1); }\n${SHINE}\n  col += lineOwn;`);
+  if (!LAST.test(f) || !f.includes(SHINE)) console.warn('The bridges have no paint: the towns\' shader has changed.');
+  look.fragmentShader = f.replace(LAST, m => KINDS.replace(/\n$/, '') + m).replace('void main() {', PARS + 'void main() {').replace(SHINE, `  { float lit9 = cityLit(mod(vWorld.xz - 0.0, 65536.0) - 32768.0); glow *= lit9; lineOwn *= max(lit9, always1); }\n${SHINE}\n  col += lineOwn;`);
   look.uniforms = { ...look.uniforms, ...U, ...kit.scenery.city.lights.uniforms }; patch?.(look); return look;
 }
 export const cityMaterial = kit => kit.cityMat ??= kit.use(new kit.THREE.ShaderMaterial(cityLook(kit)));
