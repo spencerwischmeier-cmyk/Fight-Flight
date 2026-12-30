@@ -30,7 +30,7 @@ export const HOLDFIRE = {
     },
     {
       goal: 'Show the guns a height', plan: 'Now the guns are yours: they shoot at the height you fly. Show them the bombers\'', mood: 'fight',
-      objective: { type: 'job' }, at: { ...R(LANE.x, -3300), y: 700, toward: R(6000, -3300) }, start: { say: 'f87Up' }, done: { toast: 'No more bombers' }, rest: 1.5,
+      objective: { type: 'job' }, at: { ...R(LANE.x, -3300), y: 700, toward: R(6000, -3300) }, start: {}, done: { toast: 'No more bombers' }, rest: 1.5,
     },
     {
       goal: 'Lead them through the flak', plan: 'Her guard follows you anywhere. Take them up and down through it', mood: 'fight',
@@ -40,7 +40,7 @@ export const HOLDFIRE = {
   plan: () => ({ centre: p2(R(2600, -1200)), span: 15000, aims: ['0.0', '1.0', '2.0'], lines: [
     [{ t: 0.05, side: 'goal', ring: { at: p2(R(LANE.x, -900)), r: 1700, name: 'Third Fence' }, look: { at: p2(R(LANE.x, -900)), d: 1.0, yaw: -24, pitch: 26 } }],
     [{ t: 0.05, ...foe('heavy', 3, 'Bombers', p2(R(9000, -3600)), p2(R(2200, -2200)), 1000), look: { at: p2(R(4200, -2600)), d: 0.95, yaw: 22, pitch: 22 } }],
-    [{ t: 0.05, ...me([p2(R(LANE.x, 7000)), p2(R(LANE.x, 1500)), p2(R(LANE.x, LANE.z1))], 100), look: { at: p2(R(LANE.x, 1200)), d: 1.0, yaw: 64, pitch: 20 } }],
+    [{ t: 0.05, ...me([p2(R(LANE.x, 5200)), p2(R(LANE.x, 1500)), p2(R(LANE.x, LANE.z1))], 100), look: { at: p2(R(LANE.x, 1200)), d: 1.0, yaw: 64, pitch: 20 } }],
   ] }),
 };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), HEIGHTS = [900, 420, 1350, 700];
@@ -55,7 +55,8 @@ export class HoldFire extends Charterlands {
     for (const r of this.men) if (!r.dead && r.e.alive) this.C.remove?.(r.e); this.men.length = 0; this.sent = 0; this.waveT = 0; this.idle = 0; const F = this.fence;
     if (n === 0) { F.hold = true; F.side = 'theirs'; this.gear = 0; }
     if (n > 0) { F.hold = false; F.side = 'ours'; F.wary = n === 2; F.strength = e => (e.kind === 'heavy' ? 0.12 : this.pick({ easy: 0.20, normal: 0.15, hard: 0.075 })); this.up = 1; }
-    if (n === 1) { this.turnT = 7; F.look = { x: 9000, y: 2400, z: -2600 }; this.tell.boom?.(this.C.player.pos, 1, 'barrelsTurn'); this.after3(7, () => { F.look = null; }); this.after3(6, () => this.once('f87Bomb', 9, 0, 9)); this.after3(13.5, () => this.once('a87Same', 8, 0, 9)); }
+    // (her last word on it, then the order, and four hundred guns go up and round: ten seconds of it before the first bomber is near)
+    if (n === 1) { const late = this.done0 ? 8.6 : 0.6; this.after3(late, () => this.once('f87Up', 10, 0, 8)); F.look = null; this.after3(late + 1.2, () => { F.look = { x: 9000, y: 2400, z: -2600 }; this.tell.boom?.(this.C.player.pos, 1, 'barrelsTurn'); }); this.after3(late + 10, () => { F.look = null; }); this.after3(late + 6.2, () => this.once('f87Bomb', 9, 0, 9)); this.after3(late + 12.5, () => this.once('a87Same', 8, 0, 9)); }
     if (n === 2) { F.look = null; this.after3(6, () => this.once('f87Follow', 8, 0, 9)); }
   }
   step(dt, n) { if (n === 0) this._lane(dt); else if (n === 1) this._bombers(dt); else this._guard(dt); if (this.flight && this.up) { this.gear = Math.max(0, this.gear - dt / 2.6); this.flight.gear = this.gear; } }
@@ -105,7 +106,7 @@ export class HoldFire extends Charterlands {
   // ---- the bombers: he shows the guns their height
   _bombers(dt) {
     const f = this.facts, all = this.pick({ easy: 3, normal: 4, hard: 5 }), each = this.pick({ easy: 1, normal: 2, hard: 2 }), F = this.fence, may = this.pick({ easy: 3, normal: 3, hard: 1 });
-    if (this.pt > 6 && this.sent < all && (this.waveT -= dt) <= 0) { const i = this.sent++; this.waveT = this.pick({ easy: 21, normal: 16, hard: 11 }); for (let k = 0; k < each; k++) this._bomberIn(i, k); if (i === 1) this.after3(3, () => this.once('f87Other', 7, 0, 7)); }
+    if (this.pt > 7 && this.sent < all && (this.waveT -= dt) <= 0) { const i = this.sent++; this.waveT = this.pick({ easy: 21, normal: 16, hard: 11 }); for (let k = 0; k < each; k++) this._bomberIn(i, k); if (i === 1) this.after3(3, () => this.once('f87Other', 7, 0, 7)); }
     let left = 0; F.heights = this.h9 ??= []; F.heights.length = 0; for (const r of this.men) { if (r.dead) continue; if (!r.e.alive) { r.dead = true; this.idle = 0; continue; } left++; F.heights.push(r.e.pos.y); }
     f.total = all * each; f.done = Math.max(0, this.sent * each - left - this.through1()); f.complete = this.sent >= all && left === 0; if (this.lost > may) f.failed = 'bombed';
   }
