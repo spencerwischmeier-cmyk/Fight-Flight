@@ -562,7 +562,7 @@ export class Hud {
       const n = this._near;
       n.fill(Infinity);
       for (const e of game.enemies) {
-        if (!e.alive || e === game.target || this._project(e.pos, camera).on) continue;
+        if (!e.alive || e.unseen || e === game.target || this._project(e.pos, camera).on) continue;
         const far = e.pos.distanceTo(flight.pos);
         if (e.site && (far > FAR_SITE || e.fort)) continue;          // (a far-off site gets neither a box nor an arrow)
         let d = far * far;          // (worked out the same way as below, so the last of the few is never a hair outside its own limit)
@@ -580,7 +580,7 @@ export class Hud {
       const e = i < 0 ? tgt : game.enemies[i];
       if (!e || (i >= 0 && e === tgt)) continue;
       e.on = false;
-      if (!e.alive) continue;
+      if (!e.alive || e.unseen) continue;
       const p = this._project(e.pos, camera), isT = e === tgt, locked = isT && game.locked;
       const dist = e.pos.distanceTo(flight.pos);
       if (e.site && !isT && dist > FAR_SITE) continue;   // a ground site a long way off: the radar and the mission's own marker are enough
@@ -832,7 +832,7 @@ export class Hud {
     if (B) this._blip(B, AMBER, 2.2, false, 'base');
     if (M) for (let i = 0; i < M.length; i++) this._blip(M[i], AMBER, 2.2, false, 'mark');
     for (const e of game.enemies) {
-      if (!e.alive || (e.fort && e !== game.target && e !== game.fortress?.mark && e !== game.cruiser?.mark && e !== game.submarine?.mark)) continue;
+      if (!e.alive || e.unseen || (e.fort && e !== game.target && e !== game.fortress?.mark && e !== game.cruiser?.mark && e !== game.submarine?.mark)) continue;
       const isT = e === game.target;
       this._blip(e.pos, isT ? (game.locked ? RED : AMBER) : INK, 2.4, isT, e.site ? (SITE_MARKS[e.kind] ?? 'site') : e.ship ? 'ship' : e.kind, e);
     }

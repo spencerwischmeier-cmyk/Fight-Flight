@@ -27,16 +27,14 @@ const BORN = stub('born-at-noon', 'Born at Noon', 65, { island: 'The Shallows', 
 const Born = Stub;
 
 // ---- 56 On the Hour: SMOKE
-const ONTHEHOUR = stub('on-the-hour', 'On the Hour', 66, { island: 'Old Smoke', sky: 'overcast', hour: 'Afternoon', kind: 'defence', blurb: 'Bombers in armor, and a mountain that goes off like a clock.' });
-const OnTheHour = Stub;
+import { ONTHEHOUR, OnTheHour } from './mission-onthehour.js';
 
 // ---- 57 The Curtain: LAND
 const CURTAIN = stub('the-curtain', 'The Curtain', 67, { island: 'The Seam', sky: 'dusk', hour: 'Dusk', kind: 'strike', blurb: 'A wall of fire three miles long, and the gaps in it move.' });
 const Curtain = Stub;
 
 // ---- 58 Dry Lightning: SMOKE
-const DRYLIGHTNING = stub('dry-lightning', 'Dry Lightning', 68, { island: 'The Cinders', sky: 'night', hour: 'Night', kind: 'duel', blurb: 'All you can see is what the lightning shows you.' });
-const DryLightning = Stub;
+import { DRYLIGHTNING, DryLightning } from './mission-drylightning.js';
 
 // ---- 59 Falling Weather: FORGE
 const FALLING = stub('falling-weather', 'Falling Weather', 69, { island: 'The Hearth', place: 'Over the Morrow', sky: 'dusk', hour: 'Sunset, through ash', kind: 'defence', blurb: 'Rocks as big as houses, and all of them are meant for the Morrow.', from: [-2000, 9000] });
