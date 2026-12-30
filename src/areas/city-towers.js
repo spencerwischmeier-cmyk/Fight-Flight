@@ -9,7 +9,7 @@ import { CityLight } from '../city-light.js';
 import { seenAt } from '../in-sight.js';
 import { MID } from './heights.js';
 import { game, on } from '../game.js';
-const SEE = { small: 1500, near: 1400, low: 5200 }, PICTURE = 'art/city-fronts.webp', S = 512;
+const SEE = { small: 1500, near: 850, low: 5200 }, PICTURE = 'art/city-fronts.webp', S = 512;
 
 // ---- the three shapes: x and z from -1 to 1, y from 0 to 1. aFace: 0 a wall, 4 a flat roof, 5 a round wall, 6 a slope, 7 a gable's end; uv.x: how far along the wall
 function shape(T, kind) {

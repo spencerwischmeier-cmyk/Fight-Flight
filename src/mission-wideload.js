@@ -23,7 +23,7 @@ export const WIDELOAD = {
   brief: ['a79Brief1', 'a79Brief2', 't79Brief3'],
   expect: 'Fly ahead of the Morrow. You can\'t see into the fog, but the marks can: each one says how many seconds until it gets to her. Shortest first, and sink it while it\'s still far out.',
   suits: { by: 'strike', text: 'One with plenty of missiles. It\'s a busy river.' },
-  lives: 4, par: 330, ranks: { S: 10200, A: 8400, B: 6000, easy: { S: 9000, A: 7800, B: 5400 }, hard: { S: 12600, A: 9600, B: 6800 } },
+  lives: 4, par: 330, ranks: { S: 12600, A: 10400, B: 7400, easy: { S: 9500, A: 8500, B: 6000 }, hard: { S: 13400, A: 10200, B: 6400 } },
   hints: { down: 'Stay above the fog between shots. There are bridges in it.' }, whys: {},
   goal: { island: 'Founders\' Landing', reach: 9000 },
   start: { at: { ...G(1000, 3000), y: 260, toward: G(1000, -500) } },
