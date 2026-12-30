@@ -34,9 +34,9 @@ export const HOUSECALL = {
   calls: { win: 'a62Win' },
   phases: [
     { goal: 'Dive into the old crater', plan: 'Drop one into the old crater', objective: { type: 'job' }, start: { toast: 'Into the crater, and out again', say: 't62Go' }, rest: 0.1, mood: 'low' },
-    fly('Along the slot, below its edge', 'Fly down the slot, below its edge', S, { ...O5(-10900, -4500), y: 420, toward: O5(S.x, S.z) }, 't62Slot'),
-    fly('Low over the Kettle, no steam', 'Low over the Kettle, between two puffs', K, { ...O5(-6900, -1900), y: 620, toward: O5(K.x, K.z) }, 't62Kettle'),
-    fly('Through the arch, from the west', 'Through the arch on the beach', A, { ...O5(-5600, 2900), y: 260, toward: O5(A.x, A.z) }, 't62Arch'),
+    fly('Along the slot, low', 'Fly down the slot, below its edge', S, { ...O5(-10900, -4500), y: 420, toward: O5(S.x, S.z) }, 't62Slot'),
+    fly('Low over the Kettle', 'Low over the Kettle, between two puffs', K, { ...O5(-6900, -1900), y: 620, toward: O5(K.x, K.z) }, 't62Kettle'),
+    fly('Through the arch', 'Through the arch on the beach', A, { ...O5(-5600, 2900), y: 260, toward: O5(A.x, A.z) }, 't62Arch'),
     { goal: 'Shake off Clinker', plan: 'See who comes out of the smoke', objective: { type: 'job' }, at: { ...O5(-2300, 700), y: 1100, toward: O5(M.x, M.z) }, start: { toast: 'Three jets, out of the smoke', say: 'v62Smoke' }, rest: 0.1, mood: 'boss' },
     fly('Down into Old Smoke', 'Drop the last one into Old Smoke', M, { ...O5(-3000, -2600), y: 2500, toward: O5(M.x, M.z) }, 't62Old', { mood: 'low' }),
     { goal: 'Get out of there!', plan: 'Get out from under it', objective: { type: 'job' }, at: { ...O5(-3800, -5200), y: 2700, toward: O5(-3800, 3000) }, start: { toast: 'She\'s going to cough: get out' }, rest: 2, mood: 'boss' },
