@@ -31,10 +31,10 @@ export const TIMBER = {
     { goal: 'Now the back cut', plan: 'And the back cut', objective: { type: 'job' }, at: { ...A(300, 700), y: 340, toward: A(CHARTER.x, CHARTER.z) }, start: { toast: 'Watch which way it leans', say: 't77Back' }, rest: 0.1, mood: 'boss' },
     { goal: 'Outrun the wave!', plan: 'Then get out of there', objective: { type: 'job' }, at: { ...A(1000, 300), y: 300, toward: A(1000, -4000) }, start: { toast: 'It\'s going!' }, rest: 2, mood: 'boss' },
   ],
-  plan: () => ({ centre: [-500, 1600], span: 8600, aims: ['1.0', '1.1', '1.0', '2.0'], lines: [
+  plan: () => ({ centre: [-600, 900], span: 11600, aims: ['1.0', '1.1', '1.0', '2.0'], lines: [
     [{ t: 0, ...me([p2(A(700, 4700)), [-60, 500]], 500), look: { at: [0, 0], d: 0.75, yaw: -26, pitch: 28 } }],
     [{ t: 0, side: 'goal', ring: { at: [0, 0], r: 260, name: 'One Charter Place' }, look: { at: [0, 200], d: 0.55, yaw: 20, pitch: 34 } }, { t: 0.4, side: 'goal', ring: { at: [0, 520], r: 330, name: 'That way' } }],
-    [{ t: 0.05, ...me([p2(A(1000, -500)), p2(A(1000, -2400)), p2(A(1400, -4400))], 200), look: { at: p2(A(1100, -2400)), d: 0.9, yaw: -18, pitch: 34 } }],
+    [{ t: 0, side: 'goal', ring: { at: p2(A(1400, -4400)), r: 380, name: 'Up the river' }, look: { at: p2(A(1100, -2400)), d: 0.9, yaw: -18, pitch: 34 } }, { t: 0.2, ...me([p2(A(1000, -500)), p2(A(1400, -4200))], 200) }],
   ] }),
 };
 

@@ -44,7 +44,7 @@ export const CLEANERS = {
     { goal: 'Five in the Stacks', plan: 'Five in the Stacks', objective: { type: 'job' }, at: { ...A(700, -1500), y: 420, toward: A(-400, -2700) }, start: { toast: 'Five more, across the river', say: 't72Five' }, rest: 1.2, mood: 'city' },
     { goal: 'Get it off the Spire', plan: 'And whatever that is on the Spire', objective: { type: 'job' }, at: { ...A(-1500, -1000), y: 330, toward: S0 }, start: { toast: 'Sixty meters of it, on the Spire', say: 't72Big' }, rest: 2, mood: 'boss' },
   ],
-  plan: () => { const W = walls(), q = i => { const w = W[i]; return p2(A(w.x, w.z)); }; return { centre: [-1500, 300], span: 9000, aims: ['1.0', '1.1', '1.2', '2.0'], lines: [
+  plan: () => { const W = walls(), q = i => { const w = W[i]; return p2(A(w.x, w.z)); }; return { centre: [-1500, 900], span: 11500, aims: ['1.0', '1.1', '1.2', '2.0'], lines: [
     [{ t: 0, ...me([p2(A(1500, 1500)), q(0)], 500), look: { at: q(0), d: 1.0, yaw: -24, pitch: 30 } }],
     [{ t: 0, side: 'goal', ring: { at: q(0), r: 420, name: 'Climbers' }, look: { at: p2(A(2600, -3200)), d: 1.05, yaw: 12, pitch: 38 } }, { t: 0.33, side: 'goal', ring: { at: q(4), r: 420, name: 'Four more' } }, { t: 0.62, side: 'goal', ring: { at: q(8), r: 420, name: 'And five' } }],
     [{ t: 0.08, side: 'goal', ring: { at: p2(S0), r: 380, name: 'The Spire' }, look: { at: p2(S0), d: 0.9, yaw: -30, pitch: 26 } }],
