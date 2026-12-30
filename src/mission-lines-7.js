@@ -205,9 +205,34 @@ Object.assign(LINES_SEVEN, {
 
 // ======================================================================== 77: Timber (TOWERS)
 Object.assign(LINES_SEVEN, {
-  a77Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a77Brief2: a('Look around, and come home.'),
-  a77Win: a('That\'s it for today. Come on home.'),
+  a77Brief1: a('That black tower\'s holding the Crown\'s cable. The tower comes down today, Ember One.'),
+  v77Brief2: v('It has to fall into the bay. Anywhere else and it lands on somebody\'s street.'),
+  t77Brief3: t('It\'s empty. I had the night janitor walk all hundred and sixty floors. He wants overtime.'),
+  a77Go: a('Guns on the ledges first. Then we play lumberjack.'),
+  t77Empty: t('One more time, for the record: nobody\'s in there. Not even the goldfish. I checked.'),
+  v77Empty: v('I\'ve listened to every phone in the building. It\'s empty. Go ahead.'),
+  b77Hello: b('You do know what that building cost, right? I picked the marble myself.'),
+  a77Jets: a('Jets coming in from the east. They\'d like to keep their lobby.'),
+  a77Notch: a('Now the notch. Two corner columns, on the bay side. It falls where you cut first.'),
+  a77Panel: a('Panels first, then the column behind them. Low over the water\'s the easy way in.'),
+  w77Axe: w('My grandpa did this with an axe. Smaller tree, though.', 'amused'),
+  t77One: t('Every coffee cup on the waterfront just rattled. Keep going, hon.'),
+  a77Leans: a('It\'s leaning toward the bay. That\'s your notch.'),
+  t77Back: t('Okay, back cut. The streets are clear for eight blocks. I\'d still like it to go the other way.'),
+  v77Wind: v('Wind\'s picking up from the west. It\'s pushing the whole thing over toward the street.'),
+  a77Plumb: a('Watch the plumb line. Cut the side it\'s leaning away from. That\'s the west one.'),
+  b77Offer: b('Last chance, friend. Walk away, and the penthouse is yours. Great view of what\'s coming.'),
+  t77Good: t('Oh, that\'s pretty. Straight out over the water. Now the last one.'),
+  a77Twist: a('Wrong corner! It\'s twisting toward the street. Get the other one, quick!', 'urgent'),
+  t77Twist: t('Not the street, not the street, not the street.', 'under her breath, tense'),
+  t77Street: t('It\'s going the wrong way. Everybody off Harbor Street, now!', 'loud, shaken'),
+  w77Timber: w('Timber!', 'yelling, thrilled'),
+  t77Down: t('Twenty-nine years I\'ve been looking at that thing.', 'quiet, satisfied'),
+  w77Behind: w('Behind you! Dust! Go, go, go!', 'shouting'),
+  t77Dust: t('You\'re in it, hon. Step on it, straight up the river.', 'sharp'),
+  t77Bridges: t('Bridges are closed, nobody\'s on them. Go under, go over, I don\'t care, just go.'),
+  v77Cable: v('The Crown\'s cable is down. It\'s drinking from a dry glass now.'),
+  a77Win: a('One Charter Place is one Charter reef. Nice cut, Ember One. Come on home.'),
 });
 
 // ======================================================================== 78: Candlepower (LAMPS)

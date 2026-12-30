@@ -28,8 +28,7 @@ import { SPEEDLIMIT, SpeedLimit } from './mission-speedlimit.js';
 import { DONTWAKE, Wake as DontWake } from './mission-dontwakeit.js';
 
 // ---- 67 Timber: TOWERS
-const TIMBER = stub('timber', 'Timber', 77, { island: 'One Charter Place', sky: 'leaden', hour: 'Gray noon', kind: 'strike', blurb: 'Seven hundred meters of tower, and it has to fall that way.' });
-const Timber = Stub;
+import { TIMBER, Timber } from './mission-timber.js';
 
 // ---- 68 Candlepower: LAMPS
 import { CANDLEPOWER, Candlepower } from './mission-candlepower.js';
