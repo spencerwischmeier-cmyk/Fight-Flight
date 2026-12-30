@@ -1484,7 +1484,7 @@ export class Combat {
     this.targetHidden = near && !t.bright && !this.trait?.sees && this.world.cloudBetween(P.pos, t.pos) > 1.1;          // (bright: Mission 10's burning core shows through the cloud)
     this.targetLand = near && !this.targetHidden && !!this.landBetween?.(P.pos, this._top(t));
     this.targetJammed = hiddenByJam(this, t, dist, this.locked);          // (a jammer flying near it: see big-foes.js)
-    const can = !P.dead && dist < reach && cos > Math.cos(this.locked ? A.keep : A.cone) && !this.targetHidden && !this.targetLand && !this.targetJammed && !(this.targetHot = near && !t.site && !t.ship && !!this.heat?.over(t.pos)) && !(this.targetDark = near && !!this.hush?.over(t));          // (targetHot: low over lava, src/heat.js; targetDark: in the Hush, src/hush.js)
+    const can = !P.dead && dist < reach && cos > Math.cos(Math.min(1.5, (this.locked ? A.keep : A.cone) * (t.wide ?? 1))) && !this.targetHidden && !this.targetLand && !this.targetJammed && !(this.targetHot = near && !t.site && !t.ship && !!this.heat?.over(t.pos)) && !(this.targetDark = near && !!this.hush?.over(t));          // (targetHot: low over lava, src/heat.js; targetDark: in the Hush, src/hush.js)
     this.lock = clamp(this.lock + (can ? dt / A.time * (this.trait?.quick ?? 1) * (t.k.shy && !this.trait?.sees ? t.k.shy(this, t, dist) : 1) : -dt * 2.5), 0, 1);          // foes: (shy: slower to lock, down near the ground) end foes
     if (!can) { if (this.locked && !P.dead) this.emit('lockLost', t); this.locked = false; } else if (this.lock >= 1) this.locked = true;
   }
