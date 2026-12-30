@@ -1015,6 +1015,7 @@ vec3 sky(vec3 rd, float through) {          // (through: how much of the light t
     vec2 at = vec2(dot(rd.xz, vec2(-uSunAz.y, uSunAz.x)), rd.y - uSunDir.y) / uDisc.y;
     disc *= 0.50 + 0.62 * smoothstep(0.34, 0.60, texture(uNoise, at * 0.11 + vec2(0.31, 0.62)).r);
   }
+  if (uSunDisc < 5.0) c = mix(c, uSunE * uSunDisc, disc * smoothstep(0.05, 0.35, through)); else      // (a sun behind ash, areas/fire-sky.js: a coin before the sky and not a lamp in it)
   c += uSunE * uSunDisc * disc * smoothstep(0.05, 0.35, through);          // (a cloud that lets a hundredth through showed the sun as a hard white crumb on its grey: it is four hundred times as bright as the sky. What thick cloud lets through is spread out, no disc)
   }
   if (uMurk.w > 0.0) c = mix(hazeColor(rd), c, exp(-uMurk.w * HAZE_H / max(rd.y, 0.004)));      // (behind falling snow)
