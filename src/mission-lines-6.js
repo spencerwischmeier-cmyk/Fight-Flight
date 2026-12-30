@@ -69,9 +69,33 @@ Object.assign(LINES_SIX, {
 
 // ======================================================================== 63: The Red Burn (LAND)
 Object.assign(LINES_SIX, {
-  a63Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a63Brief2: a('Look around, and come home.'),
-  a63Win: a('That\'s it for today. Come on home.'),
+  a63Brief1: a('Three foundries, right beside a river of lava. They cast that thing\'s ribs in there.'),
+  t63Brief2: t('It\'s only held back by gates! You open a gate, and lava does what lava does.', 'fast, delighted, a little shocked at herself'),
+  a63Brief3: a('One warning. On the west bank there\'s huts. Six hundred people. The lava doesn\'t go there.', 'serious, slow'),
+  a63Go: a('Dark night, Ember One. Just follow the lava up. You really can\'t miss it.', 'quiet, dry'),
+  t63Low: t('It\'s so pretty from up here! Sorry. It\'s two thousand degrees. Stay up a little.', 'fast, awed'),
+  w63Light: w('You could read a newspaper by this.', 'quiet, impressed'),
+  a63Three: a('First fork on your right. See the big steel gate? Put something through it.', 'calm, pointing'),
+  t63Goes: t('There it goes! Give it twenty seconds. Lava\'s never in a hurry. It\'s just never late.', 'thrilled'),
+  e63Run: e('It\'s coming down the channel! Out! Everybody out!', 'a foreman, shouting, running'),
+  f63Three: f('Oh, not Number Three! Forty years I\'ve been building things, and nobody\'s ever flooded one.', 'big, wounded, almost amused'),
+  a63Two: a('Second fork. You want the gate on the right. The bank on the left goes to the huts.', 'firm, exact'),
+  v63Lift: v('They\'re sending lifters with a block, to shut it again. Don\'t let them stop over it.', 'quick'),
+  a63Hover: a('He\'s right over the gate. Get him off there!', 'sharp'),
+  w63Shut: w('They dropped it. It\'s shut. Hit it again, One.', 'annoyed, quick'),
+  a63Wrong: a('Wrong side, Ember One! That way\'s the huts!', 'loud, alarmed'),
+  t63Rock2: t('There\'s a big loose rock over that channel. Knock it in! It\'ll plug it!', 'very fast, thinking out loud'),
+  v63Blew: v('They blew the west bank themselves. It\'s running for the Rows. They know who lives there.', 'shocked, quiet, angry'),
+  t63Rock: t('Okay, okay. The big rock, hanging over the channel. Drop it in! Now would be great!', 'very fast, scared for once'),
+  a63Other: a('There goes the other one, at the second fork! Same trick, One. Find the rock.', 'quick, tense'),
+  a63Hurry: a('It\'s almost at the huts, Ember One. The rock. Now.', 'hard, urgent'),
+  t63Shut: t('It stopped! It stopped! Oh, look at them wave. I\'m not crying, it\'s ash.', 'laughing, close to tears'),
+  a63Last: a('That leaves one gate, and a whole lot of lava behind it. Two winches hold it shut.', 'calm, grim satisfaction'),
+  f63Hey: f('Now listen, my friend. That\'s my best foundry. Couldn\'t we talk about this?', 'big, warm, pleading'),
+  w63One: w('One winch gone. It\'s hanging crooked.', 'grinning'),
+  t63All: t('That\'s the whole river! It\'s got nowhere else to go!', 'shouting, thrilled'),
+  f63Mold: f('The molds. All my beautiful molds. Well. She\'s already finished, you know.', 'sad, then quietly proud'),
+  a63Win: a('Three for three, and nobody\'s hut got warm. Did he just say she\'s finished?', 'pleased, then worried'),
 });
 
 // ======================================================================== 64: Follow My Lights (WORKS)

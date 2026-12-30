@@ -9,7 +9,7 @@ import { VOLCANO } from '../eruption.js';
 import { over as thingsOver } from './fire-solid.js';
 
 // (what builds in it: each file has `build(kit)`, a function, a promise or a generator. One that is not there yet, or fails, leaves the rest standing)
-const PARTS = [() => import('./fire-lava.js'), () => import('./fire-rocks.js'), () => import('./fire-things.js'), () => import('./fire-air.js'), () => import('../bellows-far.js')];
+const PARTS = [() => import('./fire-lava.js'), () => import('./fire-rocks.js'), () => import('./fire-gates.js'), () => import('./fire-things.js'), () => import('./fire-air.js'), () => import('../bellows-far.js')];
 export const AREA = {
   id: 'fire', name: 'Smokeholm', size: 40960, cell: 20, range: [-80, 2200],
   height, far, shape: Shape, ...groundOf(), uniforms: { ...uniforms, uBorn: BORN }, grown, growing: { x: NEWBORN.x, z: NEWBORN.z, r: NEWBORN.far, low: NEWBORN.bank, get k() { return BORN.value.w; } },
