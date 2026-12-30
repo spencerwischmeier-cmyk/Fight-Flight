@@ -10,7 +10,7 @@ const f = v => Number(v).toFixed(1), inLamb = (x, z) => x < -9400 && x > -15700 
 // how much of each of its four grounds: ash and sand, rough lava, rock (sheer) and smooth lava (level), cinders. On Lamb Holm: earth, grass, rock, heather; on the Basins: sinter, wet sinter, rock, gravel
 export function ground(x, z, h, slope, out) {
   const v = lies(x, z), t = v >> 4, old = (v & 15) / 15, wall = smooth(0.62, 0.98, slope); out[0] = out[1] = out[2] = out[3] = 0;
-  if (t === 0) { out[0] = 1 - 0.55 * smooth(0.30, 0.62, slope); out[3] = 0.55 * smooth(0.30, 0.62, slope); }
+  if (t === 0) { const rough = 0.6 * smooth(0.30, 0.62, slope); out[0] = 1 - rough; out[1] = rough; }
   else if (t === 1) { const drift = old * 0.62 * smooth(0.34, 0.06, slope) * smooth(-0.25, 0.25, noise(x / 170, z / 170) + 0.6 * (old - 0.5)); out[0] = drift; out[1] = 1 - drift; }
   else if (t === 2) { out[2] = 0.75; out[1] = 0.10; out[0] = 0.15 + 0.5 * old * smooth(-0.1, 0.3, noise(x / 140, z / 140)); }
   else if (t === 3) { out[3] = 1; }
@@ -50,8 +50,8 @@ const WORDS = /* glsl */`
     // moss of a hard green, in old hollows that no ash falls on: low in the south and the west
     { float g9 = smoothstep(0.74, 0.92, 0.62 * moss1 + 0.38 * moss2 - 0.22 * back) * smoothstep(0.70, 0.95, old9) * smoothstep(300.0, 120.0, h) * smoothstep(-6500.0, -3500.0, land.y + 1500.0 * (mid - 0.5)) * (lava1 + 0.6 * rope9) * lev9; if (g9 > 0.01) alb = mix(alb, mix(vec3(0.015, 0.022, 0.0075), vec3(0.036, 0.047, 0.0125), clamp(moss2 + 1.5 * tone.y, 0.0, 1.0)) * (1.0 + 0.8 * t2), 0.80 * g9); }
     // sulfur: yellow and white about the mouths of the mountain and along the Seam
-    { vec2 s8 = land - vec2(${f(SMOKE.x)}, ${f(SMOKE.z)}); float r8 = length(s8), y9 = smoothstep(560.0, 380.0, r8) * smoothstep(215.0, 250.0, r8) * smoothstep(0.42, 0.62, 0.6 * moss2 + 0.4 * moss1 + 0.5 * t2); vec2 h8 = land - vec2(${f(HEARTH.x)}, ${f(HEARTH.z)}); float r7 = length(h8); y9 = max(y9, 0.30 * smoothstep(1330.0, 1420.0, r7) * smoothstep(1720.0, 1600.0, r7) * smoothstep(0.60, 0.95, moss1 + 0.4 * (moss2 - 0.5)));
-      if (y9 > 0.01) alb = mix(alb, mix(vec3(0.30, 0.235, 0.060), vec3(0.34, 0.33, 0.28), smoothstep(0.45, 0.75, fine)) * clamp(0.75 + 1.4 * t2 + tone.w, 0.3, 1.3), 0.80 * y9); }
+    { vec2 s8 = land - vec2(${f(SMOKE.x)}, ${f(SMOKE.z)}); float r8 = length(s8), y9 = smoothstep(560.0, 380.0, r8) * smoothstep(215.0, 250.0, r8) * (0.30 + 0.70 * smoothstep(0.36, 0.80, 0.5 * moss2 + 0.5 * moss1 + 0.12 * t2)) * (0.45 + 0.55 * smoothstep(0.35, 0.65, moss1)); vec2 h8 = land - vec2(${f(HEARTH.x)}, ${f(HEARTH.z)}); float r7 = length(h8); y9 = max(y9, 0.30 * smoothstep(1330.0, 1420.0, r7) * smoothstep(1720.0, 1600.0, r7) * smoothstep(0.60, 0.95, moss1 + 0.4 * (moss2 - 0.5)));
+      if (y9 > 0.01) alb = mix(alb, mix(vec3(0.150, 0.118, 0.034), vec3(0.200, 0.192, 0.160), smoothstep(0.42, 0.75, moss1)) * clamp(0.85 + 0.9 * t2 + 0.6 * tone.w, 0.3, 1.3), 0.72 * y9); }
     // the beach: dry and dark grey at its back, black and shining where the last wave was, lines of what it left
     if (beach9 > 0.01) { float up9b = h + 0.9 * (mid - 0.5) + 0.5 * (fine - 0.5), wet9 = smoothstep(2.3, 0.9, up9b), left9 = 1.0 - smoothstep(0.0, 0.10 + 0.02 * metres, abs(fract(up9b * 0.9 + 0.25 * (mid - 0.5)) - 0.5) - 0.02); vec3 s1 = mix(vec3(0.0225, 0.0218, 0.0215), vec3(0.0075, 0.0075, 0.0088), wet9) * clamp(1.0 + 0.7 * tone.x + 0.5 * t2 * (1.0 - wet9), 0.6, 1.5); s1 = mix(s1, vec3(0.055, 0.052, 0.046), 0.28 * left9 * (1.0 - wet9) * smoothstep(0.45, 0.6, fine)); alb = mix(alb, s1, beach9); gloss = max(gloss, beach9 * wet9 * 1.0); N = normalize(mix(N, vec3(0.0, 1.0, 0.0) + vec3(fine - 0.5, 0.0, mid - 0.5) * 0.05, beach9 * wet9)); }
   } else if (lamb9) {

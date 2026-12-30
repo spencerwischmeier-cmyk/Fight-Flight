@@ -15,6 +15,7 @@ export function* build(kit) { yield* ready(kit); for (const [name, get] of Objec
 // the systems the places lean on
 export function* ready(kit) {
   { const n = SOLIDS.length; kit.later(() => gone(n)); } kit.wet = (x, z) => kit.heightAt(x, z) < 0; if (!kit.land.u) return;
-  kit.gleam = new Gleam(kit); kit.fires = kit.scenery.fires = new Fires(kit); yield; const F = kit.lend.builtLook ? kit.scenery.boats = new Fleet(kit) : null; if (F) yield* F.build(); yield;
+  kit.gleam = new Gleam(kit); kit.fires = kit.scenery.fires = new Fires(kit); for (const m of [kit.fires.fm, kit.fires.pm]) if (m?.material) m.material.vertexShader = m.material.vertexShader.replaceAll('vec3(0.927, 0.0, 0.375)', 'vec3(0.929, 0.0, -0.370)');      // (eastward and a little north, as everything that smokes in this country: WIND in fire-sky.js)
+  yield; const F = kit.lend.builtLook ? kit.scenery.boats = new Fleet(kit) : null; if (F) yield* F.build(); yield;
   kit.each((camera, time, dt) => { F?.update(camera, time, dt); kit.fires.update(camera, time, dt); kit.gleam.update(camera); });
 }
