@@ -38,7 +38,7 @@ export const VEINS = [[0.98, 372, 1900, 9], [0.62, 380, 1150, 7], [1.62, 372, 15
   const line = []; for (let r = r0; r < r1; r += 60) { const t = a + 0.055 * Math.sin(r / 190 + i * 2.1) + 0.035 * Math.sin(r / 83 + i), k = (r - r0) / (r1 - r0); line.push([SMOKE.x + Math.cos(t) * r, SMOKE.z + Math.sin(t) * r, w * (1 - 0.35 * k), null]); } return { name: 'vein' + (i + 1), open: 1, hot: 0.95 - 0.1 * (i % 3), run: 12, line, vein: true }; });
 // ---- the crack over the Cinders: [x, z], from the west; it is dark until mission 57 opens it (`lava.set('seam', k)`)
 export const SEAM = [[-10600, -4300], [-10180, -4060], [-9850, -3790], [-9300, -3500], [-8800, -3130], [-8250, -2800], [-7900, -2490], [-7430, -2260], [-7000, -2000], [-6540, -1640], [-5900, -1300]];
-export const SEAM_LAVA = { name: 'seam', open: 0, hot: 1, run: 0, line: SEAM.map(p => [p[0], p[1], 11, null]) };
+export const SEAM_LAVA = { name: 'seam', open: 0, hot: 1, run: 0, line: SEAM.map(p => [p[0], p[1], 40, null]) };
 // ---- the Newborn: how much of it there is (0 the bank under pale water, 1 the whole island). `newborn.set(k)` on game.scenery; the land's shader and whoever asks for a height take the same sum
 export const BORN = { value: { x: NEWBORN.x, y: NEWBORN.z, z: NEWBORN.far, w: 0 } };      // (a uniform as it stands: place, how far, k)
 export const newborn = { get k() { return BORN.value.w; }, set(k) { BORN.value.w = Math.min(1, Math.max(0, k)); }, x: NEWBORN.x, z: NEWBORN.z, r: NEWBORN.r, top: NEWBORN.top, bank: NEWBORN.bank };

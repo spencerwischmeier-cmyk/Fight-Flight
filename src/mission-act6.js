@@ -27,8 +27,7 @@ import { BORN, Born } from './mission-born.js';
 import { ONTHEHOUR, OnTheHour } from './mission-onthehour.js';
 
 // ---- 57 The Curtain: LAND
-const CURTAIN = stub('the-curtain', 'The Curtain', 67, { island: 'The Seam', sky: 'dusk', hour: 'Dusk', kind: 'strike', blurb: 'A wall of fire three miles long, and the gaps in it move.' });
-const Curtain = Stub;
+import { CURTAIN, Curtain } from './mission-curtain.js';
 
 // ---- 58 Dry Lightning: SMOKE
 import { DRYLIGHTNING, DryLightning } from './mission-drylightning.js';

@@ -11,7 +11,7 @@
 //
 // The land says where it is: `game.scenery.hot(x, z)` (LAND's, 0 to 1, the world's metres). The hot air stands wider than the fire: 105 m beside it still count, or nobody could follow a river of fire with his thumbs.
 // Sums only: it runs in Node. What is seen of it is src/heat-show.js, fetched the first time he gets warm.   The fight asks `combat.heat` in five places (hidden, the player's lock, _shaken, _fight, and moment.js for its light).
-export const HEAT = { high: 170, full: 95, wide: 105, need: 0.3, inn: 0.18, out: 0.7,
+export const HEAT = { high: 170, full: 95, wide: 105, need: 0.3, inn: 0.18, out: 1.3,
   warm: { easy: 17, normal: 14, hard: 12 },          // seconds low over the fire until he is at the top
   cool: { easy: 4, normal: 5, hard: 6 },             // and until he is cold again, off it
   hurt: { easy: 2.2, normal: 3.6, hard: 5 } };       // of a hundred, each second, at the top
