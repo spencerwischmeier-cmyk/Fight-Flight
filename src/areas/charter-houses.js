@@ -3,7 +3,7 @@
 //   housesIn(ground)          a generator that stops for breath -> { P: Float32Array (N numbers a piece), n, chunks }      ground(x, z): metres over the water. The lots are LAND's (charter-plan.js)
 //   solids(ground)            what a jet can meet: the same places, for charter-solid.js (`stands`)
 // The way it's done is city-houses.js': a block of the town is four rows of houses round a court; near by its houses stand there one by one (cls 2), then each row is one or two roofs (3), then the block is one ring of roofs (4), then a lump (5), and from the horizon every third lump (6).
-import { COURSES, outOf, river, BLOCKS, prepare, BELLS, WALLS, NIBS, GATE, STATION, LEVEL, VILLAGES } from './charter-plan.js';
+import { COURSES, SPOKES, outOf, river, BLOCKS, prepare, BELLS, WALLS, NIBS, GATE, STATION, LEVEL, VILLAGES } from './charter-plan.js';
 import { stands, first } from './charter-solid.js';
 export const N = 8, CHUNK = 320;
 // a piece: x, z, foot, height (to the ridge) | half its width and depth (whole steps of 5 cm: width + 4096 * depth), which way it lies (radians), look (front + 16 * roof + 128 * kind + 4096 * seed (0 to 255) + 2^20 * pitch), colour of its walls (three bytes, 128: as the picture has it)
@@ -154,3 +154,10 @@ export const houses = ground => whole(housesIn(ground));
 export function solids(ground) { land = ground; P = null; hits = []; whole(fill()); const h = hits; hits = null; return h; }
 /** what of the houses, walls and towers is hit: charter.js calls it once, with the country's height(x, z); nothing is worked out before somebody asks */
 export const lay = ground => first(() => stands('signet', solids(ground)));
+/** the lamps of the town after dark: along the quays, the avenues and the bridges, on the walls' towers: f(x, y, z, size) */
+export function lampsOf(f) {
+  for (const L of COURSES) for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i], a = Math.atan2(q[1] - p[1], q[0] - p[0]); if (outOf(p[0], p[1]) > 4300) continue; for (const t of [0.25, 0.75]) for (const s of [-1, 1]) { const x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t, h = (p[2] + (q[2] - p[2]) * t) / 2 + 2, X = x - Math.sin(a) * s * h, Z = z + Math.cos(a) * s * h; if (river(X, Z) < 1) f(X, LEVEL.city + 3.4, Z, 0.9); } }
+  for (const s of SPOKES) { const c = Math.cos(s.a), q = Math.sin(s.a), n = Math.hypot(s.x1 - s.x0, s.z1 - s.z0); for (let t = 30; t < n; t += 62) for (const v of [-1, 1]) { const x = s.x0 + c * t - q * v * (s.wide / 2 - 3), z = s.z0 + q * t + c * v * (s.wide / 2 - 3); if (river(x, z) < -8 && outOf(x, z) < 4700) f(x, LEVEL.city + 6, z, 0.9); } }
+  for (const b of NIBS) for (let t = -b.long / 2; t <= b.long / 2; t += 24) for (const v of [-1, 1]) f(b.x + Math.cos(b.a) * t - Math.sin(b.a) * v * b.wide / 2, b.deck + 4.5, b.z + Math.sin(b.a) * t + Math.cos(b.a) * v * b.wide / 2, 0.8);
+  for (const W of WALLS) for (const t of W.towers) { const d = W.tower.half * 0.72 + 1.5, x = t.x - 9000, z = t.z + 2000, r = Math.hypot(x, z); f(t.x + x / r * d, LEVEL.city + W.high * 0.72, t.z + z / r * d, 1.3); f(t.x - x / r * d, LEVEL.city + W.high * 0.72, t.z - z / r * d, 1.3); }
+}

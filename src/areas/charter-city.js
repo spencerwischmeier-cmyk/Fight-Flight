@@ -2,7 +2,7 @@
 // Near by a block has its houses, one by one; then each of its four rows is a roof; then it is one ring of roofs; from afar a lump; from the horizon every third lump, and the spires. What stands where: charter-houses.js; what is hit: charter-solid.js; who is in whose shadow: charter-shade.js.
 //   build(kit)      the generator that charter.js runs (PARTS).   It puts on kit.scenery.charter: city (this), shade (its uniforms are for everybody's shaders), bells and gate (charter-walls.js), wake(i, metres, down) the waking of a quarter (78), awake: how many windows burn by themselves at night (1; 0: nobody is up)
 import { VERT, FRAG, WIDE } from './charter-city-look.js';
-import { housesIn, bellOf, BOX, ROUND, GABLE, HOUSE, STEP, RING, LUMP, SPIRE, DOME, TENT } from './charter-houses.js';
+import { housesIn, lampsOf, bellOf, BOX, ROUND, GABLE, HOUSE, STEP, RING, LUMP, SPIRE, DOME, TENT } from './charter-houses.js';
 import { Shade } from './charter-shade.js';
 import { BELLS } from './charter-plan.js';
 import { seenAt } from '../in-sight.js';
@@ -61,7 +61,7 @@ export class Signet {
     yield* fronts(T, u, kit); const mat = this.mat = kit.use(new T.ShaderMaterial({ name: 'houses of Signet', vertexShader: VERT, fragmentShader: FRAG, uniforms: u })); yield;
     const many = Array(10).fill(0); for (const c of K.chunks) for (const r of c.runs) many[r.shape] += r.to - r.from; const names = ['boxes', 'round towers', 'gables', 'houses', 'stepped gables', 'blocks', 'blocks afar', 'spires', 'domes', 'rows afar'];
     this.draws = names.map((name, k) => { const g = kit.use(shape(T, k)), a = new T.InstancedBufferAttribute(new Float32Array(Math.min(many[k], 9000)), 1); a.setUsage(T.DynamicDrawUsage); g.setAttribute('aWhich', a); g.instanceCount = 0; const m = new T.Mesh(g, mat); m.name = 'Signet: ' + name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = -1; m.visible = false; kit.group.add(m); return { m, g, a, n: 0, tri: g.index.count / 3 }; }); yield;
-    this.order = K.chunks.map((c, i) => i); this.far = new Float32Array(K.chunks.length); this.mark = 0; kit.each((camera, time, dt) => this.see(camera, dt)); yield;
+    this.order = K.chunks.map((c, i) => i); this.far = new Float32Array(K.chunks.length); this.mark = 0; lampsOf((x, y, z, size) => kit.lamp(x, y, z, [1.0, 0.62, 0.28], { size })); kit.each((camera, time, dt) => this.see(camera, dt)); yield;
   }
   see(camera, dt) {
     const K = this.K, L = K.chunks, F = this.far, O = this.order; this.shade.follow(this.kit.lend.sun()); const u = this.u; u.uAwake.value = this.awake; u.uWetRoof.value += (Math.min(1, 1.4 * (game.scenery?.rain ?? 0)) - u.uWetRoof.value) * 0.02;
