@@ -13,7 +13,7 @@ export const HOLES = [
   { name: 'The slot', x: -8250, z: -2800, mouth: 110, r: 74, down: 0.2, hot: 0.55, word: 'SLOT', line: [[-9100, -3370], [-7300, -2190]] },
   { name: 'The Kettle', x: -4700, z: -500, mouth: 130, r: 105, over: 32, hot: 0.66, word: 'KETTLE' },
   { name: 'The arch', x: -2300, z: 3300, mouth: 60, r: 70, under: 78, hot: 0.42, word: 'ARCH' },
-  { name: 'Old Smoke', x: -3800, z: -7600, mouth: 400, r: 280, down: 0.26, hot: 0.95, word: 'OLD SMOKE' },
+  { name: 'Old Smoke', x: -3800, z: -7600, mouth: 400, r: 290, down: 0.12, hot: 0.95, word: 'OLD SMOKE' },
 ];
 const PUFF = { on: 3.2, off: 5.2 };          // the Kettle: seconds of steam, and seconds of none
 const [T, S, K, A, M] = HOLES, W = h => ({ ...O5(h.x, h.z) });
@@ -70,11 +70,14 @@ export class HouseCall extends Holm {
     h.d = d; return d < h.r && P.pos.y < h.go ? d : null;
   }
   _drop(h) {
-    const P = this.C.player, C = this.C; h.in = true; h.deep = clamp((h.go - P.pos.y) / Math.max(20, h.go - h.floor), 0, 1); const good = h.d < h.r * 0.4; if (good) this.deepN++; this.tubes[h.i].to = h.hot; this.tubes[h.i].at = this.t;
+    const P = this.C.player, C = this.C; h.in = true; h.deep = clamp((h.go - P.pos.y) / Math.max(20, h.go - h.floor), 0, 1); const good = h.d < h.r * 0.4; if (good) this.deepN++; this.tubes[h.i].to = h.hot; this.tubes[h.i].at = this.t; this.liftT = 1.9;
     const p = C._spawn?.('flare', _v.copy(P.pos).addScaledVector(P.fwd, -3), P.vel.x * 0.55, Math.min(-12, P.vel.y * 0.5) - 10, P.vel.z * 0.55, 2.6, 0.9, 1.6); void p; this.tell.boom?.(P.pos, 0.8, 'probeDrop'); this.tell.beep?.(1480, 0.07, 0.14); this.tell.toast(good ? 'Right down the middle' : 'It\'s in', 'good');
   }
   step(dt, n, run) {
-    const f = this.facts, C = this.C, P = C.player; void run; this._steam(dt); for (const q of this.tubes) q.k += (q.to - q.k) * Math.min(1, dt * 0.9); this.all = this.H.every(h => h.in);
+    const f = this.facts, C = this.C, P = C.player; void run; this._steam(dt);
+    // (hot air comes up out of every hole: for a moment after the drop it carries him, so that whoever dives a little steeply gets out as well)
+    if (this.liftT > 0 && !P.dead) { this.liftT -= dt; const up = P.pos.y - this.land(P.pos.x, P.pos.z); if (C.flight) C.flight.pos.y += 78 * smooth(0, 0.5, this.liftT) * smooth(330, 120, up) * dt; }
+    for (const q of this.tubes) q.k += (q.to - q.k) * Math.min(1, dt * 0.9); this.all = this.H.every(h => h.in);
     const i = HOLE[n]; if (i >= 0) {
       const h = this._lie(this.H[i]); if (!h.in) {
         const d = this._in(h); if (d != null) {
@@ -109,7 +112,8 @@ export class HouseCall extends Holm {
   }
   points(put, n) {
     const i = HOLE[Math.max(0, n)]; if (i >= 0) { const h = this._lie(this.H[i]); if (h.in) return;
-      if (i === 3) { const m = this.map(this.C.player.pos, _q), e = Math.abs(m.x - h.x), s = m.x < h.x ? -1 : 1; if (Math.abs(m.z - h.z) > 60 + 0.32 * e || e < 260 && Math.abs(m.z - h.z) > 90) { const g = this.world(h.x + s * 1500, h.z, 0, _v); this.m.words.Line = 'LINE UP'; put(g.x, 90, g.z, 'Line'); return; } }          // (the arch is flown through from the west or the east: first out to where it stands open before him) const p = this.world(h.x, h.z, 0, _v); this.m.words[h.name] = i === 2 ? (this.kettle > 0.2 ? 'WAIT' : 'NOW') : h.word; put(p.x, h.under ? h.under * 0.5 : Math.max(h.floor + 25, h.go - 30), p.z, h.name); }
+      if (i === 3) { const m = this.map(this.C.player.pos, _q), e = Math.abs(m.x - h.x), s = m.x < h.x ? -1 : 1; if (Math.abs(m.z - h.z) > 60 + 0.32 * e || e < 260 && Math.abs(m.z - h.z) > 90) { const g = this.world(h.x + s * 1500, h.z, 0, _v); this.m.words.Line = 'LINE UP'; put(g.x, 90, g.z, 'Line'); return; } }          // (the arch is flown through from the west or the east: first out to where it stands open before him)
+      const p = this.world(h.x, h.z, 0, _v); this.m.words[h.name] = i === 2 ? (this.kettle > 0.2 ? 'WAIT' : 'NOW') : h.word; put(p.x, h.under ? h.under * 0.5 : Math.max(h.floor + 25, h.go - 30), p.z, h.name); }
     else if (n === 6 && !this.gone) { const p = this.world(-3400, -3200, 0, _v); put(p.x, 2200, p.z, 'Out'); }
   }
   rows() { const k = this.H.filter(h => h.in).length; return [['Thermometers', `${k} of 5`, k * 600], ...(this.deepN ? [['Down the middle', String(this.deepN), this.deepN * 150]] : []), ...(this.clean ? [['Between two puffs', 'Yes', 300]] : []), ...(this.beat ? [['Clinker sent home', String(this.beat), this.beat * 400]] : []), ...(this.clear ? [['Out from under it', 'Yes', 700]] : []), ...this.mercy()]; }
