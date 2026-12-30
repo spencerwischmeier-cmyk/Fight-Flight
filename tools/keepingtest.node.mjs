@@ -14,7 +14,7 @@ flying = true; K.answered({ kept: 10, failed: 0 }); check('a flight begun meanwh
 flying = false; K.next(); K.answered({ kept: 1, failed: 9 }); check('no connection: it stops there', sent.length === 3);
 K.next(); check('...and for a minute', sent.length === 3); t += 61000; K.next(); check('...and goes on with the same lot after that', sent.length === 4 && sent[3].join() === sent[2].join());
 t += 100000; K.next(); check('no answer at all: asked again after a while', sent.length === 5 && sent[4].join() === sent[2].join());
-for (let i = 0; i < 200 && K.list.length; i++) K.answered({ kept: 10, failed: 0 });
+for (let i = 0; i < 900 && K.list.length; i++) K.answered({ kept: 10, failed: 0 });
 const files = new Set(sent.flat()); check('in the end all of it is kept, and no music but the title track, the first fight and the short pieces', all.every(f => files.has(f)) && [...files].filter(f => /music/.test(f) && !/sting-/.test(f)).length <= 2, `${files.size} files, ${sent.length} lots`);
 K.answered({ kept: 10, failed: 0 }); const n = sent.length; K.add([...all, 'audio/music/storm-thunderhead.mp3']); check('a track heard later is asked for alone', sent.length === n + 1 && sent[n].join() === 'audio/music/storm-thunderhead.mp3');
 there = false; K.answered({ kept: 1 }); K.add(['audio/x.mp3']); await rest(); check('no worker: forgotten until the next time', K.list.length === 0 && K.known.size === 0);
