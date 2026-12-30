@@ -17,11 +17,11 @@ void main() {
 }`;
 const ROPE_FRAG = /* glsl */`precision highp float; varying vec4 vCol; varying float vAcross; void main() { float a = vCol.a * clamp((1.0 - abs(vAcross)) * 2.6, 0.0, 1.0); if (a < 0.01) discard; gl_FragColor = vec4(vCol.rgb * (0.72 + 0.4 * (1.0 - vAcross * vAcross)) * a, a); }`;
 const LAMP_VERT = /* glsl */`
-precision highp float; attribute vec4 aAt, aLit; attribute vec3 aMore; varying vec2 vAt; varying vec4 vLit; varying float vSort, vOwn, vDist; uniform float uLamps;      // aAt: the world's metres, its size; aLit: colour, how strong; aMore: blink (seconds, 0 none), phase, water under it (-99: none: the lamp itself)
+precision highp float; attribute vec4 aAt, aLit; attribute vec3 aMore; varying vec2 vAt; varying vec4 vLit; varying float vSort, vOwn, vDist; uniform float uLamps;      // aAt: the world's metres, its size; aLit: colour, how strong; aMore: blink (seconds, 0 none, -1: it burns when its quarter is dark as well), phase, water under it (-99: none: the lamp itself)
 ${LIT}
 ${LIT_GLSL}
 void main() {
-  vec3 lamp = vec3(nearest(aAt.xz), aAt.y).xzy - cameraPosition; float dist = length(lamp), left = exp(-uHazeB * airShare(cameraPosition.y, aAt.y) * dist); vAt = position.xy; vSort = aMore.z > -90.0 ? 0.0 : 1.0; vOwn = fract(aAt.x * 0.137 + aAt.z * 0.071); vDist = dist; vec3 p; float bright = aLit.a * left * smoothstep(0.02, 2.5, uLamps) * cityLit(mod(aAt.xz, 65536.0) - 32768.0);
+  vec3 lamp = vec3(nearest(aAt.xz), aAt.y).xzy - cameraPosition; float dist = length(lamp), left = exp(-uHazeB * airShare(cameraPosition.y, aAt.y) * dist); vAt = position.xy; vSort = aMore.z > -90.0 ? 0.0 : 1.0; vOwn = fract(aAt.x * 0.137 + aAt.z * 0.071); vDist = dist; vec3 p; float bright = aLit.a * left * smoothstep(0.02, 2.5, uLamps) * (aMore.x < -0.5 ? 1.0 : cityLit(mod(aAt.xz, 65536.0) - 32768.0));
   if (aMore.x > 0.0) bright *= smoothstep(0.42, 0.5, fract(uTime / aMore.x + aMore.y));
   if (vSort > 0.5) { float s = max(aAt.w * 1.5, dist * 0.0024 * (1.0 + 0.5 * aAt.w)); vec3 f = lamp / dist, r = normalize(vec3(-f.z, 0.0, f.x) + 1e-5), u = cross(r, f); p = (lamp + r * position.x * s + u * position.y * s) * (1.0 - min(0.10, 1.5 * aAt.w / dist)); bright *= min(1.0, 300.0 / dist + 0.22); }
   else { float up = max(cameraPosition.y - aMore.z, 0.3), hang = max(aAt.y - aMore.z, 0.2); vec3 deep = vec3(lamp.x, -up - hang, lamp.z); float far = length(deep), high = max(hang * 0.80 + aAt.w * 0.5, far * 0.004), wide = max(aAt.w * 0.30 + 0.020 * hang, far * 0.0010); vec3 r = normalize(vec3(-lamp.z, 0.0, lamp.x) + 1e-5);
