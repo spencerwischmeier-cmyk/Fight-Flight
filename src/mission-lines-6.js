@@ -186,9 +186,28 @@ Object.assign(LINES_SIX, {
 
 // ======================================================================== 67: The Curtain (LAND)
 Object.assign(LINES_SIX, {
-  a67Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a67Brief2: a('Look around, and come home.'),
-  a67Win: a('That\'s it for today. Come on home.'),
+  a67Brief1: a('There\'s a crack in the plain, three miles long. Rocket trucks sit behind it and pound our beach.'),
+  t67Brief2: t('And it\'s about to blow! Like a curtain. Made of fire. With holes in it! The holes move.', 'fast, thrilled, hands flying'),
+  a67Brief3: a('Nobody can shoot through it, them or you. So go through a hole, and come back through another.', 'dry, as if that were normal'),
+  a67Go: a('Quiet evening. Tremor says that won\'t last.', 'dry'),
+  t67Opens: t('Here it comes, here it comes! Oh, wow. Oh, that\'s all of it. All of it at once!', 'shouting, thrilled'),
+  t67How: t('Watch the fire. Where it sinks and flickers, a gap\'s coming. Then you\'ve got about eight seconds.', 'fast, precise'),
+  w67You: w('After you. No, really.', 'dry, nervous'),
+  t67Wow: t('You went through it! You actually went through it! I\'m writing that down.', 'delighted'),
+  w67Hot: w('You\'re smoking, One. Try the part with no fire in it.', 'dry, worried'),
+  w67Three: w('I can\'t believe we\'re getting good at this.', 'laughing, out of breath'),
+  a67Trucks: a('Two rocket trucks, right ahead. They can\'t see you coming out of that.', 'quick'),
+  a67High: a('Not over the top! The guns on the mountain see everything up there.', 'sharp'),
+  a67Back: a('Two more, back on the beach side. You know the way.', 'dry, pleased'),
+  e67Back: e('He came out of the fire! What do you mean, out of the fire?', 'shouting, frightened'),
+  t67Restless: t('It\'s getting restless. They\'ll wander more now. Aim for where it\'s going, not where it is.', 'fast, warning'),
+  v67Smoke: v('Clinker\'s listening. They\'re laughing. I don\'t like it when they laugh.', 'quiet, tired'),
+  c67Hi: c('You\'re pretty good with our curtain. Wanna see how it\'s really done?', 'amused, lazy, a grin'),
+  w67They: w('They fly right at the fire, and it just opens for them!', 'baffled'),
+  c67Knock: c('You don\'t wait for a gap, buddy. You knock.', 'laughing'),
+  c67One: c('Okay, he followed me through. He followed me through! I like this guy.', 'surprised, laughing'),
+  c67Bye: c('Fine. Next time, no light at all. See you in the dark.', 'the grin nearly gone, then a laugh'),
+  a67Win: a('No more rockets on the beach. Tremor, how long\'s that thing gonna burn?', 'relieved, dry'),
 });
 
 // ======================================================================== 68: Dry Lightning (SMOKE)
