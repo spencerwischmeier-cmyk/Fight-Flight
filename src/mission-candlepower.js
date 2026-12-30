@@ -44,7 +44,7 @@ export const CANDLEPOWER = {
       start: { toast: 'All of them. They\'re all on' },
     },
   ],
-  plan: () => ({ centre: p2(R(-1500, -2400)), span: 7600, aims: ['0.0', '1.0', '2.0', '2.0'], lines: [
+  plan: () => ({ centre: p2(R(-1500, -2400)), span: 9400, aims: ['0.0', '1.0', '2.0', '2.0'], lines: [
     [{ t: 0.05, side: 'goal', ring: { at: p2(R(-1500, -3000)), r: 420, name: 'Dispatch' }, look: { at: p2(R(-1500, -3000)), d: 1.0, yaw: -28, pitch: 24 } }],
     [{ t: 0.05, ...foe('fighter', 4, 'Raiders', p2(R(-3600, -6200)), p2(R(-1700, -3400)), 760), look: { at: p2(R(-2000, -3800)), d: 0.9, yaw: 26, pitch: 22 } }],
     [{ t: 0.05, ...me([p2(R(-1500, 1200)), p2(R(-1100, -1600)), p2(R(-1500, -3000))], 820), look: { at: p2(R(-1500, -2200)), d: 1.1, yaw: 60, pitch: 30 } }],
