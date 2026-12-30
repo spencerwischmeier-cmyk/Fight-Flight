@@ -14,9 +14,9 @@ export const PLACES = [['The Rond', -1500, -3000, 380, 'square', 880], ['The Spi
   ['Bell Island', -600, 4200, 500, 'island', 72], ['The Long One', -600, 3850, 1500, 'bridge', 340], ['Sandbar Field', BASE.x, BASE.z, 2100, 'field', 5], ["Founders' Landing", 700, -3000, 300, 'quay', 8], ['The Halo', -600, -2800, 1200, 'cloud', 0], ['The Shoulders', 13500, -15500, 5000, 'mountains', 1500]].map(([name, x, z, radius, kind, peak]) => ({ name, x, z, radius, kind, peak }));
 
 // is the coast wild there (a beach, rocks), or a wall of stone? 0 to 1
-export const wild = (x, z) => { if (z > 3300) return Math.abs(x + 600) < 700 ? 0.6 : Math.abs(x + 11800) < 2300 && z > 5000 && z < 7000 ? 0 : 1; const n = smooth(-10300, -10900, z); if (z < -1500) return n; return Math.max(n, x < -7020 && z > 60 ? 1 : 0, x > 5900 && z > 1930 ? 1 : x > 5400 && z > 2100 ? 1 : 0); };
+export const wild = (x, z) => { if (z > 3300) return Math.abs(x + 600) < 700 ? 0.6 : 1; const n = smooth(-10300, -10900, z); if (z < -1500) return n; return Math.max(n, x < -7020 && z > 60 ? 1 : 0, x > 5900 && z > 1930 ? 1 : x > 5400 && z > 2100 ? 1 : 0); };
 const hump = (x, z, a, b, r, in1) => { const dx = x - a, dz = z - b, d = Math.sqrt(dx * dx + dz * dz); return d > r ? 0 : smooth(r, in1, d); };
-const G = { s: 0, wild: 0, built: 0, park: 0, rock: 0 }, last = new Float64Array(3).fill(NaN);
+const G = { s: 0, wild: 0, built: 0, park: 0, rock: 0, lake: false }, last = new Float64Array(3).fill(NaN);
 
 // the hills far off: ridges one behind the other
 const ridges = (x, z) => { const n = noise(x / 5200 + 4, z / 5200) + 0.5 * noise(x / 2600, z / 2600 + 7), v = 1 - 2 * Math.abs(noise(x / 2300 + 9, z / 2300)), w = 1 - 2 * Math.abs(noise(x / 900 + 3, z / 900 + 5)); return 0.60 + 0.60 * n + 0.24 * v + 0.05 * w; };
@@ -43,17 +43,17 @@ function land(x, z, s) {
   // the two heads the Long One is tied to
   if (z > 1500) { hill = Math.max(hill, 72 * hump(x, z, -7360, 2720, 760, 170), 72 * hump(x, z, 5960, 2960, 720, 150)); }
   // Lull Park: a bowl round its lake, level lawns
-  if (x > -3900 && x < 300 && z < -5700 && z > -9000) { const p = smooth(-3900, -3400, x) * smooth(300, -200, x) * smooth(-5700, -6100, z) * smooth(-9000, -8500, z); G.park = p; hill *= 1 - p; h = mix(h, 12 + 2.5 * noise(x / 260, z / 260), p); const l = lake(x, z); if (l > -260) h = l > -SET ? -4 - 13 * smooth(-SET, 60, l) : mix(h, 2.4, smooth(-260, -20, l)); }
-  h += hill; return w > 0 ? mix(h, Math.min(h, 0.6 + inn * mix(0.10, 0.42, smooth(8, 60, h))), w) : h;
+  if (x > -3900 && x < 300 && z < -5700 && z > -9000) { const p = smooth(-3900, -3400, x) * smooth(300, -200, x) * smooth(-5700, -6100, z) * smooth(-9000, -8500, z); G.park = p; hill *= 1 - p; h = mix(h, 12 + 2.5 * noise(x / 260, z / 260), p); const l = lake(x, z); if (l > -260) { if (l > -SET) G.lake = true; } if (l > -260) h = l > -SET ? -4 - 13 * smooth(-SET, 60, l) : mix(h, 2.4, smooth(-260, -20, l)); }
+  if (G.lake) return h; h += hill; return w > 0 ? mix(h, Math.min(h, 0.6 + inn * mix(0.10, 0.42, smooth(8, 60, h)) + Math.max(0, inn - 350) * 0.9), w) : h;
 }
 function solve(x, z) {
-  if (x === last[0] && z === last[1]) return last[2]; last[0] = x; last[1] = z; const s = G.s = shore(x, z); G.park = G.rock = 0; const w = G.wild = s > -400 ? wild(x, z) : 0;
+  if (x === last[0] && z === last[1]) return last[2]; last[0] = x; last[1] = z; const s = G.s = shore(x, z); G.park = G.rock = 0; G.lake = false; const w = G.wild = s > -1900 ? wild(x, z) : 0;
   if (s > 0 || (w < 0.5 && s > -SET)) return last[2] = w > 0.5 ? -0.5 - Math.min(24, s * 0.045) : -17 - Math.min(8, Math.max(0, s - 40) * 0.02);      // (deep right under the wall: what lies so deep under this water is not drawn at all)
-  return last[2] = Math.max(land(x, z, s), w > 0.5 ? 0.4 : 3.2);
+  const h = land(x, z, s); return last[2] = G.lake ? h : Math.max(h, w > 0.5 ? 0.4 : 3.2);
 }
 export const height = (x, z) => solve(x, z);
 /** what `height` found on its way: metres to the water, a wild coast, the park, how far into the hills */
 export const lieOf = (x, z) => { solve(x, z); return G; };
 // past the edge: the Shoulders go on in the north, the east and the west and sink away before the world begins again; the sea in the south
-export const far = (x, z) => { if (Math.abs(x) <= HALF && Math.abs(z) <= HALF) return solve(x, z); const X = clamp(x, -HALF, HALF), Z = clamp(z, -HALF, HALF), d = Math.max(Math.abs(x) - HALF, Math.abs(z) - HALF), k = smooth(11200, 5200, d) * smooth(4200, 1500, z);
-  return z > 2700 ? -40 : k <= 0 ? -40 : mix(-40, Math.max(6, ridges(x, z) * mix(620, 1180, smooth(0, 4000, d))), k * smooth(2700, 1200, z)); };
+export const far = (x, z) => { if (Math.abs(x) <= HALF && Math.abs(z) <= HALF) return solve(x, z); const X = clamp(x, -HALF, HALF), Z = clamp(z, -HALF, HALF), d = Math.max(Math.abs(x) - HALF, Math.abs(z) - HALF), edge = solve(X, Z), k = smooth(11200, 5200, d) * smooth(4200, 1500, z);
+  const out = z > 2700 || k <= 0 ? -40 : mix(-40, Math.max(6, ridges(x, z) * 1230), k * smooth(2700, 1200, z)); return mix(edge, out, smooth(0, 2600, d)); };

@@ -23,7 +23,7 @@ export const WIDELOAD = {
   brief: ['a79Brief1', 'a79Brief2', 't79Brief3'],
   expect: 'Fly ahead of the Morrow. You can\'t see into the fog, but the marks can: each one says how many seconds until it gets to her. Shortest first, and sink it while it\'s still far out.',
   suits: { by: 'strike', text: 'One with plenty of missiles. It\'s a busy river.' },
-  lives: 4, par: 330, ranks: { S: 10200, A: 8400, B: 6000, easy: { S: 9000, A: 7800, B: 5400 }, hard: { S: 12600, A: 9600, B: 6800 } },
+  lives: 4, par: 330, ranks: { S: 12600, A: 10400, B: 7400, easy: { S: 9500, A: 8500, B: 6000 }, hard: { S: 13400, A: 10200, B: 6400 } },
   hints: { down: 'Stay above the fog between shots. There are bridges in it.' }, whys: {},
   goal: { island: 'Founders\' Landing', reach: 9000 },
   start: { at: { ...G(1000, 3000), y: 260, toward: G(1000, -500) } },
@@ -97,7 +97,7 @@ export class WideLoad extends Halcyon {
   _pins() { if (this.pins.length) return; this.pins = this.stand(PINS.map(p => ({ kind: 'fuel', as: 'afloat', ...G(p.x, p.z + 3), y: 11, k: { name: 'Pin', tag: 'PIN', armour: this.pick({ easy: 60, normal: 90, hard: 120 }), score: 0, size: 1, radius: 14, aim: 4, burn: 2, ...SIL }, calm: true }))); for (const r of this.pins) r.e.known = true; }
   _leaves(k) { this.leaf = k; if (this.S.bridges?.open) this.S.bridges.open(0, k); else setLeaves(k); }
   step(dt, n) {
-    const f = this.facts, C = this.C, P = C.player; this._sail(dt); this._drift(dt); this.sure = this.hull / 100; f.total = f.done = 0; if (this.torn = this.S.fog) { const T = this.torn; if (n < 4) { T.tear?.(this.sx, this.sz, 230, 1); T.tear?.(way(this.sz + 330), this.sz + 330, 150, 0.7); } else { for (const q of [-150, 0, 150]) T.tear?.(this.sx - 10, this.sz + q, 220, 1); T.tear?.(QUAY - 130, END, 200, 0.9); T.tear?.(QUAY + 190, END + 260, 160, 1); } for (const q of this.things) if (!q.dead && q.K.boat === 'firebarge') T.tear?.(q.x, q.z, 90, 0.9); if (P.pos.y < 110) { const m = this.map(P.pos, Q); T.tear?.(m.x, m.z, 120, 0.8); } }
+    const f = this.facts, C = this.C, P = C.player; this._sail(dt); this._drift(dt); this.sure = this.hull / 100; f.total = f.done = 0; if (this.torn = this.S.fog) { const T = this.torn; if (n < 4) { const wide = this.sz > 300 ? 430 : 290; T.tear?.(this.sx, this.sz, wide, 1); T.tear?.(way(this.sz + 1.4 * wide), this.sz + 1.4 * wide, 0.7 * wide, 0.75); T.tear?.(way(this.sz - 1.3 * wide), this.sz - 1.3 * wide, 0.6 * wide, 0.8); } else { for (const q of [-150, 0, 150]) T.tear?.(this.sx - 10, this.sz + q, 220, 1); T.tear?.(QUAY - 130, END, 200, 0.9); T.tear?.(QUAY + 190, END + 260, 160, 1); } for (const q of this.things) if (!q.dead && q.K.boat === 'firebarge') T.tear?.(q.x, q.z, 90, 0.9); if (P.pos.y < 110) { const m = this.map(P.pos, Q); T.tear?.(m.x, m.z, 120, 0.8); } }
     if (n === 0) { f.complete = this.pt > 44 && !this._left() && this.sz <= OUT + 60; f.far = undefined; return; }
     if (n === 1) {
       const up = this.fallen(this.pins, r => { const i = this.pins.indexOf(r), g = this.S.bridges?.pins?.[i]; if (g) g.gone = true; this.C.explode?.(r.e.pos, 2.2); this.tell.boom?.(r.e.pos.clone(), 1, 'columnBlown'); this.pts = (this.pts ?? 0) + 500; this.once('t79One', 7, 0.3, 6); }); f.total = 2; f.done = 2 - up;
