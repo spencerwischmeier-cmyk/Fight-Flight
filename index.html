@@ -2341,7 +2341,7 @@ body.replay #after{display:none!important}
 <style>
 #first{position:fixed;inset:0;z-index:30;overflow:hidden;background:#0a0f16;pointer-events:none;transition:opacity 1s ease-out}
 #first i{position:absolute;inset:0;background:url(art/pic-last-light.webp) center/cover no-repeat;transform-origin:50% 62%;animation:first 30s linear both}
-#first.gone{opacity:0}
+#first.under{z-index:0}#first.gone{opacity:0}
 @keyframes first{0%{transform:scale(1.02)}100%{transform:scale(1.12)}}
 body.fronted:not(.ready) #status:not(.bad){top:auto;bottom:calc(var(--gb) + 40px);transform:translateX(-50%);z-index:60;font-size:11px;color:rgba(246,236,218,.86)}
 body.fronted:not(.ready):has(#status:not([hidden])) #front .press{visibility:hidden}

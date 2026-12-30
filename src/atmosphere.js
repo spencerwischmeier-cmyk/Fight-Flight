@@ -228,7 +228,7 @@ export class Atmosphere {
   pieces(name, p) {
     let it = null, amb = null;
     const does = f => () => { if (it || !this.kept.has(name)) f(); }, out = [does(() => { it = this._aside(p); it._aim(); amb = it._buildAmbient(); })];
-    for (let y = 0; y < LUT_H; y += 4) out.push(does(() => it._rows(y, y + 4, amb)));
+    for (let y = 0; y < LUT_H; y++) out.push(does(() => it._rows(y, y + 1, amb)));      // (a row at a time since round 43: four were 8 ms here and 40 on a slow tablet; as many a frame as there is time for: scenery.js)
     out.push(does(() => { it._finish(); it.keep(name); }));
     return out;
   }

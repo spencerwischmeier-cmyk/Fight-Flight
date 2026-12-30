@@ -1,10 +1,11 @@
 // Draws what base-crew.js works out: people and vehicles (one mesh), two kinds of parked aircraft (one mesh each, drawn several times), and the
 // soft shadows under all of them (one mesh): four draw calls. Also the photographs of steel and concrete on the airfield's walls (art/).
 import * as THREE from 'three';
-import { half } from './short-numbers.js';
+import { halfInSteps } from './short-numbers.js';
+import { some } from './in-steps.js';
 import { makeCrew, ROWS } from './base-crew.js';
 import { renewed } from './textures.js';
-import { InSight, seenAt, tidyUp } from './in-sight.js';
+import { InSight, seenAt, tidyingUp } from './in-sight.js';
 
 // The photographs, made half as big as they come (512 x 512: four megabytes for the three with their smaller copies). Until they are there, or if they never
 // come, one pixel of their average colour stands in, and the shader's own streaks and ribs are still there.
@@ -90,16 +91,20 @@ export function installCrew({ scene, look, field, sun }) {
   };
   const life = mesh('airfield crew', {}), jets = Object.fromEntries(Object.keys(C.jets).map(id => [id, mesh('parked ' + id, { MANY: 1 }, true)])); for (const m of Object.values(jets)) m.renderOrder = 0.6;      // (after the ground and the sheds: their canopies are clear)
   // the corners into the graphics chip's lists: 30 bytes each
-  const fill = (m, B, rows) => {
-    if (rows) m.userData.sight = new InSight(m, tidyUp(B, 0, { rough: [0.3], whole: rows.length > 2 }));
-    const g = rows ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(), n = B.pos.length / 3, { nor, tint } = B.ready ?? pack(B), sh = new Uint8Array(n * 4);
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', tint);
+  // (each in steps that stop for breath, round 43: one parked aircraft in one go was a tenth of a second on a slow phone, as he took off beside it)
+  const fill = function* (m, B, rows) {
+    if (rows) m.userData.sight = new InSight(m, yield* tidyingUp(B, 0, { rough: [0.3], whole: rows.length > 2 }));
+    const g = rows ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(), n = B.pos.length / 3, { nor, tint } = B.ready ?? (yield* pack(B)), sh = new Uint8Array(n * 4);
+    yield; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.pos), 3)); yield; g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', tint);
     g.setAttribute('aShade', new THREE.BufferAttribute(sh, 4, true)); g.setAttribute('aBone', new THREE.BufferAttribute(new Uint16Array(B.bone), 1)); const all = n > 65535 ? new Uint32Array(B.idx) : new Uint16Array(B.idx);
     if (m === life) { C.pick(null); m.userData.sight = new InSight(m, C.places); } g.setIndex(new THREE.BufferAttribute(all, 1));
     if (rows) { g.setAttribute('aFrom', new THREE.InstancedBufferAttribute(new Float32Array(rows), 2)); g.instanceCount = rows.length / 2; }
     m.geometry.dispose(); m.geometry = g; m.userData.dim = Float32Array.from(B.dim); B.pos.length = B.nor.length = B.tint.length = B.idx.length = B.dim.length = B.bone.length = 0; B.ready = null; dress(m);
   };
-  const clampUnit = x => Math.min(1, Math.max(-1, x)), pack = B => { const n = B.pos.length / 3, nor = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(clampUnit(B.nor[i * 3 + k]) * 127); return { nor, tint: half(B.tint, 4) }; };
+  const clampUnit = x => Math.min(1, Math.max(-1, x)), pack = function* (B) {
+    const n = B.pos.length / 3, nor = new Int8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(clampUnit(B.nor[i * 3 + k]) * 127); if ((i & 8191) === 8191) yield; }
+    yield; return { nor, tint: yield* halfInSteps(B.tint, 4) };
+  };
   const dress = m => { const a = m.geometry.attributes.aShade, d = m.userData.dim; if (!d) return; for (let i = 0; i < d.length; i++) { a.array[i * 4] = d[i] > 0.98 ? light[0] * 255 : 0; a.array[i * 4 + 1] = d[i] * light[1] * 255; } a.needsUpdate = true; };
   // the shadows
   const S = new THREE.InstancedBufferGeometry(), n = C.shadows.length, at = new Float32Array(n * 4), size = new Float32Array(n * 4), sunAt = { value: new THREE.Vector3(1, 0, 0.02) };
@@ -115,7 +120,9 @@ export function installCrew({ scene, look, field, sun }) {
   const puffs = new THREE.Mesh(V, new THREE.ShaderMaterial({ uniforms: { ...Object.fromEntries(['uNoise', 'uAmbSky', 'uSunLow', 'uAmbK', 'uSunK', 'uLamps', 'uTime'].map(k => [k, shared[k]])), uFieldAt: own.uFieldAt, uFieldY: own.uFieldY }, vertexShader: PUFF_VERT, fragmentShader: PUFF_FRAG, depthWrite: false, transparent: true,
     blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
   puffs.name = 'airfield vapour'; puffs.frustumCulled = false; puffs.visible = false; scene.add(puffs);
-  const tasks = [...C.jobs, () => { C.life.ready = pack(C.life); }, () => fill(life, C.life), ...Object.keys(jets).map(id => () => fill(jets[id], C.jets[id].B, C.jets[id].rows)), () => { ready = true; loadPictures(); }];
+  // (a job in steps: what is left of it after two thousandths of a second goes back to the head of the list)
+  const bit = make => { let it = null; const go = () => { if (!some(it ??= make(), 2)) tasks.unshift(go); }; return go; };
+  const tasks = [...C.jobs, bit(function* () { C.life.ready = yield* pack(C.life); }), bit(() => fill(life, C.life)), ...Object.keys(jets).map(id => bit(() => fill(jets[id], C.jets[id].B, C.jets[id].rows))), () => { ready = true; loadPictures(); }];
   return {
     tasks,
     // the hills' shadow and the sky's share where they stand, 0 to 1, and where the sun is

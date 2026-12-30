@@ -15,14 +15,17 @@ export class WarmBits {
   // done: the WeakSet of what has been drawn before; target: () => the picture the scene is drawn into (another of the same make is drawn into here); shadow: told when the kept shadows have been drawn over
   constructor(renderer, { scene, camera, target, done, shadow = () => {} }) {
     this.r = renderer; this.scene = scene; this.eye = camera; this.target = target; this.done = done; this.shadow = shadow;
-    this.cam = new THREE.PerspectiveCamera(); this.list = null; this.i = 0; this.kinds = new Set(); this.kept = []; this.small = null; this.most = 2; this.drawn = 0; this.frames = 0; this.said = [];
+    this.cam = new THREE.PerspectiveCamera(); this.list = null; this.i = 0; this.kinds = new Set(); this.kept = []; this.small = null; this.most = 2; this.drawn = 0; this.frames = 0; this.waited = 0; this.said = [];
   }
   kind(o) {
     const g = o.geometry; let k = `${(Array.isArray(o.material) ? o.material : [o.material]).map(m => `${m.id},${m.version}`)} ${o.isInstancedMesh ? 1 : 0}${o.instanceColor ? 1 : 0}${o.receiveShadow ? 1 : 0}${o.castShadow ? 1 : 0} `;
     for (const n in g?.attributes) { const a = g.attributes[n], d = a.data ?? a; k += `${n}${a.itemSize}${a.normalized ? 'n' : ''}${d.stride ?? ''}${d.array?.BYTES_PER_ELEMENT},`; } return k;
   }
+  // how many shaders are still being built beside the page
+  behind() { let n = 0; for (const p of this.r.info.programs ?? []) if (p.isReady && !p.isReady()) n++; return n; }
   // One frame's share. true while there is more to come.
   step(scene = this.scene()) {
+    if (this.most < 100 && this.waited < 3600 && this.behind() > 3) { this.waited++; return true; }      // (round 43, a slow chip: what one thing lacks still would stand behind all that are being built, and the page with it)
     if (!this.list) { this.list = []; this.i = 0; scene.traverse(o => { if (!this.done.has(o)) { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material) { if (!shapeless(o)) this.list.push(o); } else this.done.add(o); } }); }
     if (this.i >= this.list.length) { this.list = null; if (this.kinds.size > 400) this.kinds.clear();      // (told by the materials' numbers, and a country that is made again has new ones: some seventy more each time)
       this.small?.dispose(); this.small = null; return false; }

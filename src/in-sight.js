@@ -6,6 +6,7 @@
 // tidy()  puts a piece of a list in that order, once, as it is made;     InSight  hangs on the mesh and is asked each frame.
 import * as THREE from 'three';
 import { isWide } from './spent.js';
+import { whole } from './in-steps.js';
 
 // how thin a bit is, metres: a rail of 5 cm goes with the second class. The last class is never too thin to see
 export const THIN = [0.6, 0.35, 0.2, 0.13, 0.08, 0.05, 0.03];
@@ -109,7 +110,8 @@ function* roughly(pos, nor, tint, was, mine, list, sizes, [x0, y0, z0], bone, sh
 }
 
 // The same for what a builder (base.js) was given since `from`; and for the jobs that fill one, one after the other: gives the same jobs, and fills `places`
-export const tidyUp = (B, from, more) => { const T = B.tint; return tidy(B.pos, B.idx, from, B.idx.length, { nor: B.nor, tint: T, shade: B.dim && (c => Math.round(B.dim[c] * 100)), clear: c => T[c * 4 + 3] < -1.25 && T[c * 4 + 3] > -1.9, glows: c => { const a = T[c * 4 + 3]; return a > 0.02 && a <= 1 || a >= 4 && a < 6; }, bone: B.bone?.some(b => b) ? c => B.bone[c] : undefined, ...more }); };
+export const tidyingUp = (B, from, more) => { const T = B.tint; return tidying(B.pos, B.idx, from, B.idx.length, { nor: B.nor, tint: T, shade: B.dim && (c => Math.round(B.dim[c] * 100)), clear: c => T[c * 4 + 3] < -1.25 && T[c * 4 + 3] > -1.9, glows: c => { const a = T[c * 4 + 3]; return a > 0.02 && a <= 1 || a >= 4 && a < 6; }, bone: B.bone?.some(b => b) ? c => B.bone[c] : undefined, ...more }); };
+export const tidyUp = (B, from, more) => whole(tidyingUp(B, from, more));
 export const inPlaces = (B, jobs, places, more) => inOrder(B, jobs, from => places.push(...tidyUp(B, from, more)));
 // (as many jobs as there were, and one: what a job made is put in order in the same one if it is little, else at the start of the next)
 export const inOrder = (B, jobs, order) => { let owed = -1; const pay = () => { if (owed >= 0) { const from = owed; owed = -1; order(from); } }; return [...jobs.map(job => () => { pay(); const from = B.idx.length; job(); if (B.idx.length > from) { owed = from; if (B.idx.length - from < 3600) pay(); } }), pay]; };

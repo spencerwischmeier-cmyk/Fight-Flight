@@ -321,7 +321,8 @@ function orderFirst() {                       // (nothing, or a promise while th
   // (round 23: and each is drawn once, by itself, as soon as its own shader is built, three a frame while others still are, then seven: what an iPhone builds at a first draw, src/warm-bits.js, was all of it in the title's first picture)
   const built = o => [].concat(o.material).every(m => { const p = renderer.properties.get(m).currentProgram; return !p?.isReady || p.isReady(); });
   const some = most => { for (let i = 0; i < firsts.length && most > 0;) if (built(firsts[i])) { bits.alone(firsts.splice(i, 1)[0]); F.drawn = (F.drawn ?? 0) + 1; most--; } else i++; };
-  return NOWARM && !busy() ? null : (async () => { do { F.waited++; if (!NOWARM && !lost) some(busy() ? 3 : 7); await nextFrame(); } while (busy() || !NOWARM && !lost && firsts.length && performance.now() - t < 3300); F.ms = Math.round(performance.now() - t); })();
+  const most = () => { const P = renderer.info.programs ?? []; let n = 0; for (const p of P) if (!p.isReady || p.isReady()) n++; return n > P.length * 0.6; };      // (round 43: not before most of them are there. A thing drawn by itself may want one more shader, and on a slow chip that one stands behind forty others: twelve seconds in one frame)
+  return NOWARM && !busy() ? null : (async () => { do { F.waited++; if (!NOWARM && !lost && most()) some(busy() ? 3 : 7); await nextFrame(); } while (busy() || !NOWARM && !lost && firsts.length && most() && performance.now() - t < 3300); F.ms = Math.round(performance.now() - t); })();
 }
 const NOWARM = params.has('nowarm');
 const spent = game.spent = new Spent(renderer, { scene: () => jet.scene, keep: () => [world.shapeData, world.weather?.texture.image.data, world.noise?.image.data], skip: () => [jet.group, ...combat.jetMeshes ?? []] });      // (what the chip has and nobody reads again is let go of: src/spent.js)
@@ -338,18 +339,32 @@ function preparing() {                        // the shaders first, then the pic
 // Whoever presses Fly while the shaders are still being built (the first seconds after the title) used to stand before one frozen frame, seconds long, with all that was missing in it. Now the title's last picture
 // stays, a line says so with a bar that moves, the browser goes on building them beside the game, and the flight begins from its first moment when they are there: six seconds at the most. (Round 20.
 // `game.held`: how long the last one was, in frames and milliseconds. ?noorder=1: as it was.)
+// A chip that is slow to build shaders (round 43: a tablet stood 26 seconds before its title): after those three seconds the title goes up all the same, over the still picture that has been there since the page came,
+// and everything in it can be pressed; the world behind it is only drawn once its shaders are there (VEIL ms at the most). Whoever presses Fly before that waits with the bar, as ever, and not before a frozen page.
+const VEIL = 60000; let veil = null;          // { list, t, n, up }: the programs waited for
+function veiled() {
+  if (!veil) return false;
+  if (lost || performance.now() - veil.t > VEIL) veil.up = true;
+  else if (!veil.up && veil.n++ % 4 === 0) { while (veil.list.length && veil.list.at(-1).isReady()) veil.list.pop(); veil.up = !veil.list.length; }
+  if (!veil.up) return true;
+  game.veiled = Math.round(performance.now() - veil.t); veil = null; world.reset = true; gov.pause(60); firstAway(); return false;
+}
+function firstAway() { const f = $('first'); if (f) { f.classList.add('gone'); setTimeout(() => f.remove(), 1100); } }      // (the still that stood here since the page came: index.html)
 let holding = null;                           // { t, n }: since when, and how many frames
 function holdOn() {
   const warm = game.warm && !ordering && !newcomers; if (STILL || NOORDER || NOWARM || lost || (warm && !game.scenery?.fieldShort)) return;
-  holding = { t: performance.now(), n: 0, ready: warm ? 0 : -1, made: false, again: false, done: 0 }; document.body.classList.add('holding'); ui.status.textContent = 'Getting ready'; ui.status.hidden = false;
+  holding = { t: performance.now(), n: 0, ready: warm ? 0 : -1, made: false, again: false, done: 0, slow: 0, was: performance.now() }; document.body.classList.add('holding'); ui.status.textContent = 'Getting ready'; ui.status.hidden = false;
 }
 function hold() {                             // true while the flight waits
-  // (the airfield he takes off from is made meanwhile, src/scenery.js, and what it wears is ordered in a second go when it is there. For that he never waits more than three seconds after the shaders were ready, `H.ready`, nor six in all)
-  const H = holding, t = performance.now(), P = renderer.info.programs, end = H.ready < 0 ? 6000 : Math.min(6000, H.ready + 3000); H.n++; let more = false;
+  // (the airfield he takes off from is made meanwhile, src/scenery.js, and what it wears is ordered in a second go when it is there. For that he never waits more than five seconds after the shaders were ready, `H.ready`, nor eight in all: a phone of this year is done in one, and a slow one had the rest of it as hitches while it took off)
+  // (round 43, a slow chip: the time in which it still builds shaders beside the page is not counted, three quarters of a minute of it at the most: rather the bar for as long as it takes than a frozen picture for as long)
+  const H = holding, t = performance.now(), P = renderer.info.programs; if (H.slow < 45000 && !lost && bits.behind() > 3) { H.slow += t - H.was; if (H.ready >= 0) H.ready += t - H.was; } H.was = t;
+  const end = H.slow + (H.ready < 0 ? 6000 : Math.min(8000, H.ready - H.slow + 5000)); H.n++; let more = false;
   if (!lost && t - H.t < end) {
     if (H.ready < 0 || H.again) { do more = preparing(); while (more && ordering && ordering.i < ordering.list.length && performance.now() - t < 14); if (!more) { H.again = false; if (H.ready < 0) H.ready = t - H.t; } }
-    if (game.scenery?.fieldSoon?.(12)) more = H.made = true; else if (H.made && !more) { H.made = false; more = H.again = true; }
+    if (game.scenery?.fieldSoon?.(24)) more = H.made = true; else if (H.made && !more) { H.made = false; more = H.again = true; }
   }
+  if (veiled()) more = true;                  // (the title's own are not all there yet: then nor are the flight's)
   if (more) {
     let ready = 0; for (const p of P) if (!p.isReady || p.isReady()) ready++;
     ui.status.style.setProperty('--done', (H.done = Math.max(H.done, Math.min(0.96, 0.4 * (ordering ? ordering.i / Math.max(1, ordering.list.length) : 1) + 0.6 * ready / Math.max(1, P.length)))).toFixed(2));
@@ -434,13 +449,13 @@ const ran = game.ran = new HowItRan({ store, place: () => {
   const m = game.missions?.current; return { name: m?.name ?? (mode === 'free' ? 'free flight' : mode), how: film.on ? 'take-off' : landing?.on ? 'landing' : replay?.on ? 'replay' : combat.player.dead ? 'shot down' : lowDown() ? 'low over land' : '' };
 } }), sayRan = showRan(ran, game, () => rateOn);
 game.pace = { fps: 0, worst: 0, w: 0, h: 0, step: 0, aim: 60, changes: 0 };
-function watch(ms, drew) {
+function watch(ms, drew, own = 0) {
   if (!drew) { gov.idle(ms); perf.acc = perf.n = perf.worst = 0; return; }      // (paused: nothing was drawn, so this is the screen's own pace)
   if (paused) { perf.acc = perf.n = perf.worst = 0; return; }
   if (jet.job) gov.pause(10);                   // (a set of sheets is being painted, a little a frame, in the hangar: that is not the picture's cost)
-  if (governing && gov.frame(ms, started, started && lowDown())) takeStep();
+  gov.beat = game.screenBeat = pacer.beat; if (governing && gov.frame(ms, started, started && lowDown(), own)) takeStep();
   perf.acc += ms; perf.n++; if (ms > perf.worst) perf.worst = ms;
-  if (started && ms < 8000) ran.frame(ms, gov.pace, gov.step);      // (how the flight ran, for the line under "Show frame rate": src/how-it-ran.js)
+  if (started && ms < 8000) ran.frame(ms, gov.pace, gov.step, own);      // (how the flight ran, for the line under "Show frame rate": src/how-it-ran.js)
   if (started && ms < 1000) { sortie.n++; sortie.by[gov.step + 1] += ms; if (ms > gov.pace * 1.4) sortie.late++; }
   if (perf.acc < 1000) return;
   const P = game.pace;
@@ -826,7 +841,7 @@ function tick(now) {
   // whole scene again every frame behind the pause menu only made heat). A couple of frames are still drawn as
   // the pause begins, and after anything that changes the picture: its size, its quality.
   // (and while he waits for a country with Launch pressed, src/areas/bring.js: the last picture stays, a line says so, and the time goes into the making)
-  const still_ = paused && pauseDraws <= 0 && !photo?.on || !started && !!game.areas?.hurry;      // (photo mode draws every frame: the camera is being moved)
+  const still_ = paused && pauseDraws <= 0 && !photo?.on || !started && !!game.areas?.hurry || veiled();      // (photo mode draws every frame: the camera is being moved)
   if (paused && pauseDraws > 0) pauseDraws--;
   const t1 = PERF ? performance.now() : 0;
   let t2 = t1, t3 = t1;
@@ -849,7 +864,7 @@ function tick(now) {
   }
   emit('frame', dt);
   workAhead();
-  watch(took, !still_ && (!covered || !!table?.telling));
+  watch(took, !still_ && (!covered || !!table?.telling), busy);
   hudClock += dt;
   if (hudClock > 0.1) {
     hudClock = 0; noteMusic();
@@ -1245,8 +1260,8 @@ async function showTitle(paint) {
   rig.update(0.016, flight, idle, world.width / world.height);
   // (his aircraft is painted while the browser builds the shaders that have just been ordered, beside the game: painted first, as until round 29, those had to wait for the paint and the title for both)
   const building = orderFirst(); renderer.getContext().flush(); paint?.(); if (building) await building;
-  draw();
-  { const f = $('first'); if (f) { f.classList.add('gone'); setTimeout(() => f.remove(), 1100); } }      // (the still that stood here since the page came: index.html)
+  const slow = !lost && !NOORDER ? (renderer.info.programs ?? []).filter(p => p.isReady && !p.isReady()) : [];
+  if (slow.length > 2) { veil = { list: slow, t: performance.now(), n: 0, up: false }; $('first')?.classList.add('under'); } else { draw(); firstAway(); }
   ui.status.hidden = true;
   ui.start.hidden = false;
   sound.setScene('title'); sound.first(); game.upAfter = performance.now();
