@@ -1,6 +1,8 @@
 // Written by tools/musicmap.mjs write: run it again when a track is added. Seconds: how long a bar of each track is, where its first
 // begins, the bar from which it has got going, and where its last full bar ends.
 export const MAP = {
+  'ashes-followmylights': [2.857, 0.359, 17.502, 123.216],
+  'bellows-breath': [1.957, 0.044, 52.873, 160.488],
   'boss-leviathan': [1.875, 0.934, 6.559, 154.684],
   'brief-coldlight': [1.956, 1.952, 19.56, 78.254],
   'dawn-longswell': [1.739, 0.857, 13.031, 148.683],
@@ -27,6 +29,7 @@ export const MAP = {
   'north-longsound': [2.143, 2.136, 2.136, 156.422],
   'patience-saltgrinder': [2.308, 2.299, 16.145, 163.837],
   'peaks-abovetheweather': [1.905, 1.889, 1.889, 144.746],
+  'smokeholm-blacksand': [1.905, 1.901, 3.806, 146.663],
   'stairkeeper-ontime': [2.4, 0.005, 0.005, 163.205],
   'storm-thunderhead': [1.6, 0.58, 6.98, 139.644],
   'title-sundown': [2.5, 2.489, 2.489, 84.989],
