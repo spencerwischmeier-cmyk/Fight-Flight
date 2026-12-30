@@ -22,7 +22,7 @@ export const LOOSECHANGE = {
   brief: ['a85Brief1', 'v85Brief2', 'b85Brief3'],
   expect: 'Get in low behind the train. Close to it you keep its speed by yourself. Shoot the coupling that glows, with the gun: boost to come up on it, brake to drop back. From the back, one after another, before it gets to the Slot.',
   suits: { by: 'gun', text: 'One with a good gun. Missiles can\'t lock on a coupling.' },
-  lives: 5, par: 250, ranks: { S: 9500, A: 8000, B: 5600, easy: { S: 7600, A: 6400, B: 4500 }, hard: { S: 11000, A: 9200, B: 6400 } },
+  lives: 5, par: 250, ranks: { S: 12000, A: 9800, B: 6800, easy: { S: 8900, A: 7400, B: 5200 }, hard: { S: 12600, A: 10000, B: 7000 } },
   hints: { down: 'Stay behind the gun cars, or switch sides: they turn slowly. And don\'t fly in front of it.' },
   goal: { island: HOME, reach: 16000 },
   start: { at: { ...spot(K.from - 1500, -2300, 420), toward: spot(K.from + 1700, -100, 0) } },
@@ -64,8 +64,8 @@ export class LooseChange extends Charterlands {
   _late() { const u = clamp((this.T.s - K.from) / (K.to - K.from - 1200), 0, 1); return u * 11 - (this.T.last - 1) - 0.8; }
   _told(what, c) {
     const C = this.C, L = this.look, P = C.player; if (what === 'loose') { return; } const p = this.world(c?.x ?? 0, c?.z ?? 0, (c?.y ?? 0) + 2, _w);
-    if (what === 'off') { for (let i = 0; i < 6; i++) C._spawn?.(i & 1 ? 'dust' : 'spark', _v.set(p.x + rnd(6), p.y, p.z + rnd(6)), K.dx * c.v * 0.5 + rnd(12), 7 * Math.random(), K.dz * c.v * 0.5 + rnd(12), 1.6, 3, 15); return; }
-    if (what === 'open') { L?.lid(c); L?.coins.burst(c.x, c.y + 9, c.z, K.dx * c.v * 0.66, K.dz * c.v * 0.66, 130, 31, 14); L?.folk(c.s); if (this.t > (this.jingle ?? -9) + 0.7) { this.jingle = this.t; this.tell.boom?.(p.clone(), 1, 'coinBurst'); } for (let i = 0; i < 5; i++) C._spawn?.('spark', _v.set(p.x + rnd(9), p.y + 7, p.z + rnd(9)), K.dx * c.v * 0.7 + rnd(16), 16 * Math.random(), K.dz * c.v * 0.7 + rnd(16), 1.1, 1.2, 0); return; }
+    if (what === 'off') { for (let i = 0; i < 16; i++) { const e = i & 3; C._spawn?.(e ? 'spark' : 'dust', _v.set(p.x + rnd(6), p.y - 1, p.z + rnd(6)), K.dx * c.v * 0.6 + rnd(14), 9 * Math.random(), K.dz * c.v * 0.6 + rnd(14), e ? 0.9 : 1.6, e ? 0.9 : 3, e ? 0 : 13); } return; }
+    if (what === 'open') { L?.lid(c); L?.coins.burst(c.x, c.y + 9, c.z, K.dx * c.v * 0.66, K.dz * c.v * 0.66, 180, 33, 15); L?.folk(c.s); if (this.t > (this.jingle ?? -9) + 0.7) { this.jingle = this.t; this.tell.boom?.(p.clone(), 1, 'coinBurst'); } for (let i = 0; i < 5; i++) C._spawn?.('spark', _v.set(p.x + rnd(9), p.y + 7, p.z + rnd(9)), K.dx * c.v * 0.7 + rnd(16), 16 * Math.random(), K.dz * c.v * 0.7 + rnd(16), 1.1, 1.2, 0); return; }
     if (what === 'burst') { L?.coins.burst(c.x, c.y + 3, c.z, K.dx * c.v * 0.6, K.dz * c.v * 0.6, 60, 20, 16); L?.folk(c.s); for (let i = 0; i < 9; i++) C._spawn?.('dust', _v.set(p.x + rnd(8), p.y - 1, p.z + rnd(8)), K.dx * c.v * 0.3 + rnd(9), 8 * Math.random(), K.dz * c.v * 0.3 + rnd(9), 3.2, 4, 26); if (this.t > (this.jingle ?? -9) + 0.9) { this.jingle = this.t; this.tell.boom?.(p.clone(), 1, 'coinBurst'); } return; }
     if (what === 'seal') { this.sealAt = this.t; this.tell.boom?.(p.clone(), 1, 'sealDown'); L?.tractor(c.x + K.dx * 25, c.z + K.dz * 25, Math.atan2(-K.dz, -K.dx)); }
     if (what === 'slot' && this.T.last <= 10 && this.phase < 4) this.facts.failed = 'The seal made it into the Slot'; void P;
@@ -86,7 +86,7 @@ export class LooseChange extends Charterlands {
   }
 // (the land's own walls take him for somebody who flies into a hillside as soon as he's under forty meters; here he may be at eleven: only what somebody built holds him off)
   _wet(on) {
-    const f = this.fl; if (!f) return; if (on && f.view !== this.view9) f.view = this.view9 ??= (...a) => this._view(...a); else if (!on && f.view === this.view9) f.view = null; if (on && !this.wet9) { const old = f.wet, walls = f.walls; this.wet9 = (x, z) => !!this.beside && !(treesAt(near9(x), near9(z)) > 2) || !!old?.(x, z); this.walls9 = q => { if (!this.beside || q.agl > 48) return walls?.(q) ?? false; const h = houses(q); if (q.rub) { q.rub.soft = false; q.rub.easy = true; } return h; }; this.old9 = old; this.old8 = walls; f.wet = this.wet9; f.walls = this.walls9; }
+    const f = this.fl; if (!f) return; if (on && (!this.view9 || f.view !== this.view9)) f.view = this.view9 ??= (...a) => this._view(...a); else if (!on && f.view === this.view9) f.view = null; if (on && !this.wet9) { const old = f.wet, walls = f.walls; this.wet9 = (x, z) => !!this.beside && !(treesAt(near9(x), near9(z)) > 2) || !!old?.(x, z); this.walls9 = q => { if (!this.beside || q.agl > 48) return walls?.(q) ?? false; const h = houses(q); if (q.rub) { q.rub.soft = false; q.rub.easy = true; } return h; }; this.old9 = old; this.old8 = walls; f.wet = this.wet9; f.walls = this.walls9; }
     else if (!on && this.wet9) { if (f.wet === this.wet9) f.wet = this.old9; if (f.walls === this.walls9) f.walls = this.old8; this.wet9 = null; f.pace = null; f.ski = 0; }
   }
 
