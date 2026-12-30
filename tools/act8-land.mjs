@@ -6,7 +6,7 @@ export function pilots(T) {
   const low = (p, over = 48) => { const h = Math.hypot(f.forward.x, f.forward.z) || 1; let top = 0; for (const t of [0, 0.6, 1.2, 1.9, 2.7]) top = Math.max(top, G(P.x + f.forward.x / h * f.speed * t, P.z + f.forward.z / h * f.speed * t)); const d = Math.hypot(p.x - P.x, p.z - P.z), k = Math.min(1, 420 / Math.max(d, 1)), a = toward({ x: P.x + (p.x - P.x) * k, y: top + over, z: P.z + (p.z - P.z) * k }); inp.boost = 0; inp.brake = Math.abs(a.ex) > 0.6 || f.speed > 260 ? 1 : 0; return a; };
   const front = how => {
     const j = job(), n = j?.phase ?? 0, k = M().marks[0]; if (!j) return; if (n <= 0) { wave(k ?? at(-12700, -5000), how, 380, 60); return; }
-    if (n === 1) { wave(at(-12300, 1500), how); return; }
+    if (n === 1) { wave(k ?? at(-12300, 1500), how); return; }
     if (n === 2) { const m = j.map(P, {}); if (j.stage === 0) wave(at(-12500, 1450), how, 260, 90); else low(at(Math.min(-9300, m.x + 700), 1500 - (Math.min(-9600, m.x + 700) + 12300) * 0.102, 0)); return; }
     if (n === 3) { const e = T.near(T.jets(), P, 2600), g = T.near(j.fence.finders(j.eyes).filter(q => !q.dead && q.e).map(q => q.e), P); if (e && P.distanceTo(e.pos) < 2200 && s1.jet !== false) { T.dog(e); T.hills(60); return; }
       if (g) { T.pick(g); const d = Math.hypot(g.pos.x - P.x, g.pos.z - P.z); if (s1.off) { if (d > 1500) s1.off = false; else { const a = Math.atan2(P.z - g.pos.z, P.x - g.pos.x); low({ x: g.pos.x + Math.cos(a) * 3000, z: g.pos.z + Math.sin(a) * 3000 }, 60); return; } } if (d < 330) s1.off = true; const a = low(g.pos, d < 900 ? Math.max(30, g.pos.y - G(P.x, P.z)) : 60); if (c.locked) fire(); const b = d < 900 ? toward(g.pos) : a; inp.gun = d < 900 && Math.hypot(b.ex, b.ey) < 0.05; } return; }
