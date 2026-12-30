@@ -106,3 +106,5 @@ export function* alive(W) {
   if (kit.fires) { const puff = (o, steam) => { kit.fires.hang(o); const f = kit.fires.still.at(-1); f.thick0 = f.thick; f.steam = steam; O.puffs.push(f); }; for (const [i, c] of CHIMNEYS.entries()) if (i % 5 !== 3) puff({ x: c.x, z: c.z, y: Y + c.high, kind: i % 3 === 1 ? 2 : 3, long: c.great ? 560 : 380, foot: c.r1 * 0.9, wide: c.great ? 86 : 60, thick: 0.72, see: 22000, own: (i * 0.618) % 1 }, false); for (const [i, q] of STEAMS.entries()) puff({ see: q.kind === 1 ? 3600 : 6000, own: (i * 0.381) % 1, ...q }, q.kind === 1); for (const [i, c] of COOLERS.entries()) puff({ x: c.x, z: c.z, y: Y + c.high - 8, kind: 1, long: 470, foot: 30, wide: 120, thick: 0.85, see: 24000, own: 0.13 + i * 0.23 }, true); }
 }
 export const PARTS = { halls, high, yards, clutter, shed, alive };
+/** (LAND's charter.js asks this file for all of WORKS': it is charter-things.js that has the list) */
+export function* build(kit) { let it = null; yield import('./charter-things.js').then(m => { it = m; }); yield* it.build(kit); }
