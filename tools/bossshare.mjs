@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs';
 import { game, on } from '../src/game.js';
 const S = {}, aspect = process.env.TALL ? 390 / 844 : 844 / 390, seat = !!process.env.SEAT;
 on('tick', () => {
-  const B = game.boss, F = B?.F, f = game.flight; if (!B?.on || !F?.up || F.under || !f || game.combat.player.dead || B.age < 1 || !B.shareFrom) return;
+  const B = game.boss, F = B?.F, f = game.flight; if (!B?.on || !F?.up || F.under || !f || game.combat.player.dead || B.age < 1 || !B.shareFrom || process.env.FLOWN && !game.combat.target) return;
   const L = S[B.name] ??= { share: [], dist: [], all: 0 }; L.all++; if (L.all % 6) return; const k = B.shareFrom(f, aspect, seat); if (k > 0) { L.share.push(k); L.dist.push(F.dist); } for (const [n, a, b] of [['upright', 390 / 844, false], ['from the seat', 844 / 390, true]]) { const q = B.shareFrom(f, a, b); if (q > 0) ((L.more ??= {})[n] ??= []).push(q); }
   if (process.env.DUMP && L.all % 12 === 0) (L.dump ??= []).push({ t: L.all / 60, age: B.age, k, p: [f.pos.x - F.pos.x, f.pos.y, f.pos.z - F.pos.z].map(v => +v.toFixed(1)), y: +F.pos.y.toFixed(1), h: +F.heading.toFixed(4), a: [f.heading, f.pitch, f.bank].map(v => +v.toFixed(4)), v: f.speed | 0, gone: F.slots.map((e, i) => e.alive ? -1 : i).filter(i => i >= 0), now: B.now, tgt: F.slots.indexOf(game.combat.target) });
 });
