@@ -57,10 +57,10 @@ void main() {
   if (vHow.w < 0.02) discard; vec2 p = vAt.xy, gx = dFdx(p), gy = dFdy(p); float L = floor(vAt.z), f = smoothstep(0.15, 0.85, vAt.z - L), old = vHow.y, soft1 = vEnd.z;
   vec4 A = boil(p, gx, gy, L, f, 1.0), C = boil(p + (A.rg - 0.5) * 0.08, gx, gy, L, f, 3.7); float h = A.a * 0.70 + C.a * 0.30, m = A.b + (C.b - 0.5) * 0.75; vec2 lean = (A.rg - 0.50196) * 2.0 + (C.rg - 0.50196) * 1.25;
   if (vDist < 4200.0) { vec4 D = boil(p + (C.rg - 0.5) * 0.03, gx, gy, L, f, 13.1); float fine = 1.0 - smoothstep(2200.0, 4200.0, vDist); m += (D.b - 0.5) * 0.55 * fine; lean += (D.rg - 0.50196) * 0.8 * fine; h += (D.a - 0.5) * 0.10 * fine; }
-  float in1 = vHow.x * 1.25 + (h - 0.40) * (0.85 + 0.3 * soft1) + 0.02 - old * old * (0.35 + 0.9 * (0.62 - h)), soft = mix(0.16, 0.55, soft1) + 0.5 * old * old;
+  float in1 = vHow.x * 1.25 + (h - 0.40) * (0.85 + 0.3 * soft1) + 0.02 - old * old * (0.35 + 0.9 * (0.62 - h)), soft = mix(0.16, 0.55, soft1) + 0.55 * clamp((soft1 - 0.95) * 4.0, 0.0, 1.0) + 0.5 * old * old;
   float a = smoothstep(0.0, soft, in1 - (1.0 - min(vHow.w, 1.0)) * 0.5) * (1.0 - 0.80 * old * old) * mix(1.0, 0.86, soft1) * smoothstep(-0.2, 1.0, vEnd.w + (h - 0.5)); a = min(a * min(1.0, vHow.w * 1.6), 0.992); if (a < 0.006) discard;
   // the light: on the whole of it, round as it is, and on each bulge; and in every crease its shade
-  float body = clamp(0.34 + 0.80 * vSun.z + 0.12 * vSun.y, 0.03, 1.0), rim = max(-vSun.z, 0.0), crease = smoothstep(0.12, 0.62, h) * 0.80 + 0.20;
+  float flat1 = clamp((soft1 - 0.95) * 4.0, 0.0, 1.0); m = mix(m, 0.5, 0.65 * flat1); lean *= 1.0 - 0.75 * flat1; float body = clamp(0.34 + 0.80 * vSun.z + 0.12 * vSun.y, 0.03, 1.0), rim = max(-vSun.z, 0.0), crease = mix(smoothstep(0.12, 0.62, h) * 0.80 + 0.20, 0.9, 0.8 * flat1);
   float sun = body * max(m * 1.30 - 0.12 + 1.45 * dot(lean, vSun.xy) + 0.34 * vSun.z * (h - 0.2), 0.0) * crease + rim * rim * (1.0 - a) * 1.2, sky = (m * (0.95 + 0.42 * vUp.z) + 0.55 * dot(lean, vUp.xy)) * crease;
   float night = 1.0 - smoothstep(0.12, 0.30, uSmokeSky.g), pale = vHow.z, shade = pale * (1.0 + 0.7 * old * (1.0 - pale)) * mix(1.0, mix(3.0, 1.0, pale), night);
   vec3 hue = mix(vec3(1.0, 0.925, 0.84), vec3(1.0), smoothstep(0.15, 0.6, pale)), skyL = mix(uSmokeSky, vec3(dot(uSmokeSky, vec3(0.25, 0.60, 0.15))), 0.35);
@@ -80,7 +80,7 @@ function tube(T, round, up, most) {
   return { g, data, from, back, most, n: 0 };
 }
 
-const TAILS = BOMBS + 90, SEG = 14;
+const TAILS = BOMBS + 130, SEG = 14;
 const TAIL_VERT = /* glsl */`
 attribute vec4 aFrom, aWay, aHow;      // where from, the second it left; its speed, seconds it flies; half its size, seconds of tail, gravity, kind (0 a rock, 1 a black finger out of the sea; the fraction: its seed)
 uniform float uNow, uHazeB; uniform vec2 uWindOf;
@@ -94,9 +94,9 @@ void main() {
     if (over > 0.0 || kind > 0.5) return; p = at(head); vec3 to = normalize(cameraPosition - p), r = normalize(vec3(to.z, 0.0, -to.x)), u = cross(to, r); vDist = length(cameraPosition - p); float s = max(aHow.x, vDist * 0.0016); p += (r * position.x + u * position.y) * s * 1.35 + to * s; vAt = vec4(position.xy, seed, 0.0); vHow = vec4(0.0, 0.0, kind, 1.0);
   } else {
     float s = head - position.y * tail, age = now - s, e = 0.05; vec3 c = at(s), go = at(min(s + e, aWay.w + 0.1)) - at(max(s - e, 0.0)); vec3 along = go / max(length(go), 1e-3), to = cameraPosition - c; vDist = length(to); to /= vDist; vec3 side = cross(along, to); float f = length(side); side /= max(f, 1e-3);
-    float w = kind > 0.5 ? aHow.x * (0.35 + 0.50 * pow(age, 0.75)) * (1.0 - 0.55 * smoothstep(0.25, 0.0, position.y)) : aHow.x * 1.0 + 9.0 * pow(age, 0.75) + aHow.x * 0.7 * pow(age, 0.6); w *= smoothstep(-0.001, 0.06, position.y) * 0.6 + 0.4; w = max(w, vDist * 0.0011);
+    float w = kind > 0.5 ? aHow.x * (0.30 + 0.62 * pow(age, 0.70)) * mix(0.10, 1.0, smoothstep(0.0, 0.42, position.y)) : aHow.x * 1.0 + 9.0 * pow(age, 0.75) + aHow.x * 0.7 * pow(age, 0.6); w *= smoothstep(-0.001, 0.06, position.y) * 0.6 + 0.4; w = max(w, vDist * 0.0011);
     p = c + vec3(uWindOf.x, 0.0, uWindOf.y) * age * 0.55 + vec3(0.0, kind > 0.5 ? 0.0 : 1.5 * age, 0.0) + side * position.x * w;
-    vAt = vec4(position.x, s * length(aWay.xyz) / (aHow.x * 3.0 + 70.0) + seed, seed, position.y); vHow = vec4(age, (1.0 - smoothstep(0.55, 1.0, position.y)) * (kind > 0.5 ? 1.0 - smoothstep(0.5, 1.6, over / aHow.y) : exp(-age / (aHow.y * 0.55))) * smoothstep(0.04, 0.30, f + 0.1), kind, clamp((over > 0.0 ? 1.0 - over * 1.2 : 1.0), 0.0, 1.0));
+    vAt = vec4(position.x, s * length(aWay.xyz) / (kind > 0.5 ? aHow.x * 9.0 : aHow.x * 5.0 + 90.0) + seed, seed, position.y); vHow = vec4(age, (1.0 - smoothstep(0.55, 1.0, position.y)) * (kind > 0.5 ? 1.0 - smoothstep(0.5, 1.6, over / aHow.y) : exp(-age / (aHow.y * 0.55))) * smoothstep(0.04, 0.30, f + 0.1), kind, clamp((over > 0.0 ? 1.0 - over * 1.2 : 1.0), 0.0, 1.0));
   }
   vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), thinAir(vDist, cameraPosition.y)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
@@ -109,15 +109,15 @@ void main() {
     float r = length(vAt.xy); vec4 t = texture2D(uBoil, vAt.xy * 0.22 + vAt.z), t2 = texture2D(uBoil, vAt.xy * 0.6 + vAt.z * 1.7); float edge = 0.72 + 0.34 * (t.a - 0.5), a = 1.0 - smoothstep(edge - 0.10, edge, r); float hot = clamp((0.50 - t2.a) * 2.4 + 0.42 - 0.35 * t.a + 0.35 * r, 0.0, 1.0), halo = max(1.0 - r, 0.0); halo *= halo * 0.10;
     vec3 col = vec3(0.045, 0.036, 0.030) * (uSmokeSun * max(0.2 + (t.g - 0.5) * 2.0, 0.0) + uSmokeSky) + fire * hot * hot * 0.75; gl_FragColor = vec4(mix(uHaze, col, vLeft) * a + fire * halo * vLeft * (1.0 - a), a) * (1.0 - cloudInFront(vDist)); return;
   }
-  vec4 A = texture2D(uBoil, vec2(vAt.x * 0.20 + vAt.z, vAt.y)), B = texture2D(uBoil, vec2(vAt.x * 0.46 + vAt.z * 1.3, vAt.y * 2.6)); float h = A.a * 0.6 + B.a * 0.4, m = A.b + (B.b - 0.5) * 0.6, c = abs(vAt.x), old = smoothstep(0.0, 9.0, vHow.x);
+  vec4 A = texture2D(uBoil, vec2(vAt.x * 0.24 + vAt.z, vAt.y)), B = texture2D(uBoil, vec2(vAt.x * 0.60 + vAt.z * 1.3, vAt.y * 2.5)); float h = A.a * 0.6 + B.a * 0.4, m = A.b + (B.b - 0.5) * 0.6, c = abs(vAt.x), old = smoothstep(0.0, 9.0, vHow.x);
   float finger = step(0.5, vHow.z), a = smoothstep(0.0, 0.20 + 0.45 * old, 0.72 - c + (h - 0.46) * (0.7 + 0.5 * old) - (1.0 - vHow.y) * 0.55) * smoothstep(0.0, 0.25, vHow.y) * mix(0.94, 0.99, finger); if (a < 0.006) discard;
-  float white = finger * clamp(smoothstep(0.16, 0.0, vAt.w) * 1.2 + smoothstep(0.50, 0.95, c + (h - 0.5) * 0.7) * 0.75 * smoothstep(0.0, 2.5, vHow.x) , 0.0, 1.0), pale = mix(mix(0.055, 0.12, old) * mix(1.0, 2.4, night), 0.80, white);
+  float white = finger * clamp(smoothstep(0.10, 0.0, vAt.w) * 0.9 + smoothstep(0.62, 1.05, c + (h - 0.5) * 0.7) * 0.60 * smoothstep(0.5, 4.0, vHow.x) , 0.0, 1.0), pale = mix(mix(0.055, 0.12, old) * mix(1.0, 2.4, night), 0.80, white);
   vec3 col = pale * mix(vec3(1.0, 0.92, 0.84), vec3(1.0), white) * (uSmokeSun * max(m * 1.2 - 0.05 + (A.g - 0.5) * 1.6 + (0.5 - c) * 0.3, 0.0) + uSmokeSky * m * 1.4); float T = (1.0 - finger) * exp(-vHow.x * 1.9) * vHow.w * clamp(1.25 - c * 1.1 - h * 0.5, 0.0, 1.0);
   gl_FragColor = vec4(mix(uHaze, col, vLeft) * a + fire * T * T * vLeft * a, a) * (1.0 - cloudInFront(vDist));
 }`;
 
 // ---- lava that flies: every lump goes round and round on its own way, worked out on the chip from its number
-const CLOTS = 1000, FOUNT = 8, PATH = 14, GAPS = 8, HOT_GLSL = /* glsl */`
+const CLOTS = 1500, FOUNT = 8, PATH = 14, GAPS = 8, HOT_GLSL = /* glsl */`
 // what lava looks like from the hottest (1) to a dull red (0); the eye is wide open by night
 vec3 hotAs(float k, float fireK) { return mix(vec3(1.6, 0.10, 0.015), vec3(11.0, 5.2, 1.25), k * k) * (0.35 + 0.65 * k) * vec3(1.0, 0.45 + 0.55 * fireK, fireK * fireK) * fireK; }`;
 const PATH_GLSL = /* glsl */`
@@ -130,11 +130,11 @@ varying vec2 vAt; varying float vHot, vDist, vFade; varying vec3 vLeft;
 ${AIR_GLSL}${PATH_GLSL}
 void main() {
   gl_Position = vec4(0.0, 0.0, 2.0, 1.0); int id = gl_InstanceID; float n = float(id), g = 13.0, high, k = 1.0, born = -1e6, dies = 1e9, thick; vec3 o, v; vec4 q = aSeed;
-  if (n < uShare.x) { int f = int(mod(n, uShare.y)); vec4 F = uFount[f], H = uHow[f]; o = F.xyz; high = F.w * (0.30 + 0.75 * q.x * q.x); born = H.z; dies = H.w; k = H.y; float a = q.y * 6.2832; o.xz += vec2(cos(a), sin(a)) * H.x * 0.35 * q.w; float up = sqrt(2.0 * g * high), out1 = up * (0.03 + 0.20 * q.z * q.z); v = vec3(cos(a) * out1, up, sin(a) * out1); thick = 1.2 + 0.020 * F.w * (0.5 + q.w); }
-  else { if (uWall.y <= 0.0) return; float s = fract(q.y + n * 0.61803) * uWall.z; vec2 d; o = along1(s, d); float h = wallAt(s); if (h < 0.05) return; high = uWall.x * h * (0.30 + 0.85 * q.x * q.x); float up = sqrt(2.0 * g * high); vec2 c = vec2(-d.y, d.x); v = vec3(c.x, 0.0, c.y) * up * 0.34 * (q.z - 0.5) + vec3(0.0, up, 0.0); thick = 3.0 + 0.016 * uWall.x * (0.5 + q.w); }
+  if (n < uShare.x) { int f = int(mod(n, uShare.y)); vec4 F = uFount[f], H = uHow[f]; o = F.xyz; high = F.w * (0.30 + 0.75 * q.x * q.x); born = H.z; dies = H.w; k = H.y; float a = q.y * 6.2832; o.xz += vec2(cos(a), sin(a)) * H.x * 0.35 * q.w; float up = sqrt(2.0 * g * high), out1 = up * (0.03 + 0.20 * q.z * q.z); v = vec3(cos(a) * out1, up, sin(a) * out1); thick = (0.5 + 0.0075 * F.w) * (0.35 + 2.4 * pow(fract(q.w * 13.7), 5.0) + 0.5 * q.w); }
+  else { if (uWall.y <= 0.0) return; float s = fract(q.y + n * 0.61803) * uWall.z; vec2 d; o = along1(s, d); float h = wallAt(s); if (h < 0.05) return; high = uWall.x * h * (0.30 + 0.85 * q.x * q.x); float up = sqrt(2.0 * g * high); vec2 c = vec2(-d.y, d.x); v = vec3(c.x, 0.0, c.y) * up * 0.34 * (q.z - 0.5) + vec3(0.0, up, 0.0); thick = 1.7 * (0.35 + 2.6 * pow(fract(q.w * 13.7), 5.0) + 0.5 * q.w); }
   float T = 2.0 * v.y / g * 1.04, t0 = uNow + q.w * 97.0, t = mod(t0, T), left = uNow - t; if (left < born || left > dies || k < 0.02) return;
   vec3 p = o + v * t - vec3(0.0, 0.5 * g * t * t, 0.0), go = v - vec3(0.0, g * t, 0.0); float speed = length(go), e = t / T; go /= max(speed, 0.1); vDist = length(cameraPosition - p); vec3 to = (cameraPosition - p) / vDist, side = normalize(cross(go, to) + 1e-4);
-  float w = max(thick * (0.7 + 0.5 * e), vDist * 0.0010), l = w * (1.3 + speed * 0.035); p += side * position.x * w + go * position.y * l; vAt = position.xy; vHot = k * (1.0 - 0.80 * smoothstep(0.05, 0.85, e)) * (0.75 + 0.5 * fract(q.x * 7.0)); vFade = 1.0 - smoothstep(0.88, 1.0, e);
+  float w = max(thick * (0.7 + 0.5 * e), vDist * 0.00085), l = w * 1.4 + thick * speed * 0.11; p += side * position.x * w + go * position.y * l; vAt = position.xy; vHot = k * (1.0 - 0.80 * smoothstep(0.05, 0.85, e)) * (0.75 + 0.5 * fract(q.x * 7.0)); vFade = 1.0 - smoothstep(0.88, 1.0, e);
   vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), thinAir(vDist, cameraPosition.y)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const CLOT_FRAG = /* glsl */`
@@ -153,7 +153,7 @@ const WALL_FRAG = /* glsl */`
 uniform sampler2D uBoil; uniform vec3 uHaze; uniform float uFireK, uNow; varying vec4 vAt; varying float vDist; varying vec3 vLeft;
 ${FAR_PARS}${HOT_GLSL}
 void main() {
-  if (vAt.z < 0.03) discard; float y = vAt.y, up = y * vAt.w; vec4 a1 = texture2D(uBoil, vec2(vAt.x / 210.0, up / 420.0 - uNow * 0.21)), b1 = texture2D(uBoil, vec2(vAt.x / 74.0 + 0.4, up / 190.0 - uNow * 0.47)); float n = a1.a * 0.55 + b1.a * 0.45, top = 0.30 + 0.95 * n;
+  if (vAt.z < 0.03) discard; float y = vAt.y, up = y * vAt.w; vec4 a1 = texture2D(uBoil, vec2(vAt.x / 150.0, up / 620.0 - uNow * 0.16)), b1 = texture2D(uBoil, vec2(vAt.x / 47.0 + 0.4, up / 330.0 - uNow * 0.36)); float n = a1.a * 0.55 + b1.a * 0.45, top = 0.30 + 0.95 * n;
   float a = smoothstep(top, top - 0.42, y) * smoothstep(0.03, 0.25, vAt.z), k = clamp((1.0 - y / max(top, 0.05)) * 0.85 + (b1.b - 0.5) * 0.9 - 0.10, 0.0, 1.0); if (a < 0.01) discard;
   vec3 c = hotAs(k * k * 0.95, uFireK) * (0.45 + 0.75 * k); gl_FragColor = vec4((c * vLeft + uHaze * (1.0 - vLeft)) * a, a * 0.90) * (1.0 - cloudInFront(vDist));
 }`;
@@ -195,18 +195,18 @@ export class EruptionLook {
     for (const B of V.blows) { const q = t - B.t0; if (q <= -1.5) continue;
       if (q < 9) this._plume(s, c, B.x, B.y - 60, B.z, { high: 520 * B.k, slow: 5, wind: 14, hold: 9, r0: B.r * 0.5, grow: 0.42, spread: 0.2 }, W.x, W.z, B.seed, q + 1.5, Math.max(0, q), 11, 0.80, 0, 1, 0.7);      // (the white puff before it)
       if (q > 0) this._plume(S, c, B.x, B.y - 120, B.z, B.P, W.x, W.z, B.seed, q, Math.max(0, t - B.stop) * 0.35, 150, 0.060, B.k * (0.45 + 0.55 * Math.exp(-q / 14)), Math.max(0, 1 - Math.max(0, t - B.stop) / 70), 0); }
-    for (const o of V.steams) this._plume(s, c, o.x, o.y, o.z, o, W.x, W.z, o.seed, o.stays ? 4000 + t : t - o.t0, Math.max(0, t - o.t1), o.life, o.pale, o.heat, o.k, 0.8);
+    for (const o of V.steams) this._plume(s, c, o.x, o.y, o.z, o, W.x, W.z, o.seed, o.stays ? 4000 + t : t - o.t0, Math.max(0, t - o.t1), o.life, o.pale, o.heat, o.k, o.soft ?? 0.8);
     // where a rock comes down: black earth thrown up, and the smoke of it
     for (const b of V.bombs) if (b.fell) this._plume(s, c, b.x1, b.y1 - 6, b.z1, b.y1 < 1 ? { high: 120 + b.r * 6, slow: 1.6, wind: 7, hold: 6, r0: b.r * 1.6, grow: 0.24, spread: 0.2 } : { high: 110 + b.r * 7, slow: 2.2, wind: 8, hold: 7, r0: b.r * 1.9, grow: 0.34, spread: 0.25 }, W.x, W.z, b.seed, t - b.t1, Math.max(0, t - b.t1 - 1.3), 15, b.y1 < 1 ? 0.7 : 0.11, b.y1 < 1 ? 0 : 0.8, 1, 0.35);
-    for (const j of V.jets) { const q = t - j.t0; if (q > -j.wait * 0.7) this._plume(s, c, j.x, 0, j.z, { high: 240 * j.k, slow: 8, wind: 10, hold: 10, r0: j.r * (0.6 + 0.4 * Math.min(1, (q + j.wait) / j.wait)), grow: 0.55, spread: 0.3 }, W.x, W.z, j.seed, q + j.wait * 0.7, Math.max(0, q - 7), 26, 0.86, 0, 1, 0.8); }
+    for (const j of V.jets) { const q = t - j.t0; if (q > -j.wait * 0.7) this._plume(s, c, j.x, 0, j.z, { high: 240 * j.k, slow: 8, wind: 10, hold: 10, r0: j.r * (0.6 + 0.4 * Math.min(1, (q + j.wait) / j.wait)), grow: 0.55, spread: 0.3 }, W.x, W.z, j.seed, q + j.wait * 0.7, Math.max(0, q - 7), 26, 0.86, 0, 1, 0.8); if (q > 0) this._plume(s, c, j.x, -20, j.z, { high: 330 * j.k * j.high / 600, slow: 2.6, wind: 8, hold: 12, r0: j.r * 0.42, grow: 0.30, spread: 0.3 }, W.x, W.z, j.seed + 0.37, q, Math.max(0, q - 5), 20, 0.05, 0, 1, 0.2); }
     this._done(S, this.greatMesh, c, c.y > v.y + 1100); this._done(s, this.smallMesh, c, c.y > 500);
     // the rocks and the fingers
     const a = this.tails.array; let n = 0; const put = (x, y, z, t0, vx, vy, vz, fly, r, tail, g, kind) => { if (n >= TAILS) return; const o = n++ * 12; a[o] = c.x + near(x - c.x); a[o + 1] = y; a[o + 2] = c.z + near(z - c.z); a[o + 3] = t0 - lap; a[o + 4] = vx; a[o + 5] = vy; a[o + 6] = vz; a[o + 7] = fly; a[o + 8] = r; a[o + 9] = tail; a[o + 10] = g; a[o + 11] = kind; };
     for (const b of V.bombs) if (t > b.t0) put(b.x0, b.y0, b.z0, b.t0, b.vx, b.vy, b.vz, b.t1 - b.t0, b.r, 9, G, Math.min(0.98, b.seed));
-    for (const j of V.jets) if (t > j.t0) for (let i = 0; i < 18; i++) { const h = k => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233 + j.seed * 311.7) * 43758.5453; return v - Math.floor(v); }, up = Math.sqrt(2 * 34 * j.high * (0.45 + 0.6 * h(1))), an = h(2) * 6.2832, out = up * (0.04 + 0.34 * h(3) * h(3) + 0.1 * h(4)); put(j.x + Math.cos(an) * j.r * 0.25, -5, j.z + Math.sin(an) * j.r * 0.25, j.t0 + 1.6 * h(5) * h(5) + 0.4 * h(6), Math.cos(an) * out, up, Math.sin(an) * out, 2 * up / 34, 20 + 26 * h(7), 7, 34, 1 + Math.min(0.98, h(8))); }
+    for (const j of V.jets) if (t > j.t0) for (let i = 0; i < 26; i++) { const h = k => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233 + j.seed * 311.7) * 43758.5453; return v - Math.floor(v); }, up = Math.sqrt(2 * 34 * j.high * (0.45 + 0.6 * h(1))), an = h(2) * 6.2832, out = up * (0.03 + 0.26 * h(3) * h(3) + 0.06 * h(4)); put(j.x + Math.cos(an) * j.r * 0.25, -5, j.z + Math.sin(an) * j.r * 0.25, j.t0 + 1.6 * h(5) * h(5) + 0.4 * h(6), Math.cos(an) * out, up, Math.sin(an) * out, 2 * up / 34, 17 + 22 * h(7), 8, 34, 1 + Math.min(0.98, h(8))); }
     // the fountains, six pointed marks of light in all, and the wall
     const F = V.fountains, U = this.u, nf = Math.min(FOUNT, F.length), wall = V.curtains[0], walled = wall && wall.k > 0.02 && wall.points.length > 1; for (let i = 0; i < nf; i++) { const f = F[i]; U.uFount.value[i].set(c.x + near(f.x - c.x), f.y, c.z + near(f.z - c.z), f.high); U.uHow.value[i].set(f.wide, f.k, f.t0 - lap, f.t1 > 1e8 ? 1e9 : f.t1 - lap); }
-    const clots = nf || walled; this.clots.visible = !!clots; this.wall.visible = !!walled; if (clots) { const own1 = walled ? (nf ? 300 : 0) : Math.min(CLOTS, nf * 230); U.uShare.value.set(own1, Math.max(1, nf)); this.clots.geometry.instanceCount = walled ? CLOTS : own1; if (!walled) U.uWall.value.y = 0; }
+    const clots = nf || walled; this.clots.visible = !!clots; this.wall.visible = !!walled; if (clots) { const own1 = walled ? (nf ? 300 : 0) : Math.min(CLOTS, nf * 420); U.uShare.value.set(own1, Math.max(1, nf)); this.clots.geometry.instanceCount = walled ? CLOTS : own1; if (!walled) U.uWall.value.y = 0; }
     if (walled) { const S = V.constructor.lengths(wall), P = wall.points, m = Math.min(PATH, P.length); for (let i = 0; i < PATH; i++) { const j = Math.min(i, m - 1), p = P[j]; U.uPath.value[i].set(c.x + near(p[0] - c.x), p[2] ?? 0, c.z + near(p[1] - c.z), i < m ? S[j] : S[m - 1] + 1e6 + i); } for (let i = 0; i < GAPS; i++) { const q1 = wall.gaps[i]; U.uGap.value[i].set(q1 ? q1[0] : 0, q1 ? q1[1] : 0); } U.uWall.value.set(wall.high, wall.k, S[m - 1], wall.seed); }
     // lightning: the newest stroke
     const b1 = V.bolts.at(-1); if (b1 && b1 !== this.drawn) this._crook(b1); const fl = b1 ? flashAt(t - b1.t0) : 0; this.flash = fl; this.boltMesh.visible = fl > 0.01; if (b1) { const x = c.x + near(b1.a.x - c.x), z = c.z + near(b1.a.z - c.z), mx = near(b1.b.x - b1.a.x) / 2, mz = near(b1.b.z - b1.a.z) / 2; this.boltU.uAt.value.set(x, b1.a.y, z); this.boltU.uGlow.value = 26 * fl; this.boltAt.value.set(x + mx, (b1.a.y + b1.b.y) / 2, z + mz, 9 * fl); } else this.boltAt.value.w = 0;

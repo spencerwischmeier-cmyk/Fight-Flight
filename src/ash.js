@@ -12,8 +12,8 @@ export class Ashes {
   constructor(V) { this.V = V; this.asked = false; this.banks = []; this.over = 0; this.thick = 0; this.time = 0; this.coughs = false; this.clean = 0; this.told = 0; }
   ask(on = true) { this.asked = on; if (!on) this.clear(); }
   clear() { for (const b of this.banks) b.end(); this.banks.length = 0; }
-  bank({ x, z, y = 0, long = 3600, high = 420, wide = 420, k = 1, pale = 0.20 } = {}) {
-    const wind = 9, life = long / wind, s = this.V.steam({ x, z, y, high, slow: 16, wind, hold: 6, r0: wide * 0.55, grow: 0.10, spread: wide * 0.5 / long, pale, life, k, heat: 0, ash: true, rough: 1 }); s.t0 = this.V.t - life * 0.98; this.banks.push(s); return s;
+  bank({ x, z, y = 0, long = 3600, high = 420, wide = 420, k = 1, pale = 0.12 } = {}) {
+    const wind = 9, life = long / wind, s = this.V.steam({ x, z, y, high, slow: 16, wind, hold: 6, r0: wide * 0.55, grow: 0.10, spread: wide * 0.5 / long, pale, life, k, heat: 0, ash: true, soft: 1.25 }); s.t0 = this.V.t - life * 0.98; this.banks.push(s); return s;
   }
   // (0 to 1: 1 in the heart of a bank)
   at(x, y, z) {
