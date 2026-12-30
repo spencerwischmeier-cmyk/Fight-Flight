@@ -68,12 +68,12 @@ function stacks(b) {
 function glasshouse(b) { if (b.kind === 'plaza' || ramp(b.x, b.z, Math.max(b.w, b.d))) return; start(b); const w = 2 * b.w - among(4, 14), d = 2 * b.d - among(4, 14); tower(b, Math.min(w, 122), Math.min(d, 122), Math.min(b.high, Math.min(w, d) * 9.5), pickOf({ mirror: 58, glass: 20, fins: 14, ribbon: 5, balconies: 5 })); }
 
 // houses in rows with tiled roofs; a deep lot has a yard in its middle. Seen from afar a lot is one low lump, or two
-const TILE = [[0.23, 0.115, 0.072], [0.19, 0.115, 0.082], [0.29, 0.175, 0.118], [0.20, 0.150, 0.118], [0.150, 0.095, 0.068], [0.105, 0.112, 0.128], [0.080, 0.077, 0.076], [0.27, 0.215, 0.165], [0.100, 0.175, 0.145]];      // (clay, dust, pale clay, weathered, brown, slate, tar, sand, old copper: LAND, 23:30, for the lead: from afar it was one red carpet)
+const TILE = [[0.23, 0.115, 0.072], [0.19, 0.115, 0.082], [0.29, 0.175, 0.118], [0.20, 0.150, 0.118], [0.150, 0.095, 0.068], [0.098, 0.102, 0.108], [0.080, 0.077, 0.076], [0.27, 0.215, 0.165], [0.110, 0.160, 0.130]];      // (clay, dust, pale clay, weathered, brown, slate, tar, sand, old copper: LAND, 23:30, for the lead: from afar it was one red carpet)
 let land = () => 6;
 function oldwater(b) {
   if (b.kind === 'plaza') return; start(b); const y = land(b.x, b.z) - 1, W = 2 * b.w, D = 2 * b.d, rows = D > 27 ? 2 : 1, deep = rows === 2 ? Math.min(13.5, D * 0.36) : D * 0.92, T0 = pick(TILE), H0 = b.high * 0.78, off = rows === 2 ? D / 2 - deep / 2 : 0;
   for (let r = 0; r < rows; r++) {
-    const v = r ? off : -off; let t = 0; while (t < W - 4) { let l = among(15, 33); if (W - t - l < 9) l = W - t; const h = clamp(H0 + among(-3.5, 5) + (chance(0.05) ? 8 : 0), 10, 33), [x, z] = at(b, t + l / 2 - b.w, v); put(GABLE, x, z, b.a, y, h, l, deep, 'oldtown', pick(TILE).map((c, i) => (c + T0[i]) / 2 * among(0.85, 1.15)), { kind: TILES, cls: 2 }); t += l; }
+    const v = r ? off : -off; let t = 0; while (t < W - 4) { let l = among(15, 33); if (W - t - l < 9) l = W - t; const h = clamp(H0 + among(-3.5, 5) + (chance(0.05) ? 8 : 0), 10, 33), [x, z] = at(b, t + l / 2 - b.w, v); put(GABLE, x, z, b.a, y, h, l, deep, 'oldtown', (k => (chance(0.45) ? T0 : pick(TILE)).map(c => c * k))(among(0.82, 1.18)), { kind: TILES, cls: 2 }); t += l; }
   }
   put(GABLE, b.x, b.z, b.a, y, H0 + 1, W, rows === 2 ? D * 0.94 : deep, 'oldtown', T0, { kind: TILES, cls: 3 }); put(BOX, b.x, b.z, b.a, y, H0 - 2, W, rows === 2 ? D * 0.94 : deep, 'oldtown', T0.map(c => c * 0.95), { kind: TILES, cls: 4 });      // (from afar: one; from farther: a box)
   if (rows === 2 && W > 46) for (const s of [-1, 1]) { const [x, z] = at(b, s * (b.w - 5.5), 0); put(GABLE, x, z, b.a + Math.PI / 2, y, H0 - 2, D - 2 * deep, 10, 'oldtown', T0, { kind: TILES, cls: 2 }); }

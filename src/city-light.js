@@ -72,7 +72,8 @@ float _cityMore(vec2 p) {
   return uCityBack.z > 0.0 ? max(k, 1.0 - smoothstep(uCityBack.z - 200.0, uCityBack.z, distance(p, uCityBack.xy))) : k; }
 float cityLitOf(int q, vec2 p) { float l = _cityLit1(uCityWave[q], uCityLit[q], p); return uCityMore.x > 0.5 ? l * _cityMore(p) : l; }
 float cityLit(vec2 p) { return cityLitOf(cityQuarter(p), p); }
-float cityBlack(float lit, vec3 alb) { float l = dot(alb, vec3(0.30, 0.60, 0.10)); return 1.0 - uCityNight * (1.0 - lit) * (1.0 - 0.055 / (0.075 + l)); }
+float cityOut(float lit) { return smoothstep(0.17, 0.42, uCityNight) * (1.0 - lit); }
+float cityBlack(float lit, vec3 alb) { float l = dot(alb, vec3(0.30, 0.60, 0.10)); return 1.0 - cityOut(lit) * (1.0 - 0.055 / (0.075 + l)); }
 `;
 // The light of the two strongest bursts of the fireworks (src/fireworks.js) on a wall or a roof: `vec3 cityFlash(vec3 p, vec3 n)`, to be multiplied by the thing's own colour and added. p: metres from the country's middle (y: over the water)
 export const FLASH_GLSL = `
