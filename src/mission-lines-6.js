@@ -213,7 +213,7 @@ Object.assign(LINES_SIX, {
 // ======================================================================== 68: Dry Lightning (SMOKE)
 Object.assign(LINES_SIX, {
   a68Brief1: a('Clinker\'s in the ash cloud, right where our boats have to go through. No moon, no radar.'),
-  t68Brief2: t('But there\'s lightning in there, tons of it. When it flashes you see everything. For like half a second.'),
+  t68Brief2: t('But there\'s lightning in there, tons of it. When it flashes you see everything. For half a second.'),
   v68Brief3: v('They live in that smoke. They\'ll laugh at you. Let them, it tells me where they are.'),
   a68Go: a('You\'re in it. Keep flying, wait for a flash, and remember where they were.'),
   c68Hello: c('Look who came in. He can\'t see a thing. Not a thing.', 'three voices in one, amused'),
