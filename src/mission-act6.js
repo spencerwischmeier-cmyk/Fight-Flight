@@ -39,8 +39,7 @@ const FALLING = stub('falling-weather', 'Falling Weather', 69, { island: 'The He
 const Falling = Stub;
 
 // ---- 60 The Bellows: FORGE
-const BELLOWS = stub('the-bellows', 'The Bellows', 70, { island: 'The Hearth', sky: 'night', hour: 'Night, then morning', kind: 'last battle', blurb: 'The thing in the crater stands up.', from: [5000, 5000] });
-const Bellows = Stub;
+import { BELLOWS, Sixty as Bellows } from './mission-bellows.js';
 
 export const ACT_SIX = [BLACKSAND, HOUSECALL, REDBURN, FOLLOWLIGHTS, BORN, ONTHEHOUR, CURTAIN, DRYLIGHTNING, FALLING, BELLOWS];
 export const JOBS_SIX = {
