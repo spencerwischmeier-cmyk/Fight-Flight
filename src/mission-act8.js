@@ -9,8 +9,7 @@ import { LINES_EIGHT, CLOSING_EIGHT } from './mission-lines-8.js';
 import { stub, Stub } from './mission-stub-8.js';
 
 // ---- 71 Front Door: LAND
-const FRONTDOOR = stub('front-door', 'Front Door', 81, { island: 'The First Fence', place: 'The Margin', sky: 'frontdoor', hour: 'Dawn, mist', kind: 'low run', blurb: 'That\'s the address. The way to it goes through eighteen kilometers of flak.', from: [-18500, -5000] });
-const FrontDoor = Stub;
+import { FRONTDOOR, FrontDoor } from './mission-frontdoor.js';
 
 // ---- 72 Overtime: WORKS
 const OVERTIME = stub('overtime', 'Overtime', 82, { island: 'Overtime', sky: 'grindstone', hour: 'Gray noon', kind: 'strike', blurb: 'The shift\'s been in there for thirty hours. Somebody should clock them out.', from: [-13000, -9000] });
