@@ -217,6 +217,11 @@ F.was = -1; F.wood = false;
 /** round clumps of oak and beech in the fields besides: [x, z, r] */
 export const COPSES = (() => { const r = dice(4711), out = []; for (let k = 0; out.length < 70 && k < 4000; k++) { const x = -8800 + 28000 * r(), z = -9500 + 28500 * r(), q = 28 + 60 * r() * r(); if (outOf(x, z) < 6500 || shore(x, z) > -q - 60 || roadD(x, z) < q + 30 || railD(x, z) < q + 60 || VILLAGES.some(v => Math.hypot(v.x - x, v.z - z) < v.r + 150 + q) || (x > -5700 && x < 4700 && z < -5000) || Math.hypot(x - 5200, z - 5400) < 1900 || (x < FLATS.x1 && z > FLATS.z0 && r() < 0.8)) continue; if (out.some(o => Math.hypot(o[0] - x, o[1] - z) < 700)) continue; out.push([x, z, q]); } return out; })();
 
+/** what has been cut out of the wood (71): the Common, a meadow with an arrow in it, and the Long Ride, a straight way between the trees from there to the edge of the fields, wide enough to fly in */
+export const COMMON = { name: 'the Common', x: -12300, z: 1500, r: 390 }, RIDE = { name: 'the Long Ride', x0: -12300, z0: 1500, x1: -9600, z1: 1225, half: 82 };
+/** how much of the wood is gone there: 0 to 1 */
+export const cleared = (x, z) => { if (x < -12900 || x > -9200 || z < 900 || z > 2100) return 0; const w = 14 * noise(x / 60, z / 60); return Math.max(smooth(COMMON.r + 14, COMMON.r - 10, Math.hypot(x - COMMON.x, z - COMMON.z) + 2 * w), smooth(RIDE.half + 12, RIDE.half - 8, seg(x, z, RIDE.x0, RIDE.z0, RIDE.x1, RIDE.z1) + w)); };
+
 // ---- is a place taken? What stands, runs or flows there, `pad` metres round it: null, or its name
 export function taken(x, z, pad = 0) {
   if (shore(x, z) > -pad) return 'water'; if (railD(x, z) < 12 + pad) return 'rail'; if (roadD(x, z) < 11 + pad) return 'road'; for (const v of VILLAGES) if (Math.hypot(v.x - x, v.z - z) < v.r + pad) return 'village'; if (outOf(x, z) < 6000 + pad) return 'city';
