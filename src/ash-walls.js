@@ -11,12 +11,12 @@ void main() {
 const FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime, uThick; varying vec4 vAsh; varying vec3 vCol, vAir1; varying float vLeft1, vSeen, vFlash, vFar;
 void main() {
-  if (vSeen < 0.01) discard; float l = vAsh.x, u = vAsh.y, s = vAsh.z; vec2 q = vec2(l, u * 2100.0);
-  float big = textureLod(uNoise, q / vec2(1500.0, 1150.0) + vec2(s * 3.1, uTime * 0.0021), 2.0).r, mid = textureLod(uNoise, q / vec2(430.0, 620.0) + vec2(s * 7.7, uTime * 0.013), 1.5).g, fall = textureLod(uNoise, q / vec2(88.0, 900.0) + vec2(s * 5.3 + 0.02 * u, uTime * 0.045), 1.0).r;
+  if (vSeen < 0.01) discard; float l = vAsh.x, u = vAsh.y, s = vAsh.z; vec2 q = vec2(l + u * 640.0, u * 2100.0);      // (it leans the way the wind goes)
+  float big = textureLod(uNoise, q / vec2(1500.0, 1150.0) + vec2(s * 3.1, uTime * 0.0021), 2.0).r, mid = textureLod(uNoise, q / vec2(430.0, 620.0) + vec2(s * 7.7, uTime * 0.013), 1.5).g, fall = textureLod(uNoise, q / vec2(310.0, 3400.0) + vec2(s * 5.3, uTime * 0.030), 1.5).r;
   if (s > 1.5) {          // (the dark of it lying on the water before it)
     float a = smoothstep(1.0, 0.0, abs(u)) * smoothstep(0.0, 600.0, vAsh.w) * uThick * 0.62 * smoothstep(9000.0, 5000.0, vFar) * (0.75 + 0.5 * textureLod(uNoise, vec2(l, u * 700.0) / 330.0, 1.5).r); if (a < 0.008) discard; gl_FragColor = vec4(mix(vAir1 * 0.62, vec3(0.012, 0.010, 0.010) * vCol, vLeft1) * a, a); return; }
-  float end = smoothstep(0.0, 520.0, vAsh.w + 620.0 * (mid - 0.5)), thick = 0.52 * big + 0.36 * mid + 0.22 * fall, a = (0.30 + 0.70 * smoothstep(0.40, 0.64, thick + 0.05 * smoothstep(0.55, 0.05, u))) * end * smoothstep(0.98, 0.42, u + 0.55 * (big - 0.5) + 0.25 * (mid - 0.5)) * smoothstep(-0.01, 0.075, u + 0.09 * (mid - 0.5) + 0.05 * (fall - 0.5)) * vSeen * uThick * 0.62; if (a < 0.008) discard;
-  vec3 col = vec3(0.036, 0.031, 0.029) * (0.45 + 0.8 * mid + 0.75 * u) * vCol + vec3(0.62, 0.66, 0.95) * vFlash * (0.25 + 1.2 * mid * mid) * 1.6; gl_FragColor = vec4(mix(vAir1 * 0.62, col, vLeft1) * a, a);
+  float end = smoothstep(0.0, 520.0, vAsh.w + 620.0 * (mid - 0.5)), thick = 0.52 * big + 0.36 * mid + 0.22 * fall, a = (0.30 + 0.70 * smoothstep(0.40, 0.64, thick + 0.05 * smoothstep(0.55, 0.05, u))) * end * smoothstep(0.98, 0.42, u + 0.55 * (big - 0.5) + 0.25 * (mid - 0.5)) * smoothstep(-0.004, 0.016, u) * mix(0.42, 1.0, smoothstep(0.0, 0.34, u + 0.20 * (big - 0.5) + 0.16 * (fall - 0.5))) * vSeen * uThick * 0.62; if (a < 0.008) discard;
+  vec3 col = vec3(0.030, 0.027, 0.026) * (0.45 + 0.6 * mid + 0.4 * fall + 0.75 * u) * vCol + vec3(0.62, 0.66, 0.95) * vFlash * (0.25 + 1.2 * mid * mid) * 1.6; gl_FragColor = vec4(mix(vAir1 * 0.62, col, vLeft1) * a, a);
 }`;
 export class AshWalls {
   constructor(kit) { this.kit = kit; this.k = 1; this.now = 0; this.bolt = null; this.mesh = null; kit.each((camera, time, dt) => { if (!this.mesh) return; this.now += (this.k - this.now) * Math.min(1, dt * 0.7); this.mesh.visible = this.now > 0.01; const u = this.mesh.material.uniforms; u.uThick.value = this.now; u.uHaze9.value += ((this.clear9 ?? 0.45) - u.uHaze9.value) * Math.min(1, dt * 4); const b = u.uBolt.value; b.w = Math.max(0, b.w - dt * 3.4) * (b.w > 0.3 && Math.random() < 0.18 ? 0.55 : 1); }); }
