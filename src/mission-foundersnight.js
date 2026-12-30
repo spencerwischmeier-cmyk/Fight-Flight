@@ -50,10 +50,11 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3
 const PAIRS = [[RED, GOLD], [BLUE, WHITE], [GREEN, GOLD], [VIOLET, ROSE], [CYAN, WHITE], [ROSE, GOLD], [AMBER, RED], [GOLD, WHITE], [BLUE, ROSE], [GREEN, VIOLET]], SMALL = ['peony', 'ring', 'crackle', 'palm', 'chrys', 'strobe', 'peony', 'mine'], one = L => L[Math.floor(Math.random() * L.length)];
 export class Founders extends Halcyon {
   constructor(...a) {
-    super(...a); const w = this.was; this.K = this.m.show; this.F = this.thing('fireworks') ?? new Fireworks(); this.mineF = !this.thing('fireworks'); this.F.clear(); this.F.barges = true; this.hush.off = true; this.men = []; this.litHits = w?.litHits ?? 0; this.hits = w?.hits ?? 0; this.flashT = -99; this.beat = 5; this.smallT = 1; this.count = 0; this.dive1 = 14;
+    super(...a); const w = this.was; this.K = this.m.show; this.F = this.thing('fireworks') ?? new Fireworks(); this.mineF = !this.thing('fireworks'); this.F.clear(); this.hush.off = true; this.men = []; this.litHits = w?.litHits ?? 0; this.hits = w?.hits ?? 0; this.flashT = -99; this.beat = 5; this.smallT = 1; this.count = 0; this.dive1 = 14;
     this.barges = BARGES.map(([x, z], i) => ({ i, x, z, lit: !(w?.out ?? []).includes(i) })); this.fly = (C, e, dt) => this._drone(e, dt); this.owl = (C, e, dt) => this._bomber(e, dt); this.off1 = this.F.on((what, s) => { if (what === 'burst' && s.tag === 'beat') this._opens(s); }); this._lamps();
+    { const S = this.thing('boats'); if (S?.put) this.hulls = this.barges.map(b => S.put('barge', { x: b.x, z: b.z, h: Math.PI / 2, v: 0 })); }
   }
-  _lamps() { this.F.litBarges = this.barges.map(b => b.lit); }
+  _lamps() { this.barges.forEach((b, i) => { const h = this.hulls?.[i]; if (h) h.dark = !b.lit; }); }
   begin(n) {
     for (const r of this.men) if (r.e.alive && !r.dead) this.C.remove?.(r.e); this.men.length = 0; this.over = 0; this.idle = 0; this.beat = n === 2 ? 3 : 4; this.sent = 0; this.wave = 0; this.waveT = n === 1 ? 1 : 0; this.dive1 = n === 0 ? 26 : 15;
     if (n === 0) { this.after3(2.5, () => { for (let i = 0; i < 3; i++) this._send(i); }); this.after3(5.2, () => this.once('t73Hello', 7, 0, 6)); this.after3(10.5, () => { this.once('a73Big', 7, 0, 6); this.tell.toast('The big ones show you everybody', 'info'); }); this.after3(24, () => this.once('t73Beat', 6, 0, 7)); }
@@ -96,6 +97,7 @@ export class Founders extends Halcyon {
     const f = this.facts, C = this.C, P = C.player, F = this.F, K = this.K, hold = this.pick(K.hold), since = this.t - this.flashT, all = n === 0 ? 3 : 11; if (this.mineF) F.update(dt); this.idle += dt;
     // the beat, and what plays between two beats
     if ((this.beat -= dt) <= 0 && !this.won) { this.beat = this.pick(K.every) * (n === 2 ? 0.55 : 1) * (this.idle > 45 ? 0.8 : 1); this._great(); } if ((this.smallT -= dt) <= 0) { this.smallT = n === 2 ? 0.42 + 0.25 * Math.random() : 0.7 + 0.5 * Math.random(); this._small(); }
+    { const H = this.thing('heard'); if (H) H.hold = { crowd: clamp(1.2 - Math.max(0, this.map(P.pos, this._q9 ??= {}).z + 200) / 4200, 0.15, 0.9) }; }
     let left = 0; const near = this.pick(K.near) * (this.idle > 45 ? 1.6 : 1);
     for (const r of this.men) {
       if (r.dead) continue; const e = r.e; if (!e.alive) { r.dead = true; e.unseen = false; this._got(r, since < hold + 0.4); continue; } left++; if (e.hp < r.hp - 1) { r.hp = e.hp; r.lit = 2.5; this.idle = Math.min(this.idle, 10); } r.lit -= dt; const d = e.pos.distanceTo(P.pos);
@@ -133,6 +135,6 @@ export class Founders extends Halcyon {
   rows() { const lit = this.barges.filter(b => b.lit).length; return [...(this.litHits ? [['Hits in the light', String(this.litHits), this.litHits * 300]] : []), ['Barges still lit', `${lit} of 8`, lit * 250], ...(this.lightBomber ? [['The bomber, in the light', 'Yes', 800]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), litHits: this.litHits, hits: this.hits, out: this.barges.filter(b => !b.lit).map(b => b.i) }; }
   tellTest() { return `beat ${this.beat.toFixed(1)} lit ${this.barges.filter(b => b.lit).length} sent ${this.sent} ${this.men.filter(r => !r.dead).map(r => `${r.big ? 'BIG' : r.flown ? 'jet' : 'dr'}${r.e.unseen ? '-' : '+'}${r.state[0]} ${Math.round(r.e.pos.y)}m ${Math.round(r.e.hp)}hp ${Math.round(r.e.dist)}`).join(', ')} light ${this.litHits}/${this.hits}`; }
-  release() { this.off1?.(); for (const r of this.men) { r.e.unseen = false; if (!r.dead && r.e.alive) this.C.remove?.(r.e); } this.F.barges = false; if (this.mineF) this.F.clear(); super.release(); this.men.length = 0; }
+  release() { this.off1?.(); for (const r of this.men) { r.e.unseen = false; if (!r.dead && r.e.alive) this.C.remove?.(r.e); } { const S = this.thing('boats'); for (const h of this.hulls ?? []) { h.show = false; S?.drop?.(h); } const H = this.thing('heard'); if (H) H.hold = null; } if (this.mineF) this.F.clear(); super.release(); this.men.length = 0; }
 }
 

@@ -238,10 +238,10 @@ Object.assign(LINES_SEVEN, {
 // ======================================================================== 78: Candlepower (LAMPS)
 Object.assign(LINES_SEVEN, {
   a78Brief1: a('Halcyon\'s dark, Ember One. All of it. Four million people, and not one lamp.', 'quiet'),
-  v78Brief2: v('One voice is still on the air: Dispatch, on a battery, up in the Spire. They\'re going there.'),
+  v78Brief2: v('One voice is still on the air. Dispatch carried a battery up the Spire, by the stairs. They\'re going there.'),
   a78Brief3: a('You\'ll have no radar, no lock, and no lights. Just the gun and your eyes.'),
   a78Go: a('No radar. No lock. From here on you\'re on your own, Ember One.', 'low'),
-  t78Hello: t('Evening, hon. Dispatch. I\'ve got a battery, a thermos, and a really good view of nothing.'),
+  t78Hello: t('Evening, hon. Dispatch. Two thousand steps, one battery, one thermos, and a great view of nothing.'),
   w78Dark: w('I can see stars. I\'ve never seen stars over a city.', 'hushed'),
   t78Shot: t('That\'s my window. Somebody\'s shooting at my window.', 'indignant, a little scared'),
   w78Roof: w('There\'s a light. Somebody\'s on a roof with a flashlight. They\'re pointing it at him!', 'disbelieving'),

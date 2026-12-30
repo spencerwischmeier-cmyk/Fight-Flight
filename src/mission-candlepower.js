@@ -105,6 +105,8 @@ export class Candlepower extends Halcyon {
     // the lights go where they were told to
     this.kNow += clamp(this.kTo - this.kNow, -this.kV * dt, this.kV * dt); this.rNow += clamp(this.rTo - this.rNow, -this.rV * dt, this.rV * dt); L.k = this.kNow; S.r = this.rNow; L.update(dt, this._mid());
     for (const r of this.men) { if (r.dead) continue; const e = r.e; if (!e.alive) { r.dead = true; this._got(r, (r.shone ?? 0) > 0.35); continue; } if (r.home) { if (e.dist > 6000) { r.dead = true; C.remove?.(e); } continue; } r.shone = e.shone; left++; if (r.hunts) this._hunter(r); }
+    // (nobody down for a good while: Ember Two takes one of those the lamps are on)
+    this.idle = (this.idle ?? 0) + dt; if ((n === 1 || n === 3) && this.idle > this.pick({ easy: 32, normal: 45, hard: 75 })) { const r = this.men.find(q => !q.dead && !q.home && q.e.alive && (q.e.shone ?? 0) > 0.5 && q.e !== C.target) ?? this.men.find(q => !q.dead && !q.home && q.e.alive); if (r) { this.idle = 0; C._kill?.(r.e, 'missile', this.two ??= { name: 'Ember Two', friend: true, kills: 0, alive: true, pos: P.pos }); } }
     if (!this.won) L.follow(this._list()); const m = this.pick(this.K.many);
     if (n === 0) { f.total = 2; f.done = this.men.length ? 2 - left : 0; f.complete = this.men.length > 1 && left === 0; if (this.first1 && this.men.some(r => (r.e.shone ?? 0) > 0.5)) this.once('a78Lock', 8, 0.4, 6); }
     if (n === 1) {
@@ -121,7 +123,7 @@ export class Candlepower extends Halcyon {
   _mid() { const M = this.mid0 ??= { x: 0, z: 0 }; M.x = this.goal.x - this.mid[0]; M.z = this.goal.z - this.mid[1]; return M; }
   _list() { const L = this.list9 ??= []; L.length = 0; for (const r of this.men) if (!r.dead && !r.home && r.e.alive && L.length < 6) L.push(r.e); return L; }
   _got(r, light) {
-    if (light) this.litHits++; this.tell.boom?.(this.C.player.pos, light ? 0.7 : 0.4, 'crowdCheer'); if (light && this.litHits === 1) this.once('w78Got', 7, 0.8, 7); else if (this.litHits === 4) this.once('t78Roofs', 6, 0.8, 8);
+    this.idle = 0; if (light) this.litHits++; this.tell.boom?.(this.C.player.pos, light ? 0.7 : 0.4, 'crowdCheer'); if (light && this.litHits === 1) this.once('w78Got', 7, 0.8, 7); else if (this.litHits === 4) this.once('t78Roofs', 6, 0.8, 8);
   }
   points(put, n) { if (n < 0) return; const q = this.world(SPIRE.x, SPIRE.z, 905, _v); put(q.x, q.y, q.z, 'Dispatch'); }
   // (her mark stays, whatever the dark says: it's the one lamp left. Beside it how strong she still comes in)
