@@ -26,6 +26,8 @@ export const RUSHHOUR = {
   lives: 4, par: 270, ranks: { S: 9000, A: 7600, B: 5600, easy: { S: 8000, A: 6600, B: 4800 }, hard: { S: 11000, A: 9400, B: 6800 } },
   hints: { down: 'Hold the brake before every corner. And stay below the roofs.' },
   goal: { island: 'The Rond', reach: 9000 },
+  // (the Morrow lies out in the bay, and the act begins on her catapult. Slow: ten minutes from now she still has water before the Long One)
+  ship: { ...O(-1720, 7750), toward: O(-1500, -3000), speed: 4 }, from: 'carrier', home: 'carrier',
   start: { at: { ...B(-1700, 6900, 150), toward: O(-1500, -3000) } },
   words: {}, calls: { win: 'a71Win' },
   phases: [

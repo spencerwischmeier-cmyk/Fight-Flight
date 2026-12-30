@@ -153,7 +153,7 @@ const ways = tiles(ways => { for (const r of ROADS) { const n = Math.ceil(r.long
 export function roadD(x, z) { const L = ways.at(x, z); let m = 400, was = null; if (L) for (let i = 0; i < L.length; i++) { const r = L[i]; if (r === was) continue; was = r; const d = seg(x, z, r.x0, r.z0, r.x1, r.z1); if (d < m) { m = d; roadD.of = r; } } if (m < 400) { const r = roadD.of; roadD.side = (x - r.x0) * (r.z1 - r.z0) - (z - r.z0) * (r.x1 - r.x0) > 0 ? 1 : -1; } return m; } roadD.of = null; roadD.side = 1;
 
 // ---- airfields. heading: as in the game (0 north, turning left: 90 is west)
-export const BASE = { name: 'Halfpenny Field', x: -10400, z: 7600, heading: 90, length: 3000 };
+export const BASE = { name: 'Halfpenny Field', x: -10400, z: 7600, heading: Math.PI, length: 3000 };      // (heading: radians, as every airfield's, and so that the halls lie at -v (src/base.js). It said 90, meaning degrees: the take-off and the landing ran slantwise over the fields)
 export const PARADE = { name: 'Parade Field', who: 'works', x: 5200, z: 5400, heading: 60, length: 2600, wide: 46, a: Math.PI / 6, box: { w: 1500, d: 420 } };      // (its runway lies along a; hangars, tower and the row of aircraft on its south-west side, v 90 to 400)
 export const FLATS = { name: 'the Flats', x: -2750, z: 15250, x0: -8000, z0: 11500, x1: 2500, z1: 19000 };
 export const MAST = { name: 'the Mast', who: 'works', x: -1500, z: -14500, high: 480 };
