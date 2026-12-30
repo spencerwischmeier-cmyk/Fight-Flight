@@ -35,8 +35,7 @@ const Curtain = Stub;
 import { DRYLIGHTNING, DryLightning } from './mission-drylightning.js';
 
 // ---- 59 Falling Weather: FORGE
-const FALLING = stub('falling-weather', 'Falling Weather', 69, { island: 'The Hearth', place: 'Over the Morrow', sky: 'dusk', hour: 'Sunset, through ash', kind: 'defence', blurb: 'Rocks as big as houses, and all of them are meant for the Morrow.', from: [-2000, 9000] });
-const Falling = Stub;
+import { FALLING, Falling } from './mission-fallingweather.js';
 
 // ---- 60 The Bellows: FORGE
 import { BELLOWS, Sixty as Bellows } from './mission-bellows.js';
