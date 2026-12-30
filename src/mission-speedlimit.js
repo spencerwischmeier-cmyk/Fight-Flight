@@ -23,7 +23,7 @@ export const SPEEDLIMIT = {
   brief: ['a75Brief1', 'a75Brief2', 't75Brief3'],
   expect: 'Follow the arrows. When they turn red you\'re too fast for the next bend, so brake. Fly close to walls and under bridges: it fills the slipstream bar, and that\'s free speed.',
   suits: { by: 'turn', text: 'One that turns well. Top speed won\'t help you at the Spire.' },
-  lives: 4, par: 300, ranks: { S: 9000, A: 8200, B: 6000, easy: { S: 7400, A: 6600, B: 5000 }, hard: { S: 10900, A: 9000, B: 6400 } },
+  lives: 4, par: 300, ranks: { S: 8800, A: 8100, B: 6000, easy: { S: 7400, A: 6600, B: 5000 }, hard: { S: 10900, A: 9000, B: 6400 } },
   hints: { down: 'Brake before the bend, not in it. Red arrows mean you\'re too fast.' },
   goal: { island: 'The Rond', reach: 9000 },
   start: { at: { ...G(START[0], START[1]), y: 95, toward: G(-1500, -700) } },
@@ -101,7 +101,7 @@ export class SpeedLimit extends Halcyon {
   // what is said along the way
   _news(name, v) {
     const two = this.gi > R.gates.length; const speeding = v > 60; if (speeding && this.gi % 2 === 0) this.tickets++;
-    if (!two) { if (name === 'Start') return; if (this.gi === 2) this.once('t75Corner', 7, 0, 8); if (name === 'Cross Street') this.once('t75Bridge', 6, 0, 8); if (name === 'First Bridge') this.once('t75Ticket1', 5, 1.5, 7); if (name === 'The Long One') this.once('t75Ticket2', 5, 1, 7); if (name === 'Back under') this.once('w75Close', 4, 0, 7); }
+    if (!two) { if (name === 'Start') return; if (this.gi === 2 && this.talkT < 2.5) this.once('t75Corner', 7, 0, 5); if (name === 'Cross Street') this.once('t75Bridge', 6, 0, 8); if (name === 'First Bridge') this.once('t75Ticket1', 5, 1.5, 7); if (name === 'The Long One') this.once('t75Ticket2', 5, 1, 7); if (name === 'Back under') this.once('w75Close', 4, 0, 7); }
     else { if (name === 'Cross Street') this.once('t75Half', 8, 0, 7); if (name === 'First Bridge') this.once('t75Ticket3', 5, 1.5, 7); if (name === 'Round the tower') this.once('t75Ticket4', 5, 0, 7); if (name === 'The Wheel') this.once('j75Last', 7, 0, 6); }
   }
   // the drawbridge: up for lap one, on its way down for lap two
