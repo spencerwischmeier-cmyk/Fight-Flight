@@ -148,7 +148,7 @@ const WORDS = /* glsl */`
 `;
 const LIGHT = /* glsl */`
   // (the game lights its nights far more than a night does, so that hills can be flown by. A town is lit by its lamps: the rest of that light is taken off its streets)
-  if (night9 > 0.0) col = col * mix(1.0, 0.16, night9 * smoothstep(0.0, 0.3, max(w.y, 0.45))) + (alb * irr9 * 2.6 + glow9 * 1.7) * uCityLamp;
+  if (night9 > 0.0) col = col * mix(1.0, mix(0.8, 0.45, lit9), night9 * smoothstep(0.0, 0.3, w.y)) + (alb * irr9 * 2.6 + glow9 * 1.7) * uCityLamp;
 `;
 export const groundOf = () => ({
   ground,

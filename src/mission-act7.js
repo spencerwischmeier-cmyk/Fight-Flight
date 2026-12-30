@@ -15,8 +15,7 @@ import { RUSHHOUR, RushHour } from './mission-rushhour.js';
 import { CLEANERS, Cleaners } from './mission-windowcleaners.js';
 
 // ---- 63 Founders' Night: LAMPS
-const FOUNDERS = stub('founders-night', 'Founders\' Night', 73, { island: 'Halcyon Bay', sky: 'festival', hour: 'A warm night', kind: 'defence', blurb: 'A million people, eight barges of fireworks, and something black in between.' });
-const Founders = Stub;
+import { FOUNDERS, Founders } from './mission-foundersnight.js';
 
 // ---- 64 The Extension Cord: LAND
 const CORD = stub('extension-cord', 'The Extension Cord', 74, { island: 'Mercy Hill', sky: 'downpour', hour: 'Evening, pouring', kind: 'escort', blurb: 'Four hundred beds, five minutes of battery, and two miles of cable.' });
@@ -34,8 +33,7 @@ const TIMBER = stub('timber', 'Timber', 77, { island: 'One Charter Place', sky: 
 const Timber = Stub;
 
 // ---- 68 Candlepower: LAMPS
-const CANDLEPOWER = stub('candlepower', 'Candlepower', 78, { island: 'The Rond', place: 'The dark city', sky: 'candlepower', hour: 'Night, no lights', kind: 'duel', blurb: 'No radar, no lock, no lights. Then somebody finds a flashlight.' });
-const Candlepower = Stub;
+import { CANDLEPOWER, Candlepower } from './mission-candlepower.js';
 
 // ---- 69 Wide Load: WORKS
 const WIDELOAD = stub('wide-load', 'Wide Load', 79, { island: 'Founders\' Landing', place: 'The Lull', sky: 'seafog', hour: 'Morning fog', kind: 'escort', blurb: 'A carrier, a river, and six bridges that weren\'t built for it.' });
