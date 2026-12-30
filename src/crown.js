@@ -36,8 +36,8 @@ export const LOOKS = 6, FALLS = 25, JARS_GO = 1.9, HUSH_V = 330, HUSHED = 4.0, B
 const part = (k, id, o) => ({ ...BIG[k], id: 'crown-' + id, worth: 0, gunRange: 0, flakRange: 0, mslRange: 0, mslMin: 0, ...o });
 export const KINDS = {
   launcher: part('launcher', 'needle', { name: 'Needle', many: 'Needles', tag: 'NEEDLE', armour: 165, score: 500, radius: 38, blast: 2.2 }),
-  engine: part('engine', 'lens', { name: 'Lens', many: 'lenses', tag: 'LENS', armour: 125, score: 450, radius: 34, blast: 3 }),
-  core: part('core', 'lids', { name: 'Counting Room', many: 'rooms', tag: 'THE LIDS', armour: 880, score: 3000, radius: 84, blast: 2 }),
+  engine: part('engine', 'lens', { name: 'Lens', many: 'lenses', tag: 'LENS', armour: 112, score: 450, radius: 34, blast: 3 }),
+  core: part('core', 'lids', { name: 'Counting Room', many: 'rooms', tag: 'THE LIDS', armour: 820, score: 3000, radius: 84, blast: 2 }),
 };
 const SHUT = { launcher: { ...KINDS.launcher, tag: 'NEEDLE, COMING DOWN' }, engine: { ...KINDS.engine, tag: 'LENS, DARK' }, core: { ...KINDS.core, tag: 'IT\'S SHUT' } };
 // what is said about it and by it: [who, the words, how] (tools/crownlines.mjs writes them out for the voices)
@@ -70,7 +70,7 @@ export const CROWN = {
   name: NAME, news: 'crown', stage: null, scale: 1, loop: 'crownLoop', parts: PARTS, core: CORE, kinds: KINDS, lines: CROWN_LINES, solid, opens: 1e9, guns: { easy: 0, normal: 0, hard: 0 }, pay: 2400, reach: 1130, muzzle: [42, 4.2], falls: FALLS,
   say: { found: `${NAME}: take it apart`, open: 'The Counting Room is open', falls: 'Everything\'s gone dark', down: `${NAME} is gone`, bare: 'SHOOT THE LIDS OFF' }, make: (far, many, C) => new Look(far, C), rows: null, beams: null,
 };
-const LENS = { easy: { held: 1.6, on: 3, secs: 6.5, turn: 0.12, dmg: 0.7 }, normal: { held: 2.2, on: 4, secs: 6.5, turn: 0.16, dmg: 0.9 }, hard: { held: 2.6, on: 4, secs: 6.0, turn: 0.20, dmg: 1.5 } }, WARM = 1.5;          // (how many shine at once, for how long, how quick they turn after him, what they take every quarter of a second, after how many seconds on him one blinks; seconds from the first glimmer till they hurt)
+const LENS = { easy: { held: 1.6, on: 3, secs: 6.5, turn: 0.12, dmg: 0.5 }, normal: { held: 2.0, on: 4, secs: 6.5, turn: 0.15, dmg: 0.6 }, hard: { held: 2.4, on: 4, secs: 6.0, turn: 0.19, dmg: 1.0 } }, WARM = 1.5;          // (how many shine at once, for how long, how quick they turn after him, what they take every quarter of a second, after how many seconds on him one blinks; seconds from the first glimmer till they hurt)
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _1 = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0), COLD = [0.55, 0.78, 1.1], SEEK = [0.72, 0.88, 1.1], NEEDLE_L = [0, -NEEDLE.joint, 0], VIAL = [0, -126, 0];
 
 // (what src/fortress.js asks of a ship's look; the meshes themselves are shared with what hangs over the city: src/crown-far.js)
