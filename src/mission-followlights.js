@@ -3,6 +3,7 @@
 // their engines choke. Theirs come for the lamps too: while he's off after them the boats hold their heading, but only so long. Then the lightning puts out the third one's instruments, and he goes into the ash to find her by her flares. And at
 // the end they come out of the black wall into a blue noon, all at once.   `FollowLights` runs it. No page in it: it runs in Node.
 import * as THREE from 'three';
+import { headLamps } from './follow-lamps.js';
 import { Holm, at, p2, me, pal, foe, clamp, rnd, smooth } from './mission-holm.js';
 
 const G = at('Greyling');
@@ -211,7 +212,7 @@ export class FollowLights extends Holm {
   _eye() { const P = this.C.player, l = Math.hypot(P.fwd.x, P.fwd.z) || 1, x = P.fwd.x / l, z = P.fwd.z / l; this.eye9.set(P.pos.x + x * 46 - z * 13, P.pos.y - 5, P.pos.z + z * 46 + x * 13); this.eyeAt.set(P.pos.x - x * 120 + z * 10, P.pos.y + 13, P.pos.z - z * 120 - x * 10); if (this.film?.film?.eye) this.film.film.eye.copy(this.eye9); }
   // the beams: two before him, one before each of theirs (only where there is a picture: src/follow-lamps.js)
   _beams() {
-    if (typeof globalThis.innerWidth !== 'number') return; if (this.beams === undefined) { this.beams = null; import('./follow-lamps.js').then(m => { if (!this.over9) this.beams = m.headLamps(this.C.jet, 5); }, e => console.warn('No beams:', e.message)); } const L = this.beams; if (!L) return;
+    if (typeof globalThis.innerWidth !== 'number') return; if (this.beams === undefined) this.beams = this.over9 ? null : headLamps(this.C.jet, 5); const L = this.beams; if (!L) return;
     const P = this.C.player, k = this.lit ? Math.max(0, 1 - this.lit.t / 1.5) : 1; L.start(); if (!P.dead) for (const s of [-1, 1]) L.put(P.pos, P.fwd, 3, s * 2.4, -0.4, 620, 52); for (const b of this.boats) if (b && b.lamp && b.f && b.state !== 'down') L.put(b.f.pos, b.f.fwd, 13, 0, -0.5, 240, 26, 0.08); L.end(this.beamK * k);
   }
   get beamK() { return 0.9; }
