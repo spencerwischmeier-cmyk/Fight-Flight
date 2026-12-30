@@ -66,9 +66,9 @@ export class Cleaners extends Halcyon {
       const put = this.stand(list.map(c => ({ kind: 'gun', as: 'light', ...this._at(c, 4), y: c.y, even: true, k: { ...CLIMBER, armour: this.pick({ easy: 42, normal: 60, hard: 80 }), radius: this.pick({ easy: 25, normal: 20, hard: 17 }), gunRange: n ? 1250 : 0 } })));
       put.forEach((r, k) => { const c = { ...list[k], r, s: rnd(0.35) * list[k].w.half, state: 'climb', dead: 0, walked: 0, from: list[k].y, top: 0, turnTo: 0, guns: n > 0 }; r.c = c; r.e.quat?.setFromUnitVectors?.(UP, _n.set(-c.w.nx, 0, -c.w.nz)); this.climbers.push(c); this._place(c); });
       this.wingT = this.pick({ easy: 16, normal: 25, hard: 42 });
-      if (n === 0) { this.after3(7, () => this.once('a72Lock', 6, 0, 7)); this.after3(16, () => this.once('a72Under', 6, 0, 8)); this.after3(34, () => this.once('b72Hello', 5, 0, 8)); }
+      if (n === 0) { this.after3(6, () => this.once('a72Under', 7, 0, 9)); this.after3(13, () => this.once('a72Lock', 6, 0, 12)); this.after3(34, () => this.once('b72Hello', 5, 0, 8)); }
       if (n === 1) { this.after3(12, () => this.once('t72Order', 4, 0, 8)); this.after3(40, () => this.once('v72Needle', 5, 0, 8)); }
-      if (n === 2) { this.after3(9, () => this.once('w72Dizzy', 4, 0, 6)); if (this.level !== 'easy') this.after3(26, () => { this.come(this.level === 'hard' ? 3 : 2, 'drone', 1200, 1900, 900, { x: -4200, z: 200 }, { hold: 6, gap: 90 }); this.once('a72Drones', 7, 0, 6); }); }
+      if (n === 2) { this.after3(9, () => this.once('w72Dizzy', 4, 0, 14)); if (this.level !== 'easy') this.after3(26, () => { this.come(this.level === 'hard' ? 3 : 2, 'drone', 1200, 1900, 900, { x: -4200, z: 200 }, { hold: 6, gap: 90 }); this.once('a72Drones', 7, 0, 6); }); }
     } else this._bigOne();
   }
   _at(c, out) { const w = c.w, s = c.s ?? 0; return A(w.x + w.nx * out - w.nz * s, w.z + w.nz * out + w.nx * s); }
@@ -112,7 +112,7 @@ export class Cleaners extends Halcyon {
   _hang(c) {
     const P = this.C.player; c.state = 'dead'; c.dead = 0; c.smoke = 7; c.r.dead = true; const his = this.byWing !== c; if (his) this.killed++; else this.winged = (this.winged ?? 0) + 1; this.done12.add(c.i); this.hung.push([c.i, Math.round(c.y), Math.round(c.s)]); const steep = his && P.fwd.y > 0.55; if (steep) this.under++;
     this.tell.boom?.(c.r.e.pos, 1, 'crawlerFalls'); for (let i = 0; i < 9; i++) this.C._spawn?.('glint', c.r.e.pos, c.w.nx * 16 + rnd(18), 6 + rnd(12), c.w.nz * 16 + rnd(18), 2.4, 0.7, 0.4);
-    if (steep) this.tell.toast(this.under === 1 ? 'Straight up the wall!' : 'Straight up!', 'good'); if (his && this.killed === 1) { this.after3(1.6, () => this.once('t72First', 7, 0, 7)); this.after3(7.5, () => this.once('a72Leave', 6, 0, 7)); } else if (his && this.killed === 4) this.once('w72Up', 5, 0.6, 6); else if (his && this.killed === 6) this.once('t72Desk', 4, 1, 8); else if (his && this.killed === 8) this.once('e72Run', 5, 0.8, 6);
+    if (steep) this.tell.toast(this.under === 1 ? 'Straight up the wall!' : 'Straight up!', 'good'); if (his && this.killed === 1) { this.after3(1.6, () => this.once('t72First', 7, 0, 7)); this.after3(7.5, () => this.once('a72Leave', 6, 0, 7)); } else if (his && this.killed === 4) this.once('w72Up', 5, 0.6, 6); else if (his && this.killed === 6) this.once('t72Desk', 4, 8, 16); else if (his && this.killed === 8) this.once('e72Run', 5, 0.8, 6);
   }
   // Up a wall: within a hundred and thirty metres of the face of a climber that lives (or of the Spire), climbing, the nose is drawn along it, some thirty-five metres off the glass; and flying straight at it with the stick pulled, he's helped up in time
   _ride(dt) {

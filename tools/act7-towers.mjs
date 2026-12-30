@@ -1,4 +1,5 @@
 // The stand-ins for TOWERS' two missions of the seventh act: 62 Window Cleaners, 67 Timber (tools/act7pilots.mjs asks for `pilots`).
+import { riverX } from '../src/areas/city-plan.js';
 export function pilots(T) {
   const { f, P, inp, clamp, wrap, toward, skill, game, s1 } = T, M = () => game.missions, J = () => M().job, stick = () => skill().stick;
   const flat = (x, z) => Math.hypot(wrap(x - P.x), wrap(z - P.z));
@@ -42,7 +43,7 @@ export function pilots(T) {
     const { fire } = T, near = l => { T.pick?.(l); return l; };
     if (run.phase === 0) { const g = j.guns.filter(r => !r.dead); if (jet && !g.length) { T.dog(jet); T.hills(); return; } const r = g[0]; if (!r) { T.mark(); return; } near(r.e); shot({ x: r.e.pos.x, y: r.e.pos.y, z: r.e.pos.z, id: 'g' + r.i }, r.i < 2 ? 0.25 : -0.9, r.i < 2 ? -0.97 : 0.44); return; }
     if (run.phase < 3) { const l = j.K.filter(c => !!c.bay === (run.phase === 1) && !c.out && c.panel), c = (how === 'wrong' ? l.find(c => c.x > 0) : l.find(c => c.x < 0)) ?? l[0]; if (!c) { T.mark(); return; } const e = c.panel.dead ? c.column.e : c.panel.e; near(e); shot({ x: e.pos.x, y: e.pos.y, z: e.pos.z, id: 'k' + c.i }, run.phase === 1 ? c.x * 0.5 : c.x * 0.96, run.phase === 1 ? 0.87 : c.x < 0 ? 0.28 : 0.20); return; }
-    const k = j.map(P, {}), z = k.z - 700, x = z > -2900 ? 1000 : z > -4200 ? 1200 : 1430, p = j.world(x, z, 0); toward({ x: p.x, y: 175, z: p.z }); inp.boost = how === 'lazy' ? 0 : 1; inp.brake = 0; safe(80);
+    const k = j.map(P, {}), z = k.z - 700, x = riverX(z), p = j.world(x, z, 0); toward({ x: p.x, y: 175, z: p.z }); inp.boost = how === 'lazy' ? 0 : 1; inp.brake = 0; safe(80);
   };
   return by;
 }
