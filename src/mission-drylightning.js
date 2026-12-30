@@ -39,7 +39,7 @@ export const DRYLIGHTNING = {
       start: { toast: 'He\'s gone down to the lava', say: 'v68Lava' },
     },
   ],
-  plan: () => ({ centre: p2(D(600, -2000)), span: 14000, aims: ['1.0', '1.1', '2.0'], lines: [
+  plan: () => ({ centre: p2(D(1100, -1000)), span: 16500, aims: ['0.0', '1.0', '2.0'], lines: [
     [{ t: 0.05, ...foe('ace', 3, 'Clinker', p2(D(-2600, -5200)), p2(D(900, -2200)), 1900), look: { at: p2(D(200, -2800)), d: 1.2, yaw: -30, pitch: 26 } }],
     [{ t: 0.05, ...me([p2(D(5600, 4600)), p2(D(2600, 600)), p2(D(600, -2200))], 1500), look: { at: p2(D(1800, -600)), d: 1.0, yaw: 24, pitch: 22 } }],
     [{ t: 0.05, side: 'goal', ring: { at: p2(D(900, -1700)), r: 700, name: 'The Red Burn' }, look: { at: p2(D(900, -1700)), d: 0.9, yaw: 60, pitch: 24 } }],

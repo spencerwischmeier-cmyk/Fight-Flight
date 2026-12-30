@@ -8,7 +8,7 @@ import { SEAM } from './areas/fire-lines.js';
 import { dress } from './clinker.js';
 
 const S = at('The Seam'), LEN = [0]; for (let i = 1; i < SEAM.length; i++) LEN.push(LEN[i - 1] + Math.hypot(SEAM[i][0] - SEAM[i - 1][0], SEAM[i][1] - SEAM[i - 1][1])); const LONG = LEN.at(-1);
-export const HIGH = 370, HALF = 100, THICK = 42;          // (metres of fire over the floor of the crack; half the width of a gap; half the thickness of the wall)
+export const HIGH = 400, HALF = 100, THICK = 42;          // (metres of fire over the floor of the crack; half the width of a gap; half the thickness of the wall)
 const FLOOR = 12, WARN = { easy: 3.4, normal: 3, hard: 2.6 }, STAY = { easy: 9.5, normal: 7.8, hard: 6.4 }, SHUT = 1.7;
 // a place on the crack, so many metres along; and what of a place in the air: how far along, how far off (over 0: on the side of the sea)
 export const seamAt = (s, out = {}) => { let i = 1; while (i < LEN.length - 1 && LEN[i] < s) i++; const a = SEAM[i - 1], b = SEAM[i], l = LEN[i] - LEN[i - 1], t = (s - LEN[i - 1]) / l; out.x = a[0] + (b[0] - a[0]) * t; out.z = a[1] + (b[1] - a[1]) * t; out.nx = -(b[1] - a[1]) / l; out.nz = (b[0] - a[0]) / l; return out; };
@@ -37,7 +37,7 @@ export const CURTAIN = {
     { goal: 'Through once more', plan: 'Once more through, for the last two', mood: 'boss', objective: { type: 'job' }, at: { ...S(-7900, -300), y: 460, toward: S(-8900, -3200) }, start: { toast: 'The last two are back there', say: 't67Restless' }, done: { toast: 'No more rockets' }, rest: 0.6 },
     { goal: 'Beat Clinker', plan: 'Clinker knows every gap. Beat them', mood: 'boss', objective: { type: 'job' }, at: { ...S(-9900, -5600), y: 800, toward: S(-8300, -2900) }, start: { toast: 'Clinker, out of the fire', say: 'c67Hi' }, done: { toast: 'They\'ve had enough' }, rest: 3.4 },
   ],
-  plan: () => ({ centre: [0, 0], span: 9800, aims: ['0.0', '0.0', '1.0', '1.1', '2.0', '2.1'], lines: [
+  plan: () => ({ centre: [0, 1300], span: 12400, aims: ['0.0', '1.0', '2.0', '1.1', '2.0', '2.1'], lines: [
     [{ t: 0, side: 'goal', ring: { at: p2(S(-8250, -2800)), r: 2700, name: 'The Seam' }, look: { at: p2(S(-8250, -2600)), d: 1.4, yaw: -24, pitch: 30 } }],
     [{ t: 0.05, ...me([p2(S(-9800, 3600)), p2(S(-9100, 0)), p2(S(-8250, -2800)), p2(S(-7500, -3500))], 420), look: { at: p2(S(-8000, -2700)), d: 0.9, yaw: 12, pitch: 26 } }, { t: 0.55, ...me([p2(S(-7300, -3600)), p2(S(-7500, -2300)), p2(S(-8500, -1600))], 420) }],
     [{ t: 0, side: 'foe', ring: { at: p2(S(-9150, -4830)), r: 420, name: 'Rocket trucks' }, look: { at: p2(S(-8700, -3900)), d: 0.95, yaw: 26, pitch: 30 } }, { t: 0.4, ...foe('fighter', 3, 'Clinker', p2(S(-6900, -5600)), p2(S(-8200, -2900)), 900) }],
@@ -108,7 +108,7 @@ export class Curtain extends Holm {
   _count(name) { const G = this.groups[name] ?? []; let n = 0; for (const r of G) if (r.kind === 'missile') { if (!r.dead && !r.e.alive) { r.dead = true; this.felled3++; } if (!r.dead) n++; } return n; }
   // what they fire at the beach, over the wall: a salvo now and then, a trail of light going up and over
   _salvos(dt, name) {
-    if ((this.salT = (this.salT ?? 3) - dt) <= 0) { this.salT = 5 + 3 * Math.random(); const r = (this.groups[name] ?? []).filter(r => r.kind === 'missile' && r.e.alive)[Math.random() < 0.5 ? 0 : 1]; if (r) { this.tell.boom?.(r.e.pos, 0.5, 'gunFar'); for (let i = 0; i < 3; i++) this.rockets.push({ p: new THREE.Vector3(r.e.pos.x + rnd(6), r.e.pos.y + 8, r.e.pos.z + rnd(6)), v: new THREE.Vector3(-0.25 * 230 + rnd(9), 185 + rnd(9), 0.97 * 150 + rnd(9)), t: -0.35 * i, s: 0 }); } }
+    if ((this.salT = (this.salT ?? 3) - dt) <= 0) { this.salT = 5 + 3 * Math.random(); const r = (this.groups[name] ?? []).filter(r => r.kind === 'missile' && r.e.alive)[Math.random() < 0.5 ? 0 : 1]; if (r) { this.tell.boom?.(r.e.pos, 0.5, 'rockets'); for (let i = 0; i < 3; i++) this.rockets.push({ p: new THREE.Vector3(r.e.pos.x + rnd(6), r.e.pos.y + 8, r.e.pos.z + rnd(6)), v: new THREE.Vector3(-0.25 * 230 + rnd(9), 185 + rnd(9), 0.97 * 150 + rnd(9)), t: -0.35 * i, s: 0 }); } }
     for (let i = this.rockets.length - 1; i >= 0; i--) { const q = this.rockets[i]; if ((q.t += dt) < 0) continue; q.v.y -= 22 * dt; q.p.addScaledVector(q.v, dt); if ((q.s -= dt) <= 0) { q.s = 0.055; this.C._spawn?.('fire', q.p, rnd(3), rnd(3), rnd(3), 0.5, 5, 2); if (q.t < 6) this.C._spawn?.('foam', q.p, rnd(2), rnd(2), rnd(2), 2.6, 4, 12); } if (q.t > 13 || q.p.y < 5) this.rockets.splice(i, 1); }
   }
 
@@ -122,7 +122,7 @@ export class Curtain extends Holm {
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player; this._wall(dt); this._meets(dt); this._salvos(dt, n <= 2 ? 'A' : n === 3 ? 'B' : 'D'); const d = this.at?.d ?? 9999;
     if (n === 0) { f.complete = this.pt > 7.5 && (Math.abs(d) < 4300 || this.pt > 17); return; }
-    if (n === 1) { if (this.pt > 0.6) this.once('t67How', 8, 0, 8); if (this.pt > 9 && d > 0) this.once('w67You', 5, 0, 7); f.complete = d < -60 && !P.dead; return; }
+    if (n === 1) { if (this.pt > 0.6) this.once('t67How', 8, 0, 8); if (this.pt > 9 && d > 0) this.once('w67You', 5, 0, 7); f.complete = d < -60 && this.pt > 1.5 && !P.dead; return; }
     if (n === 2) { const left = this._count('A'); if (this.pt > 1) this.once('a67Trucks', 7, 0, 7); f.total = 2; f.done = 2 - left; f.complete = left === 0; return; }
     if (n === 3) { const left = this._count('B'); f.total = 2; f.done = 2 - left; f.complete = left === 0; if (d > 60 && this.pt > 3) this.once('e67Back', 6, 0.3, 6); return; }
     if (n === 4) { const left = this._count('D'); f.total = 2; f.done = 2 - left; f.complete = left === 0; if (this.pt > 14) this.once('v67Smoke', 6, 0, 7); return; }
@@ -156,7 +156,7 @@ export class Curtain extends Holm {
     const need = n === 5 ? this.aces.some(a => !a.gone && (a.state === 'dive' || offSeam(this.map(a.e.pos, _a).x, _a.z, _s).d * side < 0)) : T !== side; if (!need || this.k < 0.5) return;
     for (const g of this.gaps) { if (g.state === 'shut' || this.near(g) > 5200) continue; const q = seamAt(g.s, _o), p = this.world(q.x, q.z, 0, _v), nm = 'Gap ' + (g.i + 1); W[nm] = g.state === 'warn' ? 'OPENING' : g.state === 'open' && !g.mine ? `OPEN ${Math.ceil(g.stay - g.t)}` : g.state === 'open' ? 'OPEN' : 'SHUT'; if (g.state === 'close') continue; put(p.x, 235, p.z, nm); }
   }
-  rows() { return [['Rocket trucks', String(this.felled3), this.felled3 * 300], ['Through a gap', String(this.passes), Math.min(6, this.passes) * 200], ...(this.phase >= 5 ? [['Clinker beaten', `${this.beat} of 3`, this.beat * 500]] : []), ...(this.phase >= 4 && !this.burns ? [['Never burned', '', 600]] : []), ...this.mercy()]; }
+  rows() { return [['Rocket trucks', `${Math.min(6, this.felled3)} of 6`, Math.min(6, this.felled3) * 300], ['Through a gap', String(this.passes), Math.min(6, this.passes) * 200], ...(this.phase >= 5 ? [['Clinker beaten', `${this.beat} of 3`, this.beat * 500]] : []), ...(this.phase >= 4 && !this.burns ? [['Never burned', '', 600]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), passes: this.passes, burns: this.burns, felled3: this.felled3 }; }
   tellTest() { return `wall ${this.k.toFixed(1)} side ${this.side ?? 0} off ${Math.round(this.at?.d ?? 0)} gaps ${this.gaps.map(g => g.state[0] + Math.round(g.s)).join(' ')} passes ${this.passes} burns ${this.burns} aces ${this.aces.map(a => a.gone ? '-' : a.state[0] + Math.round(a.e.hp)).join(' ')}`; }
   release() { super.release(); if (this.C.landBetween === this.between1) this.C.landBetween = this.between0; this.c?.end?.(); this.c = null; this.thing('lava')?.reset?.(); for (const a of this.aces) if (a.e.alive) this.C.remove?.(a.e); this.aces.length = 0; const i = this.heat.spots.indexOf(this.spot); if (i >= 0) this.heat.spots.splice(i, 1); }

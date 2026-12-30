@@ -4,7 +4,7 @@ import { EYELET } from './fire-lines.js';
 import { bar, SPAN } from './fire-rocks-shape.js';
 import { noise } from './desert-shape.js';
 export function* build(kit) {
-  const T = kit.THREE, N = 56, R = 30, o = { top: 0, low: 0, wide: 0 }, P = new Float32Array((N + 1) * R * 3), idx = [], [, VERT, FRAG] = SHADERS[0];
+  const T = kit.THREE, N = 40, R = 22, o = { top: 0, low: 0, wide: 0 }, P = new Float32Array((N + 1) * R * 3), idx = [], [, VERT, FRAG] = SHADERS[0];
   for (let i = 0; i <= N; i++) { if (i % 12 === 11) yield; const s = (i / N * 2 - 1) * SPAN; bar(s, o); const mid = (o.top + o.low) / 2, tall = (o.top - o.low) / 2, rough = 0.5 + 0.5 * Math.abs(s) / SPAN;
     for (let k = 0; k < R; k++) { const t = k / R * 6.28319, c = Math.cos(t), q = Math.sin(t); let y = mid + Math.sign(q) * Math.pow(Math.abs(q), 0.5) * tall, u = Math.sign(c) * Math.pow(Math.abs(c), 0.45) * o.wide;
       // (columns stand side by side in it, some broken off shorter than the rest)

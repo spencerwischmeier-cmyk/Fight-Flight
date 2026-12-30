@@ -30,10 +30,11 @@ varying vec3 vP, vUp; varying vec4 vOn; varying float vFar; flat varying vec4 vK
 uniform vec3 uSunDir, uSunLow, uAmbSky, uHaze; uniform float uAmbK, uSunK, uFillIn, uHazeB;
 ${AIR_GLSL}${FAR_PARS}
 void main() {
-  float cover = 0.0, dim = 1.0, px = max(length(dFdx(vP.xz)), length(dFdy(vP.xz))), snow = vKind.y; vec2 at = vFarWorld.xz; vec3 earth = vec3(0.0);
+  float cover = 0.0, dim = 1.0, px = max(length(dFdx(vP.xz)), length(dFdy(vP.xz))), snow = max(vKind.y, 0.0), ash = max(-vKind.y, 0.0); vec2 at = vFarWorld.xz; vec3 earth = vec3(0.0);
   vec4 a = texture2D(uGrit, at * 0.021), b = texture2D(uGrit, at * 0.13 + 0.37);
   float rag = (a.r - 0.5) * 1.3 + (b.r - 0.5) * 0.7;
   vec3 dust = mix(vec3(0.225, 0.182, 0.122), vec3(0.44, 0.45, 0.47), snow) * (0.72 + 0.56 * b.g), mud = mix(vec3(0.092, 0.070, 0.047), vec3(0.24, 0.23, 0.22), snow) * (0.7 + 0.6 * a.a);      // (bare earth, and where wheels have broken it; churned snow)
+  dust = mix(dust, vec3(0.021, 0.0195, 0.0185) * (0.6 + 0.8 * b.g), ash); mud = mix(mud, vec3(0.010, 0.0095, 0.0095) * (0.7 + 0.6 * a.a), ash);      // (cinders, trodden: act 6)
   if (vOn.z > 0.5) {      // the track: worn between, two ruts, and a strip of grass that is left in the middle
     float x = vOn.x + (a.g - 0.5) * 1.4, r = abs(x), e = 0.18 + px * 0.6, end = smoothstep(2.0, 80.0, vOn.y + (a.b - 0.5) * 40.0 * step(2.0, vOn.y));      // (it is lost in the grass by and by)
     float body = (1.0 - smoothstep(1.6 - px * 0.4, 2.5 + px * 0.6, r + rag * 1.6)) * (0.62 + 0.38 * smoothstep(0.35, 0.6, b.g)), mid = 1.0 - smoothstep(0.3, 0.62 + px, r + rag * 0.5), rut = (1.0 - smoothstep(0.24, 0.24 + e, abs(r - 1.02))) * (0.24 / (0.24 + px * 0.5)) * (0.45 + 0.55 * smoothstep(0.3, 0.55, a.a * 0.4 + b.g * 0.6));
@@ -51,7 +52,7 @@ void main() {
       float s = 0.25 + 0.012 * t + px * 0.6; hid = max(hid, (1.0 - smoothstep(c.z - s, c.z + s, by)) * smoothstep(-s, s, c.w * vOn.w - vP.y - t * rise)); }
     // (the earth wall and the pad's own edge: a low dark line on the side away from the sun)
     float wall = 1.8 - vP.y - max(off, 0.0) * rise * 1.1; hid = max(hid, smoothstep(0.0, 0.7, wall) * step(0.0, -dot(vP.xz, to)) * 0.8);
-    dim = 1.0 - hid * smoothstep(2.6, 5.5, off) * rim; cover *= rim * smoothstep(1.8, 4.5, off);
+    dim = 1.0 - hid * smoothstep(2.6, 5.5, off) * rim; cover *= rim * smoothstep(1.8, 4.5, off) * (1.0 - 0.55 * ash);
   }
   // (the land's own sums for level ground, src/scenery.js: sun and sky)
   vec3 S = uSunLow * (uSunK * max(dot(normalize(vUp), uSunDir), 0.0) * 0.3183 * vSunAt), A = (uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFillIn) * uAmbK + 1e-4;
@@ -104,7 +105,7 @@ export class SiteGround {
     if (s.of !== e || Math.abs(s.x - x) > 1 && Math.abs(s.x - x) < W - 1 || Math.abs(s.z - z) > 1 && Math.abs(s.z - z) < W - 1 || s.kind !== e.kind) {
       if (this.made++) return;      // (one a frame)
       s.of = e; s.x = x; s.z = z; s.kind = e.kind; this._lay(i, e, H);
-      T.set(Math.cos(e.heading), Math.sin(e.heading), KINDS.indexOf(e.kind), e.tint && e.tint[2] > 1.15 ? 1 : 0);
+      T.set(Math.cos(e.heading), Math.sin(e.heading), KINDS.indexOf(e.kind), !e.tint ? 0 : e.tint[2] > 1.15 ? 1 : e.tint.ash ? -1 : 0);
     }
     s.used = true; this.U.uSunAt.value[i] = 1 - this.hill(e, H); S.set(e.pos.x, e.base, e.pos.z, e.alive ? 1 : 0.35);      // (what has fallen throws a short shade)
   }

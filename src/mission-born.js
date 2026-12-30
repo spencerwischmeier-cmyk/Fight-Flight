@@ -18,7 +18,7 @@ export const BORN = {
   brief: ['a65Brief1', 'v65Brief2', 't65Brief3'],
   expect: 'A wall of flak: keep turning. And watch the water. Where it goes white, get out: four seconds later it goes up, a mile high.',
   suits: { by: 'strike', text: 'One that hits ships hard. Bombs and rockets are worth bringing.' },
-  lives: 4, par: 260, ranks: { S: 8600, A: 7300, B: 5400, easy: { S: 6900, A: 6000, B: 4500 }, hard: { S: 8600, A: 7000, B: 4800 } },
+  lives: 4, par: 260, ranks: { S: 8500, A: 6400, B: 5000, easy: { S: 6700, A: 5800, B: 4400 }, hard: { S: 8500, A: 6400, B: 4400 } },
   hints: { down: 'Never fly over white water. And don\'t come at the ships in a straight line.' },
   goal: { island: 'The Shallows', reach: 9000 },
   start: { at: { ...U(-6200, 5200), y: 900, toward: U(-1500, 0) } },
@@ -47,7 +47,7 @@ export const BORN = {
       objective: { type: 'job' }, at: { ...U(-3000, 2600), y: 700, toward: U(0, 0) }, rest: 1,
     },
   ],
-  plan: () => ({ centre: p2(U(-1500, 900)), span: 12500, aims: ['0.0', '1.0', '2.0'], lines: [
+  plan: () => ({ centre: p2(U(-2500, 1900)), span: 14500, aims: ['0.0', '1.0', '2.0'], lines: [
     [{ t: 0, side: 'foe', units: { shape: 'cargo', n: 1, name: 'The ring', at: p2(U(FROM, 0)), to: p2(U(0, 0)), h: 0 }, path: [p2(U(FROM, 0)), p2(U(0, 0))], h: 0, look: { at: p2(U(-1200, 0)), d: 1.1, yaw: -24, pitch: 28 } }, { t: 0.45, ...me([p2(U(-6200, 5200)), p2(U(-2400, 1400)), p2(U(-600, -200))], 900) }],
     [{ t: 0.05, side: 'foe', ring: { at: p2(U(-800, 0)), r: 2600, name: 'Flak' }, look: { at: p2(U(-800, 0)), d: 1.2, yaw: 30, pitch: 34 } }],
     [{ t: 0, side: 'goal', ring: { at: p2(U(0, 0)), r: 700, name: 'Weird water' }, look: { at: p2(U(0, 0)), d: 0.9, yaw: 10, pitch: 30 } }],
