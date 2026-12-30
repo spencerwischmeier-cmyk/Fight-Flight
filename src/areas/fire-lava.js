@@ -1,15 +1,16 @@
 // The lava of Smokeholm (LAND, round 43): a picture of where it runs (fire-hot.js says so to the metre; a point every fourteen metres: how far inside its bank, which way it runs, how hot it is), and the words in the land's shader that paint it:
 // a dark crust in plates that drift and break, bright in the cracks between them, brighter where it is quick and at its falls, crusted over at its sides; its light on what lies beside it. No draw of its own: the land's own squares carry it, to
 // the horizon. `lava.set(name, k)` (scenery.lava): a side channel, or the Seam, open by k (0 to 1): the front comes down its bed; the few points it passes are painted anew.
-import { ALL, SMOKE, HEARTH, KETTLE } from './fire-lines.js';
+import { ALL, SMOKE, HEARTH, KETTLE, SEAM } from './fire-lines.js';
 import { fireAt, hotAt, OPEN } from './fire-hot.js';
 import { MID } from './heights.js';
 
 const CELL = 14, X0 = -10640, Z0 = -9100, W = 1344, D = 912;
-export const uniforms = { uFire: { value: null }, uFireAt: { value: [X0, Z0, 1 / (W * CELL), 1 / (D * CELL)] }, uFireK: { value: 1 }, uFireSea: { value: 1 } };
+export const uniforms = { uFire: { value: null }, uFireAt: { value: [X0, Z0, 1 / (W * CELL), 1 / (D * CELL)] }, uFireK: { value: 1 }, uWall: { value: [0, -9999, -9999, -9999] }, uWallWide: { value: [1, 1, 1] } };      // (uWall: how brightly a curtain of fire stands on the Seam now, and where along it its three gaps are; uWallWide: half their widths)
+const W0 = SEAM[0], W1 = SEAM.at(-1), WL = Math.hypot(W1[0] - W0[0], W1[1] - W0[1]), WX = (W1[0] - W0[0]) / WL, WZ = (W1[1] - W0[1]) / WL;
 // ---- in GLSL. fireOf(t): the colour of what is so hot (0 black, 0.35 dark red, 0.6 orange, 1 yellow, 1.3 nearly white)
 export const LAVA_PARS = /* glsl */`
-uniform sampler2D uFire; uniform vec4 uFireAt; uniform float uFireK; vec3 fire9 = vec3(0.0); float lava9 = 0.0, near9 = 0.0, wide9 = 0.0;
+uniform vec4 uWall; uniform vec3 uWallWide; uniform sampler2D uFire; uniform vec4 uFireAt; uniform float uFireK; vec3 fire9 = vec3(0.0); float lava9 = 0.0, near9 = 0.0, wide9 = 0.0;
 vec3 fireOf(float t) { t = max(t, 0.0); float a = t * t; float r = smoothstep(0.05, 0.80, t); return vec3(1.15 * r + 0.55 * a * a, 0.24 * a * r + 0.34 * a * a * a, 0.010 * a + 0.045 * a * a * a); }
 `;
 export const LAVA_GROUND = /* glsl */`
@@ -26,7 +27,7 @@ export const LAVA_GROUND = /* glsl */`
       if (fall9 > 0.01) { float across9 = dot(p, vec2(-go9.y, go9.x) / max(length(go9), 0.1)), g1 = textureLod(uNoise, vec2(across9 / 31.0, vWorld.y / 210.0 + uTime * 0.16), max(0.0, log2(metres * 128.0 / 31.0))).r, g2 = textureLod(uNoise, vec2(across9 / 9.0 + 0.4, vWorld.y / 90.0 + uTime * 0.33), max(0.0, log2(metres * 128.0 / 9.0))).g; heat9 = mix(heat9, 0.62 + 0.62 * g1 + 0.55 * (g2 - 0.5) + 0.12 * core9, fall9); }
       heat9 *= smoothstep(0.0, 0.5, hot9 + 0.25); vec3 burn9 = fireOf(heat9); if (far9 > 0.0) {      // (from far off no crack is seen: a dark red stream with bright streaks in it, a few hundred metres long, that go down with it; the lakes: black, with bright seams between plates as big as a village)
         float s1 = textureLod(uNoise, (p - go9 * uTime * 0.5) / 330.0, max(0.0, log2(metres * 128.0 / 330.0))).r, s2 = textureLod(uNoise, (TURN2 * p - TURN2 * go9 * uTime * 0.7) / 101.0, max(0.0, log2(metres * 128.0 / 101.0))).g, streak9 = smoothstep(0.47, 0.66, 0.62 * s1 + 0.38 * s2 + 0.05 * core9);
-        vec3 stream9 = fireOf(0.36 + 0.10 * hot9) * 0.55 + fireOf(0.84) * (0.62 * streak9 * (0.30 + 0.70 * core9) * hot9), sea9 = fireOf(0.32) * 0.22 + fireOf(0.84) * cover9; burn9 = mix(burn9, mix(stream9, sea9, lake9), far9); }
+        vec3 deep9 = vec3(0.42, 0.082, 0.008), stream9 = deep9 * (0.45 + 0.35 * hot9) + fireOf(0.90) * (0.62 * streak9 * (0.30 + 0.70 * core9) * hot9), sea9 = deep9 * 0.20 + fireOf(0.90) * cover9; burn9 = mix(burn9, mix(stream9, sea9, lake9), far9); }
       vec3 crust9 = vec3(0.016, 0.0145, 0.0145) * (0.7 + 0.9 * c9.g + 0.5 * (e9.g - 0.5));
       alb = mix(alb, crust9, in9); fire9 += burn9 * in9; N = normalize(mix(N, normalize(vec3(0.5 * (c9.g - 0.5), 1.0, 0.5 * (e9.g - 0.5))), in9)); gloss = mix(gloss, 0.25, in9); rocky *= 1.0 - in9; lava9 = in9; }
     // (its banks: crusted, still red in the joints right beside it)
@@ -40,6 +41,9 @@ export const LAVA_LIGHT = /* glsl */`
   if (near9 > 0.004 && lava9 < 1.0) col += (max(alb, vec3(0.020)) * vec3(1.0, 0.30, 0.07)) * (near9 * near9 * (3.0 + 5.0 * night9) * (1.0 - lava9) * seen9);
   { vec2 h9 = land - vec2(${HEARTH.x.toFixed(1)}, ${HEARTH.z.toFixed(1)}); float r9h = length(h9); if (r9h < 2100.0 && vWorld.y < 900.0) { float in9h = smoothstep(2050.0, 1750.0, r9h), up9h = clamp((vWorld.y - 50.0) / 700.0, 0.0, 1.0), face9 = 0.35 + 0.65 * max(dot(N.xz, -h9 / max(r9h, 1.0)), 0.0); col += max(alb, vec3(0.03)) * vec3(1.0, 0.27, 0.06) * ((1.7 + 2.0 * night9) * seen9 * in9h * (1.0 - 0.75 * up9h) * face9 * (1.0 - lava9)); }
     vec2 s9 = land - vec2(${SMOKE.x.toFixed(1)}, ${SMOKE.z.toFixed(1)}); float r9s = length(s9); if (r9s < 420.0) { float in9s = smoothstep(420.0, 340.0, r9s); col += max(alb, vec3(0.03)) * vec3(1.0, 0.27, 0.06) * ((3.0 + 3.0 * night9) * seen9 * in9s * (1.0 - 0.7 * clamp((vWorld.y - 1840.0) / 260.0, 0.0, 1.0)) * (0.4 + 0.6 * max(dot(N.xz, -s9 / max(r9s, 1.0)), 0.0)) * (1.0 - lava9)); } }
+  // (the curtain of mission 57: a wall of fire two hundred metres high lights the plain before it; and where it has a gap, or one is coming, the ground is darker there: one sees from far off where to go)
+  if (uWall.x > 0.01) { vec2 w9 = land - vec2(${W0[0].toFixed(1)}, ${W0[1].toFixed(1)}), t9w = vec2(${WX.toFixed(5)}, ${WZ.toFixed(5)}); float s9w = dot(w9, t9w), o9w = dot(w9, vec2(-t9w.y, t9w.x)), e9w = max(max(-s9w, s9w - ${WL.toFixed(1)}), 0.0), d9w = length(vec2(o9w, e9w)); if (d9w < 1500.0) { vec3 g9w = 1.0 - smoothstep(uWallWide * 0.7, uWallWide * 1.6 + 0.35 * abs(o9w), abs(vec3(s9w) - uWall.yzw)); float gap9 = 1.0 - 0.80 * max(g9w.x, max(g9w.y, g9w.z)) * smoothstep(1200.0, 200.0, abs(o9w)), lick9 = 0.80 + 0.40 * textureLod(uNoise, vec2(s9w / 260.0, uTime * 0.55), 0.0).r + 0.25 * (textureLod(uNoise, vec2(s9w / 90.0 + 0.4, uTime * 1.3), 0.0).g - 0.5), face9w = clamp(0.55 * N.y + 0.75 * dot(N.xz, -vec2(-t9w.y, t9w.x) * sign(o9w)), 0.10, 1.2);
+    col += max(alb, vec3(0.020)) * vec3(1.0, 0.33, 0.065) * (uWall.x * 30.0 * seen9 * gap9 * lick9 * face9w / (1.0 + d9w * d9w / 19600.0) * (1.0 - smoothstep(1000.0, 1500.0, d9w)) * (1.0 - lava9)); } }
   col += fire9 * seen9 * 2.0;
 `;
 
@@ -66,9 +70,14 @@ export function* build(kit) {
   const jobs = new Map();
   const strip = (x0, x1, y0, y1) => { const gl = R.getContext?.(), on = R.properties?.get(t).__webglTexture; if (!gl || !on) return; const w = x1 - x0 + 1, h = y1 - y0 + 1, part = strip.list?.length === w * h * 4 ? strip.list : (strip.list = new Uint8Array(w * h * 4)); for (let y = 0; y < h; y++) part.set(data.subarray(((y0 + y) * W + x0) * 4, ((y0 + y) * W + x0 + w) * 4), y * w * 4);
     R.state.bindTexture(gl.TEXTURE_2D, on); R.state.pixelStorei(gl.UNPACK_ALIGNMENT, 1); R.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); R.state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, part); R.state.unbindTexture(); };
-  kit.each(() => {
+  let due = 0, dueT = 0;
+  kit.each((camera, time, dt) => {
+    // (SMOKE's curtain, whatever stands on the Seam now: its light)
+    { const V = kit.scenery.volcano, c = V?.curtains?.[0], w = uniforms.uWall.value, h = uniforms.uWallWide.value; if (c && c.k > 0) { w[0] = c.k; for (let i = 0; i < 3; i++) { const g = c.gaps?.[i]; w[i + 1] = g ? g[0] : -9999; h[i] = g ? Math.max(1, g[1]) : 1; } } else w[0] = 0; }
     for (const n of lava.dirty) { const L = ALL.find(q => q.name === n); if (!jobs.has(n)) jobs.set(n, { box: boxOf(L.line), at: -1, again: false }); else jobs.get(n).again = true; } lava.dirty.clear();
-    for (const [n, J] of jobs) { const [a, b, c, e] = J.box, rows = Math.max(3, Math.min(14, Math.floor(1700 / (b - a + 1)))); if (J.at < 0) J.at = c; const to = Math.min(e, J.at + rows - 1); for (let j = J.at; j <= to; j++) for (let i = a; i <= b; i++) put(data, i, j); strip(a, b, J.at, to); J.at = to + 1; if (J.at > e) { if (J.again) { J.again = false; J.at = c; } else jobs.delete(n); } break; }
+    for (const [n, J] of jobs) { const [a, b, c, e] = J.box, rows = Math.max(3, Math.min(14, Math.floor(1700 / (b - a + 1)))); if (J.at < 0) J.at = c; const to = Math.min(e, J.at + rows - 1); for (let j = J.at; j <= to; j++) for (let i = a; i <= b; i++) put(data, i, j); strip(a, b, J.at, to); J.at = to + 1; if (J.at > e) { if (J.again) { J.again = false; J.at = c; } else { jobs.delete(n); due = 1; } } else due = due || 0.5; break; }
+    // (what lies far beside it is lit by the smaller pictures of the same: made again while a front runs, once a second)
+    dueT -= dt; if (due && (due === 1 || dueT <= 0)) { due = 0; dueT = 1; const gl = R.getContext?.(), on = R.properties?.get(t).__webglTexture; if (gl && on) { R.state.bindTexture(gl.TEXTURE_2D, on); gl.generateMipmap(gl.TEXTURE_2D); R.state.unbindTexture(); } }
   });
-  kit.later(() => { uniforms.uFire.value = null; lava.reset(); lava.dirty.clear(); }); kit.scenery.lava = lava;
+  kit.later(() => { uniforms.uFire.value = null; uniforms.uWall.value[0] = 0; lava.reset(); lava.dirty.clear(); }); kit.scenery.lava = lava;
 }

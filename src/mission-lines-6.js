@@ -81,7 +81,7 @@ Object.assign(LINES_SIX, {
   a63Go: a('Dark night, Ember One. Just follow the lava up. You really can\'t miss it.', 'quiet, dry'),
   t63Low: t('It\'s so pretty from up here! Sorry. It\'s two thousand degrees. Stay up a little.', 'fast, awed'),
   w63Light: w('You could read a newspaper by this.', 'quiet, impressed'),
-  a63Three: a('First fork on your right. See the big steel gate? Put something through it.', 'calm, pointing'),
+  a63Three: a('There\'s a fork coming up. See the big steel gate, on the right? Put something through it.', 'calm, pointing'),
   t63Goes: t('There it goes! Give it twenty seconds. Lava\'s never in a hurry. It\'s just never late.', 'thrilled'),
   e63Run: e('It\'s coming down the channel! Out! Everybody out!', 'a foreman, shouting, running'),
   f63Three: f('Oh, not Number Three! Forty years I\'ve been building things, and nobody\'s ever flooded one.', 'big, wounded, almost amused'),
