@@ -88,7 +88,7 @@ export class TornadoWatch extends Charterlands {
       if (this.idle > this.pick({ easy: 14, normal: 20, hard: 30 }) && N.near > 0.3) { const r = this.men.filter(x => !x.dead && !x.home && x.e.alive && N.off(x.e.pos) < 1700).sort((p, q) => N.off(p.e.pos) - N.off(q.e.pos))[0]; if (r) { this.idle = 0; this._sweep(r.e); } }
     }
     if (n === 2) {
-      const M = this.M, left = this.fallen(this.stove, r => { this.lit1 = (this.lit1 ?? 0) + 1; if (this.lit1 === 1) this.once('b84One', 7, 0.6, 7); if (left === 2) this.once('v84Thin', 7, 0.6, 7); void r; }), all = this.stove.length; f.total = all; f.done = all - left; M.thick += ((0.36 + 0.5 * left / all) - M.thick) * Math.min(1, dt * 0.6); if (this.nest) this.fallen(this.nest);
+      const M = this.M, left = this.fallen(this.stove, r => { this.lit1 = (this.lit1 ?? 0) + 1; if (this.lit1 === 1) this.once('b84One', 7, 0.6, 7); void r; }), all = this.stove.length; f.total = all; f.done = all - left; if (left === 2 && this.lit1) this.once('v84Thin', 7, 0.6, 7); M.thick += ((0.36 + 0.5 * left / all) - M.thick) * Math.min(1, dt * 0.6); if (this.nest) this.fallen(this.nest);
       if (left === 0 && !this.starved) { this.starved = 0.01; M.want = 0; this.N.want = 0; this.once('b84Starve', 10, 1, 8); for (const r of this.men) if (!r.dead) { r.home = true; r.t = 0; r.e.k = r.k0; this.home(r.e, 14000 - this.mid[0], 9000 - this.mid[1]); } this.after3(6.5, () => { this.once('b84Fine', 9, 0, 9); }); }
       if (this.starved) { this.starved += dt; if (this.tw?.storm) this.tw.storm.k = Math.max(0.001, 1 - this.starved / 14); f.complete = this.starved > 11.5; }
       // it gets to the barn
