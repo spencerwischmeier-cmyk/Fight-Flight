@@ -153,7 +153,7 @@ export function makeRecord({ progress }) {
     const rows = progress.record.log.map(x => flightLine(x, nameOf)), row = (cells, kind) => {
       const p = document.createElement('p');
       p.dataset.kind = kind;
-      for (const c of cells) { const s = document.createElement('span'); s.textContent = c; p.append(s); }
+      for (const c of cells) { const s = document.createElement('span'); s.textContent = c; if (c.length > 16) s.style.letterSpacing = '-.4px'; p.append(s); }      // (The Countinghouse is two letters longer than its column on a small phone)
       return p;
     };
     ui.log.replaceChildren(row(['Day', 'Flight', 'Aircraft', 'Kills', 'Time', 'Rank'], 'head'),
