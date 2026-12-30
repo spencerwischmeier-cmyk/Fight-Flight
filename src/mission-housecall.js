@@ -1,5 +1,5 @@
 // "House Call", the fifty-second, and the lightest of the act: only flying. Tremor, who watches the mountain, wants its temperature. Five thermometers, five holes in the ground, each with a way in of its own: a wide old
-// crater; a slot he flies along; a chimney that spits steam in puffs; one under an arch; and Old Smoke itself. Down over the rim, let go (it lets go by itself where it's deep enough), and out again. Between the fourth and
+// crater; a slot he flies along; a chimney that spits steam in puffs, low over its mouth between two of them; one under an arch; and Old Smoke itself. Down over the rim, let go (it lets go by itself where it's deep enough), and out again. Between the fourth and
 // the fifth Clinker comes up out of the smoke to see who's there. The fifth makes the mountain cough: he has five seconds to be somewhere else. And all five thermometers go up and down together, every nine seconds, like breath.
 // `HouseCall` runs it. No page in it: it runs in Node. The five little thermometers on the display: src/holm-show.js (job.tubes).
 import * as THREE from 'three';
@@ -9,9 +9,9 @@ import { dress } from './clinker.js';
 const O5 = at('Old Smoke');
 // where each is (metres of the map), how wide its mouth is, how near its middle he has to be (r), and how deep: `down`, so much of the way from the rim to the floor; hot: what the thermometer says, 0 to 1 of its tube
 export const HOLES = [
-  { name: 'The Thumb', x: -6400, z: -6600, mouth: 300, r: 215, down: 0.28, hot: 0.12, word: 'OLD CRATER' },
+  { name: 'The Thumb', x: -6400, z: -6600, mouth: 300, r: 225, down: 0.1, hot: 0.12, word: 'OLD CRATER' },
   { name: 'The slot', x: -8250, z: -2800, mouth: 110, r: 74, down: 0.2, hot: 0.55, word: 'SLOT', line: [[-9100, -3370], [-7300, -2190]] },
-  { name: 'The Kettle', x: -4700, z: -500, mouth: 130, r: 96, down: 0.08, hot: 0.66, word: 'KETTLE' },
+  { name: 'The Kettle', x: -4700, z: -500, mouth: 130, r: 105, over: 32, hot: 0.66, word: 'KETTLE' },
   { name: 'The arch', x: -2300, z: 3300, mouth: 60, r: 70, under: 78, hot: 0.42, word: 'ARCH' },
   { name: 'Old Smoke', x: -3800, z: -7600, mouth: 400, r: 280, down: 0.26, hot: 0.95, word: 'OLD SMOKE' },
 ];
@@ -35,8 +35,8 @@ export const HOUSECALL = {
   phases: [
     { goal: 'Dive into the old crater', plan: 'Drop one into the old crater', objective: { type: 'job' }, start: { toast: 'Into the crater, and out again', say: 't62Go' }, rest: 0.1, mood: 'low' },
     fly('Along the slot, below its edge', 'Fly down the slot, below its edge', S, { ...O5(-10900, -4500), y: 420, toward: O5(S.x, S.z) }, 't62Slot'),
-    fly('Into the Kettle, between puffs', 'Into the Kettle while it isn\'t steaming', K, { ...O5(-6900, -1900), y: 620, toward: O5(K.x, K.z) }, 't62Kettle'),
-    fly('Through the arch', 'Through the arch on the beach', A, { ...O5(-4300, 1500), y: 420, toward: O5(A.x, A.z) }, 't62Arch'),
+    fly('Low over the Kettle, no steam', 'Low over the Kettle, between two puffs', K, { ...O5(-6900, -1900), y: 620, toward: O5(K.x, K.z) }, 't62Kettle'),
+    fly('Through the arch, from the west', 'Through the arch on the beach', A, { ...O5(-5600, 2900), y: 260, toward: O5(A.x, A.z) }, 't62Arch'),
     { goal: 'Shake off Clinker', plan: 'See who comes out of the smoke', objective: { type: 'job' }, at: { ...O5(-2300, 700), y: 1100, toward: O5(M.x, M.z) }, start: { toast: 'Three jets, out of the smoke', say: 'v62Smoke' }, rest: 0.1, mood: 'boss' },
     fly('Down into Old Smoke', 'Drop the last one into Old Smoke', M, { ...O5(-3000, -2600), y: 2500, toward: O5(M.x, M.z) }, 't62Old', { mood: 'low' }),
     { goal: 'Get out of there!', plan: 'Get out from under it', objective: { type: 'job' }, at: { ...O5(-3800, -5200), y: 2700, toward: O5(-3800, 3000) }, start: { toast: 'She\'s going to cough: get out' }, rest: 2, mood: 'boss' },
@@ -54,10 +54,10 @@ export class HouseCall extends Holm {
   constructor(...a) { super(...a); this.H = HOLES.map((h, i) => ({ ...h, i, in: false, deep: 0, seen: false })); for (const i of this.was?.done ?? []) this.H[i].in = true; this.probes = []; this.deepN = this.was?.deepN ?? 0; this.spit = 0; this.clean = this.was?.clean ?? 0; this.aces = []; this.tubes = this.H.map(h => ({ name: h.name, k: 0, to: h.in ? h.hot : 0 })); this.kettle = 0; if (globalThis.document?.body && !globalThis.process?.versions?.node) import('./holm-show.js').catch(e => console.warn('The thermometers did not come:', e)); }
   // how the hole lies, asked of the land once: its floor and its rim
   _lie(h) {
-    if (h.seen) return h; h.seen = true; const G = (x, z) => { const p = this.world(x, z, 0, _v); return this.C.ground?.(p.x, p.z) ?? 0; }; h.floor = Math.max(0, G(h.x, h.z)); if (h.under) { h.rim = h.under; h.go = h.under; return h; }
+    if (h.seen) return h; h.seen = true; const G = (x, z) => { const p = this.world(x, z, 0, _v); return this.C.ground?.(p.x, p.z) ?? 0; }; h.floor = Math.max(0, G(h.x, h.z)); if (h.under) { h.rim = h.under; h.go = h.under; return h; }          // (the arch)
     let sum = 0, low = 1e9; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; let top = 0; for (const k of [1, 1.15, 1.35]) top = Math.max(top, G(h.x + Math.cos(a) * h.mouth * k, h.z + Math.sin(a) * h.mouth * k)); sum += top; low = Math.min(low, top); }
     if (h.line) { const [p, q] = h.line, l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / l, nz = (q[0] - p[0]) / l; low = Math.min(G(h.x + nx * 170, h.z + nz * 170), G(h.x - nx * 170, h.z - nz * 170)); sum = low * 12; }
-    h.rim = Math.max(h.floor + 40, Math.min(sum / 12, low + 60)); h.go = h.rim - (h.rim - h.floor) * h.down; return h;
+    h.rim = Math.max(h.floor + 40, Math.min(sum / 12, low + 60)); h.go = Math.max(h.floor + 64, h.rim - (h.rim - h.floor) * h.down); if (h.over) h.go = h.rim + h.over; return h;          // (over: a chimney nobody gets out of again: low over its mouth is enough. And nobody flies lower than some 45 m over the ground)
   }
   begin(n) {
     if (n === 0 && !this.wing) { this.wing = this.C.spawnFriends?.(1, { bearing: -58, distance: 200, hold: 3, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } }
@@ -108,7 +108,8 @@ export class HouseCall extends Holm {
     if (this.when) return; const w = this.pick({ easy: 6.5, normal: 5.5, hard: 4.8 }); this.when = this.t + w; this.gone = false; const V = this.thing('volcano'); try { V?.blow?.({ k: 0.75, wait: w, bombs: 16 }); } catch (e) { console.warn('It did not cough:', e); } this.tell.boom?.(this.world(M.x, M.z, 1900, _v), 1, 'rumbleUp'); this.tell.toast('Out! Out! Out!', 'bad');
   }
   points(put, n) {
-    const i = HOLE[Math.max(0, n)]; if (i >= 0) { const h = this._lie(this.H[i]); if (h.in) return; const p = this.world(h.x, h.z, 0, _v); this.m.words[h.name] = i === 2 ? (this.kettle > 0.2 ? 'WAIT' : 'NOW') : h.word; put(p.x, h.under ? h.under * 0.5 : Math.max(h.floor + 25, h.go - 30), p.z, h.name); }
+    const i = HOLE[Math.max(0, n)]; if (i >= 0) { const h = this._lie(this.H[i]); if (h.in) return;
+      if (i === 3) { const m = this.map(this.C.player.pos, _q), e = Math.abs(m.x - h.x), s = m.x < h.x ? -1 : 1; if (Math.abs(m.z - h.z) > 60 + 0.32 * e || e < 260 && Math.abs(m.z - h.z) > 90) { const g = this.world(h.x + s * 1500, h.z, 0, _v); this.m.words.Line = 'LINE UP'; put(g.x, 90, g.z, 'Line'); return; } }          // (the arch is flown through from the west or the east: first out to where it stands open before him) const p = this.world(h.x, h.z, 0, _v); this.m.words[h.name] = i === 2 ? (this.kettle > 0.2 ? 'WAIT' : 'NOW') : h.word; put(p.x, h.under ? h.under * 0.5 : Math.max(h.floor + 25, h.go - 30), p.z, h.name); }
     else if (n === 6 && !this.gone) { const p = this.world(-3400, -3200, 0, _v); put(p.x, 2200, p.z, 'Out'); }
   }
   rows() { const k = this.H.filter(h => h.in).length; return [['Thermometers', `${k} of 5`, k * 600], ...(this.deepN ? [['Down the middle', String(this.deepN), this.deepN * 150]] : []), ...(this.clean ? [['Between two puffs', 'Yes', 300]] : []), ...(this.beat ? [['Clinker sent home', String(this.beat), this.beat * 400]] : []), ...(this.clear ? [['Out from under it', 'Yes', 700]] : []), ...this.mercy()]; }
