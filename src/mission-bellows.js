@@ -60,8 +60,8 @@ export class Sixty extends Holm {
   count(...kinds) { const K = this.K; let n = 0; if (K) for (const e of K.slots) if (kinds.includes(e.fort?.kind) && !K.left[e.fortI]) n++; return n; }
   begin(n) {
     this.wearT = 0; this.helpT = 0; this.helped = 0;
-    if (n === 0) { this.after3(6.5, () => this.once('t70Birds', 6, 0, 8)); this.after3(13, () => this.once('v70Aim', 7, 0, 10)); }
-    if (n === 1) { this.after3(this.pick({ easy: 40, normal: 58, hard: 85 }), () => this._wings()); }
+    if (n === 0) { this.after3(6.5, () => this.once('t70Birds', 6, 0, 8)); }
+    if (n === 1) { this.after3(17, () => this.once('v70Aim', 7, 0, 14)); this.after3(this.pick({ easy: 40, normal: 58, hard: 85 }), () => this._wings()); }
     if (n === 2) { this.after3(14, () => this._wings()); this.after3(48, () => this.once('v70City', 6, 0, 9)); }
     if (n === 3) { this.after3(30, () => this.once('f70Where', 5, 0, 12)); this.after3(39, () => this.once('v70Map', 5, 0, 10)); }
     if (n === 4) { this.after3(25, () => this.once('t70Snow', 7, 0, 9)); this.after3(33, () => this.once('v70Over', 7, 0, 10)); this.C.friends?.forEach?.(f => { if (f.alive) f.after = 'jets'; }); }
@@ -82,7 +82,7 @@ export class Sixty extends Holm {
     void run; if (!this.K) this._send(); this.K?.more?.(); const f = this.facts, K = this.K, P = this.C.player;
     if (n === 0) {
       this.world(M[0], M[1], 400, _v); const d = this.far(_v); f.far = Math.max(0, d - 1500); if (this.omen == null && (d < 3700 || this.pt > 34) && this.pt > 6) this.omen = 0; if (d < 2500) this._thick(dt, P, 178);
-      if (this.omen != null) { this.omen += dt; const k = Math.min(1, this.omen / SEEN); if (K) K.omen?.(k); else game.boss?.omen?.(k); if (this.omen > 1.5) this.once('t70Lean', 7, 0, 7); if (this.omen > 7) this.once('w70Chimney', 7, 0, 4); if ((this.omen >= SEEN || d < 1020) && !P.dead && K) { this.shown = true; this.C.spawnBellows?.({ film: true }); f.complete = true; } }
+      if (this.omen != null) { this.omen += dt; const k = Math.min(1, this.omen / SEEN); if (K) K.omen?.(k); else game.boss?.omen?.(k); if (this.omen > 1.5) this.once('t70Lean', 7, 0, 7); if (this.omen > 6) this.once('w70Chimney', 7, 0, 3); if ((this.omen >= SEEN || d < 1020) && !P.dead && K) { this.shown = true; this.C.spawnBellows?.({ film: true }); f.complete = true; } }
       return;
     }
     if (!K) { f.complete = false; return; } if (!this.shown) { this.shown = true; this.C.spawnBellows?.({ film: false, gone: [...this.gone0] }); }
