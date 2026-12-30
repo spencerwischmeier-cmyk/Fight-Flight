@@ -34,9 +34,9 @@ export const WAKEUP = {
     { goal: 'The Sixth, then Margaret', plan: 'The Sixth, and Big Margaret', objective: { type: 'job' }, at: { ...A(lead(5, 4200).x, lead(5, 4200).z), y: 300, toward: A(T(5).x, T(5).z) }, start: { toast: 'Two left', say: 'v88Two' }, rest: 1, mood: 'charter' },
   ],
   plan: () => { const q = i => p2(A(T(i).x, T(i).z)), way = (a, b) => TUNE.slice(a, b).map((_, k) => q(a + k)); return { centre: [0, 600], span: 13500, aims: ['1.0', '1.1', '1.2'], lines: [
-    [{ t: 0, ...me([p2(A(3100, -620)), q(0)], 330), look: { at: [0, 0], d: 1.45, yaw: -20, pitch: 38 } }],
-    [{ t: 0, side: 'goal', ring: { at: q(0), r: 330, name: 'First' }, look: { at: [-600, -2600], d: 1.0, yaw: 10, pitch: 36 } }, { t: 0.25, side: 'goal', ring: { at: q(1), r: 330, name: 'Then this one' } }, { t: 0.5, side: 'me', path: way(0, 5), h: 160 }],
-    [{ t: 0.05, side: 'goal', ring: { at: q(6), r: 430, name: 'Big Margaret, twice' }, look: { at: q(6), d: 0.9, yaw: -25, pitch: 30 } }, { t: 0.4, side: 'me', path: way(4, 7), h: 160 }],
+    [{ t: 0, ...me([p2(A(3100, -620)), q(0)], 330), look: { at: [0, 300], d: 1.6, yaw: -20, pitch: 40 } }],
+    [{ t: 0, side: 'goal', ring: { at: q(0), r: 330, name: 'First' }, look: { at: [-400, -1900], d: 1.18, yaw: 10, pitch: 38 } }, { t: 0.25, side: 'goal', ring: { at: q(1), r: 330, name: 'Then this one' } }, { t: 0.5, side: 'me', path: way(0, 5), h: 160 }],
+    [{ t: 0.05, side: 'goal', ring: { at: q(6), r: 430, name: 'Big Margaret, twice' }, look: { at: [300, 2200], d: 1.1, yaw: -20, pitch: 34 } }, { t: 0.4, side: 'me', path: way(4, 7), h: 160 }],
   ] }; },
 };
 
