@@ -76,16 +76,44 @@ Object.assign(LINES_SIX, {
 
 // ======================================================================== 64: Follow My Lights (WORKS)
 Object.assign(LINES_SIX, {
-  a64Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a64Brief2: a('Look around, and come home.'),
-  a64Win: a('That\'s it for today. Come on home.'),
+  a64Brief1: a('It\'s noon over Greyling, and it\'s pitch dark. The whole sky\'s full of ash.', 'low, calm'),
+  d64Brief2: d('Nine hundred folks, three flying boats, and I can\'t see my own nose. I could use a lamp, son.', 'broad, kind, a little worried'),
+  a64Brief3: a('You\'re the lamp, Ember One. Fly ahead of them, nice and slow. They\'ll follow you anywhere.', 'dry, warm'),
+  a64Go: a('Greyling\'s right below you. Get out in front of the boats with your lights on.', 'quiet'),
+  d64Up: d('Drover One, rolling. Two and Three are right behind me. I sure hope you\'re out there.', 'unhurried, tense underneath'),
+  a64Front: a('In front of them, Ember One. They can only see what\'s ahead.', 'patient'),
+  d64See: d('There you are! Two white, one red. We\'re right behind you, wherever you\'re going.', 'relieved, warm'),
+  d64Kid: d('There\'s a little girl up here with me. She says you blink too much.', 'amused, warm'),
+  a64Lantern: a('Greyling\'s fishermen went out ahead. There\'s a lantern in every gap. Just go from one to the next.', 'quietly impressed'),
+  d64Slow: d('Easy, easy! This old tub\'s got two speeds, and you\'re not one of them.', 'calling after him'),
+  d64Lost: d('We lost you. I\'m holding this heading, but I don\'t love it.', 'tense, polite'),
+  d64Hold: d('Go get them! I can hold it straight for ten seconds or so.', 'quick, brave'),
+  d64Blind: d('Where are you? I\'ve got nothing but ash up here!', 'frightened, holding it together'),
+  d64Again: d('Got you again. Don\'t do that.', 'breathing out'),
+  d64There: d('There he is! Okay. Okay. We\'re back on you.', 'relieved'),
+  d64Ash: d('We\'re in the thick of it! The engines are choking!', 'shouting, coughing'),
+  d64Wide: d('Drover Three\'s swinging wide. Not so sharp in the turns, please.', 'worried'),
+  a64High: a('Too high. There\'s nothing but ash up there. Come back down.', 'sharp'),
+  a64Bolt: a('See the air crackling up ahead? That\'s where it\'s going to hit. Go around it.', 'quick, clear'),
+  v64Lights: v('Two of theirs are up. They can\'t see either. They\'re looking for your lights.', 'low, worried'),
+  w64Clear: w('That\'s all of them. Go get your ducklings.', 'grinning'),
+  d64Third: d('Drover Three just went dark! Lightning. She\'s lost everything, and she\'s drifting off into the ash!', 'alarmed'),
+  a64Flare: a('She\'s shooting flares. Go where the last one was. We\'ll circle here.', 'firm, calm'),
+  d64Found: d('She sees you! She says she\'ll never complain about blinking again.', 'laughing with relief'),
+  d64Three: d('One, two, three. That\'s everybody. Can we please get out of here?', 'counting, tired'),
+  d64Down: d('We\'ve got a boat down on the water. The fishermen are pulling them out. Keep going.', 'shaken, steady'),
+  t64Quiet: t('It\'s Tremor! She\'s gone quiet. I don\'t like it when she\'s quiet. Go faster. But slowly.', 'fast, whispering'),
+  d64Sun: d('Would you look at that. I\'d forgotten what color it was.', 'very quiet, moved'),
+  a64Morrow: a('The Morrow\'s right ahead. She\'s got soup on for nine hundred.', 'warm, dry'),
+  d64Win: d('Nine hundred and four, Ember One. One of them wants to know if you do birthdays.', 'broad, happy'),
 });
 
 // ======================================================================== 65: Born at Noon (WORKS)
 Object.assign(LINES_SIX, {
-  a65Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a65Brief2: a('Look around, and come home.'),
-  a65Win: a('That\'s it for today. Come on home.'),
+  a65Brief1: a('The last piece of that gun is on its way. A steel ring, three hundred feet across.', 'calm, dry'),
+  v65Brief2: v('It\'s on the biggest ship they\'ve got. Four escorts, and more flak than I\'ve ever counted.', 'tired, worried'),
+  t65Brief3: t('Also, the sea\'s been weird out there since breakfast. Just so you know.', 'fast, chipper'),
+  a65Win: a('No ring, no gun. And we\'re going to need a new chart.', 'dry, satisfied'),
 });
 
 // ======================================================================== 66: On the Hour (SMOKE)
