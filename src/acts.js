@@ -48,7 +48,7 @@ function find(id) { if (!index.size) for (const a of ACTS) a.missions.forEach((m
 export const actOf = id => find(id)?.[0] ?? null;                                  // the act a mission is in, or null (the extras, the rivals and the daily sortie are in none)
 export const numberOf = id => { const f = find(id); return f ? (f[0].act - 1) * PER_ACT + f[1] + 1 : 0; };          // 1 to 80; 0 for one that is not the campaign's
 export const missionOf = id => { const f = find(id); return f ? f[0].missions[f[1]] : null; };
-export const made = a => (typeof a === 'number' ? ACTS[a - 1] : a)?.missions.length > 0;
+export const made = a => (typeof a === 'number' ? ACTS[a - 1] : a)?.missions?.length > 0;
 export const story = () => ACTS.flatMap(a => a.missions);                          // every mission of the campaign there is so far, in order
 export const lastOf = a => a?.missions.at(-1)?.id ?? null;
 
