@@ -1,0 +1,84 @@
+// What lies on Smokeholm (LAND, round 43): ash, rough lava, bare rock and smooth lava, cinders; and the country's own words in the land's shader: fields of lava one over the other, each as grey as it is old, rust and sulfur where it steamed,
+// black sand that is wet at the sea, moss in old hollows; the grass of Lamb Holm and the pools of the Basins. How old a place is comes as `lies.g` (AREA.tells). Plain numbers: runs in Node and in the threads that make the country.
+import { lies, SMOKE, HEARTH } from './fire-shape.js';
+import { LAVA_PARS, LAVA_GROUND, LAVA_LIGHT } from './fire-lava.js';
+import { trod } from './fire-things-plan.js';
+import { noise } from './desert-shape.js';
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const f = v => Number(v).toFixed(1), inLamb = (x, z) => x < -9400 && x > -15700 && z > 8900 && z < 14200;
+
+// how much of each of its four grounds: ash and sand, rough lava, rock (sheer) and smooth lava (level), cinders. On Lamb Holm: earth, grass, rock, heather; on the Basins: sinter, wet sinter, rock, gravel
+export function ground(x, z, h, slope, out) {
+  const v = lies(x, z), t = v >> 4, old = (v & 15) / 15, wall = smooth(0.62, 0.98, slope); out[0] = out[1] = out[2] = out[3] = 0;
+  if (t === 0) { out[0] = 1 - 0.55 * smooth(0.30, 0.62, slope); out[3] = 0.55 * smooth(0.30, 0.62, slope); }
+  else if (t === 1) { const drift = old * 0.62 * smooth(0.34, 0.06, slope) * smooth(-0.25, 0.25, noise(x / 170, z / 170) + 0.6 * (old - 0.5)); out[0] = drift; out[1] = 1 - drift; }
+  else if (t === 2) { out[2] = 0.75; out[1] = 0.10; out[0] = 0.15 + 0.5 * old * smooth(-0.1, 0.3, noise(x / 140, z / 140)); }
+  else if (t === 3) { out[3] = 1; }
+  else if (t === 4) { out[0] = 1; }
+  else if (t === 5) { const heath = smooth(120, 260, h) * smooth(-0.2, 0.25, noise(x / 380, z / 380)); out[1] = 1 - heath; out[3] = heath; out[0] = 0.5 * smooth(0.34, 0.6, slope); }
+  else { const wet = smooth(0.05, 0.3, noise(x / 260, z / 260)); out[0] = 1 - wet; out[1] = wet; }
+  { const k = trod(x, z); if (k > 0) { for (let i = 0; i < 4; i++) out[i] *= 1 - 0.8 * k; out[3] += 0.8 * k; } }
+  if (wall > 0) { for (let i = 0; i < 4; i++) out[i] *= 1 - wall; out[2] += wall; }
+}
+export const tells = (x, z) => (lies(x, z) & 15) / 15;
+
+const PARS = LAVA_PARS + /* glsl */`
+uniform sampler2D uRills;
+float heap9(vec2 at, float size) { return textureGrad(uRills, at / size, goX / size, goY / size).b - 0.5; }
+float moss9(vec2 at, float size) { return textureGrad(uRills, at / size, goX / size, goY / size).a; }
+`;
+// ---- the words. `old`: 0 lava of this year, 1 of a thousand years ago
+const pools = [[-14900, -11700, 150], [-14300, -12350, 120], [-13950, -11550, 95], [-14850, -12650, 105], [-15250, -12200, 80], [-14250, -11050, 85], [-13650, -12150, 70], [-14560, -12020, 60], [-15120, -11180, 65], [-13850, -12750, 62]];
+const WORDS = /* glsl */`
+  float old9 = lies.g, lev9 = 1.0 - smoothstep(0.10, 0.34, steep), night9 = smoothstep(6.5, 10.0, uAmbK); bool lamb9 = land.x < -9400.0 && land.x > -15700.0 && land.y > 8900.0 && land.y < 14200.0, basin9 = land.x < -12600.0 && land.y < -10000.0;
+  float t1 = heap9(TURN2 * p, 610.0), t2 = heap9(p + 71.0, 173.0), t3 = metres < 3.0 ? heap9(TURN2 * p + 13.0, 47.0) * smoothstep(3.0, 1.0, metres) : 0.0, moss1 = moss9(p, 530.0), moss2 = moss9(TURN2 * p, 121.0);
+  if (!lamb9 && !basin9) {
+    float beach9 = w.x * smoothstep(9.0, 5.0, h) * smoothstep(-2700.0, -3400.0, land.x) * step(0.0, land.y), lava1 = w.y, cind9 = w.w, ash9 = w.x * (1.0 - beach9), rope9 = w.z * lev9;
+    // smooth lava: skins and ropes, dark with a silver sheen when it is young
+    if (rope9 > 0.01) { float r1 = textureGrad(uOwn, p / 27.0, goX / 27.0, goY / 27.0).b - 0.5, r2 = textureGrad(uOwn, TURN2 * p / 118.0, TURN2 * goX / 118.0, TURN2 * goY / 118.0).b - 0.5; vec3 skin9 = mix(vec3(0.026, 0.027, 0.030), vec3(0.074, 0.066, 0.058), old9) * clamp(1.0 + 1.9 * r1 + 1.9 * r2, 0.3, 2.0); alb = mix(alb, skin9, rope9); N = normalize(mix(N, normalize(Ng + vec3(r2, 0.0, r1) * 0.35), rope9)); gloss = max(gloss, 0.30 * rope9 * (1.0 - old9)); rocky *= 1.0 - rope9; }
+    // each field is as grey as it is old: black, then brown with rust, then grey with lichen; ash lies in what is hollow
+    vec3 age9 = mix(mix(vec3(0.0185, 0.0180, 0.0185), vec3(0.047, 0.036, 0.029), smoothstep(0.0, 0.42, old9)), vec3(0.083, 0.077, 0.066), smoothstep(0.38, 1.0, old9)); float rough9 = 1.0 + 1.9 * tone.y + 1.5 * t1 + 1.6 * t2 + 1.2 * t3;
+    if (lava1 > 0.01) { vec3 a1 = age9 * clamp(rough9, 0.25, 2.3); a1 = mix(a1, vec3(0.094, 0.040, 0.021) * clamp(rough9, 0.4, 1.7), 0.75 * smoothstep(0.60, 0.80, moss1 + 0.25 * (moss2 - 0.5)) * smoothstep(0.1, 0.4, old9)); a1 = mix(a1, vec3(0.108, 0.103, 0.082) * clamp(rough9, 0.5, 1.6), 0.55 * smoothstep(0.55, 0.75, moss2) * smoothstep(0.55, 0.9, old9)); alb = mix(alb, a1, lava1); }
+    // ash and cinders: soft grey, darker and coarser on the ribs, paler in the gullies where the fine of it is washed to; red where the vents were
+    if (ash9 > 0.01) { vec3 a2 = mix(vec3(0.070, 0.064, 0.059), vec3(0.044, 0.041, 0.040), smoothstep(-0.25, 0.45, back + 0.8 * t2)); a2 *= clamp(1.0 + 0.8 * tone.x + 0.95 * t1 + 0.75 * t2 + 0.6 * t3, 0.45, 1.8) * (0.80 + 0.40 * moss1); a2 = mix(a2, vec3(0.083, 0.052, 0.038) * clamp(1.0 + t2 + tone.x, 0.5, 1.6), 0.5 * smoothstep(0.62, 0.80, moss1)); alb = mix(alb, a2, ash9); }
+    if (cind9 > 0.01) { vec3 a3 = mix(vec3(0.098, 0.034, 0.021), vec3(0.052, 0.030, 0.026), smoothstep(0.30, 0.72, moss2 + 0.5 * t1)) * clamp(1.0 + 1.5 * tone.w + 0.9 * t2 + 0.8 * t3, 0.35, 2.0); alb = mix(alb, a3, cind9); }
+    // sheer rock: beds of old flows, black, a red baked line under each, pale crusts where it still breathes
+    if (rocky > 0.05) { alb = mix(alb, alb * (0.85 + 1.1 * t2), rocky); }
+    // moss of a hard green, in old hollows that no ash falls on: low in the south and the west
+    { float g9 = smoothstep(0.50, 0.74, 0.62 * moss1 + 0.38 * moss2 + 0.16 * (0.5 - back)) * smoothstep(0.40, 0.72, old9) * smoothstep(420.0, 160.0, h) * smoothstep(-6500.0, -3500.0, land.y + 1500.0 * (mid - 0.5)) * (lava1 + 0.6 * rope9) * lev9; if (g9 > 0.01) alb = mix(alb, mix(vec3(0.030, 0.040, 0.012), vec3(0.066, 0.078, 0.020), clamp(moss2 + 1.5 * tone.y, 0.0, 1.0)) * (1.0 + 0.8 * t2), 0.80 * g9); }
+    // sulfur: yellow and white about the mouths of the mountain and along the Seam
+    { vec2 s8 = land - vec2(${f(SMOKE.x)}, ${f(SMOKE.z)}); float r8 = length(s8), y9 = smoothstep(560.0, 380.0, r8) * smoothstep(215.0, 250.0, r8) * smoothstep(0.42, 0.62, 0.6 * moss2 + 0.4 * moss1 + 0.5 * t2); vec2 h8 = land - vec2(${f(HEARTH.x)}, ${f(HEARTH.z)}); float r7 = length(h8); y9 = max(y9, 0.7 * smoothstep(1330.0, 1420.0, r7) * smoothstep(1720.0, 1600.0, r7) * smoothstep(0.56, 0.72, moss1 + 0.4 * (moss2 - 0.5)));
+      if (y9 > 0.01) alb = mix(alb, mix(vec3(0.30, 0.235, 0.060), vec3(0.34, 0.33, 0.28), smoothstep(0.45, 0.75, fine)) * clamp(0.75 + 1.4 * t2 + tone.w, 0.3, 1.3), 0.80 * y9); }
+    // the beach: dry and dark grey at its back, black and shining where the last wave was, lines of what it left
+    if (beach9 > 0.01) { float up9b = h + 0.9 * (mid - 0.5) + 0.5 * (fine - 0.5), wet9 = smoothstep(2.3, 0.9, up9b), left9 = 1.0 - smoothstep(0.0, 0.10 + 0.02 * metres, abs(fract(up9b * 0.9 + 0.25 * (mid - 0.5)) - 0.5) - 0.02); vec3 s1 = mix(vec3(0.050, 0.048, 0.047), vec3(0.0135, 0.0135, 0.015), wet9) * clamp(1.0 + 0.7 * tone.x + 0.5 * t2 * (1.0 - wet9), 0.6, 1.5); s1 = mix(s1, vec3(0.085, 0.080, 0.070), 0.28 * left9 * (1.0 - wet9) * smoothstep(0.45, 0.6, fine)); alb = mix(alb, s1, beach9); gloss = max(gloss, beach9 * wet9 * 1.0); N = normalize(mix(N, vec3(0.0, 1.0, 0.0) + vec3(fine - 0.5, 0.0, mid - 0.5) * 0.05, beach9 * wet9)); }
+  } else if (lamb9) {
+    // Lamb Holm: grass cropped by sheep, dry stone walls about the home fields, their tracks along the slope, heather higher up, bare earth where they lie
+    float g1 = metres < 1.6 ? photo1(uSoil, 1, p / 9.0, goX / 9.0, goY / 9.0) * smoothstep(1.6, 0.4, metres) : 0.0, m1 = 0.5 * moss1 + 0.3 * moss2 + 0.2 * fine; vec3 grass9 = mix(vec3(0.030, 0.050, 0.014), vec3(0.088, 0.098, 0.030), smoothstep(0.32, 0.68, m1)); grass9 = mix(grass9, vec3(0.110, 0.096, 0.042), 0.5 * smoothstep(0.62, 0.80, moss1 + 0.3 * t2)) * clamp(1.0 + 1.6 * g1 + 0.9 * t2 + 0.5 * t1, 0.45, 1.7);
+    float track9 = abs(fract((vWorld.y + 5.0 * (mid - 0.5)) / 7.0) - 0.5) * 7.0, on9 = smoothstep(0.12, 0.30, steep * 4.0) * (1.0 - smoothstep(0.35, 0.6, steep * 1.6)); grass9 = mix(grass9, vec3(0.085, 0.066, 0.040), 0.42 * on9 * (1.0 - smoothstep(0.25, 0.7 + 1.2 * metres * steep, track9)) * min(1.0, 1.2 / (0.6 + metres)));
+    { float near8 = smoothstep(1500.0, 900.0, length((land - vec2(-12150.0, 12350.0)) * vec2(1.0, 1.25))) * (1.0 - smoothstep(0.12, 0.25, steep)); if (near8 > 0.0) { vec2 q8 = mat2(0.95, 0.30, -0.30, 0.95) * land + vec2(60.0 * (mid - 0.5), 50.0 * (big - 0.5) + 40.0 * (mid - 0.5)); q8.x += 83.0 * fract(sin(floor(q8.y / 116.0) * 12.9898) * 437.585); vec2 s8 = vec2(164.0, 116.0), c8 = floor(q8 / s8), f8 = (q8 / s8 - c8) * s8; float e8 = min(min(f8.x, s8.x - f8.x), min(f8.y, s8.y - f8.y)), own8 = fract(sin(dot(c8, vec2(127.1, 311.7))) * 43758.5); grass9 = mix(grass9, grass9 * mix(vec3(0.80, 0.92, 0.70), vec3(1.42, 1.22, 0.92), own8), 0.75 * near8); grass9 = mix(grass9, vec3(0.090, 0.086, 0.078), near8 * (1.0 - smoothstep(0.7, 1.3 + 0.8 * metres, e8)) * min(1.0, 1.6 / (0.7 + metres))); } }
+    vec3 heath9 = mix(vec3(0.040, 0.034, 0.020), vec3(0.074, 0.044, 0.040), smoothstep(0.4, 0.65, moss2)) * clamp(1.0 + t2 + 0.8 * tone.w, 0.5, 1.6); vec3 earth9 = vec3(0.066, 0.049, 0.034) * (1.0 + t2); alb = mix(alb, (grass9 * w.y + heath9 * w.w + earth9 * w.x) / max(w.x + w.y + w.w, 0.01), 1.0 - w.z * (1.0 - lev9)); rocky *= 1.0 - lev9; if (rocky > 0.05) alb = mix(alb, mix(alb, vec3(0.045, 0.056, 0.020), smoothstep(0.52, 0.70, fine + 0.3 * (moss2 - 0.5))), rocky * 0.8);
+    alb = mix(alb, vec3(0.045, 0.040, 0.036) * (1.0 + t3), smoothstep(4.0, 1.5, h));
+  } else {
+    // the Basins: white and cream sinter in steps, rust where the water runs off, pools: blue-green in the middle, yellow and red at the rim where it cools
+    vec3 sint9 = mix(vec3(0.42, 0.39, 0.33), vec3(0.30, 0.25, 0.18), smoothstep(0.35, 0.7, moss1)) * clamp(1.0 + 0.8 * t2 + 0.5 * tone.x + 0.5 * t1, 0.5, 1.4), rust9 = mix(vec3(0.24, 0.105, 0.036), vec3(0.30, 0.19, 0.070), smoothstep(0.4, 0.65, moss2)); float step9 = abs(fract((vWorld.y + 0.9 * (fine - 0.5)) / 3.2 - 0.30) - 0.5); sint9 = mix(sint9, rust9, 0.65 * smoothstep(0.55, 0.72, moss1 * 0.6 + moss2 * 0.4 + 0.25 * w.y)); sint9 *= 0.86 + 0.28 * smoothstep(0.1, 0.3, step9);
+    float in7 = 1e5; ${pools.map(([x, z, r]) => `in7 = min(in7, length(land - vec2(${f(x)}, ${f(z)})) - ${f(r)});`).join(' ')} in7 += 34.0 * (mid - 0.5) + 14.0 * (fine - 0.5) + 16.0 * (moss2 - 0.5);
+    if (in7 < 90.0) { vec3 ring9 = in7 > 26.0 ? mix(vec3(0.27, 0.095, 0.030), sint9, smoothstep(26.0, 90.0, in7 + 60.0 * (moss2 - 0.5))) : in7 > 6.0 ? mix(vec3(0.40, 0.26, 0.050), vec3(0.27, 0.095, 0.030), smoothstep(6.0, 26.0, in7)) : mix(vec3(0.030, 0.200, 0.215), vec3(0.20, 0.33, 0.14), smoothstep(-34.0, 6.0, in7)); ring9 = in7 < -34.0 ? mix(vec3(0.030, 0.200, 0.215), vec3(0.010, 0.085, 0.135), smoothstep(-34.0, -95.0, in7)) : ring9; sint9 = ring9; float w7 = smoothstep(3.0, -3.0, in7); gloss = max(gloss, w7); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), w7)); }
+    alb = mix(alb, sint9, 1.0 - rocky); if (rocky > 0.05) alb = mix(alb, sint9 * 0.55, rocky * 0.7);
+  }
+  // (by night no eye tells green from red: only fire has a color)
+  alb = mix(alb, vec3(dot(alb, vec3(0.30, 0.60, 0.10))) * vec3(1.02, 1.0, 1.0), 0.5 * night9);
+  if (vWorld.y < 14.0 && !lamb9) { float wash9 = smoothstep(7.0, 1.0, h) * (1.0 - w.x) * step(0.0, vWorld.y); alb *= 1.0 - 0.45 * wash9; gloss = max(gloss, 0.45 * wash9); }
+${LAVA_GROUND}`;
+export const groundOf = () => ({
+  ground, tells,
+  grounds: [
+    { name: 'ash', colour: [0.060, 0.056, 0.053], picture: 'ash', scale: 19, strong: 0.5, patchy: 0.5 }, { name: 'lava', colour: [0.034, 0.031, 0.030], picture: 'lava', scale: 46, strong: 0.8, patchy: 0.4 },
+    { name: 'rock', colour: [0.058, 0.050, 0.046], picture: 'rock', scale: 26 }, { name: 'cinder', colour: [0.080, 0.036, 0.026], picture: 'cinder', scale: 15, strong: 0.7, patchy: 0.5 } ],
+  picture: 'art/fire-ground.webp', drawn: 'art/fire-crust.webp',
+  strata: { colours: [[0.046, 0.041, 0.040], [0.058, 0.050, 0.046], [0.036, 0.033, 0.034], [0.074, 0.060, 0.051], [0.050, 0.044, 0.042], [0.088, 0.046, 0.032], [0.041, 0.038, 0.038], [0.064, 0.056, 0.052], [0.100, 0.082, 0.064], [0.034, 0.032, 0.033]], thick: 9, tilt: [0.012, -0.008] },
+  glsl: { pars: PARS, ground: WORDS, light: LAVA_LIGHT, seamless: 'land.x > 3000.0 && land.y < -3000.0' },
+  scatter: [
+    { kind: 'stone', per: 15, size: [0.7, 3.0], reach: 700, colour: [0.030, 0.028, 0.028], where: (x, z, h, s) => { if (h < 1.5 || x > 9900 && z > 9000) return 0; const v = lies(x, z), t = v >> 4; return t === 1 ? 0.55 * smooth(0.9, 0.3, s) : t === 4 ? 0.05 : t === 0 ? 0.16 : t === 5 ? 0.05 : t === 3 ? 0.20 : 0.10; } },
+    { kind: 'tuft', per: 9, size: [0.5, 1.0], reach: 420, colour: [0.050, 0.060, 0.020], where: (x, z, h, s) => (h > 4 && inLamb(x, z) ? 0.6 * smooth(0.7, 0.3, s) : h > 6 && h < 300 && (lies(x, z) & 15) > 10 && z > -4500 && lies(x, z) >> 4 === 1 ? 0.22 * smooth(-0.1, 0.3, noise(x / 260, z / 260)) : 0) },
+  ],
+});

@@ -144,7 +144,7 @@ void main() {
   vAt = vec3(position.x, position.y, clamp(true2 / least, 0.5, 1.0) * mix(0.16 + 0.62 * luck * luck * luck, 1.0, uSnow) * smoothstep(3.0, 9.0, d) * (1.0 - smoothstep(uBox.x * 0.34, uBox.x * 0.5, length(c.xz))));
 }`;
 const RAIN_FRAG = /* glsl */`
-uniform vec3 uLight;
+uniform vec3 uLight, uFlake;
 uniform float uSnow;
 varying vec3 vAt, vLit;
 varying float vLens;
@@ -157,7 +157,7 @@ void main() {
     // a bead of water shows the scene upside down: bright below, dark above, and a hard rim
     c *= mix(0.35, 1.7, smoothstep(0.5, -0.7, vAt.y));
     a = vAt.z * (0.10 + 0.34 * r2 * r2) * (1.0 - smoothstep(0.8, 1.0, r2));
-  } else c *= 1.0 + 0.2 * uSnow, a = mix(0.9, 0.75, uSnow) * vAt.z * (1.0 - vAt.x * vAt.x) * (1.0 - vAt.y * vAt.y);
+  } else c *= mix(vec3(1.0), uFlake, uSnow), a = mix(0.9, 0.75, uSnow) * vAt.z * (1.0 - vAt.x * vAt.x) * (1.0 - vAt.y * vAt.y);
   gl_FragColor = vec4(c, a);
 }`;
 
@@ -299,7 +299,7 @@ export class Storm {
     g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4));
     this.drops = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...keep, side: THREE.DoubleSide, vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, uniforms: this.u = {
       uOff: { value: this.off }, uRel: { value: this.rel }, uBox: { value: new THREE.Vector3(...BOX) }, uRes: res, uTime: shared.uTime,
-      uRain: { value: 0 }, uWet: { value: 0 }, uSpeed: { value: 0 }, uSnow: { value: 0 }, uSeat: { value: 0 }, uLight: light, uSkyLut: shared.uSkyLut, uSunAz: shared.uSunAz } }));
+      uRain: { value: 0 }, uWet: { value: 0 }, uSpeed: { value: 0 }, uSnow: { value: 0 }, uFlake: { value: new THREE.Vector3(1.2, 1.2, 1.2) }, uSeat: { value: 0 }, uLight: light, uSkyLut: shared.uSkyLut, uSunAz: shared.uSunAz } }));
     this.drops.name = 'rain'; this.drops.renderOrder = 60;
 
     g = quad(16, [-1, -0.6, -0.1, 0.4, 1]); this.at = new THREE.InstancedBufferAttribute(new Float32Array((CURTAINS + WALL) * 4), 4); this.at.setUsage(THREE.DynamicDrawUsage);
@@ -338,7 +338,7 @@ export class Storm {
   set(on, map, low, light, more) {
     on &&= !!map;      // (over another country no clouds are handed over but by whoever wants its rain: scenery.js, setSky)
     const on9 = this.last, still = !!this.snows && !!more?.snows && !on && !this.on;      // (one snow gives way to another in flight, areas/peaks-sky.js: it goes on falling)
-    this.snows = more?.snows ?? null; this.calm = !!more?.calm; this.night = !!more?.night; this.warm = +(more?.warm ?? 0); this.lamps = more?.lamps ?? 0; if (this.night) this.places = rainPlaces(map); this.nightNext = -1; if (this.lights) this.lights.mesh.visible = false;
+    this.snows = more?.snows ?? null; this.u.uFlake.value.fromArray(this.snows?.[4] ?? [1.2, 1.2, 1.2]); this.calm = !!more?.calm; this.night = !!more?.night; this.warm = +(more?.warm ?? 0); this.lamps = more?.lamps ?? 0; if (this.night) this.places = rainPlaces(map); this.nightNext = -1; if (this.lights) this.lights.mesh.visible = false;
     this.grey = !on && !!more?.grey; this.on = on; this.last = -1; this.flash = 0; this.born = -9;
     if (still) this.last = on9;
     for (const l of this.late) l.at = -1;
