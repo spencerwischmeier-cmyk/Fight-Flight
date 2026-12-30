@@ -61,14 +61,14 @@ export class Candlepower extends Halcyon {
   begin(n) {
     for (const r of this.men) if (r.e.alive && !r.dead) this.C.remove?.(r.e); this.men.length = 0; this.sent = 0; this.waveT = 0; this.idle = 0; this.quietT = 0; this.over = 0; this.she = Math.max(this.she, 60); const one = 1.5 / this.lamps.n;
     if (n === 0) { this.kNow = 0; this.rNow = 6000; this._light(0, 6000, 0.1); this.after3(3, () => { this._send(0); this._send(1); }); this.after3(5.5, () => this.once('t78Hello', 7, 0, 9)); this.after3(14, () => this.once('w78Dark', 6, 0, 7));
-      this.after3(this.pick({ easy: 17, normal: 21, hard: 25 }), () => { this._light(one, 6000, 0.1); this.tell.boom?.(this.C.player.pos, 0.5, 'beamOn'); this.once('w78Roof', 9, 1.2, 7); this.tell.toast('Somebody\'s got a flashlight', 'good'); this.first1 = true; this.after3(6, () => this._light(4.5 / this.lamps.n, 6000, 2)); this.after3(10, () => { this._light(0.012, 6000, 5); this.once('t78Light', 8, 0, 9); }); }); }
+      this.after3(this.pick({ easy: 17, normal: 21, hard: 25 }), () => { this._light(one, 6000, 0.1); this.tell.boom?.(this.C.player.pos, 0.5, 'beamOn'); this.once('w78Roof', 9, 1.2, 7); this.tell.toast('Somebody\'s got a flashlight', 'good'); this.first1 = true; this.after3(6, () => { this.lock1 = true; }); this.after3(6, () => this._light(4.5 / this.lamps.n, 6000, 2)); this.after3(10, () => { this._light(0.012, 6000, 5); this.once('t78Light', 8, 0, 9); }); }); }
     if (n === 1) { this.kNow = Math.max(this.kNow, 0.012); this.rNow = 6000; this._light(0.05, 6000, 8); this.after3(26, () => this.once('t78Hot', 5, 0, 8)); this.after3(45, () => this.once('b78Cute', 6, 0, 8)); }
     // the offer: they go out, one after the other; nothing for a while; one; all
     if (n === 2) {
       this.kNow = Math.max(this.kNow, 0.22); this.rNow = 7000; this.after3(7.5, () => { this._light(0.10, 7000, 3); this.tell.boom?.(this.C.player.pos, 0.6, 'lightsOut'); this.once('w78Going', 7, 0.6, 6); }); this.after3(11, () => this._light(0, 7000, 5)); this.after3(17.5, () => this.once('t78Figured', 9, 0, 8)); this.after3(21, () => { this._send(2); this._send(3); });
       this.after3(28.5, () => { this.kNow = one; this.rNow = 6000; this._light(one, 6000, 0.1); this.tell.boom?.(this.C.player.pos, 0.6, 'beamOn'); }); this.after3(31, () => this.once('t78Who', 10, 0, 6)); this.after3(35.5, () => this._all()); this.after3(43, () => { this.over = 1; });
     }
-    if (n === 3) { this.kNow = 1; this.rNow = 12000; this._light(1, 12000, 0.1); for (let i = 0; i < 5; i++) this.after3(0.5 + i * 0.6, () => this._send(4 + i, i > 2)); this.after3(2, () => this.once('t78All', 10, 0, 9)); this.after3(14, () => this.once('v78Blind', 7, 0, 8)); this.after3(26, () => this.once('b78Hm', 7, 0, 8)); }
+    if (n === 3) { this.kNow = 1; this.rNow = 12000; this._light(1, 12000, 0.1); for (let i = 0; i < 5; i++) this.after3(0.5 + i * 0.6, () => this._send(4 + i, i > 2)); this.after3(2, () => this.once('t78All', 10, 0, 9)); this.after3(14, () => this.once('v78Blind', 7, 0, 8)); this.after3(20, () => this.once('b78Hm', 7, 0, 6)); }
   }
   // all of them: from that one roof outward, street by street, till there's no dark left between here and the hills. Seven seconds of it: they all point at the top of the Spire, at her
   _all() {
@@ -109,7 +109,7 @@ export class Candlepower extends Halcyon {
     // (nobody down for a good while: Ember Two takes one of those the lamps are on)
     this.idle = (this.idle ?? 0) + dt; if ((n === 1 || n === 3) && this.idle > this.pick({ easy: 32, normal: 45, hard: 75 })) { const r = this.men.find(q => !q.dead && !q.home && q.e.alive && (q.e.shone ?? 0) > 0.5 && q.e !== C.target) ?? this.men.find(q => !q.dead && !q.home && q.e.alive); if (r) { this.idle = 0; C._kill?.(r.e, 'missile', this.two ??= { name: 'Ember Two', friend: true, kills: 0, alive: true, pos: P.pos }); } }
     if (!this.won) L.follow(this.herT > 0 ? [this.top9] : this._list()); if (this.herT > 0) { this.herT -= dt; L.bright = 1 + 1.4 * Math.min(1, this.herT); } else L.bright = 1; const m = this.pick(this.K.many);
-    if (n === 0) { f.total = 2; f.done = this.men.length ? 2 - left : 0; f.complete = this.men.length > 1 && left === 0; if (this.first1 && this.men.some(r => (r.e.shone ?? 0) > 0.5)) this.once('a78Lock', 8, 0.4, 6); }
+    if (n === 0) { f.total = 2; f.done = this.men.length ? 2 - left : 0; f.complete = this.men.length > 1 && left === 0; if (this.lock1 && this.men.some(r => !r.dead && r.e.alive && (r.e.shone ?? 0) > 0.5)) this.once('a78Lock', 8, 0, 4); }
     if (n === 1) {
       const all = this.pick({ easy: 5, normal: 5, hard: 6 }); if (this.sent < all && (this.waveT -= dt) <= 0 && left < m) { const i = this.sent++; this._send(i + 10, i === 3 || i === 5); this.waveT = 3; } f.total = all; f.done = this.sent - left; f.complete = this.sent >= all && left === 0; this._light(clamp(0.05 + 0.032 * f.done, 0, 0.27), 7000, 4);
     }
@@ -124,7 +124,7 @@ export class Candlepower extends Halcyon {
   _mid() { const M = this.mid0 ??= { x: 0, z: 0 }; M.x = this.goal.x - this.mid[0]; M.z = this.goal.z - this.mid[1]; return M; }
   _list() { const L = this.list9 ??= []; L.length = 0; for (const r of this.men) if (!r.dead && !r.home && r.e.alive && L.length < 6) L.push(r.e); return L; }
   _got(r, light) {
-    this.idle = 0; if (light) this.litHits++; this.tell.boom?.(this.C.player.pos, light ? 0.7 : 0.4, 'crowdCheer'); if (light && this.litHits === 1) this.once('w78Got', 7, 0.8, 7); else if (this.litHits === 4) this.once('t78Roofs', 6, 0.8, 8);
+    this.idle = 0; if (light) this.litHits++; this.tell.boom?.(this.C.player.pos, light ? 0.7 : 0.4, 'crowdCheer'); if (light && this.litHits === 1) this.once('w78Got', 8, 0.8, 10); else if (this.litHits === 4) this.once('t78Roofs', 6, 0.8, 8);
   }
   points(put, n) { if (n < 0) return; const q = this.world(SPIRE.x, SPIRE.z, 905, _v); put(q.x, q.y, q.z, 'Dispatch'); }
   // (her mark stays, whatever the dark says: it's the one lamp left. Beside it how strong she still comes in)

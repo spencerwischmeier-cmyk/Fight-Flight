@@ -22,7 +22,7 @@ export const CORD = {
   brief: ['a74Brief1', 't74Brief2', 'a74Brief3'],
   expect: 'You pull a cable across town. Fly low past the reel to hook it, then from mast to mast. No boost while you\'re towing, or it slips off. Too low, and it snags. At the last mast it plugs itself in.',
   suits: { by: 'turn', text: 'Anything that\'s happy at low speed.' },
-  lives: 4, par: 270, ranks: { S: 8200, A: 6900, B: 5000, easy: { S: 7200, A: 6000, B: 4300 }, hard: { S: 9800, A: 8400, B: 6000 } },
+  lives: 4, par: 270, ranks: { S: 9200, A: 7500, B: 5400, easy: { S: 7300, A: 6000, B: 4300 }, hard: { S: 11200, A: 9200, B: 6600 } },
   hints: { down: 'No boost while you\'re towing. Just steer from mast to mast.' },
   goal: { island: 'Mercy Hill', reach: 12000 },
   start: { at: { ...B(900, 1900, 260), toward: O(-2150, 640) } },
@@ -104,7 +104,10 @@ export class Cord extends Halcyon {
   _tow(dt, P, m, K) {
     this.towT += dt; const F = this.C.flight, v = P.speed, q = K[this.next], held = F?.boost ?? 0, turn = F ? Math.max(0, Math.abs(F.g ?? 1) - 6.2) * 0.10 : 0;
     // it drags: he's slowed to some 350 knots by himself, and only a boost gets him over it
-    const to = Math.max(168, (F?.stallSpeed ?? 90) * 1.4); if (F && held < 0.15 && F.speed > to) F.speed = Math.max(to, F.speed - 75 * dt); if (this.towT < 2) return;
+    const to = Math.max(168, (F?.stallSpeed ?? 90) * 1.4); if (F && held < 0.15 && F.speed > to) F.speed = Math.max(to, F.speed - 75 * dt);
+    // (whoever dives on the hook has little room under him: the cable holds his tail down, and that lifts his nose before the roofs)
+    if (F?._turnWorld && F.forward.y < -0.04 && F.flat > 0.05 && P.pos.y - this.rope.ground(m.x, m.z) + F.forward.y * v * 2.8 < 90) { F._turnWorld(F._level, Math.min(0.6 * dt, -F.pitch)); F._read(); }
+    if (this.towT < 2) return;
     const ok = this.pick({ easy: 236, normal: 218, hard: 208 }), most = ok + 55, want = clamp((v - ok) / (most - ok), 0, 1.3) + turn; this.pull += (want - this.pull) * Math.min(1, dt * 1.6); if (this.pull > 0.5 && !this.toldFast) { this.toldFast = true; this.tell.toast('Easy: it\'s slipping', 'warn'); this.once('t74Fast', 7, 0, 5); } if (this.pull > 0.98) { this._slip(true); return; }
     // too low: it lies on the roofs, catches on chimneys, and that costs him speed until he climbs
     const over = P.pos.y - this.rope.ground(m.x, m.z), low = over < this.pick({ easy: 48, normal: 56, hard: 64 }); this.snag = clamp(this.snag + (low ? dt / 1.6 : -dt / 0.9), 0, 1); if (this.snag > 0.45 && !this.toldLow) { this.toldLow = true; this.tell.toast('Too low: it\'s catching on the roofs', 'warn'); this.once('t74Snag', 7, 0, 5); } if (this.snag >= 1) { if (F) F.speed = Math.max(to * 0.72, F.speed - 60 * dt); if ((this.jerkT = (this.jerkT ?? 0) - dt) <= 0) { this.jerkT = 1.1; this.tell.boom?.(P.pos, 0.5, 'wallScrape'); this.C.shake?.(0.25); } }
@@ -127,10 +130,10 @@ export class Cord extends Halcyon {
     void m; const H = this.rope.hung, busy = this.state !== 'reel' && this.state !== 'in', long = this.pick({ easy: 46, normal: 36, hard: 27 }); let work = null, wd = 1e9, left = 0;
     for (const s of this.saws) { const e = s.e; if (s.done) continue; if (!e.alive) { s.done = true; this.cut++; this.once('t74Sawn', 5, 0.3, 5); continue; } if (s.home) continue; left++;
       e.hold = 9; const h = busy ? H[Math.min(H.length - 1, s.k)] : null, i = Math.floor((0.35 + 0.3 * s.u) * SPAN) * 3; let x, y, z; if (h) { x = h[i]; y = h[i + 1] + 3; z = h[i + 2]; } else { const a = this.rope.end(), t = this.t * 0.5 + s.u * 6.283; x = a[0] + Math.cos(t) * 160; z = a[2] + Math.sin(t) * 160; y = a[1] + 70; }
-      const w = this.world(x, z, y, _v), d = e.pos.distanceTo(w), v = this.pick({ easy: 120, normal: 140, hard: 165 }); e.low = 4; s.on = !!h && (d < 30 || !!s.on && d < 160);      // (once it sits it is held there, whatever its own pilot wants)
-      if (s.on) { e.pos.copy(w); e.vel?.setLength?.(1); } else { const k = Math.min(1, dt * v / Math.max(d, 1)); _w.subVectors(w, e.pos); e.pos.addScaledVector(_w, k); e.vel?.copy?.(_w).setLength?.(v); }
+      const w = this.world(x, z, y, _v), own = s.p ??= e.pos.clone(), d = own.distanceTo(w), v = this.pick({ easy: 120, normal: 140, hard: 165 }); e.low = 4; s.on = !!h && (d < 30 || !!s.on && d < 160);      // (it flies its own way there, whatever the fight's pilot in it wants: that one held it off the ground, and over the hill it never sat down)
+      if (s.on) { own.copy(w); e.pos.copy(w); e.vel?.setLength?.(1); } else { const k = Math.min(1, dt * v / Math.max(d, 1)); _w.subVectors(w, own); own.addScaledVector(_w, k); own.y = Math.max(own.y, this.land(own.x, own.z) + 25); e.pos.copy(own); e.vel?.copy?.(_w).setLength?.(v); }
       s.sits = s.on; e.shone = s.sits ? 1 : 0.4; const pd = e.pos.distanceTo(this.C.player.pos); if (h && pd < wd) { wd = pd; work = s; }
-      if (s.sits) { s.at += dt; if (s.at > 1.2) this.once('t74Sawing', 8, 0, 5); if (s.at > 1.2 && !this.said1) { this.said1 = true; this.tell.toast('It\'s sawing: turn around, shoot it off', 'bad'); } if (s.at > long) { s.home = true; s.sits = false; e.shone = 0; this.home(e, 0.3, -1); this.sawn++; this._sawn(Math.min(H.length - 1, s.k)); return; } } }
+      if (s.sits) { s.at += dt; if (s.at > 1.2) this.once('t74Sawing', 8, 0, 5); if (s.at > 1.2 && !this.said1) { this.said1 = true; this.tell.toast('It\'s sawing: shoot it off', 'bad'); } if (s.at > long) { s.home = true; s.sits = false; e.shone = 0; this.home(e, 0.3, -1); this.sawn++; this._sawn(Math.min(H.length - 1, s.k)); return; } } }
     this.sawing = work; this.sawsLeft = left; const mate = this.wing?.pos && this.level !== 'hard'; if (work?.sits && work.at > long * 0.4 && mate && (this.mine9 ?? 0) < (this.level === 'easy' ? 3 : 1)) { this.mine9 = (this.mine9 ?? 0) + 1; this.once('w74Mine', 7, 0, 5); const e = work.e; this.after3(2.2, () => { if (e.alive) this.C._kill?.(e, 'missile', this.wing); }); }
   }
   // it's through: from there on it lies in the street, and the end is at the mast before

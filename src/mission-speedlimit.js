@@ -23,7 +23,7 @@ export const SPEEDLIMIT = {
   brief: ['a75Brief1', 'a75Brief2', 't75Brief3'],
   expect: 'Follow the arrows. When they turn red you\'re too fast for the next bend, so brake. Fly close to walls and under bridges: it fills the slipstream bar, and that\'s free speed.',
   suits: { by: 'turn', text: 'One that turns well. Top speed won\'t help you at the Spire.' },
-  lives: 4, par: 300, ranks: { S: 9000, A: 8200, B: 6000, easy: { S: 7400, A: 6600, B: 5000 }, hard: { S: 10900, A: 9000, B: 6400 } },
+  lives: 4, par: 300, ranks: { S: 8800, A: 8100, B: 6000, easy: { S: 7400, A: 6600, B: 5000 }, hard: { S: 10900, A: 9000, B: 6400 } },
   hints: { down: 'Brake before the bend, not in it. Red arrows mean you\'re too fast.' },
   goal: { island: 'The Rond', reach: 9000 },
   start: { at: { ...G(START[0], START[1]), y: 95, toward: G(-1500, -700) } },
@@ -34,8 +34,8 @@ export const SPEEDLIMIT = {
     { goal: 'Beat them both', plan: 'She cheats. So does her brother', mood: 'boss', objective: { type: 'job' }, at: { ...G(-500, -900), y: 420, toward: G(3400, -3300) }, start: { toast: 'She\'s heading for the Crescent' }, done: { toast: 'Okay, okay! You win' }, rest: 0.1 },
     { goal: 'Look up', plan: false, mood: 'low', objective: { type: 'job' }, at: { ...G(1200, -1500), y: 700, toward: G(-600, -2800) }, rest: 1.5 },
   ],
-  plan: () => { const way = []; for (let s = 0; s < R.all; s += 420) { const o = R.at(s, {}); way.push(p2(G(o.x, o.z))); } return { centre: p2(G(-900, 900)), span: 13800, aims: ['0.0', '1.0'], lines: [
-    [{ t: 0, ...me([p2(g2(START)), ...way, p2(G(-1500, -900))], 300), look: { at: p2(G(-900, 700)), d: 1.55, yaw: -16, pitch: 42 } }, { t: 0.55, side: 'goal', ring: { at: p2(G(-1500, -3000)), r: 420, name: 'The Spire' } }, { t: 0.7, side: 'goal', ring: { at: p2(G(-4400, 860)), r: 380, name: 'The Wheel' } }],
+  plan: () => { const way = []; for (let z = START[1]; z > LINE + 200; z -= 420) way.push(p2(G(START[0], z))); for (let s = 0; s < R.all; s += 420) { const o = R.at(s, {}); way.push(p2(G(o.x, o.z))); } return { centre: p2(G(-900, 900)), span: 13800, aims: ['0.0', '1.0'], lines: [
+    [{ t: 0, ...me([...way, p2(G(-1500, LINE - 40))], 300), look: { at: p2(G(-900, 700)), d: 1.55, yaw: -16, pitch: 42 } }, { t: 0.55, side: 'goal', ring: { at: p2(G(-1500, -3000)), r: 420, name: 'The Spire' } }, { t: 0.7, side: 'goal', ring: { at: p2(G(-4400, 860)), r: 380, name: 'The Wheel' } }],
     [{ t: 0.05, ...foe('ace', 2, 'Jaybird and her brother', p2(G(1200, -2600)), p2(G(3400, -2200)), 900), look: { at: p2(G(3400, -3300)), d: 1.0, yaw: 24, pitch: 34 } }, { t: 0.4, side: 'goal', ring: { at: p2(G(3400, -3300)), r: 1100, name: 'The Crescent' } }],
     [{ t: 0.05, ...me([p2(G(-1500, 600)), p2(G(-1500, -700)), p2(G(-1500, -2200))], 300), look: { at: p2(G(-1500, -1400)), d: 0.8, yaw: -20, pitch: 34 } }, { t: 0.5, side: 'goal', ring: { at: p2(G(-1500, -3000)), r: 420, name: 'Brake here' } }],
   ] }; },
@@ -101,7 +101,7 @@ export class SpeedLimit extends Halcyon {
   // what is said along the way
   _news(name, v) {
     const two = this.gi > R.gates.length; const speeding = v > 60; if (speeding && this.gi % 2 === 0) this.tickets++;
-    if (!two) { if (name === 'Start') return; if (this.gi === 2) this.once('t75Corner', 7, 0, 8); if (name === 'Cross Street') this.once('t75Bridge', 6, 0, 8); if (name === 'First Bridge') this.once('t75Ticket1', 5, 1.5, 7); if (name === 'The Long One') this.once('t75Ticket2', 5, 1, 7); if (name === 'Back under') this.once('w75Close', 4, 0, 7); }
+    if (!two) { if (name === 'Start') return; if (this.gi === 2 && this.talkT < 2.5) this.once('t75Corner', 7, 0, 5); if (name === 'Cross Street') this.once('t75Bridge', 6, 0, 8); if (name === 'First Bridge') this.once('t75Ticket1', 5, 1.5, 7); if (name === 'The Long One') this.once('t75Ticket2', 5, 1, 7); if (name === 'Back under') this.once('w75Close', 4, 0, 7); }
     else { if (name === 'Cross Street') this.once('t75Half', 8, 0, 7); if (name === 'First Bridge') this.once('t75Ticket3', 5, 1.5, 7); if (name === 'Round the tower') this.once('t75Ticket4', 5, 0, 7); if (name === 'The Wheel') this.once('j75Last', 7, 0, 6); }
   }
   // the drawbridge: up for lap one, on its way down for lap two
