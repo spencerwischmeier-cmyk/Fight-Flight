@@ -32,8 +32,7 @@ const ClassReunion = Stub;
 import { HOLDFIRE, HoldFire } from './mission-holdyourfire.js';
 
 // ---- 78 Wake-Up Call: SIGNET
-const WAKEUP = stub('wake-up-call', 'Wake-Up Call', 88, { island: 'Signet', sky: 'curfew', hour: 'Before sunrise', kind: 'low run', blurb: 'Seven bells, no ropes. You\'ll have to do it with the noise.', from: [1500, -9000] });
-const WakeUp = Stub;
+import { WAKEUP, WakeUp } from './mission-wakeupcall.js';
 
 // ---- 79 Everybody: SIGNET
 const EVERYBODY = stub('everybody', 'Everybody', 89, { island: 'Signet', place: 'The Great Gate', sky: 'bigsky', hour: 'A huge afternoon', kind: 'dogfight', blurb: 'Their whole air force shows up. So does everybody you know.', from: [-3000, 5000], high: 2000 });
