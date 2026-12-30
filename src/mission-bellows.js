@@ -23,7 +23,7 @@ export const BELLOWS = {
   phases: [
     {
       goal: 'Into the crater', plan: 'Fly in through the gap in the wall, and look', mood: null,
-      objective: { type: 'job' }, start: { toast: 'In through the gap in the south wall', say: 'a70Go' }, done: { toast: 'That was never a chimney' }, rest: 0,
+      objective: { type: 'job' }, start: { toast: 'In by the gap in the wall', say: 'a70Go' }, done: { toast: 'That was never a chimney' }, rest: 0,
     },
     {
       goal: 'Guns on its cranes', plan: 'Shoot the guns off its cranes', mood: 'boss', boss: true,
@@ -56,7 +56,7 @@ export class Sixty extends Holm {
   constructor(...a) { super(...a); wantBehind('bellows')?.catch?.(() => {}); const w = this.was; this.K = null; this.omen = null; this.shown = !!w; this.gone0 = new Set(w?.gone ?? []); this.parts = w?.parts ?? 0; this.pay = w?.pay ?? 0; this.dodged = w?.dodged ?? 0; this.wearT = 0; this.helpT = 0; this.theirs = new Set(); this.down1 = false; who = this; this._send(); this._far(); }
   _far() { const O = this.thing('bellows'); if (O) { O.more = 1; O.hide = false; O.wake = 0; } }
   _send() { const Q = behind('bellows'), C = this.C, w = this.was; if (!Q?.bellows || this.K) return; this.K = Q.bellows(C); if (w && w.phase !== 0 && w.up !== false) { C.spawnBellows?.({ film: false, gone: [...this.gone0] }); this.shown = true; } }
-  _news(k, d) { if (this.phase < 0) return; if (k === 'down') this.down1 = true; else if (k === 'breath' && d?.full && this.phase === 2) this.once('t70Now', 6, 0, 4); else if (k === 'rises') this.heat && (this.heat.v = 0); }
+  _news(k, d) { if (this.phase < 0) return; if (k === 'down') this.down1 = true; else if (k === 'breath' && d?.full && this.phase === 2 && this.pt > 22) this.once('t70Now', 7, 0, 4); else if (k === 'rises') this.heat && (this.heat.v = 0); }
   count(...kinds) { const K = this.K; let n = 0; if (K) for (const e of K.slots) if (kinds.includes(e.fort?.kind) && !K.left[e.fortI]) n++; return n; }
   begin(n) {
     this.wearT = 0; this.helpT = 0; this.helped = 0;
@@ -67,7 +67,7 @@ export class Sixty extends Holm {
     if (n === 4) { this.after3(25, () => this.once('t70Snow', 7, 0, 9)); this.after3(33, () => this.once('v70Over', 7, 0, 10)); this.C.friends?.forEach?.(f => { if (f.alive) f.after = 'jets'; }); }
   }
   // Whistler and Ember Two come when it has been going on for a while
-  _wings() { if (this.winged) return; this.winged = true; const l = this.C.spawnFriends?.(2, { bearing: 170, distance: 1100, hold: 4, quiet: true }) ?? []; l.forEach((f, i) => { f.name = i ? 'Ember Two' : 'Whistler'; f.hp = f.maxHp = 700; f.after = 'jets'; }); if (l.length) { this.tell.toast('Whistler and Ember Two are with you', 'good'); this.once('i70With', 6, 0.3, 9); } this.mates = l; }
+  _wings() { if (this.winged) return; this.winged = true; const l = this.C.spawnFriends?.(2, { bearing: 170, distance: 1100, hold: 4, quiet: true }) ?? []; l.forEach((f, i) => { f.name = i ? 'Ember Two' : 'Whistler'; f.hp = f.maxHp = 700; f.after = 'jets'; }); if (l.length) { this.tell.toast('Whistler\'s flight is here', 'good'); this.once('i70With', 6, 0.3, 9); } this.mates = l; }
   // who is slow is helped: after a while in one step what is left of it wears thin, down to the one hit that is his
   _wear(dt, n) {
     const K = this.K, most = n === 2 ? this.pick({ easy: 45, normal: 75, hard: 130 }) : n === 3 ? this.pick({ easy: 40, normal: 70, hard: 125 }) : this.pick({ easy: 38, normal: 60, hard: 100 }); if (n < 1 || n > 3 || this.C.player.dead) return; this.wearT += dt; if (this.wearT < most) return; const k = dt * Math.min(3, 1 + (this.wearT - most) / 60);
