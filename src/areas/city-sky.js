@@ -59,7 +59,7 @@ export const SKY = {
     water: [0.018, 0.034, 0.038], glint: 0.7, sea: [0.85, 0.12], under: [0, 0.4, 0], cloudSun: 2.7, cloudAmb: 0.62, landSun: 1.05, landAmb: 1.75, env: 2.7, caps: NONE, trails: 0, ice: 0, lamps: 0.35, gap: { dark: 0.95, light: 1.3, over: 0.98, haze: 0.35, top: 7, wide: [40, 110] },
     cloud: { kind: 'deck', lift: -150, dense: 1, fill: 0.34, ragged: 0.055, billow: 1, drift: 16, clear: 0.14, whole: 0.46, cover: 0.97, thick: [0.07, 0.17] } },
   // 68: no lamp anywhere. A half moon high in the south, stars down to the roofs for the first time in a hundred years; roofs of silver, streets one cannot see the ground of
-  candlepower: { el: 38, az: 205, E0: 1.75, mie: 0.45, ms: 1.4, dust: 0, sat: 0.72, tint: [0.86, 1.20, 1.90], sunTint: [0.84, 0.92, 1.0], disc: 15, discSize: [0.0100, 0.0118], stars: 1.5, air: 0.45, landSun: 10, landAmb: 6.0, env: 4.0, caps: NONE, under: [0, 0, 0],
+  candlepower: { el: 38, az: 205, E0: 1.75, mie: 0.45, ms: 1.4, dust: 0, sat: 0.72, tint: [0.86, 1.20, 1.90], sunTint: [0.84, 0.92, 1.0], disc: 15, discSize: [0.0100, 0.0118], stars: 1.5, air: 0.45, landSun: 8, landAmb: 6.0, env: 4.0, caps: NONE, under: [0, 0, 0],
     water: [0.010, 0.016, 0.024], glint: 1, sea: [0.35, 0], trails: 0.4, ice: 0.3, veil: [0.62, 0.84, 0.50, 0.90], veilK: 0.12, veilTint: [0.95, 1, 1.05], cloudSun: 1.5, cloudAmb: 1.2, lamps: 1,
     cloud: { kind: 'few', lift: 1100, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.80, to: 1.02, family: 0.3, open: [MID - 1000, MID - 1500, 17000] } },
   // 69: white-gold: fog on every water, seventy metres of it, and towers, masts and bridges standing out of it into clean sun
