@@ -4,7 +4,7 @@
 // `FrontDoor` runs it. No page in it: it runs in Node. The flak is src/fence.js; the signs lie in the ground (src/areas/charter-signs.js); the geese: src/frontdoor-show.js (job.geese).
 import * as THREE from 'three';
 import { Charterlands, at, me, foe, clamp } from './mission-charterlands.js';
-import { COMMON, RIDE, FENCES } from './areas/charter-plan.js';
+import { COMMON, RIDE, FENCES, PLINTH } from './areas/charter-plan.js';
 
 const HERE = 'The Margin', O = at(HERE), B = (x, z, y) => ({ ...O(x, z), y }), M = p => { const q = O(p[0], p[1]); return [q.x, q.z]; };
 export const BEND = [-12700, -5000], EXIT = [-9850, 1250], MAT = [-7950, 1750];          // the river's bend under the first guns; where the Long Ride comes out; the doormat
@@ -31,7 +31,7 @@ export const FRONTDOOR = {
   ],
   plan: () => ({ centre: M([-12900, -1900]), span: 16500, aims: ['1.0', '1.1', '1.2', '2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: M([-9500, -2000]), r: 1500, name: 'The First Fence' }, look: { at: M([-11500, -2500]), d: 1.15, yaw: -24, pitch: 26 } }],
-    [{ t: 0, ...me([M([-19300, -7750]), M([-16500, -7000]), M(BEND)], 700), look: { at: M([-14500, -5200]), d: 0.8, yaw: -30, pitch: 34 } }, { t: 0.35, ...me([M(BEND), M([-12500, -1800]), M([COMMON.x, COMMON.z])], 900) }, { t: 0.72, ...me([M([COMMON.x, COMMON.z]), M(EXIT)], 120) }],
+    [{ t: 0, ...me([M([-18700, -7350]), M([-16500, -7000]), M(BEND)], 700), look: { at: M([-14500, -5200]), d: 0.8, yaw: -30, pitch: 34 } }, { t: 0.35, ...me([M(BEND), M([-12500, -1800]), M([COMMON.x, COMMON.z])], 900) }, { t: 0.72, ...me([M([COMMON.x, COMMON.z]), M(EXIT)], 120) }],
     [...EYES.flatMap(i => FENCES[i].finders).map((p, i) => ({ t: 0.06 + 0.1 * i, side: 'foe', ring: { at: M(p), r: 260, name: i === 0 ? 'Rangefinders' : '' } })), { t: 0.6, ...me([M(EXIT), M([-9100, 200]), M([-9550, -2700])], 160), look: { at: M([-9400, 300]), d: 0.7, yaw: 18, pitch: 38 } }, { t: 0.8, ...foe('fighter', 2, 'Two of theirs', M([-6000, -1500]), M([-8800, 300]), 1200) }],
   ] }),
 };
@@ -47,7 +47,7 @@ export class FrontDoor extends Charterlands {
   begin(n) {
     this.fence.noFinders = n !== 3;          // (nobody needs a box round them before he's inside, nor after)
     if (n === 3) for (const f of FENCES) if (f.belt === 0 && !this.eyes.includes(f.id)) this.fence.drop?.(f.id);          // (the stretches north and south have lost him)
-    if (n === 0) { this.geese.on = true; this.wing = this.C.spawnFriends?.(1, { bearing: 60, distance: 170, hold: 16, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } this.after3(4.5, () => this.once('a81Address', 7, 0, 6)); this.after3(9.5, () => this.once('w81Wow', 5, 0, 5)); this.after3(15.6, () => this.once('v81Geese', 5, 0, 4)); }
+    if (n === 0) { this.geese.on = true; this.wing = this.C.spawnFriends?.(1, { bearing: 60, distance: 170, hold: 16, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } this.after3(4.5, () => { if (this.once('a81Address', 7, 0, 6) !== false) this._there(); }); this.after3(9.5, () => this.once('w81Wow', 5, 0, 5)); this.after3(15.6, () => this.once('v81Geese', 5, 0, 4)); }
     if (n === 1) { this.dodged = 0; this.after3(5, () => this.once('v81Law', 9, 0, 9)); this.after3(13, () => this.once('w81Flight', 5, 0, 5)); this.after3(19, () => this.once('v81Low', 6, 0, 6)); }
     if (n === 2) this.sawT = 0;
     if (n === 3) { this.stage = 0; this.after3(16, () => this.once('x81Night', 5, 0, 5)); this.after3(1.2, () => this.once('w81Sheets', 6, 0, 5)); this.after3(11, () => this.once('v81Eyes', 7, 0, 7)); }
@@ -55,6 +55,11 @@ export class FrontDoor extends Charterlands {
   }
   // the first bursts go off a long way ahead of him, where he can see them come: they've heard him, they haven't seen him
   _far(dt, m) { if ((this.farT = (this.farT ?? 0) - dt) > 0 || m.x < -17200) return; const P = this.C.player, k = clamp((m.x + 17200) / 3600, 0, 1), f = P.fwd, l = Math.hypot(f.x, f.z) || 1, d = 3300 - 1300 * k + 900 * Math.random(), s = (Math.random() - 0.5) * 2600; this.farT = 0.85 - 0.6 * k; this.fence.burst?.(P.pos.x + f.x / l * d - f.z / l * s, Math.max(P.pos.y, 300) + (Math.random() - 0.4) * 420, P.pos.z + f.z / l * d + f.x / l * s, 1 + 0.5 * Math.random()); }
+  // "That's the address": one short look down a long lens past his own aircraft, at what stands on the horizon in the only light there is. Any button ends it (src/boss.js, glimpse)
+  _there() {
+    const G = this.tell.boss?.(), P = this.C.player; if (this.saw || !G?.glimpse || P.dead || G.film) return; this.saw = true; const to = this.world(PLINTH.x, PLINTH.z, 330, new THREE.Vector3()), x = to.x - P.pos.x, z = to.z - P.pos.z, l = Math.hypot(x, z) || 1;
+    G.glimpse({ s: 3.2, eye: new THREE.Vector3(P.pos.x - x / l * 90 - z / l * 9, P.pos.y + 13, P.pos.z - z / l * 90 + x / l * 9), at: to.setY(420), fov: 7.5 });
+  }
   // shaken off: they had his height and lost it again, or he has kept them guessing for six seconds under fire
   _shakes(dt) { const F = this.fence; let got = false; if (F.aim > 0.30 && F.seen) { this.hot = true; this.safe = 0; } else if (this.hot && F.aim < 0.02) { this.hot = false; got = true; } else if (F.seen && !this.hot && (this.safe = (this.safe ?? 0) + dt) > 6) got = true; if (!got) return; this.safe = 0; this.shook++; if (this.phase === 1 && this.dodged < DODGES) { this.dodged++; this.tell.beep?.(760, 0.08, 0.16); this.tell.toast(['That\'s it: they\'ve lost you', 'Lost you again', 'Now you\'ve got it', 'They\'re shooting at clouds'][this.dodged - 1], 'good'); } }
   step(dt, n) {

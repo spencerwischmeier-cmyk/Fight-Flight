@@ -55,7 +55,7 @@ vec3 pic(float layer, vec2 uv) { vec3 c = texture(uFronts, vec3(uv, layer)).rgb;
 vec3 roofOf(int r, vec2 w, float seed, out float shiny) {
   float px = max(fwidth(w.x), fwidth(w.y)), n1 = textureLod(uNoise, w / 17.0 + seed * 9.0, log2(max(px, 0.01) * 8.0)).r, tone = 0.72 + 0.62 * n1; shiny = 0.0; vec3 c;
   if (r < 2) { c = pic(6.0, vec2(w.x, w.y) / 4.6 + seed); c = mix(c, vec3(0.145), 0.18) * (r == 0 ? vec3(0.62, 0.62, 0.64) : vec3(0.78, 0.73, 0.68)) * (0.62 + 0.62 * seed); shiny = 1.0; }
-  else if (r == 2) { c = pic(7.0, vec2(w.x, w.y) / 4.2 + seed); c *= mix(vec3(0.46, 0.52, 0.58), vec3(0.80, 0.72, 0.64), seed); shiny = 0.15; }
+  else if (r == 2) { c = pic(7.0, vec2(w.x, w.y) / 4.2 + seed); c *= mix(vec3(0.40, 0.46, 0.52), vec3(0.64, 0.60, 0.55), seed); shiny = 0.15; }
   else if (r == 3) { c = mix(vec3(0.085, 0.140, 0.115), vec3(0.150, 0.215, 0.180), n1) * (1.0 - 0.25 * step(0.92, fract(w.x / 0.9)) * smoothstep(0.35, 0.08, px)); shiny = 0.4; }
   else if (r == 4) c = pic(5.0, w / 21.0) * 1.05; else if (r == 5) c = vec3(0.24, 0.18, 0.10) * (0.8 + 0.3 * sin(w.x * 9.0) * smoothstep(0.3, 0.05, px)); else { c = vec3(0.50, 0.33, 0.10); shiny = 0.9; }
   return c * tone;
@@ -90,7 +90,7 @@ void main() {
   else if (fa == 8) { vec2 q = vec2(abs(c.x - 0.5) * 2.0, c.y); float gl = step(0.0, 1.0); alb = vec3(0.20, 0.19, 0.172) * (0.7 + 0.4 * wash); float pane = step(uvDorm.x, 0.66) * step(abs(uvDorm.y - 0.52), 0.37); alb = mix(alb, mix(vec3(0.030, 0.036, 0.044), vec3(0.22), step(uvDorm.x, 0.07) * 0.8), pane); float on1 = step(H1(vec2(seed * 77.0, floor(vP.x) + floor(vP.z))), 0.10 * uAwake + 0.8 * step(0.0, vWake.x) * step(vWake.x, 700.0 + 500.0 * seed)); glowing += vec3(1.0, 0.62, 0.28) * pane * on1 * 0.9; shiny = pane * 0.6; }
   else if (ki == 2) alb = vTint * (0.72 + 0.5 * wash) * 0.34;
   else if (ki == 1 || ki == 3 || ki == 4 || fa == 12) {                               // ---- great stones, wet down from their ledges
-    { vec2 q = vWall / (h > 40.0 ? 66.0 : 34.0) + vec2(seed, 0.0); vec3 big = pic(5.0, q), fine = pic(5.0, vWall.yx / 17.0 + 0.37); alb = mix(big, fine * 1.05, 0.30); float n2 = textureLod(uNoise, vWall / vec2(210.0, 60.0) + seed * 3.0, 0.0).g; alb = mix(alb, vec3(0.16, 0.155, 0.145), 0.25) * (0.62 + 0.76 * n2); alb *= (ki == 4 ? vec3(1.12, 1.06, 1.0) : vTint) * (0.80 + 0.42 * wash) * 0.86; alb = mix(alb, vec3(0.075, 0.082, 0.050), 0.45 * smoothstep(9.0, 0.0, vWall.y + 9.0 * (n2 - 0.5))); }
+    { vec2 q = vWall / (h > 40.0 ? 66.0 : 34.0) + vec2(seed, 0.0); vec3 big = pic(5.0, q), fine = pic(5.0, vWall.yx / 17.0 + 0.37); alb = mix(big, fine * 1.05, 0.30); float n2 = textureLod(uNoise, vWall / vec2(210.0, 60.0) + seed * 3.0, 0.0).g; alb = mix(alb, vec3(0.16, 0.155, 0.145), 0.25) * (0.62 + 0.76 * n2); alb *= (ki == 4 ? vec3(1.12, 1.06, 1.0) : vTint) * (0.80 + 0.42 * wash) * vec3(0.66, 0.66, 0.68); alb = mix(alb, vec3(0.075, 0.082, 0.050), 0.45 * smoothstep(9.0, 0.0, vWall.y + 9.0 * (n2 - 0.5))); }
     if (fa == 12) alb = gableOf(fi, seed, wash, px);
     if (ki == 3) alb *= 1.0 - 0.30 * smoothstep(h - 5.4, h - 4.6, vWall.y) * smoothstep(h - 3.4, h - 4.2, vWall.y);
   } else if (ki == 6) {                                                               // ---- the clocks: it's ten past four on all of them
