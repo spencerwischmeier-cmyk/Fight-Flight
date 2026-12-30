@@ -83,11 +83,11 @@ const FRAG = `
       iron = vec3(0.02); glow9 += hot9(0.30 + 0.62 * side * smoothstep(0.36, 0.66, n * 0.6 + m * 0.4)); rough9 = 0.9;
     } else if (kind == 7) {
       // the throat: rings of iron that have been white hot a thousand times
-      float deep = 1.0 - ex, n = b.r * 0.6 + c.g * 0.4; bool jaw = vWho.x > ${(B.jaw - 0.5).toFixed(1)} && vWho.x < ${(B.crane - 0.5).toFixed(1)}; iron = mix(vec3(0.030, 0.026, 0.025), vec3(0.10, 0.045, 0.02), n) * 1.1; float t = uHeat.y * (0.42 + 0.50 * deep) * (0.72 + 0.5 * n) + 0.9 * uGlow.y * exp(-pow((ex * 0.31 + 0.69 - uGlow.x) / 0.10, 2.0)); if (jaw) { float v = uv.y / 66.0, ridge = smoothstep(0.34, 0.12, abs(fract(uv.y / 9.5) - 0.5)), mid = smoothstep(7.0, 2.0, abs(uv.x)); t = (0.30 + 0.62 * uHeat.y) * pow(1.0 - clamp(v, 0.0, 1.0), 1.5) * (0.45 + 0.75 * n) * (1.0 - 0.45 * ridge) + 0.35 * uHeat.y * mid * (1.0 - v); iron = vec3(0.036, 0.031, 0.030) * (0.5 + n) * (1.0 + 0.8 * ridge) * (0.55 + 0.45 * step(0.02, abs(fract(uv.y / 9.5) - 0.5))); bare9 = 1.0; }
+      float deep = 1.0 - ex, n = b.r * 0.6 + c.g * 0.4; bool jaw = vWho.x > ${(B.jaw - 0.5).toFixed(1)} && vWho.x < ${(B.crane - 0.5).toFixed(1)}; iron = mix(vec3(0.030, 0.026, 0.025), vec3(0.10, 0.045, 0.02), n) * 1.1; float rib7 = smoothstep(0.42, 0.10, abs(fract((vOwn.y + 4.0) / 20.0) - 0.68)); float t = uHeat.y * (0.24 + 0.52 * deep) * (0.40 + 0.95 * n) * (1.0 - 0.5 * rib7) + 0.9 * uGlow.y * exp(-pow((ex * 0.31 + 0.69 - uGlow.x) / 0.10, 2.0)); if (jaw) { float v = uv.y / 66.0, ridge = smoothstep(0.34, 0.12, abs(fract(uv.y / 9.5) - 0.5)), mid = smoothstep(7.0, 2.0, abs(uv.x)); t = (0.22 + 0.55 * uHeat.y) * pow(1.0 - clamp(v, 0.0, 1.0), 2.2) * (0.25 + 1.05 * n) * (1.0 - 0.55 * ridge) + 0.16 * uHeat.y * mid * (1.0 - v); iron = vec3(0.036, 0.031, 0.030) * (0.5 + n) * (1.0 + 0.8 * ridge) * (0.55 + 0.45 * step(0.02, abs(fract(uv.y / 9.5) - 0.5))); bare9 = 1.0; }
       glow9 += hot9(t) * (0.8 + 0.3 * sin(now * 3.0 + deep * 9.0)); rough9 = 0.55;
     } else if (kind == 11) {
       #ifdef PLATES
-        vec4 L = uLung[int(ex + 0.5)]; glow9 += hot9((L.z < 0.0 ? 0.25 + 0.62 * L.y : 0.12) * (0.7 + 0.5 * b.r)); iron = vec3(0.03);
+        vec4 L = uLung[int(ex + 0.5)]; glow9 += hot9((L.z < 0.0 ? 0.16 + 0.44 * L.y : 0.10) * (0.35 + 0.95 * b.r) * (0.55 + 0.6 * smoothstep(1.0, 0.2, abs(uv.y - 0.5) * 2.0))); iron = vec3(0.03);
       #else
         glow9 += hot9(0.55 + 0.75 * max(uHeat.x, uHeat.y * step(0.4, ex)) + 0.3 * (b.r - 0.5)); iron = vec3(0.02);
       #endif
