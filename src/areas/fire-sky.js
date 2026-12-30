@@ -42,9 +42,9 @@ export const SKY = {
     water: [0.014, 0.030, 0.050], glint: 0.9, sea: [0.7, 0], trails: 0.6, ice: 0, flakes: 0.7, veil: [0.46, 0.72, 0.38, 0.84], veilK: 0.46, veilTint: [1.16, 0.82, 0.92], cloudSun: 1.5, cloudAmb: 1.15, lamps: 0.85,
     cloud: { kind: 'sheet', family: 1, rags: 0.8, lift: 2000, dense: 0.7, fill: 0.25, billow: 0.8, clear: 0.46, whole: 0.84, cover: 0.8, thick: [0.05, 0.13] } },
   // 58: inside the plume, by night. Nothing has a color; the sea and the ground are just paler than what stands on them, and that is all there is between two flashes
-  dryflash: { el: 40, az: 30, E0: 1.5, mie: 1.2, ms: 1.6, dust: 0, sat: 0.45, tint: [1.18, 1.08, 1.12], lift: 0.7, sunTint: [0.14, 0.13, 0.13], disc: 0, stars: 0, air: 1.9, damp: 1.0, landSun: 1, landAmb: 21, env: 4.4, caps: NONE, under: [0, 0, 0],
+  dryflash: { el: 40, az: 30, E0: 1.5, mie: 1.2, ms: 1.6, dust: 0, sat: 0.45, tint: [1.18, 1.08, 1.12], lift: 0.7, sunTint: [0.14, 0.13, 0.13], disc: 0, stars: 0, air: 1.0, damp: 1.0, landSun: 1, landAmb: 21, env: 4.4, caps: NONE, under: [0, 0, 0],
     water: [0.024, 0.023, 0.024], glint: 0.4, sea: [0.55, 0], trails: 0, ice: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.74, 0.64, 0.62], cloudSun: 1.2, cloudAmb: 1.3, lamps: 1,
-    gap: { dark: 0.80, light: 1.7, over: 0.75, haze: 0.45, top: 5, wide: [190, 220], torn: 0.25, pale: [1.35, 0.80, 0.62], deep: [1.10, 0.97, 0.92] }, snows: [0.5, 0, 0.08, 0.25, [0.52, 0.46, 0.42]],
+    gap: { dark: 0.80, light: 1.7, over: 0.75, haze: 0.38, top: 5, wide: [190, 220], torn: 0.25, pale: [1.22, 0.84, 0.72], deep: [1.06, 0.98, 0.98] }, snows: [0.5, 0, 0.035, 0.25, [0.52, 0.46, 0.42]],
     cloud: { kind: 'storm', lift: 1750, dense: 1, fill: 0.5, billow: 1, ragged: 0.055, drift: 6, clear: -0.06, whole: 0.14, cover: 1, thick: [0.12, 0.19], towers: [0.78, 0.94], tall: 0.7 } },
   // 59: ash sunset: violet overhead, copper low down, and the sun a red coin one can look at
   ashglow: { el: 6.5, az: 236, E0: 16, mie: 2.6, ms: 1.7, dust: 0.8, dustTo: [1.34, 0.78, 0.72], belt: 0.2, sat: 1.12, tint: [1.02, 0.74, 0.86], sunTint: [1.05, 0.42, 0.22], disc: 26, discSize: [0.0135, 0.0148], stars: 0, air: 2.3, landSun: 1.9, landAmb: 2.6, env: 2.6, caps: NONE, under: [0, 0, 0.5],
