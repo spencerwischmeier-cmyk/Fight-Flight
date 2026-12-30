@@ -64,7 +64,7 @@ if (process.argv.includes('points')) {
 }
 for (const m of list) {
   check(`${m.name}: its data is whole`, m.act === 7 && m.area === 'city' && islands.some(i => i.name === m.goal.island) && m.medal?.name && m.medal.text && typeof m.plan === 'function' && JOBS_ACT[m.id] && m.checkpoints && m.ranks.hard, m.id);
-  const keys = JSON.stringify(m).match(/"[avwxdetbg]\d\d[A-Z]\w*"/g) ?? [], lost = [...new Set(keys.map(k => k.slice(1, -1)))].filter(k => !LINES[k]); check('  every line it speaks is written', !lost.length, lost.join(' '));
+  const keys = JSON.stringify(m).match(/"[avwxdetbj]\d\d[A-Z]\w*"/g) ?? [], lost = [...new Set(keys.map(k => k.slice(1, -1)))].filter(k => !LINES[k]); check('  every line it speaks is written', !lost.length, lost.join(' '));
   const p = m.plan(m); check('  its plan has a page for every line of the briefing, and an aim for every objective', p.lines.length === m.brief.length && p.aims.length === m.phases.filter(x => x.plan !== false).length, `${p.lines.length} ${m.brief.length} ${p.aims.length}`);
   const long = [], say = (w, n) => { if (w && w.length > n) long.push(`${w} (${w.length})`); }; for (const q of m.phases) { say(q.goal, 26); say(q.start?.toast, 36); say(q.done?.toast, 36); for (const t of q.tips ?? []) say(t.toast, 36); for (const g of q.groups ?? []) say(g.toast, 36); } say(m.suits.text, 100);
   check('  its words fit: goals 26 letters, notices 36, three lines of briefing', !long.length && m.brief.length >= 2 && m.brief.length <= 3 && !/must|only|locked|cannot|can't/i.test(m.suits.text), long.join(' | ') + ` ${m.brief.length}`); const wide = new Set();

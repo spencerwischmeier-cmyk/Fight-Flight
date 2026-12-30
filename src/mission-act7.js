@@ -25,7 +25,7 @@ const CORD = stub('extension-cord', 'The Extension Cord', 74, { island: 'Mercy H
 const Cord = Stub;
 
 // ---- 65 Speed Limit: WORKS
-const SPEEDLIMIT = stub('speed-limit', 'Speed Limit', 75, { island: 'The Rond', place: 'Founders\' Avenue', sky: 'goldenhour', hour: 'Late sun', kind: 'duel', blurb: 'Magpie wants a race. She cheats.' });
+const SPEEDLIMIT = stub('speed-limit', 'Speed Limit', 75, { island: 'The Rond', place: 'Founders\' Avenue', sky: 'goldenhour', hour: 'Late sun', kind: 'duel', blurb: 'Jaybird wants a race. She cheats.' });
 const SpeedLimit = Stub;
 
 // ---- 66 Don't Wake It: CROWN
@@ -55,4 +55,4 @@ export const JOBS_SEVEN = {
 };
 export const CLOSING7 = CLOSING_SEVEN;          // what is said on the page at the end of the act
 Object.assign(LINES, LINES_SEVEN); Object.assign(JOBS, JOBS_SEVEN);
-Object.assign(SPEAKERS, { dispatch: 'Dispatch', broker: 'The Broker', magpie: 'Magpie', wing3: 'Ember Three' });
+Object.assign(SPEAKERS, { dispatch: 'Dispatch', broker: 'The Broker', jaybird: 'Jaybird', wing3: 'Ember Three' });

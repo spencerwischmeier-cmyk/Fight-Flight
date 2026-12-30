@@ -5,8 +5,10 @@
 //   at(x, z)       how much light there is at a place, 0 to 1 (metres from the country's middle)
 //   of(quarter)    how much of a quarter's light burns on the whole, 0 to 1
 //   list           [{ name, i, k (where it goes), was, x, z, r (how far the wave has come), reach }]
+//   patch[0..5]    { x, z, r, k }: round patches of dark, set every frame by whoever wants them (the Crown's needles): inside r every lamp fades by k (0: lit, 1: dark), soft over the last 200 m
+//   ring           { x, z, r, wide, k }: a ring of dark that runs over the roofs;   all: 1, times everything (0: all dark);   back: { x, z, r }: inside r it is lit whatever patch, ring and `all` say (0: nowhere)
 //   night          0 by day, 1 when lamps burn; the sky says it (src/areas/city-sky.js, `lamps`). Every lamp, window and headlight is times this
-//   uniforms       { uCityWave: 8 x vec4 (x, z, r, how soft), uCityLit: 8 x vec4 (light behind the wave, light before it, 0, 0), uCityNight }      share the OBJECTS: { ...lights.uniforms } in your material's uniforms
+//   uniforms       { uCityWave: 8 x vec4 (x, z, r, how soft), uCityLit: 8 x vec4 (light behind the wave, light before it, 0, 0), uCityNight, uCityMore, uCityPatch, uCityRing, uCityBack }      share the OBJECTS: { ...lights.uniforms } in your material's uniforms
 //   GLSL           LIT_GLSL: `float cityLit(vec2 p)` (p: metres from the middle) and, cheaper, `float cityLitOf(int quarter, vec2 p)` for who knows his quarter (a house: an attribute from `quarterAt`)
 // Ask it at the middle of a house or a block, not at every pixel, and they go out one by one.
 
@@ -30,7 +32,8 @@ export class CityLight {
   constructor() {
     this.wave = new Float32Array(32); this.lit = new Float32Array(32); this.night = 1; this.news = 0;
     this.list = QUARTERS.map((q, i) => ({ name: q.name, i, k: 1, was: 1, x: q.mid[0], z: q.mid[1], r: 1e6, reach: 1, v: 0 }));
-    this.uniforms = { uCityWave: { value: this.wave }, uCityLit: { value: this.lit }, uCityNight: { value: 1 } }; for (const q of this.list) this._put(q);
+    this.patch = Array.from({ length: 6 }, () => ({ x: 0, z: 0, r: 0, k: 0 })); this.ring = { x: 0, z: 0, r: 0, wide: 300, k: 0 }; this.back = { x: 0, z: 0, r: 0 }; this.all = 1; this.more = false; this.dots = new Float32Array(24);
+    this.uniforms = { uCityWave: { value: this.wave }, uCityLit: { value: this.lit }, uCityNight: { value: 1 }, uCityMore: { value: new Float32Array([0, 1, 0, 300]) }, uCityPatch: { value: this.dots }, uCityRing: { value: new Float32Array(4) }, uCityBack: { value: new Float32Array(4) } }; for (const q of this.list) this._put(q);
   }
   set(name, k, seconds = 5, from = null) {
     if (name === 'all') { for (const n of NAMES) this.set(n, k, seconds, from); return; }
@@ -40,19 +43,32 @@ export class CityLight {
     const near = Math.hypot(Math.max(b[0] - q.x, 0, q.x - b[2]), Math.max(b[1] - q.z, 0, q.z - b[3])); q.r = seconds > 0 && now !== k ? near - SOFT : q.reach; q.v = seconds > 0 ? (q.reach - q.r) / seconds : 0; this.news++; this._put(q);
   }
   // every quarter as it was: all burning
-  reset() { for (const q of this.list) { q.k = q.was = 1; q.r = q.reach; q.v = 0; this._put(q); } }
+  reset() { for (const p of this.patch) p.k = 0; this.ring.k = 0; this.all = 1; this.back.r = 0; for (const q of this.list) { q.k = q.was = 1; q.r = q.reach; q.v = 0; this._put(q); } }
   _put(q) { const i = q.i * 4, W = this.wave, L = this.lit; W[i] = q.x; W[i + 1] = q.z; W[i + 2] = q.r; W[i + 3] = SOFT; L[i] = q.k; L[i + 1] = q.r >= q.reach ? q.k : q.was; }
-  update(dt) { for (const q of this.list) if (q.r < q.reach) { q.r = Math.min(q.reach, q.r + q.v * dt); this._put(q); } this.uniforms.uCityNight.value = this.night; }
-  at(x, z) { const q = this.list[quarterAt(x, z)]; if (q.r >= q.reach) return q.k; const u = ease(q.r - SOFT, q.r + SOFT, Math.hypot(x - q.x, z - q.z)); return q.k + (q.was - q.k) * u; }
+  update(dt) { for (const q of this.list) if (q.r < q.reach) { q.r = Math.min(q.reach, q.r + q.v * dt); this._put(q); } this.uniforms.uCityNight.value = this.night; this._extra(); }
+  // (what the Crown does over the quarters: src/crown*.js)
+  _extra() {
+    const U = this.uniforms, D = this.dots, R = this.ring, B = this.back; let any = this.all < 0.999 || R.k > 0.001; for (let i = 0; i < 6; i++) { const p = this.patch[i], o = i * 4; D[o] = p.x; D[o + 1] = p.z; D[o + 2] = p.r; D[o + 3] = p.k; if (p.k > 0.001 && p.r > 0) any = true; }
+    this.more = any; const M = U.uCityMore.value; M[0] = any ? 1 : 0; M[1] = this.all; M[2] = R.k; M[3] = B.r; const r = U.uCityRing.value; r[0] = R.x; r[1] = R.z; r[2] = R.r; r[3] = Math.max(1, R.wide); const b = U.uCityBack.value; b[0] = B.x; b[1] = B.z; b[2] = B.r;
+  }
+  at(x, z) {
+    const q = this.list[quarterAt(x, z)]; let l = q.k; if (q.r < q.reach) l += (q.was - q.k) * ease(q.r - SOFT, q.r + SOFT, Math.hypot(x - q.x, z - q.z)); if (!this.more) return l;
+    let k = this.all; for (const p of this.patch) if (p.k > 0) k *= 1 - p.k * (1 - ease(p.r - 200, p.r, Math.hypot(x - p.x, z - p.z))); const R = this.ring; if (R.k > 0) k *= 1 - R.k * (1 - ease(0.5 * R.wide, R.wide, Math.abs(Math.hypot(x - R.x, z - R.z) - R.r)));
+    if (this.back.r > 0) k = Math.max(k, 1 - ease(this.back.r - 200, this.back.r, Math.hypot(x - this.back.x, z - this.back.z))); return l * k;
+  }
   of(name) { const q = this.list[NAMES.indexOf(name)]; if (!q || q.r >= q.reach) return q?.k ?? 1; const u = clamp(q.r / q.reach, 0, 1); return q.was + (q.k - q.was) * u * u; }
   // is anything of the city dark? (the Hush asks before it asks more)
-  get dark() { for (const q of this.list) if (q.k < 0.5 || q.r < q.reach) return true; return false; }
+  get dark() { if (this.more) return true; for (const q of this.list) if (q.k < 0.5 || q.r < q.reach) return true; return false; }
 }
 const f = x => x.toFixed(1);
 export const LIT_GLSL = `
-uniform vec4 uCityWave[8]; uniform vec4 uCityLit[8]; uniform float uCityNight;
+uniform vec4 uCityWave[8]; uniform vec4 uCityLit[8]; uniform float uCityNight; uniform vec4 uCityMore, uCityRing, uCityBack; uniform vec4 uCityPatch[6];
 float _cityLit1(vec4 w, vec4 l, vec2 p) { return mix(l.x, l.y, smoothstep(w.z - w.w, w.z + w.w, distance(p, w.xy))); }
 int cityQuarter(vec2 p) { ${QUARTERS.slice(0, 7).map((q, i) => `if (p.x > ${f(q.box[0])} && p.x < ${f(q.box[2])} && p.y > ${f(q.box[1])} && p.y < ${f(q.box[3])}) return ${i};`).join(' ')} return 7; }
-float cityLitOf(int q, vec2 p) { return _cityLit1(uCityWave[q], uCityLit[q], p); }
+float _cityMore(vec2 p) {
+  float k = uCityMore.y; for (int i = 0; i < 6; i++) { vec4 q = uCityPatch[i]; k *= 1.0 - q.w * (1.0 - smoothstep(q.z - 200.0, q.z, distance(p, q.xy))); }
+  k *= 1.0 - uCityMore.z * (1.0 - smoothstep(0.5 * uCityRing.w, uCityRing.w, abs(distance(p, uCityRing.xy) - uCityRing.z)));
+  return uCityBack.z > 0.0 ? max(k, 1.0 - smoothstep(uCityBack.z - 200.0, uCityBack.z, distance(p, uCityBack.xy))) : k; }
+float cityLitOf(int q, vec2 p) { float l = _cityLit1(uCityWave[q], uCityLit[q], p); return uCityMore.x > 0.5 ? l * _cityMore(p) : l; }
 float cityLit(vec2 p) { return cityLitOf(cityQuarter(p), p); }
 `;
