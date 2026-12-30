@@ -45,8 +45,7 @@ const WIDELOAD = stub('wide-load', 'Wide Load', 79, { island: 'Founders\' Landin
 const WideLoad = Stub;
 
 // ---- 70 The Crown: CROWN
-const THECROWN = stub('the-crown', 'The Crown', 80, { island: 'The Halo', place: 'Over the Stacks', sky: 'crownnight', hour: 'Dusk, then night', kind: 'last battle', blurb: 'Nobody signed. So it comes down.', high: 1900 });
-const TheCrown = Stub;
+import { THECROWN, Seventy as TheCrown } from './mission-crown.js';
 
 export const ACT_SEVEN = [RUSHHOUR, CLEANERS, FOUNDERS, CORD, SPEEDLIMIT, DONTWAKE, TIMBER, CANDLEPOWER, WIDELOAD, THECROWN];
 export const JOBS_SEVEN = {
