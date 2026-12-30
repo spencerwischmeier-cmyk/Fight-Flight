@@ -114,8 +114,8 @@ export class Timber extends Halcyon {
     if (this.film) { if (this.tell.boss?.()?.film !== this.film) this.film = null; else this._eye(F.t); }
     if (F.t > 8.2) this.once('w77Behind', 9, 0, 5);
     // the dust: a wall that comes up the river from the tower's foot. u: how far up the river its front is (metres north of the quay)
-    if (!this.dust && F.t > 4.4) this.dust = { t: 0, u: -1100 }; const D = this.dust; if (!D) { f.complete = false; return; }
-    D.t += dt; const v = this.pick({ easy: 118, normal: 142, hard: 165 }); D.u = -1100 + 4600 * (1 - Math.exp(-v * D.t / 4600)); const H9 = this.thing('heard'), m = this.map(P.pos, _q), mine = -560 - m.z; D.behind = mine - D.u; if (H9) H9.dustWall = clamp(1.15 - D.behind / 900, 0, 1);
+    if (!this.dust && F.t > 5.2) this.dust = { t: 0, u: -1000 }; const D = this.dust; if (!D) { f.complete = false; return; }
+    D.t += dt; const v = this.pick({ easy: 118, normal: 142, hard: 165 }); D.u = -1000 + 4600 * (1 - Math.exp(-v * D.t / 4600)); const H9 = this.thing('heard'), m = this.map(P.pos, _q), mine = -560 - m.z; D.behind = mine - D.u; if (H9) H9.dustWall = clamp(1.15 - D.behind / 900, 0, 1);
     if (!this.film && !P.dead) {
       const in1 = D.behind < 0 && P.pos.y < 420 && Math.abs(m.x - 1100) < 1400; this.inDust = in1; if (in1) { this.duT = (this.duT ?? 0) - dt; if (this.duT <= 0) { this.duT = 0.8; C._hurt?.(this.pick({ easy: 3, normal: 5, hard: 8 }), 'gun'); this.tell.toast('You\'re in the dust: faster!', 'bad'); this.caught = (this.caught ?? 0) + 0.8; this.once('t77Dust', 8, 0, 5); } }
       else if (D.behind < 380 && D.behind > 0 && D.t > 5) this.near = Math.max(this.near, 1);

@@ -33,7 +33,7 @@ void main() {
 }`;
 const DUST_F = /* glsl */`precision highp float; uniform sampler2D uNoise; varying vec2 vUv; varying vec4 vHow; varying vec3 vFrom; varying float vLow;
 ${LIT}
-void main() { float r = length(vUv); if (r > 1.0) discard; vec2 u = vUv * 0.21 + vHow.x * vec2(7.3, 3.1); float n = texture2D(uNoise, u + uTime * vec2(0.004, -0.007)).r, m = texture2D(uNoise, u * 2.9 + 0.3 - uTime * vec2(0.008, 0.012)).g, q = texture2D(uNoise, u * 7.1 + 0.7).b, body = 0.52 * n + 0.32 * m + 0.16 * q, a = smoothstep(0.20, 0.46, body + 0.42 * (1.0 - r) - 0.12) * (1.0 - smoothstep(0.66, 1.0, r)) * vHow.z * 0.96; if (a < 0.01) discard;
+void main() { float r = length(vUv); if (r > 1.0) discard; vec2 u = vUv * 0.21 + vHow.x * vec2(7.3, 3.1); float n = texture2D(uNoise, u + uTime * vec2(0.004, -0.007)).r, m = texture2D(uNoise, u * 2.9 + 0.3 - uTime * vec2(0.008, 0.012)).g, q = texture2D(uNoise, u * 7.1 + 0.7).b, body = 0.60 * n + 0.32 * m + 0.08 * q, a = smoothstep(0.20, 0.46, body + 0.42 * (1.0 - r) - 0.12) * (1.0 - smoothstep(0.66, 1.0, r)) * vHow.z * 0.96; if (a < 0.01) discard;
   float dist = length(vFrom); vec3 rd = vFrom / dist, lit = lightOf(vFrom, 0.20 + 0.18 * vLow), col = vec3(0.40, 0.375, 0.345) * lit * (0.24 + 1.25 * smoothstep(0.32, 0.66, body) + 0.34 * vLow), air = airColor(skyLow(rd.xz, 0.004), uAmbSky, dist, uSunDir.y); gl_FragColor = vec4(mix(air, col, airLeft(uHazeB * dist, dist)), a); }`;
 export const SHADERS = [['panels', PARTS_V, PARTS_F], ['the cable', CABLE_V, CABLE_F], ['the stripe', LINE_V, LINE_F], ['its dust', DUST_V, DUST_F]];
 
