@@ -353,17 +353,18 @@ function firstAway() { const f = $('first'); if (f) { f.classList.add('gone'); s
 let holding = null;                           // { t, n }: since when, and how many frames
 function holdOn() {
   const warm = game.warm && !ordering && !newcomers; if (STILL || NOORDER || NOWARM || lost || (warm && !game.scenery?.fieldShort)) return;
-  holding = { t: performance.now(), n: 0, ready: warm ? 0 : -1, made: false, again: false, done: 0 }; document.body.classList.add('holding'); ui.status.textContent = 'Getting ready'; ui.status.hidden = false;
+  holding = { t: performance.now(), n: 0, ready: warm ? 0 : -1, made: false, again: false, done: 0, slow: 0, was: performance.now() }; document.body.classList.add('holding'); ui.status.textContent = 'Getting ready'; ui.status.hidden = false;
 }
 function hold() {                             // true while the flight waits
   // (the airfield he takes off from is made meanwhile, src/scenery.js, and what it wears is ordered in a second go when it is there. For that he never waits more than three seconds after the shaders were ready, `H.ready`, nor six in all)
-  const H = holding, t = performance.now(), P = renderer.info.programs, end = H.ready < 0 ? 6000 : Math.min(6000, H.ready + 3000); H.n++; let more = false;
+  // (round 43, a slow chip: the time in which it still builds shaders beside the page is not counted, three quarters of a minute of it at the most: rather the bar for as long as it takes than a frozen picture for as long)
+  const H = holding, t = performance.now(), P = renderer.info.programs; if (H.slow < 45000 && !lost && bits.behind() > 3) { H.slow += t - H.was; if (H.ready >= 0) H.ready += t - H.was; } H.was = t;
+  const end = H.slow + (H.ready < 0 ? 6000 : Math.min(6000, H.ready - H.slow + 3000)); H.n++; let more = false;
   if (!lost && t - H.t < end) {
     if (H.ready < 0 || H.again) { do more = preparing(); while (more && ordering && ordering.i < ordering.list.length && performance.now() - t < 14); if (!more) { H.again = false; if (H.ready < 0) H.ready = t - H.t; } }
     if (game.scenery?.fieldSoon?.(12)) more = H.made = true; else if (H.made && !more) { H.made = false; more = H.again = true; }
   }
   if (veiled()) more = true;                  // (the title's own are not all there yet: then nor are the flight's)
-  if (!more && !lost && t - H.t < 45000 && (H.wait = (H.wait ?? 0) + 1) && P?.filter(p => p.isReady && !p.isReady()).length > 3) more = true;      // (round 43, a slow chip: rather the bar for as long as it takes than a frozen picture for as long)
   if (more) {
     let ready = 0; for (const p of P) if (!p.isReady || p.isReady()) ready++;
     ui.status.style.setProperty('--done', (H.done = Math.max(H.done, Math.min(0.96, 0.4 * (ordering ? ordering.i / Math.max(1, ordering.list.length) : 1) + 0.6 * ready / Math.max(1, P.length)))).toFixed(2));
