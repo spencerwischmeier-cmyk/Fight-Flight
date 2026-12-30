@@ -10,8 +10,8 @@ const kit = { THREE, X: x => x + MID, Z: z => z + MID, heightAt: h, lie: (x, z, 
 const { PARTS, ready } = await import('../src/areas/fire-things.js');
 const run = async it => { let longest = 0, n = 0, at = 0; const slow = []; for (;;) { const t = performance.now(), r = it.next(), d = performance.now() - t; n++; if (d > longest) { longest = d; at = n; } if (d > 7 && n > 1) slow.push(`${n}: ${d.toFixed(0)}`); if (r.done) return [longest, at, n, slow]; if (r.value?.then) await r.value; } };
 await run(ready(kit));
-for (const [name, get] of Object.entries(PARTS)) {
-  if (process.argv[2] && process.argv[2] !== name) continue; let f; try { f = await get(); } catch (e) { console.log(`     ${name}: not there yet (${e.message.slice(0, 80)})`); continue; } if (!f) { console.log(`     ${name}: not there yet`); continue; }
+const { shapes } = await import('../src/areas/fire-kit.js'); for (const [name, get] of [...Object.entries(PARTS), ['pool', async () => k => shapes(k).pooled('Smokeholm, roads and huts', 9000)]]) {
+  if (process.argv[2] && process.argv[2] !== name && name !== 'pool') continue; let f; try { f = await get(); } catch (e) { console.log(`     ${name}: not there yet (${e.message.slice(0, 80)})`); continue; } if (!f) { console.log(`     ${name}: not there yet`); continue; }
   kit.now = []; const t = performance.now(), l0 = lamps, [longest, at, n, slow] = await run(f(kit)), ms = performance.now() - t;
   for (const [b, o] of kit.now) { const n = b.pos.length / 3; let wrong = 0, low = 1e9, high = -1e9, where = null; for (const k of ['pos', 'nor', 'tint', 'own']) for (const v of b[k]) if (!Number.isFinite(v)) wrong++; if (b.own.length !== n * 4 || b.tint.length !== n * 4 || b.nor.length !== n * 3) wrong++; for (const i of b.idx) if (!(i < n)) wrong++;
     for (let v = 0; v < n && !/moves/.test(o.name); v += 3) { const x = b.pos[v * 3] - MID, z = b.pos[v * 3 + 2] - MID; if (!(Math.abs(x) < 21000 && Math.abs(z) < 21000)) { wrong++; continue; } const d = b.pos[v * 3 + 1] - h(x, z); low = Math.min(low, d); if (d > high) { high = d; where = [Math.round(x), Math.round(z)]; } }
