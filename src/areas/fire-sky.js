@@ -68,7 +68,7 @@ Object.assign(SKY, { overcast: SKY.ashfall, night: SKY.burnlight, dawn: SKY.embe
 const G = (of, more) => ({ ...GRADES[of], ...more });
 Object.assign(GRADES, {
   ember: G('dawn', { exposure: 0.92, meter: 0.17, black: 0.050, power: 0.92, sat: 1.0, others: 0.9, ink: 0.2 }), steam: G('noon', { exposure: 0.80, meter: 0.36, black: 0.055, power: 0.93, sat: 1.0 }), burnlight: G('night', { exposure: 0.70, black: 0.016, power: 0.88, sat: 1.04, dull: 0.06, others: 1.15 }),
-  ashfall: G('storm', { exposure: 0.50, meter: 0.075, black: 0.022, power: 0.88, sat: 0.92, dull: 0.25, others: 1.15, ink: 0.3 }), sulfur: G('noon', { exposure: 0.72, meter: 0.34, black: 0.10, power: 0.98, sat: 1.04, light: [1.02, 1, 0.97] }),
+  ashfall: G('storm', { exposure: 0.66, meter: 0.095, black: 0.024, power: 0.80, sat: 0.92, dull: 0.25, others: 1.15, ink: 0.3 }), sulfur: G('noon', { exposure: 0.72, meter: 0.34, black: 0.10, power: 0.98, sat: 1.04, light: [1.02, 1, 0.97] }),
   dryflash: G('night', { exposure: 0.66, black: 0.010, power: 0.84, sat: 0.66, others: 1.2 }), ashglow: G('storm', { exposure: 1.0, meter: 0.16, black: 0.030, power: 0.78, sat: 1.04, dull: 0.2, others: 1.1, ink: 0.2, facing: 0.14, air: 6.5e-5 }),
   forge: G('night', { exposure: 0.70, black: 0.010, power: 0.84, sat: 0.88, dull: 0.2, others: 1.15 }), forgemorning: G('noon', { exposure: 0.74, meter: 0.36, black: 0.055, power: 0.94, sat: 0.94 }),
 });
