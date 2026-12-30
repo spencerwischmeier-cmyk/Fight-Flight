@@ -52,7 +52,7 @@ export class Eighty extends Charterlands {
     this.wearT = 0; this.helpT = 0; this.helped = 0;
     if (n === 0) { this.after3(6.5, () => this.once('c90Hi', 7, 0, 9)); this.after3(14, () => this.once('b90Lamps', 6, 0, 9)); }
     if (n === 1) { this.after3(8, () => this.once('f90Empty', 5, 0, 14)); this.after3(this.pick({ easy: 24, normal: 32, hard: 44 }), () => this._two()); this.after3(40, () => this.once('c90Cost', 5, 0, 16)); }
-    if (n === 2) { this.after3(this.pick({ easy: 999, normal: 52, hard: 42 }), () => this._jets(this.pick({ easy: 1, normal: 2, hard: 2 }))); this.after3(this.pick({ easy: 30, normal: 44, hard: 70 }), () => this._two()); this.after3(41, () => this.once('v90Pipes', 6, 0, 16)); this.after3(66, () => this.once('d90Hill', 5, 0, 16)); }
+    if (n === 2) { this.after3(this.pick({ easy: 999, normal: 52, hard: 42 }), () => this._jets(this.pick({ easy: 1, normal: 2, hard: 2 }))); this.after3(this.pick({ easy: 30, normal: 44, hard: 70 }), () => this._two()); this.after3(41, () => this.once('v90Pipes', 6, 0, 16)); this.after3(66, () => this.once('d90Hill', 7, 0, 16)); }
     if (n === 3) { this._ready(); this.after3(26, () => this.once('c90Penny', 6, 0, 12)); }
     if (n === 4) { this.C.friends?.forEach?.(f => { if (f.alive) f.after = 'jets'; }); }
   }
