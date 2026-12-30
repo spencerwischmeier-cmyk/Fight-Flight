@@ -18,7 +18,7 @@ export const BORN = {
   brief: ['a65Brief1', 'v65Brief2', 't65Brief3'],
   expect: 'A wall of flak: keep turning. And watch the water. Where it goes white, get out: four seconds later it goes up, a mile high.',
   suits: { by: 'strike', text: 'One that hits ships hard. Bombs and rockets are worth bringing.' },
-  lives: 5, par: 260, ranks: { S: 9800, A: 8200, B: 6000, easy: { S: 8000, A: 6800, B: 4800 }, hard: { S: 11000, A: 9200, B: 6800 } },
+  lives: 4, par: 260, ranks: { S: 8600, A: 7300, B: 5400, easy: { S: 6900, A: 6000, B: 4500 }, hard: { S: 8600, A: 7000, B: 4800 } },
   hints: { down: 'Never fly over white water. And don\'t come at the ships in a straight line.' },
   goal: { island: 'The Shallows', reach: 9000 },
   start: { at: { ...U(-6200, 5200), y: 900, toward: U(-1500, 0) } },
@@ -91,7 +91,7 @@ export class Born extends Holm {
   _seas(dt, n) {
     if ((this.jetT = (this.jetT ?? this.pick({ easy: 20, normal: 15, hard: 11 })) - dt) <= 0) {
       this.jetT = this.pick({ easy: 8.5, normal: 6.4, hard: 4.8 }) * (n >= 3 ? 1.7 : 1) * (0.8 + 0.4 * Math.random()); const P = this.C.player, alive = this.ships.filter(s => s.e.alive && s.state !== 'gone'), low = P.pos.y < 700, him = !P.dead && low && Math.random() < 0.5;
-      let p; if (him) { const l = Math.hypot(P.vel.x, P.vel.z) || 1; p = _v.copy(P.pos).addScaledVector(P.vel, this.pick({ easy: 6, normal: 5.2, hard: 4.6 })); const e = rnd(170); p.x += -P.vel.z / l * e; p.z += P.vel.x / l * e; } else if (n === 0 && alive.length) { const e = alive[Math.floor(Math.random() * alive.length)].e, k = this.nj === 3 || this.nj === 6 ? 40 : 330 + 260 * Math.random(), a = Math.random() * 6.283; p = _v.set(e.pos.x + e.fwd.x * SAIL * 4.5 + Math.cos(a) * k, 0, e.pos.z + e.fwd.z * SAIL * 4.5 + Math.sin(a) * k); } else { const a = Math.random() * 6.283, k = n >= 3 ? 1000 + 900 * Math.random() : 420 + 800 * Math.random(), q = U(this.ship.a + Math.cos(a) * k, Math.sin(a) * k); p = this.here(q.x, q.z, 0, _v); }
+      let p; if (him) { const l = Math.hypot(P.vel.x, P.vel.z) || 1; p = _v.copy(P.pos).addScaledVector(P.vel, this.pick({ easy: 6, normal: 5.2, hard: 4.6 })); const e = rnd(170); p.x += -P.vel.z / l * e; p.z += P.vel.x / l * e; } else if (n === 0 && alive.length) { const e = alive[Math.floor(Math.random() * alive.length)].e, k = this.nj === 3 || this.nj === 6 || this.pt > 110 ? 40 : 330 + 260 * Math.random(), a = Math.random() * 6.283; p = _v.set(e.pos.x + e.fwd.x * SAIL * 4.5 + Math.cos(a) * k, 0, e.pos.z + e.fwd.z * SAIL * 4.5 + Math.sin(a) * k); } else { const a = Math.random() * 6.283, k = n >= 3 ? 1000 + 900 * Math.random() : 420 + 800 * Math.random(), q = U(this.ship.a + Math.cos(a) * k, Math.sin(a) * k); p = this.here(q.x, q.z, 0, _v); }
       if (this.C.ground && this.C.ground(p.x, p.z) > 0) return; this.nj = (this.nj ?? 0) + 1; this._jet(p.clone(), 520 + 260 * Math.random()); if (this.nj === 1) { this.once('t65White', 9, 0, 6); this.tell.toast('White water: get away from it', 'bad'); } else if (this.nj === 2) this.once('w65Mine', 7, 4.6, 7);
     }
     const P = this.C.player; for (const j of this.jetsUp) { j.t -= dt; if (j.t <= 0 && !j.done) { j.done = true; this.tell.boom?.(_v.set(j.x, 40, j.z), 1.1, 'bigBoom'); if (!j.v) for (const s of this.ships) if (s.e.alive && this.far(s.e.pos, j) < 190) this.C._hitEnemy?.(s.e, 260, 'missile', this.nobody ??= { friend: true, name: 'The sea', kills: 0, alive: true, pos: s.e.pos }); }

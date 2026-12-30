@@ -34,9 +34,9 @@ export const HOUSECALL = {
   calls: { win: 'a62Win' },
   phases: [
     { goal: 'Dive into the old crater', plan: 'Drop one into the old crater', objective: { type: 'job' }, start: { toast: 'Into the crater, and out again', say: 't62Go' }, rest: 0.1, mood: 'low' },
-    fly('Along the slot, below its edge', 'Fly down the slot, below its edge', S, { ...O5(-10900, -4500), y: 420, toward: O5(S.x, S.z) }, 't62Slot'),
-    fly('Low over the Kettle, no steam', 'Low over the Kettle, between two puffs', K, { ...O5(-6900, -1900), y: 620, toward: O5(K.x, K.z) }, 't62Kettle'),
-    fly('Through the arch, from the west', 'Through the arch on the beach', A, { ...O5(-5600, 2900), y: 260, toward: O5(A.x, A.z) }, 't62Arch'),
+    fly('Along the slot, low', 'Fly down the slot, below its edge', S, { ...O5(-10900, -4500), y: 420, toward: O5(S.x, S.z) }, 't62Slot'),
+    fly('Low over the Kettle', 'Low over the Kettle, between two puffs', K, { ...O5(-6900, -1900), y: 620, toward: O5(K.x, K.z) }, 't62Kettle'),
+    fly('Through the arch', 'Through the arch on the beach', A, { ...O5(-5600, 2900), y: 260, toward: O5(A.x, A.z) }, 't62Arch'),
     { goal: 'Shake off Clinker', plan: 'See who comes out of the smoke', objective: { type: 'job' }, at: { ...O5(-2300, 700), y: 1100, toward: O5(M.x, M.z) }, start: { toast: 'Three jets, out of the smoke', say: 'v62Smoke' }, rest: 0.1, mood: 'boss' },
     fly('Down into Old Smoke', 'Drop the last one into Old Smoke', M, { ...O5(-3000, -2600), y: 2500, toward: O5(M.x, M.z) }, 't62Old', { mood: 'low' }),
     { goal: 'Get out of there!', plan: 'Get out from under it', objective: { type: 'job' }, at: { ...O5(-3800, -5200), y: 2700, toward: O5(-3800, 3000) }, start: { toast: 'She\'s going to cough: get out' }, rest: 2, mood: 'boss' },
@@ -51,7 +51,8 @@ export const HOUSECALL = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = {};
 const HOLE = [0, 1, 2, 3, -1, 4, -1];          // which hole each part is about
 export class HouseCall extends Holm {
-  constructor(...a) { super(...a); this.H = HOLES.map((h, i) => ({ ...h, i, in: false, deep: 0, seen: false })); for (const i of this.was?.done ?? []) this.H[i].in = true; this.probes = []; this.deepN = this.was?.deepN ?? 0; this.spit = 0; this.clean = this.was?.clean ?? 0; this.aces = []; this.tubes = this.H.map(h => ({ name: h.name, k: 0, to: h.in ? h.hot : 0 })); this.kettle = 0; if (globalThis.document?.body && !globalThis.process?.versions?.node) import('./holm-show.js').catch(e => console.warn('The thermometers did not come:', e)); }
+  constructor(...a) { super(...a); this.H = HOLES.map((h, i) => ({ ...h, i, in: false, deep: 0, seen: false })); for (const i of this.was?.done ?? []) this.H[i].in = true; this.probes = []; this.deepN = this.was?.deepN ?? 0; this.spit = 0; this.clean = this.was?.clean ?? 0; this.aces = []; this.tubes = this.H.map(h => ({ name: h.name, k: 0, to: h.in ? h.hot : 0 })); this.kettle = 0; this.heat.told = 1;          // (nobody's after him here: the heat needs no words)
+    if (globalThis.document?.body && !globalThis.process?.versions?.node) import('./holm-show.js').catch(e => console.warn('The thermometers did not come:', e)); }
   // how the hole lies, asked of the land once: its floor and its rim
   _lie(h) {
     if (h.seen) return h; h.seen = true; const G = (x, z) => { const p = this.world(x, z, 0, _v); return this.C.ground?.(p.x, p.z) ?? 0; }; h.floor = Math.max(0, G(h.x, h.z)); if (h.under) { h.rim = h.under; h.go = h.under; return h; }          // (the arch)
@@ -61,8 +62,8 @@ export class HouseCall extends Holm {
   }
   begin(n) {
     if (n === 0 && !this.wing) { this.wing = this.C.spawnFriends?.(1, { bearing: -58, distance: 200, hold: 3, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } }
-    if (n === 2) this.after3(5, () => this.once('w62Watch', 4, 0, 6));
-    if (n === 4) this._clinker(); if (n === 6) this._cough();
+    if (n === 0) { this.after3(9.5, () => this.once('t62Hut', 5, 0, 6)); this.rolled = [0, 0]; } if (n === 2) this.after3(8.5, () => this.once('w62Watch', 4, 0, 5)); if (n === 5) this.after3(9, () => this.once('w62Know', 4, 0, 5));
+    if (n === 4) this._clinker(); if (n === 6) { this._cough(); const H = this.thing('perch'); if (H) H.drum = 9; }
   }
   // is he in it, and deep enough?
   _in(h) {
@@ -78,6 +79,8 @@ export class HouseCall extends Holm {
     // (hot air comes up out of every hole: for a moment after the drop it carries him, so that whoever dives a little steeply gets out as well)
     if (this.liftT > 0 && !P.dead) { this.liftT -= dt; const up = P.pos.y - this.land(P.pos.x, P.pos.z); if (C.flight) C.flight.pos.y += (this.H[4].in ? 105 : 78) * smooth(0, 0.5, this.liftT) * smooth(330, 120, up) * dt; }
     for (const q of this.tubes) q.k += (q.to - q.k) * Math.min(1, dt * 0.9); this.all = this.H.every(h => h.in);
+    // (she asks him to rock his wings: over to one side and over to the other, and she sees it)
+    if (n === 0 && this.heard.has('t62Hut') && !this.waved && C.flight) { const r = C.flight.right.y; if (r > 0.5) this.rolled[0] = this.t; if (r < -0.5) this.rolled[1] = this.t; if (this.rolled[0] && this.rolled[1] && Math.abs(this.rolled[0] - this.rolled[1]) < 5) { this.waved = true; this.once('t62Waved', 7, 0.3, 6); this.tell.toast('She saw that', 'good'); } }
     const i = HOLE[n]; if (i >= 0) {
       const h = this._lie(this.H[i]); if (!h.in) {
         const d = this._in(h); if (d != null) {
@@ -100,7 +103,7 @@ export class HouseCall extends Holm {
   _steam(dt) {
     const h = this.H[2], u = this.t % (PUFF.on + PUFF.off); this.kettle = u < PUFF.on ? smooth(0, 0.5, u) * smooth(PUFF.on, PUFF.on - 0.7, u) : 0; const V = this.thing('volcano');
     // (SMOKE's steam, a column for each puff: it stops at the mouth and what is in the air rises on and goes)
-    if (V?.steam) { if (u < PUFF.on && !this.puff && this.phase <= 3) { this._lie(h); const p = this.world(h.x, h.z, h.rim - 40, _w); this.puff = V.steam({ x: p.x, z: p.z, y: p.y, high: 380, slow: 5, r0: 74, grow: 0.30, spread: 0.2, wind: 8, hold: 9, pale: 0.95, life: 11 }); this.tell.boom?.(p, 1, 'steamPuff'); } else if (u >= PUFF.on - 0.4 && this.puff) { this.puff.end?.(); this.puff = null; } return; }
+    if (V?.steam) { const nth = Math.floor(this.t / (PUFF.on + PUFF.off)); if (u < PUFF.on - 0.5 && this.puffN !== nth && this.phase <= 3) { this.puffN = nth; this._lie(h); const p = this.world(h.x, h.z, h.rim - 40, _w); this.puff = V.steam({ x: p.x, z: p.z, y: p.y, high: 380, slow: 5, r0: 74, grow: 0.30, spread: 0.2, wind: 8, hold: 9, pale: 0.95, life: 11 }); this.tell.boom?.(p, 1, 'steamPuff'); } else if (u >= PUFF.on - 0.4 && this.puff) { this.puff.end?.(); this.puff = null; } return; }
     if (this.kettle > 0.1 && this.C.player.pos.y < 4000 && (this.stT = (this.stT ?? 0) - dt) <= 0) { this.stT = 0.09; this._lie(h); const p = this.world(h.x + rnd(38), h.z + rnd(38), h.rim - 60, _w); if (p.distanceToSquared(this.C.player.pos) < 6.4e7) this.C._spawn?.('foam', p, 7 + rnd(6), 46 * this.kettle + 10 * Math.random(), -3 + rnd(6), 3.4, 18, 74); }
   }
   // Clinker: up out of the plume, all three; nobody dies of it. Hit hard enough, each goes back into the smoke, laughing; and after a while they've seen what they came for
@@ -123,9 +126,9 @@ export class HouseCall extends Holm {
     else if (n === 6 && !this.gone) { const p = this.world(-3400, -3200, 0, _v); put(p.x, 2200, p.z, 'Out'); }
   }
   driven(e) { if (this.aces.some(a => a.e === e)) { this.leaving.delete(e); return; } super.driven(e); }          // (Clinker's going home is counted by us)
-  rows() { const k = this.H.filter(h => h.in).length; return [['Thermometers', `${k} of 5`, k * 600], ...(this.deepN ? [['Down the middle', String(this.deepN), this.deepN * 150]] : []), ...(this.clean ? [['Between two puffs', 'Yes', 300]] : []), ...(this.beat ? [['Clinker sent home', String(this.beat), this.beat * 400]] : []), ...(this.clear ? [['Out from under it', 'Yes', 700]] : []), ...this.mercy()]; }
+  rows() { const k = this.H.filter(h => h.in).length; return [['Thermometers', `${k} of 5`, k * 600], ...(this.deepN ? [['Down the middle', String(this.deepN), this.deepN * 150]] : []), ...(this.waved ? [['Waved back', 'Yes', 150]] : []), ...(this.clean ? [['Between two puffs', 'Yes', 300]] : []), ...(this.beat ? [['Clinker sent home', String(this.beat), this.beat * 400]] : []), ...(this.clear ? [['Out from under it', 'Yes', 700]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), done: this.H.filter(h => h.in).map(h => h.i), deepN: this.deepN, clean: this.clean }; }
   tellTest() { const n = HOLE[Math.max(0, this.phase)], h = n >= 0 ? this.H[n] : null; return `${h ? `${h.name} ${Math.round(h.d ?? 0)} m off, rim ${Math.round(h.rim ?? 0)} go ${Math.round(h.go ?? 0)} floor ${Math.round(h.floor ?? 0)}` : ''} in ${this.H.filter(h => h.in).length} kettle ${this.kettle.toFixed(1)} aces ${this.aces.filter(a => !a.gone).length}`; }
-  release() { super.release(); for (const a of this.aces) if (a.e.alive) this.C.remove?.(a.e); this.aces.length = 0; this.puff?.end?.(); this.puff = null; }
+  release() { super.release(); for (const a of this.aces) if (a.e.alive) this.C.remove?.(a.e); this.aces.length = 0; this.puff?.end?.(); this.puff = null; const H = this.thing('perch'); if (H) H.drum = 1; }
 }
 void HOLM;

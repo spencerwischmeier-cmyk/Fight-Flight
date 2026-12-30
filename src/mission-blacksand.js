@@ -63,7 +63,7 @@ export class BlackSand extends Holm {
   begin(n) {
     if (n === 0 && !this.wing) { this.wing = this.C.spawnFriends?.(1, { bearing: -58, distance: 190, hold: 3, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } }
     if (n >= 1 && n <= 2 && !this.posts) { this.posts = this._rings(FIRST); if (n === 1) for (const r of this.posts) if (r.kind === 'gun') this.sleep(r); else { r.e.hot = true; r.e.cooldown = 1 + 3 * r.ring % 5; } }          // (they're awake: the first missile is what sends him down over the lava)
-    if (n === 2) { for (const r of this.posts) this.sleep(r, false); this.once('v61Back', 7, 0.6, 9); }
+    if (n === 2) { for (const r of this.posts) this.sleep(r, false); this.after3(6, () => this.once('v61Back', 7, 0, 9)); }
     if (n === 3) { this.ends = this._rings(LAST); for (const r of this.ends) this.sleep(r); this._land(); }
   }
   // one battery: a launcher in the middle of its ring and a gun beside it; what's in the launcher takes the gun along
@@ -75,7 +75,7 @@ export class BlackSand extends Holm {
     const P = this.C.player.pos; for (const r of list) { if (r.dead || r.kind !== 'missile') continue; const e = r.e, front = (P.x - e.pos.x) * SEAWARD[0] + (P.z - e.pos.z) * SEAWARD[1] > 60; r.full ??= e.maxHp; const top = Math.round(r.full * (front ? 2.5 : 1));
       if (e.hp < (r.hp ?? e.hp) - 1 && front && !this.told7) { this.told7 = true; this.tell.toast('Concrete: hit it from the lava side', 'bad'); } if (e.maxHp !== top) { e.hp = Math.max(1, e.hp * top / e.maxHp); e.maxHp = top; } r.hp = e.hp; }
   }
-  hidden(on) { if (on && !this.C.player.dead) { this.once('a61Why', 6, 1.4, 8); if (this.phase >= 2) this.once('e61Where', 5, 5, 8); } }
+  hidden(on) { if (on && !this.C.player.dead) { this.once('a61Why', 6, this.shaken || this.C.inbound ? 5 : 1.4, 9); if (this.phase >= 2) this.once('e61Where', 5, 5, 8); } }
   burning() { this.once('a61Cook', 7, 0, 5); }
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player, H = this.heat, m = this.map(P.pos, _q);
@@ -135,8 +135,9 @@ export class BlackSand extends Holm {
       else if (b.state === 'sea' && (b.w = (b.w ?? 0) - dt) <= 0) { b.w = 0.35; C._spawn?.('foam', _v.copy(b.pos).setY(1), 0, 1, 3, 2.2, 3, 9); }
     }
     // the shells: four seconds in the air, and a white column where they come down; every third or so among the boats
-    for (const i of LAST) { if (this.shoots?.[i] == null) continue; const r = this.ends.find(r => r.ring === i && r.kind === 'missile'); if (!r || r.dead) { this.shoots[i] = null; continue; } if ((this.shoots[i] -= dt) <= 0) { this.shoots[i] = this.pick({ easy: 9, normal: 7, hard: 5.4 }); const b = this.boats.filter(b => b.state === 'sea').sort(() => Math.random() - 0.5)[0]; if (b) { this.shells.push({ b, t: 3.6, hit: Math.random() < this.pick({ easy: 0.3, normal: 0.42, hard: 0.45 }), dx: rnd(1) }); C._spawn?.('flash', _v.copy(r.e.pos).setY(r.e.pos.y + 8), 0, 0, 0, 0.12, 5, 12); this.tell.boom?.(r.e.pos, 0.6, 'gunFar'); } } }
+    for (const i of LAST) { if (this.shoots?.[i] == null) continue; const r = this.ends.find(r => r.ring === i && r.kind === 'missile'); if (!r || r.dead) { this.shoots[i] = null; continue; } if ((this.shoots[i] -= dt) <= 0) { this.shoots[i] = this.pick({ easy: 9, normal: 7, hard: 5.4 }); const b = this.boats.filter(b => b.state === 'sea').sort(() => Math.random() - 0.5)[0]; if (b) { this.shells.push({ b, t: 3.6, hit: Math.random() < this.pick({ easy: 0.3, normal: 0.42, hard: 0.45 }), dx: rnd(1) }); C._spawn?.('flash', _v.copy(r.e.pos).setY(r.e.pos.y + 8), 0, 0, 0, 0.12, 5, 12); this.tell.boom?.(r.e.pos, 0.35); } } }
     for (let i = this.shells.length - 1; i >= 0; i--) { const s = this.shells[i]; if ((s.t -= dt) > 0) continue; this.shells.splice(i, 1); const wide = s.hit ? 14 : 45 + 40 * Math.random(); _v.copy(s.b.pos); _v.x += Math.sign(s.dx) * wide; _v.z += rnd(wide * 0.6); C.groundBlast?.(_v, 0.9, true); if (s.hit) this._hurtBoat(s.b, 1); }
+    if (this.jets2.some(r => !r.e.alive)) this.once('w61Got', 5, 0.6, 5); if (this.pt > 52 && this.boats.some(b => b.state === 'sea')) this.once('x61Half', 5, 0, 8); if (this.pt > 74 && this.boats.some(b => b.state === 'sea')) this.once('f61Boats', 4, 0, 8);
     if (this.jets2.some(r => r.e.alive && r.state === 'lava' && C.target === r.e && C.targetHot)) this.once('w61Gun', 6, 0, 7);
   }
   points(put, n) {

@@ -12,7 +12,7 @@ export function pilots(T) {
     const J = M().job, n = M().run.phase; if (n <= 0) { const w = J.world(-4540, 2280); toward({ x: w.x, y: 420, z: w.z }); hills(); return; }
     if (n === 1) { lava(J); return; }
     if (n === 2) {
-      const e = near(jets(), P, 1700), r = near(J.posts.filter(r => !r.dead && r.kind === 'missile').map(r => r.e), P);
+      const e = near(jets(), P, 1700), r = near((J.posts ?? []).filter(r => !r.dead && r.kind === 'missile').map(r => r.e), P);
       if (how !== 'proud' && r) { const d = r.pos.distanceTo(P), to = Math.atan2((r.pos.x - P.x) * f.right.x + (r.pos.z - P.z) * f.right.z, (r.pos.x - P.x) * f.forward.x + (r.pos.z - P.z) * f.forward.z); if (d > 450 && d < 2300 && Math.abs(to) < 1 && P.y < 700) { pick(r); toward({ x: r.pos.x, y: r.pos.y + 6 + d * 0.04, z: r.pos.z }); inp.boost = 0; inp.gun = d < 950 && Math.abs(to) < 0.06; if (c.locked) fire(); hills(35, d - 120); return; } if (e) { dog(e); hills(); return; } lava(J); return; }
       if (r) strafe(r); else if (e) { dog(e); hills(); } else lava(J); return;
     }
