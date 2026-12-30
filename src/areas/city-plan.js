@@ -205,7 +205,7 @@ export const parishTurn = (x, z) => (hash(Math.floor(x / PARISH), Math.floor(z /
 export function suburb(x, z) { if (quarterAt(x, z) !== 7 || shore(x, z) > -60) return 0; if (x > -3700 && x < 100 && z > -8700 && z < -5950) return 0; const out = Math.max(Math.abs(x) - 11500, -14500 - z, 0); return smooth(3000, 300, out) * smooth(0.055, 0.11, wave(x, z)); }
 /** Lull Park */
 export const PARK = { name: 'Lull Park', x0: -3600, z0: -8600, x1: 0, z1: -6000 };
-export const BASE = { name: 'Sandbar Field', x: -11800, z: 6200, heading: Math.PI, length: 3000 };      // (heading: radians, as every airfield's, and so that the halls lie at -v (src/base.js). It said 90, meaning degrees: the take-off and the landing ran slantwise over open water)
+export const BASE = { name: 'Sandbar Field', x: -11800, z: 6200, heading: 0, height: 5.3, length: 3000 };      // (height: the top of the slab, city-things-shore.js. heading: radians, as every airfield's, and so that the halls lie at -v (src/base.js). It said 90, meaning degrees: the take-off and the landing ran slantwise over open water)
 export const MORROW = { x: -1000, z: 12500 };
 /** where the Crown hangs, and the ring of cloud before it is seen */
 export const CROWN = { x: -600, z: -2800, halo: 2700, bare: 1700, low: 1050 };
