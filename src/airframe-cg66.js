@@ -4,7 +4,7 @@
 import standIn from './airframe-cd33.js';
 
 export default {
-  id: 'cg66', name: 'CG-66 Changeling', short: 'Changeling', kind: 'Turncoat', price: Infinity, prize: 'act-7-second', serial: 'CG 66-094',
+  id: 'cg66', name: 'CG-66 Changeling', short: 'Changeling', kind: 'Turncoat', price: Infinity, prize: 'clear-dont-wake-it', serial: 'CG 66-094',
   act: 7, place: 'second',
   about: 'Whose side are they on? Yours, for a while.',
   won: 'The Changeling\'s yours. I wouldn\'t trust it either.',

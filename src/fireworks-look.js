@@ -1,3 +1,4 @@
+// (Not all stars of a ball fly alike, and their tails are broken into sparks: a ball whose stars all stand on one skin is a rosette.)
 // What is seen of the fireworks (src/fireworks.js). Every star's way is worked out on the chip: a shell is five small rows of numbers, and nothing is sent but those. Three draws, none while nothing burns:
 //   the stars: each a thin line bent along the way it has just flown, bright at its head; before the shell opens the first of them are its tail, and the very first is the light in the air round the burst;
 //   the same stars in the water, drawn where the water shows them (so quays, ships and bridges stand before them), drawn out toward the eye as lights on water are;
@@ -14,7 +15,7 @@ vec3 wayOf(float kind, float seed) {
   if (kind > 1.5 && kind < 2.5) { float a = n / ${STARS.toFixed(1)} * PI2 * 3.0; float tip = seed * PI2, lean = 0.5 + 0.9 * fract(seed * 7.3); vec3 q = vec3(cos(a), 0.0, sin(a)) * (n < ${(STARS * 0.66).toFixed(1)} ? 1.0 : 0.45); float c = cos(lean), s = sin(lean); q = vec3(q.x, -q.z * s, q.z * c); c = cos(tip); s = sin(tip); return vec3(q.x * c - q.z * s, q.y, q.x * s + q.z * c) * (1.0 + 0.03 * aStar.z); }
   if (kind > 4.5 && kind < 5.5) { float arm = floor(mod(n, 13.0)), a = arm * 2.3999632 + seed * 6.0, y = 1.0 - 1.35 * (arm + 0.5) / 13.0, r = sqrt(max(0.0, 1.0 - y * y)); return vec3(cos(a) * r, y, sin(a) * r) * (0.62 + 0.38 * aStar.w) + 0.035 * d; }
   if (kind > 6.5) { float a = (aStar.z - 0.5) * 1.5; return vec3(sin(a) * cos(seed * 6.28), 1.25 * cos(a) * (0.6 + 0.4 * aStar.w), sin(a) * sin(seed * 6.28)); }
-  return d * (kind < 0.5 ? 0.93 + 0.10 * aStar.z : kind < 1.5 ? 0.70 + 0.35 * aStar.z : 0.86 + 0.18 * aStar.z);
+  return d * (kind < 0.5 ? 0.58 + 0.46 * sqrt(aStar.z) : kind < 1.5 ? 0.38 + 0.68 * sqrt(aStar.z) : 0.70 + 0.34 * aStar.z);
 }
 vec3 starAt(vec3 at, vec3 way, float r, float k, float t) { float e = exp(-k * t); return at + way * r * (1.0 - e) * 1.02 - vec3(0.0, 9.8 / k * (t - (1.0 - e) / k), 0.0) * 0.62 + vec3(uView2.y, 0.0, uView2.z) * t * t * 0.10; }
 vec3 nearEye(vec3 p) { p.xz = cameraPosition.xz + mod(p.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0; return p; }
@@ -24,11 +25,11 @@ const VERT = mirror => PARS + /* glsl */`
 void main() {
   int s = int(aStar.x) * 5; vec4 A = uShell[s], B = uShell[s + 1], C = uShell[s + 2], D = uShell[s + 3], E = uShell[s + 4]; float t = A.w, n = aStar.y * ${STARS.toFixed(1)}, y = position.y, life = C.z * (0.80 + 0.30 * aStar.z);
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); vUv = vec3(position.x, y, 0.0); if (C.y <= 0.0 || t > C.z * 1.1) return;
-  vec3 at = nearEye(A.xyz), p, q; vec3 col; float wide = 0.9, bright = 1.0;
+  vec3 at = nearEye(A.xyz), p, q; vec3 col; float wide = 1.5, bright = 1.0;
   ${mirror ? 'if (fract(n * 0.5) > 0.25 && n > 1.0) return;' : ''}
   if (n < 0.5) {          // the light in the air round it: a soft ball
     if (t < 0.0) return; float f = 1.35 * exp(-t * 5.5) + 0.30 * min(1.0, t * 9.0) * (1.0 - t / (C.z * 1.1)); vec3 c = mix(D.rgb, E.rgb, smoothstep(0.35, 0.60, t / C.z)); vUv = vec3(position.x, 2.0 * y - 1.0, 1.0); float R = C.y * (${mirror ? '1.1' : '1.9'} + 0.5 * min(t, 1.0)); p = at - vec3(0.0, 3.0 * t, 0.0);
-    ${mirror ? 'vec3 m9 = vec3(p.x, -p.y, p.z); float q9 = cameraPosition.y / (cameraPosition.y + p.y); vec3 g9 = mix(cameraPosition, m9, q9); g9.y = 1.2; vec2 w9 = normalize(g9.xz - cameraPosition.xz + 1e-3); g9.xz += w9 * (2.0 * y - 1.0) * R * 1.6 * q9 + vec2(-w9.y, w9.x) * position.x * R * 0.55 * q9; gl_Position = projectionMatrix * viewMatrix * vec4(g9, 1.0); vCol = c * f * 0.075 * E.w;' : 'vec4 v9 = viewMatrix * vec4(p, 1.0); v9.xy += vec2(position.x, 2.0 * y - 1.0) * R; gl_Position = projectionMatrix * v9; vCol = (c * 0.8 + 0.2) * f * 0.11 * E.w;'} return;
+    ${mirror ? 'vec3 m9 = vec3(p.x, -p.y, p.z); float q9 = cameraPosition.y / (cameraPosition.y + p.y); vec3 g9 = mix(cameraPosition, m9, q9); g9.y = 1.2; vec2 w9 = normalize(g9.xz - cameraPosition.xz + 1e-3); g9.xz += w9 * (2.0 * y - 1.0) * R * 1.6 * q9 + vec2(-w9.y, w9.x) * position.x * R * 0.55 * q9; gl_Position = projectionMatrix * viewMatrix * vec4(g9, 1.0); vCol = c * f * 0.075 * E.w;' : 'vec4 v9 = viewMatrix * vec4(p, 1.0); v9.xy += vec2(position.x, 2.0 * y - 1.0) * R; gl_Position = projectionMatrix * v9; vCol = c * f * 0.060 * E.w;'} return;
   }
   if (t < 0.0) {          // on its way up: one thin tail, and a few sparks that fall out of it
     if (n > 13.5 || t < -B.w) return; float u = 1.0 + t / B.w, back = (n - 1.0 + y) * 0.030 / max(B.w, 0.3) * 2.6, h = max(u - back, 0.0), h1 = max(u - back - 0.02, 0.0), e = 1.0 - (1.0 - h) * (1.0 - h), e1 = 1.0 - (1.0 - h1) * (1.0 - h1); vec3 from = nearEye(B.xyz); float sway = 3.0 * sin(h * 21.0 + C.w * 40.0);
@@ -48,11 +49,11 @@ void main() {
   ${mirror ? `if (cameraPosition.y < 3.0) return; float r9 = cameraPosition.y / (cameraPosition.y + max(p.y, 1.0)), out9 = (y - 0.5) * 0.17 + 0.16 * (hash(n) - 0.5); vec3 m = vec3(p.x, -p.y, p.z), g = mix(cameraPosition, m, clamp(r9 * (1.0 + out9), 0.02, 0.98)); g.y = 1.2; vec2 w = normalize(g.xz - cameraPosition.xz + 1e-3); float wave = sin(g.x * 0.071 + g.z * 0.113 + uClock * 1.7) + sin(g.x * 0.173 - g.z * 0.057 - uClock * 2.3);
   float px9 = uView2.x * distance(g, cameraPosition), half1 = max(1.4 * r9 + 0.8, 0.8 * px9); g.xz += vec2(-w.y, w.x) * (position.x * half1 + wave * 2.2 * r9); gl_Position = projectionMatrix * viewMatrix * vec4(g, 1.0); vUv.y = abs(y - 0.5) * 2.0; vCol = col * min(bright, 6.0) * thin * 0.055 * max(0.0, 0.55 + 0.45 * wave * 0.7 + 0.6 * (hash(n + floor(uClock * 5.0)) - 0.5)) * E.w; return;` : ''}
   vec4 a4 = viewMatrix * vec4(p, 1.0), b4 = viewMatrix * vec4(q, 1.0); vec2 along = a4.xy / -a4.z - b4.xy / -b4.z; float l = length(along); vec2 side = l > 1e-7 ? vec2(-along.y, along.x) / l : vec2(1.0, 0.0);
-  float px = uView2.x * far, half2 = max(wide, 0.72 * px); a4.xy += side * position.x * half2; if (y < 0.01 && l > 1e-7) a4.xy += along / l * half2; gl_Position = projectionMatrix * a4; vCol = col * bright * thin * min(1.0, wide / (0.72 * px) * 0.7 + 0.3) * E.w;
+  float px = uView2.x * far, half2 = max(wide, 0.72 * px); a4.xy += side * position.x * half2; if (y < 0.01 && l > 1e-7) a4.xy += along / l * half2; gl_Position = projectionMatrix * a4; vUv.z = 0.01 + 0.48 * hash(n + C.w * 31.0); vCol = col * bright * thin * min(1.0, wide / (0.72 * px) * 0.7 + 0.3) * E.w;
 }`;
 const FRAG = /* glsl */`
 varying vec3 vCol; varying vec3 vUv;
-void main() { float a; if (vUv.z > 0.5) { float r = dot(vUv.xy, vUv.xy); a = max(0.0, 1.0 - r); a = a * a * a; } else a = 1.0 - vUv.x * vUv.x * vUv.x * vUv.x; gl_FragColor = vec4(vCol * a, 0.0); }`;
+void main() { float a; if (vUv.z > 0.5) { float r = dot(vUv.xy, vUv.xy); a = max(0.0, 1.0 - r); a = a * a * a; } else { a = 1.0 - vUv.x * vUv.x * vUv.x * vUv.x; if (vUv.z > 0.005) { float c = floor(vUv.y * 13.0 + vUv.z * 40.0), g = fract(sin(c * 17.31 + vUv.z * 811.0) * 4375.85); a *= vUv.y < 0.10 ? 1.0 : mix(0.16, 1.25, smoothstep(0.42, 0.60, g)); } } gl_FragColor = vec4(vCol * a, 0.0); }`;
 const SMOKE_VERT = /* glsl */`
 attribute vec4 aPuff, aHow; uniform float uClock; uniform vec4 uView2; uniform vec4 uBurst[4]; uniform vec3 uTint[4]; uniform vec3 uDim; varying vec3 vLit; varying vec4 vP;
 void main() {
@@ -70,7 +71,7 @@ export class FireworksLook {
   // T: three.js; group: where it hangs; own(thing): given back with the rest; noise: { value } the game's noise
   constructor({ T, group, own, noise, F }) {
     this.F = F; this.T = T; const n = SLOTS * STARS, star = new Float32Array(n * 4), dir = new Float32Array(n * 3); let s = 9; const die = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < n; i++) { const k = i % STARS; star.set([(i / STARS) | 0, k / STARS, die(), die()], i * 4); const y = 1 - 2 * (k + 0.5) / STARS, a = k * 2.3999632, r = Math.sqrt(1 - y * y), j = 0.10; dir.set([Math.cos(a) * r + j * (die() - 0.5), y + j * (die() - 0.5), Math.sin(a) * r + j * (die() - 0.5)], i * 3); }
+    for (let i = 0; i < n; i++) { const k = i % STARS; star.set([(i / STARS) | 0, k / STARS, die(), die()], i * 4); const y = 1 - 2 * (k + 0.5) / STARS, a = k * 2.3999632, r = Math.sqrt(1 - y * y), j = 0.26; dir.set([Math.cos(a) * r + j * (die() - 0.5), y + j * (die() - 0.5), Math.sin(a) * r + j * (die() - 0.5)], i * 3); }
     const pos = [], idx = []; for (let i = 0; i <= SEG; i++) { pos.push(-1, i / SEG, 0, 1, i / SEG, 0); if (i) { const o = i * 2; idx.push(o - 2, o - 1, o + 1, o - 2, o + 1, o); } }
     const g = this.g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); g.setAttribute('aStar', new T.InstancedBufferAttribute(star, 4)); g.setAttribute('aDir', new T.InstancedBufferAttribute(dir, 3)); g.instanceCount = 0; own(g);
     this.rows = Array.from({ length: SLOTS * 5 }, () => new T.Vector4()); const u = this.u = { uShell: { value: this.rows }, uView2: { value: new T.Vector4(0.0012, 0.9, 0.35, 0) }, uClock: { value: 0 } };
@@ -82,7 +83,7 @@ export class FireworksLook {
     this.smoke = mesh(h, new T.ShaderMaterial({ name: 'smoke of the fireworks', uniforms: this.su, vertexShader: SMOKE_VERT, fragmentShader: SMOKE_FRAG, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }), 'smoke of the fireworks', 8);
     this.nextPuff = 0; this.smokeTo = -1; this.off = F.on((what, s) => { if (what === 'burst') this._puffs(s); else if (what === 'clear') { this.puff.array.fill(-1e6); this.puff.needsUpdate = true; this.smokeTo = -1; } });
   }
-  _puffs(s) { const n = s.kind === 'mine' ? 1 : s.great ? 5 : 3; for (let i = 0; i < n; i++) { const j = this.nextPuff = (this.nextPuff + 1) % PUFFS, a = Math.random() * 6.283, r = s.r * 0.45 * Math.random(); this.puff.setXYZW(j, s.x + Math.cos(a) * r, s.y + (Math.random() - 0.45) * s.r * 0.6, s.z + Math.sin(a) * r, this.F.t + 0.15); this.how.setXYZW(j, s.r * (0.40 + 0.35 * Math.random()), 11 + 6 * Math.random(), Math.random(), 0.34); } this.puff.needsUpdate = this.how.needsUpdate = true; this.smokeTo = this.F.t + 18; }
+  _puffs(s) { const n = s.kind === 'mine' ? 1 : s.great ? 6 : 4; for (let i = 0; i < n; i++) { const j = this.nextPuff = (this.nextPuff + 1) % PUFFS, a = Math.random() * 6.283, r = s.r * 0.45 * Math.random(); this.puff.setXYZW(j, s.x + Math.cos(a) * r, s.y + (Math.random() - 0.45) * s.r * 0.6, s.z + Math.sin(a) * r, this.F.t + 0.15); this.how.setXYZW(j, s.r * (0.40 + 0.35 * Math.random()), 11 + 6 * Math.random(), Math.random(), 0.34); } this.puff.needsUpdate = this.how.needsUpdate = true; this.smokeTo = this.F.t + 18; }
   see(camera, tall = 390) {
     const F = this.F; let top = 0; for (const s of F.slots) if (s.on && F.t - s.t0 > -s.climb) top = s.i + 1; const smoke = F.t < this.smokeTo; this.stars.visible = this.water.visible = top > 0; this.smoke.visible = smoke; if (!top && !smoke) return;
     this.u.uClock.value = F.t; this.u.uView2.value.x = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(300, tall); this.g.instanceCount = top * STARS;
