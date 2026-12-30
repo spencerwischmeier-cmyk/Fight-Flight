@@ -9,7 +9,8 @@ import { CHARTER } from './areas/city-houses.js';
 const A = at('One Charter Place'), H = CHARTER.w / 2, CUT = 101;          // (CUT: how high the hinge is, metres over the sea)
 // its four corners; s: 1 on the bay side
 export const CORNERS = [{ name: 'southwest', x: -1, z: 1, bay: true }, { name: 'southeast', x: 1, z: 1, bay: true }, { name: 'northwest', x: -1, z: -1 }, { name: 'northeast', x: 1, z: -1 }];
-const PANEL = { id: 'panel', name: 'Panel', many: 'panels', tag: 'PANEL', site: true, ship: true, armour: 70, score: 0, size: 1.4, radius: 21, aim: 0, burn: 0.1, blast: 0.9, gunRange: 0, gunEvery: 0, gunHit: 0, gunSpeed: 0, gunSpread: 0, flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0, mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false }, COLUMN = { ...PANEL, id: 'column', name: 'Column', many: 'columns', tag: 'COLUMN', armour: 190, radius: 19, blast: 1.5 };
+// (nothing burns on it and nothing smokes: it's a tree that is felled, not a house on fire)
+const PANEL = { id: 'panel', name: 'Panel', many: 'panels', tag: 'PANEL', site: true, ship: true, armour: 70, score: 0, size: 1.4, radius: 21, aim: 0, burn: 0, blast: 0.35, gunRange: 0, gunEvery: 0, gunHit: 0, gunSpeed: 0, gunSpread: 0, flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0, mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false }, COLUMN = { ...PANEL, id: 'column', name: 'Column', many: 'columns', tag: 'COLUMN', armour: 190, radius: 19, blast: 0.5 };
 const LEDGES = [{ kind: 'gun', x: 2034, z: -789, y: 441 }, { kind: 'missile', x: 2072, z: -789, y: 441 }, { kind: 'gun', x: 2024, z: -760, y: 631 }, { kind: 'gun', x: 2024, z: -732, y: 631 }];
 export const TIMBER = {
   id: 'timber', name: 'Timber', place: 'One Charter Place', sky: 'leaden', hour: 'Gray noon', kind: 'strike', act: 7, area: 'city',
@@ -49,7 +50,7 @@ export class Timber extends Halcyon {
   begin(n) {
     const C = this.C; if (n === 0 && !this.wing) { this.wing = C.spawnFriends?.(1, { bearing: 60, distance: 230, hold: 3, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } }
     if (n === 0) {
-      this.guns = this.stand(LEDGES.map((g, i) => ({ kind: g.kind, ...A(g.x, g.z), y: g.y, i }))); this.after3(8, () => this.once('t77Empty', 6, 0, 8)); this.after3(20, () => this.once('v77Empty', 5, 0, 8)); this.after3(34, () => this.once('b77Hello', 5, 0, 9));
+      this.guns = this.stand(LEDGES.map((g, i) => ({ k: { burn: 0.6, blast: 0.7 }, kind: g.kind, ...A(g.x, g.z), y: g.y, i }))); this.after3(8, () => this.once('t77Empty', 6, 0, 8)); this.after3(20, () => this.once('v77Empty', 5, 0, 8)); this.after3(34, () => this.once('b77Hello', 5, 0, 9));
       if (this.level !== 'easy') this.after3(24, () => { this.come(this.level === 'hard' ? 3 : 2, 'fighter', 5200, -1800, 900, { x: 0, z: 600 }, { hold: 7, gap: 90 }); this.once('a77Jets', 6, 0, 6); });
     }
     if (n === 1) { this._cutters(this.K.filter(c => c.bay && !c.out)); this.after3(10, () => this.once('a77Panel', 6, 0, 7)); this.after3(26, () => this.once('w77Axe', 4, 0, 7)); }
@@ -102,6 +103,7 @@ export class Timber extends Halcyon {
   _goes() {
     const C = this.C, P = C.player, fl = C.flight, l = Math.hypot(this.L.x, this.L.z) || 1; const dx = clamp(this.L.x / l, -0.3, 0.3); this.L.x = dx; this.L.z = Math.sqrt(1 - dx * dx); this.fall = { t: 0, a: 0.05, w: 0.055, hit: 0 }; this.C.landBetween && 0;
     for (const e of C.enemies) if (e.alive && !e.site && !e.ship && !this.leaving.has(e)) this.home(e, 1, 1);
+    for (const r of this.own) { if (r.e.alive) this.hide(r); r.e.sink = 0; r.e.wreck = false; r.e.base = -300; r.e.pos.y = -300; }          // (what stood on its ledges goes with it)
     if (fl && !P.dead) { const p = this.here(...Object.values(A(1700, 1240)), 0, _v), h = 0.21; fl.pos.set(p.x, 84, p.z); fl.heading = h; fl.pitch = 0.02; fl.bank = 0; fl.speed = Math.max(205, (fl.stallSpeed ?? 90) * 1.7); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); }
     this.tell.boom?.(this.here(0, 0, 300, _v), 1, 'towerFalls'); this.once('t77Down', 9, 0.6, 6);
     const M = this.tell.boss?.(); if (M?.glimpse) { this.eyeV = new THREE.Vector3(); this.eyeA = new THREE.Vector3(); this._eye(0); if (M.glimpse({ s: 10.2, eye: this.eyeV, at: this.eyeA, fov: 62 })) this.film = M.film; }
