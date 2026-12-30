@@ -23,14 +23,14 @@ export const WIDELOAD = {
   brief: ['a79Brief1', 'a79Brief2', 't79Brief3'],
   expect: 'Fly ahead of the Morrow. You can\'t see into the fog, but the marks can: each one says how many seconds until it gets to her. Shortest first, and sink it while it\'s still far out.',
   suits: { by: 'strike', text: 'One with plenty of missiles. It\'s a busy river.' },
-  lives: 4, par: 330, ranks: { S: 8600, A: 7200, B: 5200, easy: { S: 7400, A: 6200, B: 4400 }, hard: { S: 9200, A: 7600, B: 5400 } },
+  lives: 4, par: 330, ranks: { S: 10200, A: 8400, B: 6000, easy: { S: 9000, A: 7800, B: 5400 }, hard: { S: 12600, A: 9600, B: 6800 } },
   hints: { down: 'Stay above the fog between shots. There are bridges in it.' }, whys: {},
   goal: { island: 'Founders\' Landing', reach: 9000 },
   start: { at: { ...G(1000, 3000), y: 260, toward: G(1000, -500) } },
   ship: { ...G(1000, FROM), toward: G(1000, -500), speed: 20 },
   calls: { win: 'a79Win' },
   phases: [
-    { goal: 'Clear the bay for the Morrow', plan: 'Clear the way for the Morrow', mood: 'city', objective: { type: 'job' }, start: { toast: 'Shortest time first' }, done: { toast: 'The bay\'s clear' }, rest: 0 },
+    { goal: 'Clear the bay for her', plan: 'Clear the way for the Morrow', mood: 'city', objective: { type: 'job' }, start: { toast: 'Shortest time first' }, done: { toast: 'The bay\'s clear' }, rest: 0 },
     { goal: 'Shoot out the two pins', plan: 'Shoot the pins out of the First Bridge', mood: 'city', objective: { type: 'job' }, at: { ...G(1000, 1500), y: 260, toward: G(1000, -1100) }, start: { toast: 'The First Bridge is jammed' }, done: { toast: 'It\'s opening!' }, rest: 0 },
     { goal: 'Get her under the Second', plan: false, mood: 'boss', objective: { type: 'job' }, at: { ...G(1000, 300), y: 300, toward: G(960, -2200) }, rest: 0 },
     { goal: 'Break up the chain', plan: 'Three barges on a chain', mood: 'boss', objective: { type: 'job' }, at: { ...G(960, -1300), y: 300, toward: G(1100, -3500) }, start: { toast: 'Three barges, coming down on her' }, done: { toast: 'That\'s the last of them' }, rest: 0 },
@@ -51,7 +51,7 @@ const KIND = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), Q = {}, SIL = { gunRange: 0, flakRange: 0, mslRange: 0 };
 export class WideLoad extends Halcyon {
   constructor(...a) {
-    super(...a); this.hush.off = true; this.good = true; const w = this.was ?? {}; this.hull = w.hull ?? 100; this.sz = w.sz ?? FROM; this.sv = 20; this.leaf = w.leaf ?? 0; this.mast = w.mast ?? 0; this.things = []; this.sunk = w.sunk ?? 0; this.early = w.early ?? 0; this.hits = w.hits ?? 0; this.pins = []; this.film = 0; this.wait = 0; this.k = this.pick({ easy: 0.7, normal: 1, hard: 1.25 }); this.slow = this.pick({ easy: 1.35, normal: 1.1, hard: 0.95 });
+    super(...a); this.hush.off = true; this.good = true; const w = this.was ?? {}; this.hull = w.hull ?? 100; this.sz = w.sz ?? FROM; this.sv = 20; this.leaf = w.leaf ?? 0; this.mast = w.mast ?? 0; this.things = []; this.sunk = w.sunk ?? 0; this.early = w.early ?? 0; this.hits = w.hits ?? 0; this.pins = []; this.film = 0; this.wait = 0; this.k = this.pick({ easy: 0.7, normal: 0.95, hard: 0.92 }); this.slow = this.pick({ easy: 1.35, normal: 1.12, hard: 1.15 }); this.luck = this.pick({ easy: 0.6, normal: 0.4, hard: 0.34 });
   }
   get S() { return this.tell.scenery?.() ?? {}; }
 
@@ -76,6 +76,8 @@ export class WideLoad extends Halcyon {
       if (!e.alive) { this._sinks(T); continue; }
       if (T.kind !== 'mine') { const tz = this.sz - BOW * 0.7 - this.sv * left, tx = way(tz) + (T.side ?? 0), u = Math.min(1, dt / Math.max(0.2, left)), ox = T.x, oz = T.z; T.x += (tx - T.x) * u; T.z += (tz - T.z) * u; if (T.b) { T.b.x = T.x; T.b.z = T.z; T.b.h = T.kind === 'raider' ? Math.atan2(-(T.x - ox), -(T.z - oz)) : 1.1 + 0.12 * Math.sin(this.t * 0.2 + T.x0); T.b.v = Math.hypot(T.x - ox, T.z - oz) / Math.max(dt, 1e-3); } }
       const p = this.world(T.x, T.z, 1, _v); e.base = 1; e.pos.set(p.x, 1 + (e.k.aim ?? 4), p.z); e.vel?.set?.(0, 0, 0); if (T.kind !== 'raider' && T.kind !== 'mine' && (T.sm = (T.sm ?? 0) - dt) <= 0) { T.sm = 0.35; this.smoke(_w.copy(p).setY(8), 1.1, 16); }
+      // (her own guns, on what is close: now and then they get it, and he hears of it)
+      if (left < 8 && T.kind !== 'mine') { const s = this._ship(_v, 60, 0, 22); if (this.t > (T.gunT ?? 0)) { T.gunT = this.t + 0.14; this.shoot(_w.copy(s), { pos: e.pos, vel: e.vel }, 0, 18); } if (left < 3.5 && !T.asked) { T.asked = true; if (Math.random() < this.luck) { this.tell.toast('The Morrow got that one', 'good'); T.dead = true; this.hide(T.r); this.C.explode?.(e.pos, 3); if (T.b) T.b.down = 0.05; continue; } } }
       if (left <= 0.05) this._strikes(T);
     }
   }
@@ -95,7 +97,7 @@ export class WideLoad extends Halcyon {
   _pins() { if (this.pins.length) return; this.pins = this.stand(PINS.map(p => ({ kind: 'fuel', as: 'afloat', ...G(p.x, p.z + 3), y: 11, k: { name: 'Pin', tag: 'PIN', armour: this.pick({ easy: 60, normal: 90, hard: 120 }), score: 0, size: 1, radius: 14, aim: 4, burn: 2, ...SIL }, calm: true }))); for (const r of this.pins) r.e.known = true; }
   _leaves(k) { this.leaf = k; if (this.S.bridges?.open) this.S.bridges.open(0, k); else setLeaves(k); }
   step(dt, n) {
-    const f = this.facts, C = this.C, P = C.player; this._sail(dt); this._drift(dt); this.sure = this.hull / 100; f.total = f.done = 0; if (this.torn = this.S.fog) { const T = this.torn; T.tear?.(this.sx, this.sz, 230, 1); T.tear?.(way(this.sz + 330), this.sz + 330, 150, 0.7); for (const q of this.things) if (!q.dead && q.K.boat === 'firebarge') T.tear?.(q.x, q.z, 90, 0.9); if (P.pos.y < 110) { const m = this.map(P.pos, Q); T.tear?.(m.x, m.z, 120, 0.8); } }
+    const f = this.facts, C = this.C, P = C.player; this._sail(dt); this._drift(dt); this.sure = this.hull / 100; f.total = f.done = 0; if (this.torn = this.S.fog) { const T = this.torn; if (n < 4) { T.tear?.(this.sx, this.sz, 230, 1); T.tear?.(way(this.sz + 330), this.sz + 330, 150, 0.7); } else { for (const q of [-150, 0, 150]) T.tear?.(this.sx - 10, this.sz + q, 220, 1); T.tear?.(QUAY - 130, END, 200, 0.9); T.tear?.(QUAY + 190, END + 260, 160, 1); } for (const q of this.things) if (!q.dead && q.K.boat === 'firebarge') T.tear?.(q.x, q.z, 90, 0.9); if (P.pos.y < 110) { const m = this.map(P.pos, Q); T.tear?.(m.x, m.z, 120, 0.8); } }
     if (n === 0) { f.complete = this.pt > 44 && !this._left() && this.sz <= OUT + 60; f.far = undefined; return; }
     if (n === 1) {
       const up = this.fallen(this.pins, r => { const i = this.pins.indexOf(r), g = this.S.bridges?.pins?.[i]; if (g) g.gone = true; this.C.explode?.(r.e.pos, 2.2); this.tell.boom?.(r.e.pos.clone(), 1, 'columnBlown'); this.pts = (this.pts ?? 0) + 500; this.once('t79One', 7, 0.3, 6); }); f.total = 2; f.done = 2 - up;
