@@ -15,13 +15,15 @@ uniform sampler2D uParts, uWeather; uniform vec3 uEye, uDrift, uSunDir; uniform 
 ${AIR_GLSL}${CLOUD_SUN}${LIT_GLSL}
 const vec2 CELLS[${names.length}] = vec2[${names.length}](${names.map(n => `vec2(${f(CELL[n][0])}, ${f(CELL[n][1])})`).join(', ')});
 varying vec2 vCell, vWall; varying vec3 vP, vFrom; varying vec4 vAir;                     // (vCell: bays and floors; vWall: metres along the wall and up it; vAir: haze a metre, cloud's shade)
-flat varying vec4 vWhat; flat varying vec3 vN, vTint; flat varying vec4 vGrid, vMid;       // (vWhat: front, kind, seed, face; vGrid: metres to a bay, to a floor, how many of each; vMid: how much light its quarter has, roof, its foot, how high it is)
+flat varying vec4 vWhat; flat varying vec3 vN, vTint; flat varying vec4 vGrid, vMid; flat varying vec3 vFacing; varying vec3 vHaze; uniform sampler2D uSkyLut; uniform vec2 uSunAz; uniform vec3 uAmbSky;       // (vFacing: the sky's light on a wall that looks that way, vHaze: the air's colour there)
+// (vWhat: front, kind, seed, face; vGrid: metres to a bay, to a floor, how many of each; vMid: how much light its quarter has, roof, its foot, how high it is)
+vec3 skyLow(vec2 d, float e) { float u = acos(clamp(dot(d * inversesqrt(max(dot(d, d), 1e-8)), uSunAz), -1.0, 1.0)) * 0.31830989; return textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb; }
 void main() {
   int i = int(aWhich + 0.5); ivec2 at = ivec2((i % ${WIDE}) * 2, i / ${WIDE}); vec4 a = texelFetch(uParts, at, 0), b = texelFetch(uParts, at + ivec2(1, 0), 0);
   int s = int(b.x + 0.5), k = int(b.z + 0.5), t = int(b.w + 0.5); float hw = float(s & 4095) * 0.05, hd = float(s >> 12) * 0.05, h = a.w, cs = cos(b.y), sn = sin(b.y), seed = float((k >> 12) & 255) / 255.0; int front = k & 15, quarter = (k >> 4) & 7, kind = (k >> 9) & 7; bool charter = (k >> 20) == 1; if ((k >> 20) == 2) h *= uStump;
   vec2 way = vec2(a.x - uEye.x, a.y - uEye.z); float off = length(way);
   if (kind == 1) { float w = max(hw, 0.00055 * off); hw = hd = w; } if (kind == 2 && h < 5.3 && hw < 4.6) h *= smoothstep(1500.0, 1050.0, off);      // (a mast is never thinner than the eye can hold; small things grow out of the roof as he comes)
-  if (h < 40.0 && (kind > 3 || front == 12 && kind == 0)) h *= smoothstep(5200.0, 4300.0, off);      // (what is low sinks into the ground's own picture before it is left out)
+  if (h < 40.0 && (kind > 3 || front == 12 && kind == 0)) h *= smoothstep(3800.0, 3100.0, off);      // (what is low sinks into the ground's own picture before it is left out)
   vec3 p = position; float face = aFace; vec3 n = normal; float y = p.y * h;
   if (face > 5.5) { float rise = min(hd * (kind == 5 ? 0.34 : 0.72), h * 0.5); if (abs(p.y - 0.5) < 0.1) y = h - rise; if (face < 6.5 && face > 5.5) n = normalize(vec3(0.0, hd, sign(n.z) * rise)); }
   vec2 l = vec2(p.x * hw, p.z * hd); vec3 P = vec3(a.x + l.x * cs - l.y * sn, a.z + y, a.y + l.x * sn + l.y * cs), N = vec3(n.x * cs - n.z * sn, n.y, n.x * sn + n.z * cs);
@@ -31,15 +33,15 @@ void main() {
   vec2 cell = CELLS[front]; float bays = max(1.0, floor(wide / cell.x + 0.5)), floors = max(1.0, floor(h / cell.y + 0.5)); vGrid = vec4(wide / bays, h / floors, bays, floors); vWall = vec2(u, y); vCell = vec2(u / vGrid.x, y / vGrid.y);
   bool top1 = face > 3.5 && face < 4.5; if (top1) { vWall = (p.xz * 0.5 + 0.5) * vec2(2.0 * hw, 2.0 * hd); vCell = p.xz * 0.5 + 0.5; vGrid = vec4(2.0 * hw, 2.0 * hd, 1.0, 1.0); } if (face > 5.5 && face < 6.5) { vWall = vec2(u, p.y > 0.9 ? 0.0 : length(vec2(hd, min(hd * (kind == 5 ? 0.34 : 0.72), h * 0.5)))); }
   vWhat = vec4(float(front), float(kind), seed, face); vN = N; vTint = vec3(float(t & 255), float((t >> 8) & 255), float((t >> 16) & 255)) / 128.0; if (kind == 4 && (face < 5.5 || face > 6.5)) vTint = front == 6 ? vec3(1.02 + 0.30 * fract(seed * 7.0), 1.0 + 0.22 * fract(seed * 7.0), 0.98 + 0.10 * fract(seed * 5.0)) * 0.92 : vec3(0.98, 0.94, 0.86) * (0.8 + 0.3 * seed); vP = P; vFrom = vec3(P.x - uEye.x, P.y - cameraPosition.y, P.z - uEye.z);
-  vMid = vec4(cityLitOf(quarter, a.xy) * uCityNight, float((k >> 7) & 3), a.z, h); vAir = vec4(uHazeB * airShare(cameraPosition.y, P.y), cloudSun(a.xy + 32768.0), 0.0, 0.0);
+  vMid = vec4(cityLitOf(quarter, a.xy) * uCityNight, float((k >> 7) & 3), a.z, h); vAir = vec4(uHazeB * airShare(cameraPosition.y, P.y), cloudSun(a.xy + 32768.0), 0.0, 0.0); vFacing = min(skyLow(N.xz + 1e-4, 0.0997), vec3(0.4)); vHaze = airColor(skyLow(vFrom.xz, 0.004), uAmbSky, length(vFrom), uSunDir.y);
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vFrom, 1.0);
 }`;
 // the pictures in the sheet: how many cells each has, and where in a cell the glass is (left, right, foot, head)
 const TILE = [[13, 8, 0.03, 0.98, 0.01, 0.77], [12, 9, 0.105, 0.905, 0.20, 0.80], [9, 8, 0.19, 0.81, 0.19, 0.79], [11, 7, 0.295, 0.685, 0.18, 0.73], [3, 10, 0.175, 0.735, 0.07, 0.71], [9, 7, 0.21, 0.80, 0.10, 0.58], [4, 4, 0.12, 0.88, 0.12, 0.80], [2, 2, 0, 0, 0, 0]];
 export const FRAG = /* glsl */`
-precision highp float; precision highp int; precision highp sampler2DArray;
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
 uniform sampler2DArray uFronts; uniform sampler2D uSkyLut, uNoise; uniform vec2 uSunAz; uniform vec3 uSunDir, uSunLow, uSunHigh, uAmbSky; uniform float uTime, uAmbK, uSunK, uFill, uLamps, uAwake; uniform vec4 uDayK; uniform vec3 uJet, uJetF, uJetR; uniform float uJetFire;
-varying vec2 vCell, vWall; varying vec3 vP, vFrom; varying vec4 vAir; flat varying vec4 vWhat; flat varying vec3 vN, vTint; flat varying vec4 vGrid, vMid;
+varying vec2 vCell, vWall; varying vec3 vP, vFrom; varying vec4 vAir; flat varying vec4 vWhat; flat varying vec3 vN, vTint; flat varying vec4 vGrid, vMid; flat varying vec3 vFacing; varying vec3 vHaze;
 #define DAY_K uDayK.z
 #define SHADE_GREY 0.58
 ${DAY_SHADE}${MOMENT_PARS}${AIR_GLSL}${SHADE_GLSL}
@@ -52,11 +54,11 @@ float cover1(float x, float a, float b, float w) { return mix(clamp((x - a) / w 
 // a lamp's colour: warm rooms, white offices, now and then a screen
 vec3 lampOf(float d) { return d < 0.52 ? vec3(1.0, 0.52, 0.20) : d < 0.84 ? vec3(1.0, 0.74, 0.44) : d < 0.97 ? vec3(0.82, 0.93, 1.0) : vec3(0.38, 0.56, 1.0); }
 void main() {
-  float front = vWhat.x, kind = vWhat.y, seed = vWhat.z, face = vWhat.w, dist = length(vFrom); vec3 rd = vFrom / dist, N = normalize(vN), alb, glowing = vec3(0.0); float gloss = 0.0, f0 = 0.04, rough = 0.0, night = smoothstep(0.6, 5.0, uLamps); int fi = int(front + 0.5), layer = fi < 8 ? fi : 0; vec2 c = vCell, w = max(fwidth(c), 1e-4); float wm = max(w.x, w.y), shine = 1.0, lit0 = vMid.x; vec3 refl = vec3(0.0); float wash = textureLod(uNoise, vWall / vec2(61.0, 143.0) + seed * 7.0, log2(max(wm * vGrid.y, 0.01) * 3.0)).r;
+  float front = vWhat.x, kind = vWhat.y, seed = vWhat.z, face = vWhat.w, dist = length(vFrom); vec3 rd = vFrom / dist, N = normalize(vN), alb, glowing = vec3(0.0); vec2 sh = cityShade(vP.xz, vP.y + 9.0 * max(N.y, 0.0), N.xz * (1.0 - max(N.y, 0.0))); float gloss = 0.0, f0 = 0.04, rough = 0.0, night = smoothstep(0.6, 5.0, uLamps); int fi = int(front + 0.5), layer = fi < 8 ? fi : 0; vec2 c = vCell, w = max(fwidth(c), 1e-4); float wm = max(w.x, w.y), shine = 1.0, lit0 = vMid.x; vec3 refl = vec3(0.0); float wash = textureLod(uNoise, vWall / vec2(61.0, 143.0) + seed * 7.0, log2(max(wm * vGrid.y, 0.01) * 3.0)).r;
   if (face > 3.5 && face < 4.5) {                                                     // ---- a flat roof: four photographs from above, a parapet round it
     vec2 m = min(vWall, vGrid.xy - vWall); float e = min(m.x, m.y), px = max(fwidth(vWall.x), fwidth(vWall.y));
     if (kind < 0.5 && vGrid.x > 14.0 && vGrid.y > 14.0) { float r = vMid.y; vec2 q = clamp(c, 0.01, 0.99); if (seed > 0.5) q.x = 1.0 - q.x; if (fract(seed * 7.0) > 0.5) q = q.yx; alb = texture(uFronts, vec3((q + vec2(mod(r, 2.0), floor(r * 0.5))) * 0.5, 7.0)).rgb; alb *= alb * (0.75 + 0.5 * wash); }
-    else alb = vec3(0.17, 0.165, 0.16) * (0.7 + 0.6 * wash) * (front > 11.5 ? min(vTint * 2.2, vec3(2.6)) : vec3(1.0));
+    else if (kind > 3.5) alb = vTint * (0.70 + 0.7 * wash); else alb = vec3(0.17, 0.165, 0.16) * (0.7 + 0.6 * wash) * (front > 11.5 ? min(vTint * 2.2, vec3(2.6)) : vec3(1.0));
     if (vGrid.x > 9.0) { float rim = clamp((0.7 - e) / px + 0.5, 0.0, 1.0) * min(1.0, 1.4 / px); alb = mix(alb, vec3(0.30, 0.295, 0.28) * mix(vec3(1.0), vTint, 0.5), rim); alb *= 1.0 - 0.45 * (1.0 - rim) * smoothstep(2.6, 0.7, e) * min(1.0, 2.0 / px); }
     if (kind > 2.5 && kind < 3.5) glowing = vec3(1.0, 0.86, 0.62) * 0.04 * lit0;
   } else if (face > 5.5 && face < 6.5) {                                              // ---- a roof of tiles, or of ribbed steel
@@ -108,17 +110,17 @@ void main() {
       vec3 env = mix(sky, wall9, there9); float sun9 = max(dot(r, uSunDir), 0.0);
       // (and his own aircraft, going by in it)
       if (dist < 420.0) { vec3 m9 = uJet - vP; float t2 = dot(m9, r); if (t2 > 0.0 && t2 < 420.0) { vec3 o9 = r * t2 - m9; float al = dot(o9, uJetF), si = abs(dot(o9, uJetR)), up9 = abs(dot(o9, cross(uJetF, uJetR))), e9 = 0.35 + 0.006 * t2; float body = smoothstep(1.3 + e9, 1.3 - e9, length(vec2(si, up9 * 0.9))) * step(abs(al), 9.0), wing = smoothstep(e9, -e9, si - clamp((4.5 - al) * 0.62, 0.0, 6.2)) * smoothstep(0.6 + e9, 0.6 - e9, up9) * step(-7.5, al), fin = smoothstep(e9, -e9, abs(up9 - 1.6) - 1.5) * smoothstep(1.7 + e9, 1.7 - e9, si) * step(al, -4.5) * step(-9.0, al); env = mix(env, ambG * 0.10 + uSunLow * uSunK * 0.012, max(body, max(wing, fin)) * 0.92); vec2 b9 = vec2(al + 11.5, length(vec2(si, up9))); env += vec3(1.0, 0.62, 0.42) * uJetFire * 5.0 * exp(-b9.x * b9.x * 0.07 - b9.y * b9.y * 0.6); } }
-      refl = env * shine; vec2 sh = cityShade(vP.xz, vP.y, N.xz); refl += mix(uSunLow, uSunHigh, 0.3) * uSunK * sh.x * vAir.y * (pow(sun9, 900.0) * 9.0 + pow(sun9, 90.0) * 0.35) * smoothstep(-0.01, 0.03, uSunDir.y) * (1.0 - there9);
+      refl = env * shine; refl += mix(uSunLow, uSunHigh, 0.3) * uSunK * sh.x * vAir.y * (pow(sun9, 900.0) * 9.0 + pow(sun9, 90.0) * 0.35) * smoothstep(-0.01, 0.03, uSunDir.y) * (1.0 - there9);
       if (glassy) refl *= mix(vec3(1.0), vTint * 1.1, 0.75); rough = gloss * fres; }
   }
   // ---- the light: sun past the other towers and the clouds, sky, what the ground gives back; the street's lamps from below after dark
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(vP.y / 1400.0, 0.0, 1.0)) * uSunK; float up = max(N.y, 0.0), low = uDayK.w; if (low > 0.0) sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.42 * low);
-  vec2 sh = cityShade(vP.xz, vP.y + 9.0 * up, N.xz * (1.0 - up)); float sun = sh.x * vAir.y, open = mix(0.5, 1.0, sh.y); if (uBigAt.w > 0.0) { vec2 b1 = bigShade(vP + vec3(32768.0, 0.0, 32768.0), uSunDir); sun *= b1.x; open *= b1.y; }
-  vec3 facing = min(skyLow(N.xz + 1e-4, 0.0997), vec3(0.4)), amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * low) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open); amb = dayShade(amb, sunE, up, open, vAir.y);
+  float sun = sh.x * vAir.y, open = mix(0.5, 1.0, sh.y); if (uBigAt.w > 0.0) { vec2 b1 = bigShade(vP + vec3(32768.0, 0.0, 32768.0), uSunDir); sun *= b1.x; open *= b1.y; }
+  vec3 facing = vFacing, amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * low) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open); amb = dayShade(amb, sunE, up, open, vAir.y);
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb); if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vP + vec3(32768.0, 0.0, 32768.0), N) * 0.3183;
   if (night > 0.001) { col *= 1.0 - mix(0.86, 0.95, up) * smoothstep(2.0, 5.5, uLamps); col += alb * vec3(1.0, 0.60, 0.28) * (uLamps * 0.050 * lit0 * exp(-max(vP.y - vMid.z, 0.0) / 9.0) * (1.0 - 0.7 * up)); }
   col = mix(col, refl, clamp(rough, 0.0, 1.0)); col += glowing * (fi == 9 ? max(uLamps, 1.4) * 0.5 : uLamps * 0.34 * (1.0 - 0.6 * rough));
-  vec3 air = airColor(skyLow(rd.xz, 0.004), uAmbSky, dist, uSunDir.y); col = mix(air, col, airLeft(vAir.x * dist, thinAir(dist, cameraPosition.y)));
+  vec3 air = vHaze; col = mix(air, col, airLeft(vAir.x * dist, thinAir(dist, cameraPosition.y)));
   gl_FragColor = vec4(col, 1.0);
 }`;
 // the red lamps on the roofs (aHow: 0 steady, 1 on a mast: slow, 2 the Spire's, 3 the Charter's)

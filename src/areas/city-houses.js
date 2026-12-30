@@ -16,7 +16,7 @@ const start = b => { seed = Math.floor(b.seed * 2147483647) ^ Math.round(b.x * 7
 const pickOf = o => { let s = 0; for (const k in o) s += o[k]; s *= R(); for (const k in o) if ((s -= o[k]) <= 0) return k; return Object.keys(o)[0]; };
 
 let list = [], lamps = [], tall = [], Q = 0;
-// one piece. cls: 0 it stands (seen from everywhere), 1 a small thing, seen from near only, 2 near by in place of 3, which is the same from afar
+// one piece. cls: 0 it stands (seen from everywhere), 1 a small thing, seen from near only, 2 near by in place of 3, which is the same from afar, 4 in place of that from farther still
 function put(shape, x, z, a, y, h, w, d, front, tint, { kind = WALL, roof = 0, cls = 0, s = R(), hit = cls === 0 } = {}) { list.push({ shape, cls, hit, x, z, y, h, hw: w / 2, hd: d / 2, c: Math.cos(a), s: Math.sin(a), a, look: FRONT[front] + 16 * Q + 128 * roof + 512 * kind + 4096 * Math.floor(s * 255.99), tint }); }
 const at = (o, u, v) => [o.x + u * Math.cos(o.a) - v * Math.sin(o.a), o.z + u * Math.sin(o.a) + v * Math.cos(o.a)];
 const GLASS = [[0.62, 0.78, 0.86], [0.50, 0.70, 0.86], [0.66, 0.84, 0.80], [0.74, 0.80, 0.84], [0.42, 0.52, 0.62], [0.56, 0.72, 0.68], [0.80, 0.86, 0.90]], STONE = [[1.02, 0.99, 0.95], [0.88, 0.86, 0.82], [1.05, 0.96, 0.84], [0.78, 0.78, 0.78], [0.95, 0.86, 0.76]], BRICK = [[0.74, 0.70, 0.68], [0.62, 0.66, 0.70], [0.86, 0.90, 0.78], [0.50, 0.50, 0.52], [0.95, 1.05, 1.0]], BRONZE = [[1, 1, 1], [0.72, 0.78, 0.86], [0.55, 0.56, 0.60], [1.1, 1.02, 0.92]], CONCRETE = [[1, 1, 1], [1.16, 1.12, 1.06], [0.82, 0.84, 0.88], [1.2, 1.16, 1.12]], WHITE = [[1, 1, 1], [0.96, 0.93, 0.88], [0.86, 0.90, 0.94], [1.0, 0.95, 0.86]];
@@ -75,13 +75,13 @@ function oldwater(b) {
   for (let r = 0; r < rows; r++) {
     const v = r ? off : -off; let t = 0; while (t < W - 4) { let l = among(15, 33); if (W - t - l < 9) l = W - t; const h = clamp(H0 + among(-3.5, 5) + (chance(0.05) ? 8 : 0), 10, 33), [x, z] = at(b, t + l / 2 - b.w, v); put(GABLE, x, z, b.a, y, h, l, deep, 'oldtown', pick(TILE).map((c, i) => (c + T0[i]) / 2 * among(0.85, 1.15)), { kind: TILES, cls: 2 }); t += l; }
   }
-  put(GABLE, b.x, b.z, b.a, y, H0 + 1, W, rows === 2 ? D * 0.94 : deep, 'oldtown', T0, { kind: TILES, cls: 3 });      // (from afar: one)
+  put(GABLE, b.x, b.z, b.a, y, H0 + 1, W, rows === 2 ? D * 0.94 : deep, 'oldtown', T0, { kind: TILES, cls: 3 }); put(BOX, b.x, b.z, b.a, y, H0 - 2, W, rows === 2 ? D * 0.94 : deep, 'oldtown', T0.map(c => c * 0.95), { kind: TILES, cls: 4 });      // (from afar: one; from farther: a box)
   if (rows === 2 && W > 46) for (const s of [-1, 1]) { const [x, z] = at(b, s * (b.w - 5.5), 0); put(GABLE, x, z, b.a + Math.PI / 2, y, H0 - 2, D - 2 * deep, 10, 'oldtown', T0, { kind: TILES, cls: 2 }); }
 }
 // white houses in a row, in steps up the hill, a smaller one on the roof of some
 function terraces(b) {
   start(b); const W = 2 * b.w, D = 2 * b.d; let t = 0; while (t < W - 5) { let l = among(14, 27); if (W - t - l < 8) l = W - t; const v = among(-2, 2), [x, z] = at(b, t + l / 2 - b.w, v), y = land(x, z), h = clamp(b.high * among(0.6, 1.05), 5, 17), k = among(0.86, 1.04), c = pick(WHITE).map(q => q * k); put(BOX, x, z, b.a, y - 7, h + 7, l - (chance(0.3) ? 3 : 0), D - among(0, 5), 'plaster', c, { roof: 3, cls: 2 }); if (chance(0.3)) put(BOX, x, z, b.a, y + h, 3.1, l * among(0.45, 0.7), D * among(0.35, 0.6), 'plaster', c, { roof: 3, cls: 1 }); t += l; }
-  put(BOX, b.x, b.z, b.a, land(b.x, b.z) - 7, b.high * 0.8 + 7, W, D - 3, 'plaster', [0.95, 0.93, 0.90], { roof: 3, cls: 3 });
+  put(BOX, b.x, b.z, b.a, land(b.x, b.z) - 7, b.high * 0.8 + 7, W, D - 3, 'plaster', [0.95, 0.93, 0.90], { roof: 3, cls: 5 });
 }
 function ironside(b) { if (b.kind !== 'shed') return; start(b); put(GABLE, b.x, b.z, b.a, land(b.x, b.z) - 1, b.high, 2 * b.w - 6, 2 * b.d - 8, 'plaster', pick([[0.30, 0.32, 0.34], [0.24, 0.29, 0.33], [0.36, 0.20, 0.14], [0.38, 0.37, 0.34], [0.20, 0.27, 0.24]]), { kind: SHED, hit: false }); }
 function greenhead(b) { start(b); const y = Math.min(land(b.x, b.z), land(b.x + 6, b.z), land(b.x, b.z + 6)); if (y < 4) return; put(GABLE, b.x, b.z, b.a, y - 3, b.high + 1, 2 * b.w, 2 * b.d, 'plaster', pick(TILE), { kind: TILES, hit: false }); if (chance(0.4)) { const [x, z] = at(b, b.w + 2, 0); put(GABLE, x, z, b.a + Math.PI / 2, y - 3, b.high * 0.75, 2 * b.d * 0.9, 9, 'plaster', pick(TILE), { kind: TILES, cls: 1, hit: false }); } }

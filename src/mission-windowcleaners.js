@@ -87,7 +87,7 @@ export class Cleaners extends Halcyon {
     const f = this.facts, C = this.C, P = C.player; void run; this._ride(dt); this._heard();
     if (n < 3) {
       let up = 0, all = 0, soon = 1e9; for (const c of this.climbers) { if (c.i < WAVES[n][0] || c.i >= WAVES[n][1]) continue; all++; this._climb(c, dt); if (c.state === 'climb' || c.state === 'plant') { up++; soon = Math.min(soon, (c.y1 - c.y) / c.v + (c.state === 'plant' ? 9 - c.top : 9)); } }
-      f.total = all; f.done = all - up; f.left = up && soon < 45 ? soon : undefined; if (this.lost > this.pick({ easy: 6, normal: 4, hard: 3 })) f.failed = 'needles';
+      f.total = all; f.done = all - up; f.left = up && soon < 45 ? soon : undefined; if (this.lost > this.pick({ easy: 7, normal: 5, hard: 4 })) f.failed = 'needles';
       // (Ember Two works on the far side of the block: one every so often, whichever is farthest from him)
       if (up > 1 && (this.wingT -= dt) <= 0 && !P.dead) { let b = null, bd = 500; for (const c of this.climbers) if (c.state === 'climb' && c.i >= WAVES[n][0]) { const d = c.r.e.pos.distanceTo(P.pos); if (d > bd) { bd = d; b = c; } } if (b) { this.wingT = this.pick({ easy: 14, normal: 19, hard: 32 }); this.byWing = b; b.r.e.alive = false; b.r.e.sink = 0; b.r.e.wreck = false; this._hang(b); if (this.wing?.pos) { this.wing.kills = (this.wing.kills ?? 0) + 1; } this.tell.toast('Ember Two got one', 'info'); this.once('w72Mine', 5, 0.4, 6); } }
       let jets = 0; if (n === 2) for (const e of C.enemies) if (e.alive && !e.site && !e.ship && !this.leaving.has(e)) { jets++; if (!up) this.home(e, 1, 0.6); } f.complete = all > 0 && up === 0 && !P.dead; return;

@@ -1,7 +1,7 @@
 // What lies on the ground of Halcyon (LAND, round 44): avenues with their lanes, trees, lamps and traffic, squares, small streets, yards, lawns, roofs of the suburbs, all painted by the land's own shader: no draw of its own. By night the streets are the light.
 // Two pictures say what lies where (city-map.js); the great avenues, the squares and the Crescent are sums, sharp from any height. Plain numbers: runs in Node and in the threads that make the country.
 import { lieOf } from './city-shape.js';
-import { suburb, quarterAt, CRESCENT as C, BASE } from './city-plan.js';
+import { suburb, quarterAt, CRESCENT as C, BASE, LAKE } from './city-plan.js';
 import { MAP, FAR } from './city-map.js';
 import { LIT_GLSL } from '../city-light.js';
 import { SHADE_GLSL } from './city-shade.js';
@@ -132,9 +132,11 @@ const WORDS = /* glsl */`
         else { trees9(way1 - 11.0, s1, 12.0, 3.4, vec2(0.7, 0.7) * dot(uSunAz, vec2(0.7)), a9, n9); a9 = mix(a9, slab9 * 1.3, line9(way1 - half1, 0.2)); }
         irr9 += n9 * (COLD * 1.5 * pool9(s1, way1 - 9.5, 30.0, 11.0) + vec3(1.0, 0.86, 0.66) * (1.1 * (1.0 - smoothstep(0.0, 12.0, d9)) + 0.16)); }
       else if (kind9 == 4) {
-        // lawns, trees in stands, paths that wander; between the mirror towers: broad walks round each of them
-        float many9 = smoothstep(0.47, 0.60, 0.55 * mid + 0.45 * vSlow.y + 0.08 * (fine - 0.5)), path9 = min(abs(mid - 0.47) * 330.0, abs(textureLod(uNoise, land / 610.0 + 0.3, 0.0).g - 0.5) * 420.0); a9 = lawn9 * (1.0 + 0.10 * step(0.5, fract((land.x + land.y) / 14.0))); stand9(land, 37.0, many9, a9, n9);
-        a9 = mix(a9, vec3(0.170, 0.150, 0.115) * (0.85 + 0.3 * fine), (1.0 - smoothstep(2.2, 2.6 + metres, path9)) * min(1.0, 3.0 / (1.0 + metres))); irr9 += n9 * vec3(1.0, 0.80, 0.52) * 0.8 * (1.0 - smoothstep(2.0, 12.0, path9)) * (0.4 + 0.6 * pool9(land.x + land.y, 0.0, 30.0, 10.0)); }
+        // Lull Park: lawns, great stands of old trees, a walk round the lake, an avenue of trees from City Hall down to it, a few wide paths that bend
+        vec2 k9 = land - vec2(${f(LAKE.x)}, ${f(LAKE.z)}), k8 = vec2(${Math.cos(LAKE.a).toFixed(4)} * k9.x + ${Math.sin(LAKE.a).toFixed(4)} * k9.y, ${Math.cos(LAKE.a).toFixed(4)} * k9.y - ${Math.sin(LAKE.a).toFixed(4)} * k9.x); float lake9 = (length(k8 / vec2(${f(LAKE.l)}, ${f(LAKE.w)})) - 1.0) * ${f(LAKE.w)}, n1 = textureLod(uNoise, land / 1700.0 + 0.21, 1.0).g, n2 = textureLod(uNoise, land / 520.0 + 0.4, 0.0).r, bend9 = 90.0 * sin(land.y / 420.0);
+        float path9 = min(abs(lake9 - 34.0), min(abs(land.x + 1500.0 - 0.25 * bend9) + 400.0 * step(land.y, -7000.0), min(abs(land.x + 900.0 + bend9), min(abs(land.x + 3000.0 - bend9), abs(land.y + 7900.0 - 130.0 * sin(land.x / 510.0)))))), many9 = smoothstep(0.44, 0.52, 0.6 * n1 + 0.4 * n2 + 0.05 * (fine - 0.5)) * smoothstep(9.0, 16.0, path9) * smoothstep(18.0, 60.0, lake9);
+        a9 = lawn9 * (0.85 + 0.35 * n2); stand9(land, 47.0, many9, a9, n9); if (path9 < 14.0) { trees9(path9 - 8.5, land.x + land.y, 12.0, 4.0, vec2(0.7) * dot(uSunAz, vec2(0.7)), a9, n9); a9 = mix(a9, vec3(0.190, 0.168, 0.130) * (0.85 + 0.3 * fine), 1.0 - smoothstep(4.0, 4.4 + metres, path9)); }
+        irr9 += n9 * vec3(1.0, 0.80, 0.52) * 1.2 * (1.0 - smoothstep(4.0, 16.0, path9)) * (0.3 + pool9(land.x + land.y, 0.0, 34.0, 10.0)); glow9 += n9 * vec3(1.0, 0.80, 0.52) * 1.6 * dot9(land.x + land.y, path9 - 5.0, 34.0); }
       else if (kind9 == 6) { // the docks: worn concrete, yellow lines, oil
         a9 = vec3(0.108, 0.102, 0.093) * (0.75 + 0.5 * mid) * (0.85 + 0.3 * fine); if (metres < 0.9) a9 *= 1.0 + 1.1 * own9(0, land, 33.0); vec2 g9 = abs(fract(land / vec2(62.0, 118.0)) - 0.5) * vec2(62.0, 118.0); a9 = mix(a9, vec3(0.36, 0.26, 0.04), 0.7 * max(line9(g9.x - 4.0, 0.14), line9(g9.y - 5.0, 0.14))); a9 *= 1.0 - 0.35 * smoothstep(0.60, 0.75, fine + 0.4 * (mid - 0.5)); smooth9 = 0.4;
         irr9 += n9 * mix(SODIUM, COLD, step(0.5, fract(dice1 * 7.0))) * (1.9 * pool9(land.x, (fract(land.y / 59.0) - 0.5) * 59.0, 62.0, 22.0) + 0.12); }
