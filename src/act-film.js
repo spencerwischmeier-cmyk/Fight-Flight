@@ -62,6 +62,15 @@ const FILMS = {
       { secs: 3.4, fov: 50, by: 1, way: [w(-3400, 3260, -7000), w(-3230, 3290, -7600)], see: [w(-1500, 3300, -13400), w(-1450, 3440, -13400)] },
     ];
   },
+  // low over the black sand to where the fire runs into the surf; the Red Fall, near; and up the mountain with its smoke over it
+  fire() {
+    const w = (x, y, z) => [x + 32768, y, z + 32768];
+    return [
+      { secs: 3.1, fov: 46, way: [w(-8750, 34, 2380), w(-8350, 27, 2200)], see: [w(-7050, 26, 1500), w(-6900, 70, 1000)] },
+      { secs: 3.1, fov: 44, way: [w(-880, 560, -4120), w(-1010, 580, -4240)], see: [w(-1470, 640, -4650), w(-1500, 660, -4700)] },
+      { secs: 3.4, fov: 50, by: 1, way: [w(-6300, 1240, -2700), w(-6100, 1300, -3200)], see: [w(-3900, 1900, -7600), w(-3800, 2250, -7600)] },
+    ];
+  },
 };
 // For a country nobody has made pictures for: three of its places, each come up to from the side, higher over high ground.
 function plain(S) {
