@@ -33,8 +33,8 @@ export const SOUND = 340;
 export const riseOf = (P, age) => P.high * (1 - Math.exp(-age / P.slow));
 export const driftOf = (P, age) => P.wind * (age - P.hold * (1 - Math.exp(-age / P.hold)));
 export const wideOf = (P, age) => P.r0 * (0.62 + 0.38 * Math.min(1, age / 2.5)) + P.grow * riseOf(P, age) + P.spread * driftOf(P, age);
-export const BLOW = { high: 4900, slow: 16, wind: 15, hold: 44, r0: 270, grow: 0.25, spread: 0.10 };
-export const QUIET = { high: 900, slow: 30, wind: 15, hold: 26, r0: 120, grow: 0.16, spread: 0.095 };
+export const BLOW = { high: 6400, slow: 17, wind: 17, hold: 40, r0: 300, grow: 0.38, spread: 0.12 };
+export const QUIET = { high: 1500, slow: 42, wind: 17, hold: 30, r0: 175, grow: 0.20, spread: 0.115 };
 
 const _q = {}, BY = { name: 'Old Smoke', kills: 0, pos: { x: 0, y: 0, z: 0 } };
 export class Volcano {
