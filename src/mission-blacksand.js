@@ -75,7 +75,7 @@ export class BlackSand extends Holm {
     const P = this.C.player.pos; for (const r of list) { if (r.dead || r.kind !== 'missile') continue; const e = r.e, front = (P.x - e.pos.x) * SEAWARD[0] + (P.z - e.pos.z) * SEAWARD[1] > 60; r.full ??= e.maxHp; const top = Math.round(r.full * (front ? 2.5 : 1));
       if (e.hp < (r.hp ?? e.hp) - 1 && front && !this.told7) { this.told7 = true; this.tell.toast('Concrete: hit it from the lava side', 'bad'); } if (e.maxHp !== top) { e.hp = Math.max(1, e.hp * top / e.maxHp); e.maxHp = top; } r.hp = e.hp; }
   }
-  hidden(on) { if (on && !this.C.player.dead) { this.once('a61Why', 6, this.shaken || this.C.inbound ? 5 : 1.4, 9); if (this.phase >= 2) this.once('e61Where', 5, 5, 8); } }
+  hidden(on) { if (on && !this.C.player.dead) { this.once('a61Why', 6, this.shaken || this.C.inbound ? 5 : 1.4, 9); if (this.phase >= 2) this.once('e61Where', 6, 5, 8); } }
   burning() { this.once('a61Cook', 7, 0, 5); }
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player, H = this.heat, m = this.map(P.pos, _q);
@@ -137,7 +137,7 @@ export class BlackSand extends Holm {
     // the shells: four seconds in the air, and a white column where they come down; every third or so among the boats
     for (const i of LAST) { if (this.shoots?.[i] == null) continue; const r = this.ends.find(r => r.ring === i && r.kind === 'missile'); if (!r || r.dead) { this.shoots[i] = null; continue; } if ((this.shoots[i] -= dt) <= 0) { this.shoots[i] = this.pick({ easy: 9, normal: 7, hard: 5.4 }); const b = this.boats.filter(b => b.state === 'sea').sort(() => Math.random() - 0.5)[0]; if (b) { this.shells.push({ b, t: 3.6, hit: Math.random() < this.pick({ easy: 0.3, normal: 0.42, hard: 0.45 }), dx: rnd(1) }); C._spawn?.('flash', _v.copy(r.e.pos).setY(r.e.pos.y + 8), 0, 0, 0, 0.12, 5, 12); this.tell.boom?.(r.e.pos, 0.35); } } }
     for (let i = this.shells.length - 1; i >= 0; i--) { const s = this.shells[i]; if ((s.t -= dt) > 0) continue; this.shells.splice(i, 1); const wide = s.hit ? 14 : 45 + 40 * Math.random(); _v.copy(s.b.pos); _v.x += Math.sign(s.dx) * wide; _v.z += rnd(wide * 0.6); C.groundBlast?.(_v, 0.9, true); if (s.hit) this._hurtBoat(s.b, 1); }
-    if (this.jets2.some(r => !r.e.alive)) this.once('w61Got', 6, 0.6, 8); if (this.pt > 52 && this.boats.some(b => b.state === 'sea')) this.once('x61Half', 5, 0, 8); if (this.pt > 74 && this.boats.some(b => b.state === 'sea')) this.once('f61Boats', 4, 0, 8);
+    if (this.jets2.some(r => !r.e.alive)) this.once('w61Got', 8, 0.3, 6); if (this.pt > 52 && this.boats.some(b => b.state === 'sea')) this.once('x61Half', 5, 0, 8); if (this.pt > 74 && this.boats.some(b => b.state === 'sea')) this.once('f61Boats', 4, 0, 8);
     if (this.jets2.some(r => r.e.alive && r.state === 'lava' && C.target === r.e && C.targetHot)) this.once('w61Gun', 6, 0, 7);
   }
   points(put, n) {
