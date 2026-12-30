@@ -12,7 +12,7 @@ import { over as housesOver, fly as towers } from './city-solid.js';
 export const LIGHTS = new CityLight();
 
 // (what builds in it: each file has `build(kit)`, a function, a promise or a generator. One that is not there yet, or fails, leaves the rest standing)
-const PARTS = [() => import('./city-quays.js'), () => import('./city-towers.js'), () => import('./city-things.js'), () => import('./city-air.js')];
+const PARTS = [() => import('./city-quays.js'), () => import('./city-towers.js'), () => import('./city-things.js'), () => import('./city-air.js'), () => import('../crown-far.js')];
 export const AREA = {
   id: 'city', name: 'Halcyon', size: 40960, cell: 20, range: [-80, 1700],
   height, far, ...groundOf(), uniforms: { ...LIGHTS.uniforms, uCityMap: { value: null }, uCityFar: { value: null }, uCityLamp: { value: 1 }, uCityWet: { value: 0 }, uCityShade: { value: null }, uCityShadeOn: { value: 0 } },
