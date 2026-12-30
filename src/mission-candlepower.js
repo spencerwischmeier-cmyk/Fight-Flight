@@ -14,12 +14,12 @@ export const CANDLEPOWER = {
   brief: ['a78Brief1', 'v78Brief2', 'a78Brief3'],
   expect: 'You\'ve got no radar and no lock. Stay close to the Spire and look for their tracers. Whoever stands in the light, you can lock.',
   suits: { by: 'turn', text: 'One that turns. It\'s all close to the Spire.' },
-  lives: 4, par: 270, ranks: { S: 15300, A: 13200, B: 10000, easy: { S: 13800, A: 12000, B: 9200 }, hard: { S: 19000, A: 16800, B: 13000 } },
+  lives: 4, par: 270, ranks: { S: 15200, A: 13000, B: 10400, easy: { S: 12600, A: 11200, B: 8900 }, hard: { S: 19600, A: 17400, B: 13800 } },
   hints: { down: 'Keep circling the Spire. Down between the towers they lose you too.', job: 'Whoever shoots at the Spire flies straight for five seconds. That\'s your shot.' },
   whys: { quiet: 'Dispatch went off the air' },
   goal: { island: 'The Rond', reach: 9000 },
   start: { at: { ...R(-1500, 4600), y: 820, toward: R(-1500, -3000) } },
-  dark: { reach: { easy: 1600, normal: 1250, hard: 950 }, cost: { easy: 0.7, normal: 1.0, hard: 1.9 }, tough: { easy: 1.0, normal: 1.15, hard: 1.5 }, many: { easy: 2, normal: 3, hard: 3 } },
+  dark: { reach: { easy: 1600, normal: 1250, hard: 950 }, cost: { easy: 0.7, normal: 1.0, hard: 1.7 }, tough: { easy: 1.0, normal: 1.15, hard: 1.5 }, many: { easy: 2, normal: 3, hard: 3 } },
   calls: { win: 'a78Win' },
   phases: [
     {
@@ -73,7 +73,7 @@ export class Candlepower extends Halcyon {
   // all of them: from that one roof outward, street by street, till there's no dark left between here and the hills. Seven seconds of it: they all point at the top of the Spire, at her
   _all() {
     this.herT = 8; this.top9 = { pos: this.world(SPIRE.x, SPIRE.z, 893).clone(), alive: true, self: true };          // (and every one of them points at her)
-    this.kNow = 1; this.rNow = 40; this.kTo = 1; this.rTo = 12000; this.rV = 1450; const p = this.C.player.pos; this.tell.boom?.(p, 1, 'lightsOn'); this.after3(0.8, () => this.tell.boom?.(p, 0.9, 'flashlights')); this.after3(3.2, () => this.tell.boom?.(p, 0.8, 'cityCheers'));
+    this.kNow = 1; this.rNow = 40; this.kTo = 1; this.rTo = 12000; this.rV = 760; const p = this.C.player.pos; this.tell.boom?.(p, 1, 'lightsOn'); this.after3(0.8, () => this.tell.boom?.(p, 0.9, 'flashlights')); this.after3(3.2, () => this.tell.boom?.(p, 0.8, 'cityCheers'));
     const g = this.tell.boss?.(); if (!g?.glimpse || this.C.player.dead) return; const eye = this.world(-420, -4720, 830).clone(), to = this.world(-1560, -2700, 520).clone(); g.glimpse({ s: 6.8, eye, at: to, fov: 62 });
   }
   // one of theirs: `hunts`: he's after the player; else he goes for the Spire, over and over

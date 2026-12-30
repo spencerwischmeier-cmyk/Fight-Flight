@@ -20,7 +20,7 @@ on('hud', (hud, camera, now = 0) => {
   const J = of, g = hud?.g; if (!J || !g || game.missions?.job !== J) { if (mesh) mesh.visible = false; return; } const dt = Math.min(0.1, Math.max(0, now - then)), over = !!game.missions.run?.over, c = J.cab, w = J.where; then = now;
   const show = !over && c.on && c.d < 1500 && c.d > -160 ? 1 : 0; k1 += (show - k1) * Math.min(1, dt * 6); k2 += ((!over && w.on ? 1 : 0) - k2) * Math.min(1, dt * 4);
   if (mesh) { const u = mesh.material.uniforms, up = show && c.turn !== 0; u.uK.value += ((up ? 1 : 0) - u.uK.value) * Math.min(1, dt * 5); mesh.visible = u.uK.value > 0.02; if (up) { J.world(c.x + c.ax * 175 + c.bx * 45, c.z + c.az * 175 + c.bz * 45, 118, _p); u.uAt.value.copy(_p); u.uTo.value.set(c.bx, 0, c.bz); } u.uTime.value = now; }
-  if (k1 < 0.02 && k2 < 0.02) return; if (now > askT || now < askT - 1) { askT = now + 0.5; const o = globalThis.document?.querySelector?.('#objective')?.getBoundingClientRect?.(); top = Math.max(hud.h * 0.17, o?.height && o.right > hud.w * 0.36 ? o.bottom + 8 : 0); }
+  if (k1 < 0.02 && k2 < 0.02) return; if (now > askT || now < askT - 1) { askT = now + 0.5; const o = globalThis.document?.querySelector?.('#objective')?.getBoundingClientRect?.(); top = Math.max(hud.h * 0.235, o?.height && o.right > hud.w * 0.36 ? o.bottom + 40 : 0); }
   const x = hud.w / 2, y = top; g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
   if (k1 > 0.02) {
     // the sign: an arrow that blinks as a turn signal does, the word, the metres

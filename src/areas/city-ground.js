@@ -118,7 +118,8 @@ const WORDS = /* glsl */`
         a9 = mix(a9, slab9 * 1.2, line9(d9 - walk9, 0.16)); if (kind9 == 1 && metres < 2.0) {
           if (d9 > walk9 && d9 < stop9) { float u = s9 / 5.8, k = floor(u), e = (u - k - 0.5) * 5.8, c1 = dice9(ivec3(int(k), int(way9 * 9.0), int(dice1 * 255.0))), soft = max(0.08, 0.7 * metres); a9 = mix(a9, c1 < 0.2 ? vec3(0.36) : c1 < 0.42 ? vec3(0.02) : c1 < 0.5 ? vec3(0.45, 0.30, 0.03) : c1 < 0.6 ? vec3(0.15, 0.02, 0.015) : vec3(0.10, 0.12, 0.15), step(c1, 0.78) * (1.0 - smoothstep(0.85 - soft, 0.85 + soft, abs(d9 - walk9 - 1.1))) * (1.0 - smoothstep(2.1 - soft, 2.1 + soft, abs(e))) * (1.0 - smoothstep(0.8, 2.0, metres))); }
           else if (d9 > stop9 && d9 < stop9 + 3.6) cars9(int(way9 * 40.0) + int(dice1 * 13.0), d9 - stop9 - 1.8, s9, dot(look9, up9), 0.38, 8.0, a9, n9); }
-        else if (kind9 == 1 && d9 > stop9) glow9 += n9 * 0.030 * (HEAD + TAIL);
+        else if (kind9 == 1 && d9 > stop9 && d9 < 22.0) glow9 += n9 * 0.030 * (HEAD + TAIL);
+        if (kind9 == 1 && d9 > 21.0) { a9 = mix(slab9 * 0.8, lawn9, smoothstep(0.48, 0.52, 0.6 * mid + 0.4 * vSlow.y)); smooth9 = 0.2; stand9(land, 33.0, smoothstep(0.52, 0.58, 0.6 * mid + 0.4 * vSlow.y), a9, n9); }
         vec3 lamp9 = kind9 == 1 ? mix(SODIUM, COLD, step(0.72, dice1)) : kind9 == 2 ? vec3(1.0, 0.62, 0.28) : SODIUM; irr9 += n9 * lamp9 * ((kind9 == 1 ? 1.9 : kind9 == 2 ? 1.5 : 0.9) * pool9(s9, d9 - walk9 - 1.0, kind9 == 1 ? 34.0 : 27.0, 10.0) * (kind9 > 2 ? smoothstep(21.0, 13.0, d9) : 1.0) + (kind9 > 2 ? 0.03 : 0.18)) * step(0.0, d9 + 3.0);
         if (d9 > 0.0 && d9 < 14.0) glow9 += n9 * lamp9 * 1.7 * dot9(s9, d9 - walk9, kind9 == 1 ? 34.0 : 27.0);
         if (kind9 == 1) irr9 += n9 * vec3(1.0, 0.78, 0.50) * 0.9 * smoothstep(5.0, 0.0, abs(d9)) * step(0.35, fract(dice1 * 17.0)); }
