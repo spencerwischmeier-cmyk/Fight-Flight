@@ -17,12 +17,12 @@ export const REDBURN = {
   expect: 'Steel gates hold the lava back. Shoot one open and the lava runs down to the foundry behind it. Watch which gate you hit: one way leads to the huts.',
   suits: { by: 'strike', text: 'One that hits hard on the ground, and turns tight in a valley.' },
   words: { 'Gate three': 'GATE', 'Gate two': 'THIS GATE', 'Wrong way': 'NOT THIS', 'Loose rock': 'ROCK', Winch: 'WINCH', Lava: 'LAVA', 'The Rows': 'THE ROWS', Lifter: 'LIFTER' },
-  lives: 4, par: 285, ranks: { S: 9200, A: 7700, B: 5600, easy: { S: 7400, A: 6200, B: 4500 }, hard: { S: 11000, A: 9200, B: 6600 } },
+  lives: 4, par: 285, ranks: { S: 9200, A: 7700, B: 5600, easy: { S: 6700, A: 5900, B: 4400 }, hard: { S: 11000, A: 9200, B: 6600 } },
   hints: { rows: 'The lava runs to the huts for most of a minute. Shoot the big loose rock that hangs over the channel: it falls in and shuts it.', shut: 'The lifters carry a block. Get them before they hover over the gate.' },
   whys: { rows: 'The lava got to the Rows' },
   goal: { island: 'Second Fork', reach: 9000 },
   start: { at: { ...F(3300, 6500), y: 420, toward: F(2450, 1500) } },
-  flow: { three: { easy: 22, normal: 20, hard: 18 }, two: { easy: 30, normal: 27, hard: 25 }, one: { easy: 20, normal: 18, hard: 16 }, rows1: { easy: 66, normal: 52, hard: 42 }, rows2: { easy: 70, normal: 56, hard: 46 } },      // (seconds the fire takes down each way)
+  flow: { three: { easy: 22, normal: 20, hard: 18 }, two: { easy: 30, normal: 27, hard: 25 }, one: { easy: 20, normal: 18, hard: 16 }, rows1: { easy: 66, normal: 52, hard: 37 }, rows2: { easy: 70, normal: 56, hard: 41 } },      // (seconds the fire takes down each way)
   calls: { win: 'a63Win' },
   phases: [
     { goal: 'Follow the lava up', plan: 'Follow the lava up from the sea', mood: 'low', objective: { type: 'job' }, start: { toast: 'The Red Burn', say: 'a63Go' }, rest: 0.1 },

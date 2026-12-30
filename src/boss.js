@@ -66,7 +66,7 @@ export class Stage {
   }
   reset() {
     this.on = false; this.id = ''; this.T = null; this.F = null; this.age = 0; this.now = 0; this.film = null; this.peace = 0; this.omenK = 0; this.omenAt = -9; this.told = 0; this.b = null; this.blowIn = 20; this.gap = 0; this.slowT = 9; this.near = 0; this.under = 0; this.falling = 0; this.lookTold = false;
-    this.humT = 0; this.dread = 0; this.blaze = 0; this.close = 0; this.closeT = 0; this.leading = false; this.lensS = 0; this.gz = this.gazeV = 0; this.shown = [1, 1, 1]; this.fresh = 0; this.wave = -1; this.ended = 0; this.wallT = 0; this.fovs = 0; this.known = null; this.sent = 0; this.title = ''; this.says = -1; this.spoke = 0;
+    this.humT = 0; this.dread = 0; this.blaze = 0; this.close = 0; this.closeT = 0; this.leading = false; this.lensS = 0; this.gz = this.gazeV = 0; this.camAt = -9; this.shown = [1, 1, 1]; this.fresh = 0; this.wave = -1; this.ended = 0; this.wallT = 0; this.fovs = 0; this.known = null; this.sent = 0; this.title = ''; this.says = -1; this.spoke = 0;
   }
   get filming() { return !!this.film; }
   get name() { return this.o?.name ?? this.T?.name ?? ''; }
@@ -211,7 +211,9 @@ export class Stage {
   // T.gaze (degrees): it stands beside him, or a little behind: the chase camera goes round his jet toward it, never further than that, slowly, and comes back as his nose does; so that something as large as this is hardly ever out of the picture. (Only the picture: his jet
   // flies as he steers it. From the seat, in a film and straight behind him: not at all)
   _gaze(f, dt) {
-    const F = this.F, P = game.combat?.player; let want = 0; if (this.T?.gaze && F?.up && !this.film && !P?.dead && F.dist > 260 && F.dist < 2600 && (f.forward?.y ?? 0) < 0.86 && (f.forward?.y ?? 0) > -0.86) { const rel = turn(Math.atan2(f.pos.x - F.pos.x, f.pos.z - F.pos.z) - Math.atan2(-f.forward.x, -f.forward.z)), m = Math.abs(rel); want = Math.sign(rel) * this.T.gaze * DEG * smooth(0.45, 1.05, m) * (1 - smooth(2.45, 2.95, m)); }
+    const F = this.F, P = game.combat?.player; let want = 0; if (this.T?.gaze && F?.up && !this.film && !P?.dead && F.dist > 260 && F.dist < 2600 && (f.forward?.y ?? 0) < 0.86 && (f.forward?.y ?? 0) > -0.86) { const rel = turn(Math.atan2(f.pos.x - F.pos.x, f.pos.z - F.pos.z) - Math.atan2(-f.forward.x, -f.forward.z)), m = Math.abs(rel); if (m > 0.45) { const wide = Math.atan2(this.T.half[0], F.dist), C9 = game.camera, half = C9?.fov ? Math.atan(Math.tan(C9.fov * DEG / 2) * (C9.aspect || 2)) : 0.78, most = this.T.gaze * DEG, edge = m - wide - half; if (edge < most - 0.10) want = Math.sign(rel) * clamp(Math.max(edge + 0.30, m - 0.62), 0, most) * smooth(0.45, 0.8, m); } }          // (only as far as it takes to have it in the picture; where that is not to be had it stays behind his jet as ever)
+    // (as long as nothing stands in his way: with a wall before him, or while he looks for himself, he sees where he is going)
+    if (want || this.gz) { if ((this.gazeT = (this.gazeT ?? 0) - dt) <= 0) { this.gazeT = 0.1; this.gazeK = 1; const G = game.combat?.ground, v = f.speed ?? 200; if (G) for (const t of [0.8, 1.6, 2.4, 3.2]) if (G(f.pos.x + f.forward.x * v * t, f.pos.z + f.forward.z * v * t) > f.pos.y + f.forward.y * v * t - 45) this.gazeK = t < 2 ? 0 : 0.45; } want *= this.held ? 0 : this.gazeK ?? 1; }
     const v = this.gazeV = (this.gazeV ?? 0) + clamp((want - (this.gz ?? 0)) * 2.6 - (this.gazeV ?? 0), -4.5 * dt, 4.5 * dt); this.gz = (this.gz ?? 0) + clamp(v, -1.5, 1.5) * dt; if (!want && Math.abs(this.gz) < 0.002) this.gz = this.gazeV = 0; return this.gz;
   }
   _facing(f) { return _h.subVectors(this.F.pos, f.pos).normalize().dot(f.forward); }
@@ -331,7 +333,8 @@ export class Stage {
     if (this.dread > 0 && this.b?.stage !== 'gather') this.dread = Math.max(0, this.dread - real * 0.55); const burns = this.b?.stage === 'fire' && this.b.B.kind === 'sky' && this.b.t < 3.2; this.blaze += ((burns ? 0.75 + 0.25 * Math.sin(this.b.t * 23) * Math.sin(this.b.t * 9) : 0) - this.blaze) * Math.min(1, real * (burns ? 9 : 2)); if (this.T.guard) this._guard(dt, F, P);
     this._dim((1 - 0.24 * this.under - 0.10 * this.near) * (1 - 0.36 * this.dread) + 0.9 * this.blaze);
     if (!this.film && !P.dead && this.near > 0.02) { game.rig?.knock?.(0.0034 * this.near * this.near); if ((this.humT -= real) <= 0) { this.humT = 0.22; game.haptics?.pulse?.(0.10 + 0.34 * this.near * this.near, 0.05 + 0.1 * this.near, 240); } }
-    this._swing(dt, F, P); if (typeof document === 'undefined' || !game.rig?.mode) this._gaze(game.flight, dt); if (F.up) this._fight(dt); else if (this.falling) this._ends(dt, F);
+    this._swing(dt, F, P); if (!(this.camAt > this.age - 0.6)) this._gaze(game.flight, dt);          // (nobody looks: a test)
+    if (F.up) this._fight(dt); else if (this.falling) this._ends(dt, F);
   }
   // By night nobody sees its side in time. Where he will be in a moment is asked of its shape: under two seconds the display and the voice say so (main.js reads `close`), and in the last one the hot air that stands over it, or beside it,
   // lifts or turns his jet the shortest way that is clear. Whoever holds on is still lost.
@@ -408,7 +411,7 @@ export class Stage {
     if (this.film?.glimpse && !this.on) this._eye(camera, camera.aspect);
     if (!this.on || !this.F?.busy) { if (this.look) for (const m of this.look.all) m.visible = false; return; }
     // (the longer lens comes on and goes slowly, over the whole fight and not with every turn)
-    const seat = game.rig?.mode === 'cockpit', far = !this.lesser && this.F.busy && !this.falling && (this.film || this.F.dist < 7000); this.lensK = (this.lensK ?? 0) + clamp((far ? 1 : 0) - (this.lensK ?? 0), -(dt || 0) * 0.6, (dt || 0) * 0.6); if (this.film) this.lensK = 1;
+    this.camAt = this.age; const seat = game.rig?.mode === 'cockpit', far = !this.lesser && this.F.busy && !this.falling && (this.film || this.F.dist < 7000); this.lensK = (this.lensK ?? 0) + clamp((far ? 1 : 0) - (this.lensK ?? 0), -(dt || 0) * 0.6, (dt || 0) * 0.6); if (this.film) this.lensK = 1;
     const to = this.lens(camera.aspect, seat, this.F.dist, this.T.lens && !this.film ? this._facing(game.flight) : 1); this.lensS = !this.lensS || this.film ? to : this.lensS + (to - this.lensS) * (1 - Math.exp(-(dt || 0) * 1.7)); const k = 1 + (this.lensS - 1) * smooth(0, 1, this.lensK); if (k > 1.001 && game.rig?.mode !== 'orbit') { if (!seat && game.rig?.mode !== 'nose') { const back = camera.position.distanceTo(game.flight.pos) * (k - 1); camera.position.addScaledVector(_a.set(0, 0, 1).applyQuaternion(camera.quaternion), back); } camera.fov = 2 * Math.atan(Math.tan(camera.fov * DEG / 2) / k) / DEG; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); }
     if (!this.film && !seat && game.rig?.mode === 'chase' && this.T.gaze && game.flight) { const g = this._gaze(game.flight, dt || 0); if (g) { const c = Math.cos(g), n = Math.sin(g), p = camera.position, o = game.flight.pos, x = p.x - o.x, z = p.z - o.z; p.x = o.x + x * c + z * n; p.z = o.z - x * n + z * c; camera.quaternion.premultiply(_q3.setFromAxisAngle(UP, g)); camera.updateMatrixWorld(); } } else this.gz = this.gazeV = 0;
     if (this.film) this._eye(camera, camera.aspect); else if (this.near > 0.01 && (game.rig?.feel ?? 1) > 0 && !seat) { camera.fov += 3 * this.near * game.rig.feel; camera.updateProjectionMatrix(); }
@@ -550,7 +553,7 @@ class Looks {
 }
 
 export const stage = game.boss ??= new Stage();
-on('tick', dt => stage.tick(dt));
+on('tick', (dt, input) => { stage.held = !!input?.targetHold; stage.tick(dt); });
 on('camera', (camera, dt) => stage.camera(camera, dt));
 on('hud', (hud, camera, now) => stage.hud(hud, camera, now));
 on('ahead', () => { if (!stage.look && game.jet?.scene) stage.look = new Looks(); });          // (its two shaders behind the title, not in the first frame of a boss)
