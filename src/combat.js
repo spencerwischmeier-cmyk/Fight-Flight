@@ -549,7 +549,7 @@ export class Combat {
 
   // Is this point inside a cloud? Is there enough cloud between two points to hide one from the other?
   inCloud(p) { return this.world.cloudAt(p.x, p.y, p.z) > 0.08; }
-  hidden(a, b) { return this.world.cloudBetween(a, b) > 1.1 || (this.landBetween ? !!this.landBetween(a, b) : false) || (b === this.player.pos && !!this.heat?.hid); }          // (or land; or he is low over lava: src/heat.js)
+  hidden(a, b) { return this.world.cloudBetween(a, b) > 1.1 || (this.landBetween ? !!this.landBetween(a, b) : false) || (b === this.player.pos && !!this.heat?.hid) || !!this.hush?.hides(a, b); }          // (or land; or he is low over lava: src/heat.js; or one of them is over a dark quarter: src/hush.js)
 
   // The world wrapped round under the player: bring everything along.
   shift(v) {
@@ -1484,7 +1484,7 @@ export class Combat {
     this.targetHidden = near && !t.bright && !this.trait?.sees && this.world.cloudBetween(P.pos, t.pos) > 1.1;          // (bright: Mission 10's burning core shows through the cloud)
     this.targetLand = near && !this.targetHidden && !!this.landBetween?.(P.pos, this._top(t));
     this.targetJammed = hiddenByJam(this, t, dist, this.locked);          // (a jammer flying near it: see big-foes.js)
-    const can = !P.dead && dist < reach && cos > Math.cos(this.locked ? A.keep : A.cone) && !this.targetHidden && !this.targetLand && !this.targetJammed && !(this.targetHot = near && !t.site && !t.ship && !!this.heat?.over(t.pos));          // (targetHot: low over lava, src/heat.js)
+    const can = !P.dead && dist < reach && cos > Math.cos(this.locked ? A.keep : A.cone) && !this.targetHidden && !this.targetLand && !this.targetJammed && !(this.targetHot = near && !t.site && !t.ship && !!this.heat?.over(t.pos)) && !(this.targetDark = near && !!this.hush?.over(t));          // (targetHot: low over lava, src/heat.js; targetDark: in the Hush, src/hush.js)
     this.lock = clamp(this.lock + (can ? dt / A.time * (this.trait?.quick ?? 1) * (t.k.shy && !this.trait?.sees ? t.k.shy(this, t, dist) : 1) : -dt * 2.5), 0, 1);          // foes: (shy: slower to lock, down near the ground) end foes
     if (!can) { if (this.locked && !P.dead) this.emit('lockLost', t); this.locked = false; } else if (this.lock >= 1) this.locked = true;
   }
@@ -1502,7 +1502,7 @@ export class Combat {
         _a.subVectors(e.pos, P.pos);
         const d = _a.length(), cos = _a.dot(P.fwd) / Math.max(d, 1);
         if (d > Math.min(W.range * this.reach, e.k.lockFrom ?? 1e9) || cos < Math.cos(e.spLock >= 1 ? W.keep : W.cone)) continue;
-        if ((e.spT -= dt) <= 0) { e.spT = 0.25; e.spHid = this.trait?.sees ? !!this.landBetween?.(P.pos, this._top(e)) : this.hidden(P.pos, this._top(e)) || (!e.site && !e.ship && !!this.heat?.over(e.pos)); }       // cloud is looked for four times a second, not every frame
+        if ((e.spT -= dt) <= 0) { e.spT = 0.25; e.spHid = this.trait?.sees ? !!this.landBetween?.(P.pos, this._top(e)) : this.hidden(P.pos, this._top(e)) || (!e.site && !e.ship && !!this.heat?.over(e.pos)) || !!this.hush?.over(e); }       // cloud is looked for four times a second, not every frame
         if (e.spHid || hiddenByJam(this, e, d, e.spLock >= 1)) continue;
         e.spScore = Math.acos(clamp(cos, -1, 1)) + d / 30000 - (e === this.target ? 1 : 0) - (e.spLock >= 1 ? 0.2 : 0);
         list.push(e);
@@ -2012,7 +2012,7 @@ export class Combat {
     m.want = left > 0.1 ? clamp(dist / left + rec, EMSL.slow * 0.8, EMSL.fast) : EMSL.fast;
     m.eta = Math.max(left, dist / Math.max(m.speed - rec, 60));
     if (dist > before && before < 260) { m.how = 'pull'; return true; }          // gone by
-    if (this.heat?.hid) { m.how = 'heat'; return true; }          // (low over lava it sees nothing but fire: src/heat.js)
+    if (this.heat?.hid || this.hush?.on) { m.how = 'heat'; return true; }          // (low over lava it sees nothing but fire: src/heat.js)
     if (this.now < P.flareUntil && dist < FLARE_REACH && m.fooled !== P.flareNo) { m.fooled = P.flareNo; if (Math.random() < F.flare || m.eta < LATE) { m.how = 'flare'; return true; } }          // (one dropped at the very last never fails: shave.js)
     if (m.eta < F.window) {
       const hard = clamp((this.effort - 0.5) / 0.5, 0, 1.5), along = this.pullDir.dot(_a) / dist, across = Math.sqrt(Math.max(0, 1 - along * along));

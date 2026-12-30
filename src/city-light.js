@@ -32,8 +32,8 @@ export class CityLight {
   constructor() {
     this.wave = new Float32Array(32); this.lit = new Float32Array(32); this.night = 1; this.news = 0;
     this.list = QUARTERS.map((q, i) => ({ name: q.name, i, k: 1, was: 1, x: q.mid[0], z: q.mid[1], r: 1e6, reach: 1, v: 0 }));
-    this.patch = Array.from({ length: 6 }, () => ({ x: 0, z: 0, r: 0, k: 0 })); this.ring = { x: 0, z: 0, r: 0, wide: 300, k: 0 }; this.back = { x: 0, z: 0, r: 0 }; this.all = 1; this.more = false; this.dots = new Float32Array(24);
-    this.uniforms = { uCityWave: { value: this.wave }, uCityLit: { value: this.lit }, uCityNight: { value: 1 }, uCityMore: { value: new Float32Array([0, 1, 0, 300]) }, uCityPatch: { value: this.dots }, uCityRing: { value: new Float32Array(4) }, uCityBack: { value: new Float32Array(4) } }; for (const q of this.list) this._put(q);
+    this.patch = Array.from({ length: 6 }, () => ({ x: 0, z: 0, r: 0, k: 0 })); this.ring = { x: 0, z: 0, r: 0, wide: 300, k: 0 }; this.back = { x: 0, z: 0, r: 0 }; this.all = 1; this.more = false; this.dots = new Float32Array(24); this.flash = new Float32Array(8); this.flashC = new Float32Array(6);
+    this.uniforms = { uCityWave: { value: this.wave }, uCityLit: { value: this.lit }, uCityNight: { value: 1 }, uCityMore: { value: new Float32Array([0, 1, 0, 300]) }, uCityPatch: { value: this.dots }, uCityRing: { value: new Float32Array(4) }, uCityBack: { value: new Float32Array(4) }, uCityFlash: { value: this.flash }, uCityFlashC: { value: this.flashC } }; for (const q of this.list) this._put(q);
   }
   set(name, k, seconds = 5, from = null) {
     if (name === 'all') { for (const n of NAMES) this.set(n, k, seconds, from); return; }
@@ -71,4 +71,9 @@ float _cityMore(vec2 p) {
   return uCityBack.z > 0.0 ? max(k, 1.0 - smoothstep(uCityBack.z - 200.0, uCityBack.z, distance(p, uCityBack.xy))) : k; }
 float cityLitOf(int q, vec2 p) { float l = _cityLit1(uCityWave[q], uCityLit[q], p); return uCityMore.x > 0.5 ? l * _cityMore(p) : l; }
 float cityLit(vec2 p) { return cityLitOf(cityQuarter(p), p); }
+`;
+// The light of the two strongest bursts of the fireworks (src/fireworks.js) on a wall or a roof: `vec3 cityFlash(vec3 p, vec3 n)`, to be multiplied by the thing's own colour and added. p: metres from the country's middle (y: over the water)
+export const FLASH_GLSL = `
+uniform vec4 uCityFlash[2]; uniform vec3 uCityFlashC[2];
+vec3 cityFlash(vec3 p, vec3 n) { vec3 l = vec3(0.0); if (uCityFlash[0].w > 0.0) for (int i = 0; i < 2; i++) { vec3 d = uCityFlash[i].xyz - p; float q = dot(d, d); l += uCityFlashC[i] * uCityFlash[i].w * (0.35 + 0.65 * max(0.0, dot(n, d) / sqrt(q + 1.0))) / (1.0 + q / 250000.0); } return l; }
 `;
