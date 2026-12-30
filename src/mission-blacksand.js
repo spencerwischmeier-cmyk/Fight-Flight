@@ -26,7 +26,7 @@ export const BLACKSAND = {
   hints: { down: 'Stay under five hundred feet and over the red. When your wings get hot, pull off for a few seconds.', boats: 'The batteries at both ends of the beach shoot at the boats. Take those first.' },
   whys: { boats: 'Too many boats were lost' },
   goal: { island: 'Black Strand', reach: 9000 },
-  start: { at: { ...B(-300, 11200), y: 420, toward: B(300, -5000) } },
+  start: { at: { ...B(-900, 8900), y: 360, toward: B(300, -5000) } },
   boats: 6, bear: { easy: 5, normal: 4, hard: 3 },          // (so many hits a boat takes)
   calls: { win: 'a61Win' },
   phases: [
@@ -36,7 +36,7 @@ export const BLACKSAND = {
     },
     {
       goal: 'Get low over the lava', plan: 'Get low over the lava, where they can\'t lock on', mood: null,
-      objective: { type: 'job' }, at: { ...B(-1800, 7600), y: 320, toward: B(-4540, 2280) },
+      objective: { type: 'job' }, at: { ...B(-2300, 7000), y: 320, toward: B(-4540, 2280) },
       start: { toast: 'Batteries: down, over the lava', say: 'a61Lock' }, done: { toast: 'They can\'t see you in there' }, rest: 0.1,
     },
     {
@@ -51,7 +51,7 @@ export const BLACKSAND = {
     },
   ],
   plan: () => ({ centre: [600, 1600], span: 14500, aims: ['0.0', '1.0', '2.0', '2.1'], lines: [
-    [{ t: 0, ...me([p2(B(-300, 11200)), p2(B(-2500, 6500)), p2(B(-4540, 2280))], 700), look: { at: p2(B(-3000, 3500)), d: 1.7, yaw: -8, pitch: 26 } }],
+    [{ t: 0, ...me([p2(B(-900, 8900)), p2(B(-2500, 6000)), p2(B(-4540, 2280))], 700), look: { at: p2(B(-3000, 3500)), d: 1.7, yaw: -8, pitch: 26 } }],
     [{ t: 0.05, side: 'goal', ring: { at: p2(B(-4450, 1500)), r: 700, name: 'Lava' }, look: { at: p2(B(-6000, 1500)), d: 1.1, yaw: 24, pitch: 30 } }, { t: 0.4, ...me([p2(B(-4540, 2280)), p2(B(-4080, 480)), p2(B(-5380, 200)), p2(B(-5770, 1960))], 260) }],
     [{ t: 0, side: 'foe', ring: { at: p2(B(-7000, 1200)), r: 2300, name: 'Batteries' }, look: { at: p2(B(-6800, 1800)), d: 1.3, yaw: -20, pitch: 34 } }, { t: 0.5, ...pal('cargo', 2, 'Our boats', p2(B(-6600, 5200)), p2(B(-6700, 2300)), 0) }],
   ] }),
@@ -79,7 +79,7 @@ export class BlackSand extends Holm {
   burning() { this.once('a61Cook', 7, 0, 5); }
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player, H = this.heat, m = this.map(P.pos, _q);
-    if (n === 0) { if (this.pt > 4.2) this.once('w61What', 6, 0, 7); if (this.pt > 7.4) this.once('a61Chart', 6, 0, 7); if (this.pt > 10.5) this.once('v61She', 5, 0, 7); f.complete = this.pt > 13.5 || m.z < 7800; return; }
+    if (n === 0) { if (this.pt > 4.2) this.once('w61What', 6, 0, 7); if (this.pt > 7.4) this.once('a61Chart', 6, 0, 7); if (this.pt > 10.5) this.once('v61She', 5, 0, 7); f.complete = this.pt > 13.5 || m.z < 5400; return; }
     if (n === 1) {
       // a missile after him that loses him over the lava: that is the lesson. Whoever is quick needs none
       const now = C.inbound; if (H.hid && (this.was1 ?? 0) > now) { this.shaken++; this.once('w61Blind', 8, 0.3, 5); } this.was1 = H.hid || now > (this.was1 ?? 0) ? now : this.was1; this.safe = H.hid ? this.safe + dt : this.safe; this._concrete(this.posts); const left = this._count(this.posts);
