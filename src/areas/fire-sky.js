@@ -34,7 +34,7 @@ export const SKY = {
   noon: { el: 56, az: 205, E0: 16.5, mie: 0.4, ms: 1.4, dust: 0, sat: 1.05, tint: [0.90, 0.96, 1.02], sunTint: [1.03, 1, 0.95], air: 0.8, landSun: 1.0, landAmb: 1.6, env: 1.9, caps: NONE, under: [0, 0, 0],
     water: [0.003, 0.026, 0.050], glint: 0.40, sea: [1.0, 0.05], trails: 0.8, ice: 0.1, veil: [0.62, 0.86, 0.50, 0.92], veilK: 0.22, veilTint: [1, 1, 1], cloudSun: 0.88, cloudAmb: 0.85, lamps: 0, cloud: { ...HEAPS, thick: [0.03, 0.15], bare: 0.07 } },
   // 56: sulfur: an afternoon the color of old paper; the sun a white hole in it, ridges one behind the other, each yellower
-  sulfur: { el: 27, az: 262, E0: 15.5, mie: 3.2, ms: 1.75, dust: 0.45, dustTo: [1.26, 1.02, 0.52], sat: 0.62, tint: [1.14, 0.98, 0.56], lift: 0.6, sunTint: [1.16, 0.96, 0.60], disc: 240, stars: 0, air: 3.6, landSun: 1.15, landAmb: 1.55, env: 2.1, caps: NONE, under: [0, 0, 0.4],
+  sulfur: { el: 27, az: 262, E0: 15.5, mie: 2.8, ms: 1.75, dust: 0.45, dustTo: [1.26, 1.02, 0.52], sat: 0.62, tint: [1.14, 0.98, 0.56], lift: 0.6, sunTint: [1.16, 0.96, 0.60], disc: 240, stars: 0, air: 1.25, landSun: 1.15, landAmb: 1.55, env: 2.1, caps: NONE, under: [0, 0, 0.4],
     water: [0.026, 0.036, 0.026], glint: 0.6, sea: [0.7, 0], trails: 0.3, ice: 0, veil: [0.34, 0.70, 0.22, 0.76], veilK: 0.52, veilTint: [1.08, 0.98, 0.74], cloudSun: 1.0, cloudAmb: 0.95, lamps: 0.1,
     cloud: { kind: 'sheet', family: 1, rags: 0.9, lift: 1900, dense: 0.5, fill: 0.2, billow: 0.7, clear: 0.45, whole: 0.9, cover: 0.6, thick: [0.05, 0.11] } },
   // 57: the sun has just gone: crimson low in the west, violet over it, and the first dark in the east
