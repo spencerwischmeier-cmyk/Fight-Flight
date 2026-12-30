@@ -7,7 +7,7 @@
 // `moon`: a harvest moon instead of the disc: how many degrees it is across (drawn by charter-air.js, with its seas).
 import { GRADES } from '../grade.js';
 
-const NONE = [0, 0], MID = 32768;
+const NONE = [0, 0], MID = 32768, W = 65536, smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // ---- 79: towers of white cloud, each where it belongs: round the fight and never over its middle, with blue between them. [x, z (metres from the country's middle), how wide, how high (0.1 is some 800 m)]
 export const TOWERS = [[-3500, -9000, 2300, 0.34], [4500, -13500, 2900, 0.44], [13500, -11000, 2500, 0.38], [17500, -3000, 2200, 0.32], [16500, 6500, 2700, 0.42], [8500, 12500, 2100, 0.30], [-1500, 13000, 2600, 0.40], [-9500, 9000, 2000, 0.28], [-12500, 500, 2500, 0.38], [-9500, -14500, 1900, 0.26], [1500, 6500, 1100, 0.15], [-6500, -3500, 1200, 0.16], [11500, 4500, 1000, 0.14], [2500, -6500, 1050, 0.15], [-15500, -8500, 2300, 0.33], [-17000, 14000, 2600, 0.36], [6000, 19000, 2600, 0.38], [19500, -15500, 2400, 0.36]];
 function* layTowers(cov, top, N, nz, spec) {
@@ -18,6 +18,16 @@ function* layTowers(cov, top, N, nz, spec) {
     const i0 = Math.floor((x - r * 1.3 + MID) / cell), i1 = Math.ceil((x + r * 1.3 + MID) / cell), j0 = Math.floor((z - r * 1.3 + MID) / cell), j1 = Math.ceil((z + r * 1.3 + MID) / cell);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const u = (i + 0.5) * cell - MID - x, v = (j + 0.5) * cell - MID - z, q = Math.hypot(u, v) / r + 0.55 * (0.5 - nz(1, i / N * 21 + 0.1, j / N * 21 + 0.6)); if (q >= 1) continue; const o = ((j % N + N) % N) * N + (i % N + N) % N, c = spec.cover * smooth(1, 0.55, q), t = h * Math.sqrt(1 - Math.max(0, q) ** 2); if (c > cov[o]) cov[o] = c; if (t > top[o]) top[o] = t; }
     if (++n % 24 === 0) yield;
+  }
+}
+// ---- 73: small hard clouds by the hundred, in rows down the wind, each with its shadow on the fields
+function* layPuffs(cov, top, N, nz, spec) {
+  const cell = W / N; let s = 23, n = 0; const die = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) {
+    if (die() > 0.58) continue; const x0 = (i + die()) * W / 40, z0 = (j + 0.5 * die()) * W / 40 + 420 * Math.sin(i * 0.8), size = 260 + 520 * die() ** 2;
+    for (let k = 0; k < 4; k++) { const r = size * (k ? 0.45 + 0.35 * die() : 1), x = x0 + (k ? (die() - 0.5) * 2.1 * size : 0), z = z0 + (k ? (die() - 0.5) * 1.3 * size : 0), h = 0.052 + 0.07 * (r / 780);
+      for (let b = Math.floor((z - r * 1.2) / cell); b <= Math.ceil((z + r * 1.2) / cell); b++) for (let a = Math.floor((x - r * 1.2) / cell); a <= Math.ceil((x + r * 1.2) / cell); a++) { const q = Math.hypot((a + 0.5) * cell - x, (b + 0.5) * cell - z) / r + 0.35 * (0.5 - nz(1, a / N * 34 + 0.2, b / N * 34 + 0.7)); if (q >= 1) continue; const o = ((b % N + N) % N) * N + (a % N + N) % N, c = spec.cover * smooth(1, 0.72, q), t = h * Math.sqrt(1 - Math.max(0, q) ** 2); if (c > cov[o]) cov[o] = c; if (t > top[o]) top[o] = t; } }
+    if (++n % 90 === 0) yield;
   }
 }
 const HEAPS = { kind: 'heaps', lift: 500, dense: 1, fill: 0.3, billow: 1, drift: 6 };
@@ -33,8 +43,8 @@ export const SKY = {
     water: [0.022, 0.034, 0.036], glint: 0.7, sea: [0.5, 0.05], under: [0, 0.5, 0], cloudSun: 2.8, cloudAmb: 0.75, landSun: 1.15, landAmb: 2.0, env: 2.8, caps: NONE, trails: 0, ice: 0, lamps: 0.7, gap: { dark: 1.0, light: 1.35, over: 1.0, haze: 0.4, top: 8, wide: [50, 120], pale: [1.06, 0.98, 0.86], deep: [1, 0.99, 0.98] },
     cloud: { kind: 'deck', lift: 250, dense: 1, fill: 0.34, ragged: 0.05, billow: 1, drift: 9, clear: 0.16, whole: 0.50, cover: 0.95, thick: [0.07, 0.15] } },
   // 73: October at its best: hard blue, small fast clouds, and their shadows running over the fields
-  breezy: { el: 38, az: 214, E0: 16.5, mie: 0.5, ms: 1.4, dust: 0, sat: 1.08, tint: [0.92, 0.97, 1.03], sunTint: [1.10, 1, 0.86], air: 0.4, landSun: 1.12, landAmb: 1.45, env: 2.3, caps: NONE, under: [0, 0, 0],
-    water: [0.006, 0.036, 0.058], glint: 0.7, sea: [0.8, 0.05], trails: 0.9, ice: 0.1, veil: [0.62, 0.88, 0.52, 0.94], veilK: 0.2, veilTint: [1, 1, 1], cloudSun: 0.95, cloudAmb: 0.9, lamps: 0, cloud: { ...HEAPS, lift: 700, drift: 26, thick: [0.03, 0.12], bare: 0.05 } },
+  breezy: { el: 36, az: 214, E0: 16.5, mie: 0.25, ms: 1.3, dust: 0, sat: 1.16, tint: [0.86, 0.96, 1.08], sunTint: [1.02, 1, 0.93], air: 0.2, landSun: 1.25, landAmb: 1.15, env: 2.2, caps: NONE, under: [0, 0, 0],
+    water: [0.006, 0.036, 0.058], glint: 0.7, sea: [0.8, 0.05], trails: 0.9, ice: 0, veil: [0.74, 0.95, 0.64, 0.98], veilK: 0.12, veilTint: [1, 1, 1], cloudSun: 1.0, cloudAmb: 0.86, lamps: 0, cloud: { kind: 'heaps', lay: layPuffs, lift: 420, dense: 1.1, fill: 0.2, billow: 1, drift: 70, cover: 0.98, thick: [0.05, 0.12] } },
   // 74: the storm stands in the east, green as a bruise, and the sun comes in under it from the west: gold stubble before a black-green wall. (What walks under it: src/tornado.js)
   greensky: { el: 13, az: 268, E0: 17, mie: 0.5, ms: 1.6, dust: 0.15, dustTo: [1.0, 1.08, 0.80], belt: 0, sat: 0.62, tint: [0.90, 1.02, 0.86], lift: 0.2, sunTint: [1.10, 0.80, 0.42], disc: 120, stars: 0, air: 0.5, landSun: 2.1, landAmb: 5.0, env: 2.6, caps: NONE, under: [0, 0.3, 0],
     water: [0.014, 0.040, 0.034], glint: 0.8, sea: [0.8, 0.2], trails: 0, ice: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.95, veilTint: [0.13, 0.19, 0.15], damp: 0.2, cloudSun: 0.34, cloudAmb: 0.24, lamps: 0.4,
@@ -49,8 +59,9 @@ export const SKY = {
     water: [0.012, 0.018, 0.028], glint: 1, sea: [0.25, 0], trails: 0.6, ice: 0.4, flakes: 0.7, veil: [0.56, 0.80, 0.46, 0.88], veilK: 0.20, veilTint: [1.05, 0.98, 0.95], cloudSun: 1.8, cloudAmb: 1.4, lamps: 1,
     cloud: { kind: 'few', lift: 1300, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.76, to: 1.02, family: 0.3, open: [MID - 10400, MID + 7600, 14000] } },
   // 77: white: the first frost, a sun without warmth in it, high thin cloud, no wind; one hears it
-  firstfrost: { el: 13, az: 118, E0: 17, mie: 0.8, ms: 1.6, dust: 0.25, dustTo: [1.12, 1.0, 0.98], belt: 0.35, sat: 0.62, tint: [0.98, 1.0, 1.05], sunTint: [1.02, 0.96, 0.88], disc: 260, stars: 0, air: 1.25, landSun: 1.25, landAmb: 2.3, env: 2.6, caps: NONE, under: [0, 0, 0],
+  firstfrost: { el: 10, az: 52, E0: 17, mie: 0.8, ms: 1.6, dust: 0.25, dustTo: [1.12, 1.0, 0.98], belt: 0.35, sat: 0.62, tint: [0.98, 1.0, 1.05], sunTint: [1.18, 0.96, 0.72], disc: 260, stars: 0, air: 1.25, landSun: 1.25, landAmb: 2.3, env: 2.6, caps: NONE, under: [0, 0, 0],
     water: [0.022, 0.048, 0.060], glint: 0.8, sea: [0.05, 0], trails: 0.9, ice: 1, flakes: 0.5, veil: [0.34, 0.66, 0.22, 0.72], veilK: 0.62, veilTint: [1.03, 1.0, 1.02], cloudSun: 1.2, cloudAmb: 1.15, lamps: 0.4,
+    gap: { dark: 0.96, light: 1.75, over: 0.97, haze: 0.5, top: 3.6, torn: 0.45, wide: [24, 84], pale: [1.52, 1.04, 0.60], deep: [0.98, 1.0, 1.03] },
     cloud: { kind: 'sheet', family: 1, rags: 0.8, lift: 3000, dense: 0.45, fill: 0.2, billow: 0.6, clear: 0.60, whole: 0.95, cover: 0.55, thick: [0.04, 0.09] } },
   // 78: the blue hour. Lamps, mist on the river, and in the east the line where it will come up
   curfew: { el: 21, az: 88, E0: 2.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.72, tint: [0.92, 1.18, 1.78], sunTint: [0.50, 0.52, 0.66], disc: 0, stars: 0.45, air: 1.15, landSun: 1.4, landAmb: 8, env: 4.6, caps: NONE, under: [0, 0, 0],
@@ -66,9 +77,9 @@ export const SKY = {
     water: [0.008, 0.038, 0.058], glint: 1, sea: [0.5, 0], trails: 1, ice: 0.4, flakes: 0.6, veil: [0.54, 0.80, 0.42, 0.88], veilK: 0.3, veilTint: [1.03, 0.99, 0.96], cloudSun: 1.25, cloudAmb: 1.0, lamps: 0,
     cloud: { kind: 'heaps', lay: layTowers, lift: 500, dense: 1, fill: 0.25, billow: 1, drift: 5, cover: 0.97, thick: [0.10, 0.42] } },
   // 80: a storm in the evening, violet, with one red strip of the day left under it
-  laststorm: { el: 9, az: 266, E0: 9.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.40, tint: [1.0, 0.92, 1.02], lift: 0.2, sunTint: [0.80, 0.30, 0.17], disc: 0, stars: 0, air: 0.6, landSun: 2.6, landAmb: 5, env: 3.2, caps: NONE, under: [0.4, 0, 0], damp: 0.3,
-    water: [0.018, 0.018, 0.030], glint: 0.8, sea: [0.7, 0.1], trails: 0, ice: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.95, veilTint: [0.13, 0.115, 0.16], cloudSun: 0.40, cloudAmb: 0.36, lamps: 0.95,
-    gap: { dark: 0.20, light: 2.0, over: 0.19, haze: 0.14, top: 2.3, torn: 0.6, wide: [26, 74], pale: [2.5, 0.40, 0.12], deep: [1.02, 0.90, 1.16] },
+  laststorm: { el: 9, az: 266, E0: 9.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.30, tint: [0.98, 0.96, 1.0], lift: 0.2, sunTint: [0.80, 0.30, 0.17], disc: 0, stars: 0, air: 0.6, landSun: 2.6, landAmb: 5, env: 3.2, caps: NONE, under: [0.4, 0, 0], damp: 0.3,
+    water: [0.018, 0.018, 0.030], glint: 0.8, sea: [0.7, 0.1], trails: 0, ice: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.95, veilTint: [0.125, 0.12, 0.14], cloudSun: 0.40, cloudAmb: 0.36, lamps: 0.95,
+    gap: { dark: 0.20, light: 2.0, over: 0.19, haze: 0.14, top: 2.3, torn: 0.6, wide: [26, 74], pale: [2.5, 0.40, 0.12], deep: [0.99, 0.96, 1.05] },
     cloud: { kind: 'storm', lift: 300, dense: 1, fill: 0.5, billow: 1, ragged: 0.05, drift: 9, clear: 0.0, whole: 0.22, cover: 0.99, thick: [0.12, 0.19], towers: [0.82, 0.96], tall: 0.7 } },
   // (and what is left when it is over: clear, gold, leaves in the air, the first star: game.scenery.changeSky('goldenend', 40))
   goldenend: { el: 4, az: 262, E0: 17, mie: 1.0, ms: 1.6, dust: 0.65, dustTo: [1.24, 0.95, 0.84], belt: 0.35, sat: 1.10, tint: [1.05, 0.97, 0.92], sunTint: [1.34, 0.86, 0.50], disc: 340, stars: 0.22, air: 0.52, landSun: 1.6, landAmb: 2.5, env: 2.7, caps: NONE, under: [0, 0, 0.5],
@@ -83,7 +94,7 @@ export const MIST_BY = { frontdoor: 1, grindstone: 0.12, breezy: 0.03, greensky:
 // How the picture is graded under them (src/grade.js says what each number does): a phone in a lit room must show the ground under every one
 const G = (of, more) => ({ ...GRADES[of], ...more });
 Object.assign(GRADES, {
-  bigsky: G('noon', { exposure: 0.76, sat: 1.0 }), frontdoor: G('dawn', { exposure: 0.86, meter: 0.20, black: 0.040, power: 0.90, sat: 1.04, others: 0.95 }), grindstone: G('overcast', { exposure: 0.72, meter: 0.42, black: 0.055, power: 0.94, sat: 1.05 }), greensky: G('dusk', { exposure: 0.80, meter: 0.11, black: 0.035, power: 0.90, sat: 1.06 }),
+  breezy: G('noon', { exposure: 0.72, sat: 1.06, black: 0.10 }), bigsky: G('noon', { exposure: 0.76, sat: 1.0 }), frontdoor: G('dawn', { exposure: 0.86, meter: 0.20, black: 0.040, power: 0.90, sat: 1.04, others: 0.95 }), grindstone: G('overcast', { exposure: 0.72, meter: 0.42, black: 0.055, power: 0.94, sat: 1.05 }), greensky: G('dusk', { exposure: 0.80, meter: 0.11, black: 0.035, power: 0.90, sat: 1.06 }),
   payday: G('dusk', { exposure: 0.82, meter: 0.18, black: 0.042, power: 0.90, sat: 1.03 }), harvestmoon: G('night', { exposure: 0.92, black: 0.010, power: 0.80, sat: 0.86, dull: 0.18, others: 1.2 }), firstfrost: G('dawn', { exposure: 0.66, meter: 0.32, black: 0.050, power: 0.96, sat: 0.92 }),
   curfew: G('night', { exposure: 0.88, black: 0.012, power: 0.82, sat: 0.98, dull: 0.12, others: 1.15 }), firstgold: G('dawn', { exposure: 0.82, meter: 0.21, black: 0.045, power: 0.91, sat: 1.02 }), laststorm: G('dusk', { exposure: 0.82, meter: 0.11, black: 0.024, power: 0.84, sat: 1.04 }), goldenend: G('dusk', { exposure: 0.84, meter: 0.18, black: 0.042, power: 0.90, sat: 1.04 }),
 });
