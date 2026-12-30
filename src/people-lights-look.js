@@ -18,9 +18,9 @@ void main() {
   float seen = k * (1.0 - smoothstep(1500.0, 2100.0, far)); vec3 dir = to - aSpot.xyz + far * (0.030 + 0.030 * h1(n + 5.0)) * vec3(sin(t * 1.9 + n), sin(t * 1.5 + n * 2.1), cos(t * 1.7 + n * 0.7)); dir.y = max(dir.y, 0.12 * far); dir = normalize(mix(normalize(idle), normalize(dir), smoothstep(0.0, 0.6, seen)));
   float reach = seen > 0.3 ? min(far * 1.22 + 60.0, 1750.0) : 520.0 + 380.0 * h1(n + 9.0); reach *= 0.85 + 0.3 * h1(n + 3.0);
   vec3 a = inLap(aSpot.xyz), b = a + dir * reach; vec3 mid = mix(a, b, position.y), v = cameraPosition - mid; float dist = length(v); vec3 side = normalize(cross(dir, v) + 1e-5); float wide = 0.35 + (0.0060 + 0.0055 * h1(n + 1.0)) * reach * position.y, px = uHow.y * dist, w = max(wide, 0.75 * px);
-  gl_Position = projectionMatrix * viewMatrix * vec4(mid + side * position.x * w, 1.0); vec3 tone = h1(n + 4.0) < 0.70 ? vec3(1.0, 0.80, 0.50) : h1(n + 6.0) < 0.6 ? vec3(1.0, 0.93, 0.78) : vec3(0.88, 0.95, 1.0);          // (nearly all of them warm: the one warm thing in a blue night)
+  gl_Position = projectionMatrix * viewMatrix * vec4(mid + side * position.x * w, 1.0); vec3 tone = h1(n + 4.0) < 0.70 ? vec3(1.0, 0.68, 0.32) : h1(n + 6.0) < 0.6 ? vec3(1.0, 0.86, 0.60) : vec3(0.88, 0.95, 1.0);          // (nearly all of them warm: the one warm thing in a blue night)
   // (a beam seen along itself is brighter than one seen from the side: there is more lit air in the way)
-  float along = abs(dot(dir, v / max(dist, 1.0))), eyeD = length(cross(cameraPosition - a, dir)); vQ = vec3(position.x, position.y, 0.0); vCol = tone * on * uHow.z * smoothstep(150.0, 520.0, dist) * smoothstep(60.0, 260.0, eyeD) * uHow.w * (0.17 + 0.14 * along * along) * min(1.0, wide / w * 1.5) * exp(-dist * 7e-5) * (0.7 + 0.6 * h1(n + 8.0));
+  float along = abs(dot(dir, v / max(dist, 1.0))), eyeD = length(cross(cameraPosition - a, dir)); vQ = vec3(position.x, position.y, 0.0); vCol = tone * on * uHow.z * smoothstep(150.0, 520.0, dist) * smoothstep(60.0, 260.0, eyeD) * uHow.w * (0.26 + 0.16 * along * along) * min(1.0, wide / w * 1.5) * exp(-dist * 7e-5) * (0.7 + 0.6 * h1(n + 8.0));
 }`;
 const FRAG = /* glsl */`
 varying vec3 vQ; varying vec3 vCol;
