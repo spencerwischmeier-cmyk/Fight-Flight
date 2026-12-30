@@ -96,7 +96,7 @@ export class Timber extends Halcyon {
   water() { const l = Math.hypot(this.L.x, this.L.z); if (l < 0.05) return 0; let k = 0; for (let i = 0; i < 6; i++) { const d = 230 + 80 * i, p = this.here(this.L.x / l * d, this.L.z / l * d, 0, _w); if ((this.C.ground?.(p.x, p.z) ?? 0) <= 0.5) k++; } return k / 6; }
   lean() { return { x: this.L.x, z: this.L.z, k: Math.min(1, Math.hypot(this.L.x, this.L.z)) }; }
   _show() {
-    const T = this.thing('city')?.houses; if (!T?.fell) return; const l = Math.hypot(this.L.x, this.L.z); if (this.gone) return; const F = this.fall, sink = F ? smooth(0.30, 1.45, F.a) : 0, a = F ? F.a : Math.min(0.052, 0.030 * l) + 0.004 * (this.groan ?? 0) * Math.sin(this.t * 17); const dx = l > 0.02 ? this.L.x / l : 0, dz = l > 0.02 ? this.L.z / l : 1; T.fell(dx, dz, a, [CHARTER.x + dx * H, CUT - 88 * sink, CHARTER.z + dz * H], 1 - 0.93 * sink);
+    const T = this.thing('city')?.houses; if (!T?.fell) return; const l = Math.hypot(this.L.x, this.L.z); if (this.gone) return; const F = this.fall, sink = F ? smooth(0.30, 1.45, F.a) : 0, a = F ? F.a : Math.min(0.052, 0.030 * l) + 0.004 * (this.groan ?? 0) * Math.sin(this.t * 17); const dx = l > 0.02 ? this.L.x / l : 0, dz = l > 0.02 ? this.L.z / l : 1; T.fell(dx, dz, a, [CHARTER.x + dx * H, CUT - 88 * sink - (F?.hit ? 9 * (F.t - F.hit) : 0), CHARTER.z + dz * H], 1 - 0.93 * sink);
   }
   // ---- it goes: ten seconds, with him in the picture (from the southwest, low over the bay; he flies through between the eye and the tower), and he comes out of it over the river's mouth, the wave behind him
   _goes() {
@@ -106,7 +106,7 @@ export class Timber extends Halcyon {
     this.tell.boom?.(this.here(0, 0, 300, _v), 1, 'towerFalls'); this.once('t77Down', 9, 0.6, 6);
     const M = this.tell.boss?.(); if (M?.glimpse) { this.eyeV = new THREE.Vector3(); this.eyeA = new THREE.Vector3(); this._eye(0); if (M.glimpse({ s: 10.2, eye: this.eyeV, at: this.eyeA, fov: 62 })) this.film = M.film; }
   }
-  _eye(t) { const q = this.here(...Object.values(A(1440 + 6 * t, 190 + 9 * t)), 0, _w); this.eyeV.set(q.x, 38 + 3 * t, q.z); const k = smooth(2.5, 9, t), p = this.here(0, 40 + 300 * k, 0, _v); this.eyeA.set(p.x, 340 - 240 * k, p.z); this.film?.eye?.copy?.(this.eyeV); this.film?.at3?.copy?.(this.eyeA); }
+  _eye(t) { const q = this.here(...Object.values(A(1575 + 4 * t, 110 + 10 * t)), 0, _w); this.eyeV.set(q.x, 33 + 3 * t, q.z); const k = smooth(2.5, 9, t), p = this.here(0, 40 + 300 * k, 0, _v); this.eyeA.set(p.x, 340 - 240 * k, p.z); this.film?.eye?.copy?.(this.eyeV); this.film?.at3?.copy?.(this.eyeA); }
   _falling(dt) {
     const F = this.fall, f = this.facts, C = this.C, P = C.player; if (!F) return; F.t += dt;
     if (!F.hit) { F.w += 0.16 * Math.sin(F.a) * (0.55 + 1.5 * F.a) * dt; F.a += F.w * dt; if (F.a >= 1.563) { F.a = 1.563; F.hit = F.t; this.tell.boom?.(this.here(0, 420, 0, _v), 1, 'riverWave'); this._splash(); this.wave = { t: 0, u: -440 }; } }
