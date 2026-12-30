@@ -9,8 +9,8 @@ import { PARADE } from './areas/charter-plan.js';
 const HERE = 'Upper Debt', O = at(HERE), B = (x, z, y) => ({ ...O(x, z), y }), M = p => { const q = O(p[0], p[1]); return [q.x, q.z]; };
 const APRON = [PARADE.x - Math.sin(PARADE.a) * 165, PARADE.z + Math.cos(PARADE.a) * 165];
 // where the mail goes: metres of the map, r: how far from the middle it still counts, wide: how far the paper spreads
-export const TOWNS = [{ name: 'Little Debt', x: -6800, z: 3200, r: 330, wide: 170 }, { name: 'Upper Debt', x: -3200, z: 6600, r: 350, wide: 180 }, { name: 'Lower Debt', x: -600, z: 9800, r: 370, wide: 185 }, { name: 'Tuppence', x: 4200, z: 10800, r: 380, wide: 210, halves: [[3840, 10700], [4590, 10910]] }, { name: 'Parade Field', x: APRON[0], z: APRON[1], r: 430, wide: 210, base: true }];
-export const FALL = 17, BLOW = 2.6, OPENS = 0.8, AHEAD = 2.7;          // metres a second the paper comes down; how much of the wind it takes with it (times WIND); seconds until the can opens; how many seconds before him that is (it's thrown ahead, so that he sees it open and flies through it)
+export const TOWNS = [{ name: 'Little Debt', x: -6800, z: 3200, r: 330, wide: 170 }, { name: 'Upper Debt', x: -3200, z: 6600, r: 350, wide: 180 }, { name: 'Lower Debt', x: -600, z: 9800, r: 370, wide: 185 }, { name: 'Tuppence', x: 4200, z: 10800, r: 330, wide: 200, halves: [[3760, 10710], [4640, 10890]] }, { name: 'Parade Field', x: APRON[0], z: APRON[1], r: 430, wide: 210, base: true }];
+export const FALL = 25, BLOW = 2.6, OPENS = 0.8, AHEAD = 2.7;          // metres a second the paper comes down; how much of the wind it takes with it (times WIND); seconds until the can opens; how many seconds before him that is (it's thrown ahead, so that he sees it open and flies through it)
 const WHICH = [0, 1, -1, 2, 3, 4, -2], AWAKE = 'third', EAST = [9.5, 3.2], TURNED = [-8.2, -6.4];
 const LEG = (n, x, z, y) => ({ ...B(x, z, y), toward: O(TOWNS[n].x, TOWNS[n].z) });
 export const JUNKMAIL = {
@@ -24,8 +24,8 @@ export const JUNKMAIL = {
   lives: 4, par: 280, ranks: { S: 9000, A: 7600, B: 5400, easy: { S: 7600, A: 6300, B: 4500 }, hard: { S: 10400, A: 8800, B: 6400 } },
   hints: { down: 'Take care of the fighters first. Then the mail.', fail: 'Wait for the ring to turn green. Then let go.' },
   goal: { island: HERE, reach: 14000 },
-  start: { at: LEG(0, -10900, 5400, 420) },
-  words: { Town: 'MAIL HERE', Paper: 'LANDS HERE' }, calls: { win: 'a83Win' },
+  start: { at: LEG(0, -14300, 6300, 460) },
+  words: { Town: 'MAIL HERE', Next: 'NEXT TOWN', Paper: 'LANDS HERE' }, calls: { win: 'a83Win' },
   phases: [
     { goal: 'Mail for Little Debt', plan: 'Drop the paper up the wind', objective: { type: 'job' }, start: { toast: 'Ring on the town, then press Missile' }, rest: 0.1, mood: 'low' },
     { goal: 'Mail for Upper Debt', plan: false, objective: { type: 'job' }, at: LEG(1, -6100, 4000, 420), start: { say: 'b83Upper' }, rest: 0.1, mood: 'low' },
@@ -53,15 +53,15 @@ export class JunkMail extends Charterlands {
   town(n = this.phase) { const i = WHICH[n], t = i >= 0 ? TOWNS[i] : null; if (t?.halves) { const h = t.halves[this.half ?? 0], q = this.halfT ??= { ...t }; q.x = h[0]; q.z = h[1]; q.of = t; return q; } return t; }
   begin(n) {
     this.done9 = null; this.best = 1e9; this.wait = 0; this.told = false; this.half = 0; if (n !== 4) this.halfT = null;
-    if (n === 0) { this.wing = this.C.spawnFriends?.(1, { bearing: 60, distance: 170, hold: 14, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } this.after3(2, () => this.once('b83Hello', 7, 0, 6)); this.after3(7.5, () => this.once('a83Ring', 8, 0, 6)); this.after3(14, () => this.once('w83Upwind', 5, 0, 5)); }
-    if (n === 2) { const k = this.pick({ easy: 1, normal: 2, hard: 3 }), p = O(1700, 8900); this.jets2 = this.come(k, 'fighter', p.x, p.z, 900, null, { hold: 5, gap: 140, tough: this.pick({ easy: 0.5, normal: 0.65, hard: 0.9 }) }); this.after3(6, () => this.once('w83Cans', 5, 0, 6)); }
+    if (n === 0) { this.wing = this.C.spawnFriends?.(1, { bearing: 60, distance: 170, hold: 14, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } this.after3(3, () => this.once('a83Ring', 8, 0, 6)); this.after3(10, () => this.once('w83Upwind', 5, 0, 5)); this.after3(17, () => this.once('b83Hello', 7, 0, 6)); }
+    if (n === 2) { const k = this.pick({ easy: 2, normal: 3, hard: 4 }), p = O(1700, 8900); this.jets2 = this.come(k, 'fighter', p.x, p.z, 900, null, { hold: 5, gap: 140, tough: this.pick({ easy: 0.5, normal: 0.65, hard: 0.9 }) }); this.after3(6, () => this.once('w83Cans', 5, 0, 6)); }
     if (n >= 3 && !this.turned) { this.turned = true; WIND.set(...TURNED, 4); } if (n === 3) { this.after3(6.5, () => this.once('b83Hat', 6, 0, 6)); this.after3(14, () => this.once('b83Lower', 6, 0, 6)); }
     if (n === 5) { this.fence.add?.(AWAKE); this.after3(7, () => this.once('a83Flak', 8, 0, 7)); this.after3(13, () => this.once('w83Nuts', 5, 0, 6)); this.after3(9, () => { const p = O(6400, 6300), k = this.pick({ easy: 1, normal: 2, hard: 2 }); this.jets2.push(...this.come(k, 'fighter', p.x, p.z, 260, null, { hold: 4, gap: 160, tough: this.pick({ easy: 0.45, normal: 0.55, hard: 0.85 }) })); this.tell.toast('Two of them got off the ground', 'warn'); }); }
     if (n === 6) { for (const e of this.jets2) if (e.alive && !this.leaving.has(e)) this.home(e, 1, 0.3); this.fence.quiet?.(AWAKE); this.after3(0.6, () => this.once('e83Pay', 8, 0, 6)); this.after3(5.5, () => this.once('a83Start', 8, 0, 7)); this.after3(11.5, () => this.once('v83Mechanics', 6, 0, 5)); this.after3(15.5, () => this.once('b83Bye', 7, 0, 6)); }
   }
   // where it would come down if he let go now
   _aim(m) {
-    const P = this.C.player, L = this.land1, f = P.fwd, l = Math.hypot(f.x, f.z) || 1, go = Math.min(P.speed, 420) * AHEAD, x0 = m.x + f.x / l * go, z0 = m.z + f.z / l * go, p = this.world(x0, z0, 0, _v), g = this.land(p.x, p.z), T = clamp((P.pos.y - g) / FALL, 3, 42);
+    const P = this.C.player, L = this.land1, f = P.fwd, l = Math.hypot(f.x, f.z) || 1, go = Math.min(P.speed, 420) * AHEAD, x0 = m.x + f.x / l * go, z0 = m.z + f.z / l * go, p = this.world(x0, z0, 0, _v), g = this.land(p.x, p.z), T = clamp((P.pos.y - g) / FALL, 3, 34);
     L.x0 = x0; L.z0 = z0; L.y0 = P.pos.y; L.T = T; L.wx = WIND.x * BLOW; L.wz = WIND.z * BLOW; L.x = x0 + L.wx * T; L.z = z0 + L.wz * T; return L;
   }
   _more() { return this.pick({ easy: 130, normal: 60, hard: 10 }); }
@@ -74,7 +74,7 @@ export class JunkMail extends Charterlands {
   }
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player, m = this.map(P.pos, _q), t = this.town(n), L = this.land1, S = this.thing('charter'); this.wait -= dt; if (globalThis.process?.versions?.node) WIND.update(dt);      // (on the page charter-air.js moves it)
-    for (const c of this.mail) { const was = c.t; c.t += dt; if (was < 0 && c.t >= 0) this.tell.boom?.(_v.set(c.x, c.y, c.z), 0.9, 'paperBurst'); if (!c.told && c.t > c.T * 0.8) { c.told = true; if (c.ok) this._read(c); } } this.mail = this.mail.filter(c => c.t < c.T + 45);
+    for (const c of this.mail) { const was = c.t; c.t += dt; if (was < 0 && c.t >= 0) this.tell.boom?.(_v.set(c.x, c.y, c.z), 0.9, 'paperBurst'); if (!c.told && c.t > Math.max(1.5, c.T * 0.80 - 1.2)) { c.told = true; if (c.ok) this._read(c); } } this.mail = this.mail.filter(c => c.t < c.T + 45);
     for (const c of this.crowds) c.t += dt; const H = this.tell.scenery?.()?.heard; if (H) { let k = 0; for (const c of this.mail) if (c.t > 0 && c.t < c.T) k = Math.max(k, 1 - Math.hypot(c.x + c.wx * c.t - P.pos.x, c.z + c.wz * c.t - P.pos.z) / 900); H.paper = clamp(k, 0, 1); }
     L.on = !!t && !this.done9 && !P.dead; if (!L.on) { S?.ring?.(0, 0, 0, 0); this.ringOn = false; }
     if (t) {
@@ -86,19 +86,21 @@ export class JunkMail extends Charterlands {
         if (L.ok) { this.best = Math.min(this.best, L.d); if (this.level === 'easy' && L.d < t.r * 0.75 && L.d > this.best + 6) this._press(); }
         if (this.cans <= 0 && !this.mail.some(c => c.ok && c.n === n) && this.wait < -3 && !f.failed) f.failed = 'Out of mail';
       }
-      if (this.done9) { const D = this.done9; D.t += dt; f.complete = D.t > (n === 0 ? 14 : n === 5 ? 9 : 8); }
+      if (this.done9) { const D = this.done9; D.t += dt; f.complete = D.t > Math.min(20, L.T * 0.8 + (n === 0 ? 6.5 : 4.5)); f.far = undefined; }
       if (n === 5 && this.fence.dist < 3300) void 0; return;
     }
     if (n === 2) { let up = 0; for (const e of this.jets2) if (e.alive && !this.leaving.has(e)) up++; f.total = this.jets2.length; f.done = f.total - up; if (up && this.pt > this.pick({ easy: 45, normal: 70, hard: 95 })) { for (const e of this.jets2) if (e.alive && !this.leaving.has(e)) this.home(e, 1, 0.2); this.tell.toast('They\'ve had enough', 'good'); } f.complete = up === 0 && this.pt > 4; if (f.complete) this.once('a83Clear', 7, 0.2, 5); return; }
     f.left = Math.max(0, 20 - this.pt); f.complete = this.pt > 20;
   }
+  // one short look at what has come down: sheets on the roofs, people with their arms up. Not while anybody is after him; any button ends it (src/boss.js, glimpse)
+  _look(t, s) { const G = this.tell.boss?.(); if (!G?.glimpse || this.C.player.dead || G.film) return; for (const e of this.C.enemies) if (e.alive && !e.site && !e.friend && this.far(e.pos) < 5000) return; const c = this.world(t.x, t.z, 0, _v).clone(), y = this.land(c.x, c.z), a = Math.atan2(WIND.z, WIND.x) + 2.5, d = 250 + t.r * 0.25, eye = new THREE.Vector3(c.x + Math.cos(a) * d, y + 88, c.z + Math.sin(a) * d); eye.y = Math.max(eye.y, this.land(eye.x, eye.z) + 60); G.glimpse({ s, eye, at: new THREE.Vector3(c.x, y + 22, c.z), fov: 56 }); }
   // it's come down where people live: out they run
   _read(c) {
-    const t = c.town, p = this.world(t.x, t.z, 0, _v); this.crowds.push({ x: p.x, z: p.z, y: this.land(p.x, p.z), r: t.r, t: 0, base: !!t.base }); if (this.crowds.length > 3) this.crowds.shift();
-    if (t.base) return; this.tell.boom?.(p, 1, 'villageCheer'); const i = TOWNS.indexOf(t); if (i === 0) this.once('b83Read', 8, 0.3, 7); if (i === 1) this.once('v83Bells', 7, 0.3, 7); if (i === 3) this.once('v83Quiet', 6, 0.3, 6);
+    const t = c.town, p = this.world(t.x, t.z, 0, _v); const i = TOWNS.indexOf(t); this.crowds.push({ x: p.x, z: p.z, y: this.land(p.x, p.z), r: t.r, t: 0, base: !!t.base }); if (this.crowds.length > 3) this.crowds.shift();
+    if (t.base) return; if (!c.half) this.after3(1.6, () => this._look(t, i === 0 ? 3.4 : 2.6)); this.tell.boom?.(p, 1, 'villageCheer'); if (i === 0) this.once('b83Read', 8, 0.3, 7); if (i === 1) this.once('v83Bells', 7, 0.3, 7); if (i === 3) this.once('v83Quiet', 6, 0.3, 6);
   }
   points(put, n) {
-    const t = this.town(Math.max(0, n)); if (!t || n < 0) return; if (this.done9) return; const p = this.world(t.x, t.z, 0, _v); put(p.x, this.land(p.x, p.z) + 30, p.z, 'Town'); if (this.ringOn && this.land1.d < 2600 && !this.land1.ok) { const L = this.land1, q = this.world(L.x, L.z, 0, _v); put(q.x, this.land(q.x, q.z) + 4, q.z, 'Paper'); }
+    const t = this.town(Math.max(0, n)); if (!t || n < 0) return; if (this.done9) { const k = this.town(n + 1) ?? (n === 1 ? TOWNS[2] : null); if (k) { const p = this.world(k.x, k.z, 0, _v); put(p.x, this.land(p.x, p.z) + 30, p.z, 'Next'); } return; } const p = this.world(t.x, t.z, 0, _v); put(p.x, this.land(p.x, p.z) + 30, p.z, 'Town'); if (this.ringOn && this.land1.d < 2600 && !this.land1.ok) { const L = this.land1, q = this.world(L.x, L.z, 0, _v); put(q.x, this.land(q.x, q.z) + 4, q.z, 'Paper'); }
   }
   rows() { const k = this.good.length, s = this.good.reduce((a, b) => a + b, 0), best = this.good.filter(q => q > 72).length; return [['Delivered', `${k} of 6`, k * 400], ...(k ? [['On target', `${Math.round(s / k)}%`, Math.round(s * 3.4)]] : []), ...(best ? [['Right on the roofs', String(best), best * 150]] : []), ...(this.wasted ? [['In the pond', String(this.wasted), this.wasted * -150]] : k === 6 ? [['Nothing wasted', 'Yes', 600]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), cans: Math.max(this.cans, this.pick({ easy: 7, normal: 5, hard: 3 })), good: [...this.good], wasted: this.wasted, turned: this.turned }; }
