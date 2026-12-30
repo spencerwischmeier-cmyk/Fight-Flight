@@ -111,6 +111,11 @@ const ALARMS = new Set(['bMissile', 'bLocked', 'bPullUp', 'bStall', 'bDamage', '
 const ROOM_FOR = { kill: FUN, gunkill: FUN, eKill: FUN, eDown: FUN, eHome: FUN, eAceDown: FUN, driven: FUN }; for (const k of [...SMALL, 'evade', 'slow', 'engineout', 'eCover']) ROOM_FOR[k] ??= IDLE;      // how much talk each kind of line puts up with (roomFor)
 const roomFor = key => ROOM_FOR[key] ?? (/^ch[A-Z]/.test(key) ? FUN : 9);
 const TOLD = new Set(['hit', 'critical', 'last', 'clear', 'wave', 'flakOpen', 'back']), restFor = key => (TOLD.has(key) || roomFor(key) < 9 || /^c[A-Z]/.test(key) ? REST : 0);      // (a mission's people answer each other as they like)
+// When several want to talk at once (the bug sweep): a line of the story (a mission's own, a boss's: nothing the radio says of itself in any flight) is one a listener misses if it never comes, and hears break off if
+// somebody talks over it. So: (1) such a line with time to spare (asked with PATIENT seconds or more) that is still waiting when its time is up, behind somebody talking, is not thrown away at the very moment
+// the radio falls silent: it has the turn after him, up to STRETCH seconds on; (2) the radio's own calls (a kill, a hit, even "missile": the cockpit says that itself, in its own voice) wait or go unsaid while a
+// story line is talking or is about to (FLOOR), instead of cutting it off; (3) nobody at all is cut off in his last ALMOST seconds: the one in a hurry waits that long.
+const PATIENT = 5, STRETCH = 5, FLOOR = 1.6, ALMOST = 1.3, story = key => restFor(key) === 0 && !ALARMS.has(key) && !/^(warn|down|six|evade|slow|engineout|start|kill|gunkill)$/.test(key) && !/^[be][A-Z]/.test(key);
 const PASSING = new Set(['flyby', 'pass', 'missilePass', 'flybyHeavy']);      // recordings of something going by: where in each it is loudest is found when it loads
 const SOUND = 330;                           // metres a second, for the pitch of what goes past, and for how late a far bang is
 // How long a sound takes to get here (behind). True to life beyond a mile or so (three seconds at most: nobody would still know what it
@@ -891,9 +896,9 @@ export class Sound {
     if (o.chance != null && Math.random() > o.chance) return false;
     this.cool[key] = this.clock + (o.every ?? 4);
     const ch = group.who === 'jet' ? this.cockpit : this.radio;
-    if (ch.queue.length > 3) { let k = 0; for (let i = 1; i < ch.queue.length; i++) if (ch.queue[i].pri < ch.queue[k].pri) k = i; ch.queue.splice(k, 1); }      // (four are waiting: the least urgent goes, not whoever came first, which was sometimes the warning)
+    if (ch.queue.length > 3) { const w = q => q.pri + (q.story ? 100 : 0); let k = 0; for (let i = 1; i < ch.queue.length; i++) if (w(ch.queue[i]) < w(ch.queue[k])) k = i; if (ch.queue[k].story && !story(key)) return false; ch.queue.splice(k, 1); }      // (four are waiting: the least urgent goes, not whoever came first, which was sometimes the warning)
     const at = this.clock + (o.wait ?? 0);
-    const item = { key, group, pri: o.pri ?? 1, at, until: at + (o.ttl ?? 2.5), line: group.lines[this._take(key, group.lines.length)], file: null };
+    const item = { key, group, pri: o.pri ?? 1, at, until: at + (o.ttl ?? 2.5), story: story(key), patient: false, line: group.lines[this._take(key, group.lines.length)], file: null }; item.patient = item.story && (o.ttl ?? 2.5) >= PATIENT;
     if (!group.words) {      // which take is settled now, so that it is ready to play by the time its turn comes
       item.file = item.line[1 + Math.floor(Math.random() * (item.line.length - 1))];
       this.clips.need('voice', item.file); this._expect(packOf(key));
@@ -906,13 +911,15 @@ export class Sound {
     const now = this.clock;
     if (ch.cur && now >= ch.cur.end) { if (ch.cur.shown) this.onSubtitle?.(null); ch.cur = null; ch.free = now + ch.gap; }
     if (!ch.queue.length) return;
-    ch.queue = ch.queue.filter(q => q.until > now);
-    let best = null;
-    for (const q of ch.queue) if (q.at <= now && (!best || q.pri > best.pri) && (ch.cur || now >= ch.free + restFor(q.key))) best = q;
+    const busy = !!ch.cur || now < ch.free + 0.35;
+    ch.queue = ch.queue.filter(q => q.until > now || (q.patient && busy && now < q.until + STRETCH));      // (a story line that has waited behind somebody talking has the turn after him)
+    let best = null, due = false;
+    for (const q of ch.queue) if (q.story && q.at <= now + FLOOR) { due = true; break; }
+    for (const q of ch.queue) if (q.at <= now && (!best || q.pri > best.pri || (q.pri === best.pri && q.story && !best.story)) && (ch.cur || now >= ch.free + restFor(q.key)) && (q.story || !(due || ch.cur?.story) || (q.pri >= 9 && !ch.cur?.story))) best = q;      // (the radio's own calls leave the word to the story; who was shot down is still told, when nobody of the story is talking)
     if (!best) return;
     if (this.filled > roomFor(best.key) + 0.05) { ch.queue.splice(ch.queue.indexOf(best), 1); return; }      // (somebody has talked since it was asked for)
     if (ch === this.radio && best.pri < 8 && ALARMS.has(this.cockpit.cur?.key)) return;          // (nobody begins to talk over the cockpit's own warning: he waits the second it takes)
-    if (ch.cur) { if (best.pri >= ch.cur.pri + 3) this._cut(ch); else return; }
+    if (ch.cur) { if (best.pri >= ch.cur.pri + 3 && (best.story || !ch.cur.story)) { if (ch.cur.end - now < ALMOST && ch.cur.src) return; this._cut(ch); } else return; }
     else if (now < ch.free) return;
     ch.queue.splice(ch.queue.indexOf(best), 1);
     this._speak(ch, best);
@@ -928,7 +935,7 @@ export class Sound {
 
   _speak(ch, item) {
     const { line, file } = item, who = item.group.who;
-    const cur = ch.cur = { key: item.key, from: this.clock, pri: item.pri, end: this.clock + 6, dropped: false, shown: false, src: null, gain: null };
+    const cur = ch.cur = { key: item.key, from: this.clock, pri: item.pri, story: !!item.story, end: this.clock + 6, dropped: false, shown: false, src: null, gain: null };
     this._note('say', item.key);
     if (item.group.words) {            // nothing to play: show the words for about as long as they would take to say
       cur.end = this.clock + Math.min(7, 1.4 + line[0].length * 0.055);
