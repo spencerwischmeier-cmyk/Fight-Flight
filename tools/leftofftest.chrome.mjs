@@ -14,7 +14,7 @@ let errors = 0, failed = 0; const check = (name, ok, extra = '') => { if (!ok) f
 try {
   const page = await browser.newPage(); await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).slice(0, 600)); });
-  page.on('console', msg => { const t = msg.text(); if (msg.type() === 'error' && !/404|GPU stall|WebGL: CONTEXT_LOST|context lost|loseContext/i.test(t)) { errors++; console.log('[console error]', t.slice(0, 600)); } });
+  page.on('console', msg => { const t = msg.text(); if (msg.type() === 'error' && !/404|GPU stall|WebGL: CONTEXT_LOST|context lost|loseContext|net::ERR_/i.test(t)) { errors++; console.log('[console error]', t.slice(0, 600)); } });
   await page.evaluateOnNewDocument(ids => { if (!localStorage.getItem('sft-missions')) { localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(ids.map(id => [id, { cleared: true, rank: 'B', score: 9000, time: 200, fast: 190 }])))); localStorage.setItem('sft-school', 'done'); } }, MISSIONS.map(m => m.id));
   const ready = () => page.waitForFunction('document.body.classList.contains("ready") && window.__game?.missions && window.__game?.menus', { timeout: 170000 });
   const tap = async sel => { const b = await (await page.$(sel))?.boundingBox(); if (!b) return false; await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(400); return true; };

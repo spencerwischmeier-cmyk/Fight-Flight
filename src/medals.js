@@ -3,7 +3,7 @@
 // `mark` is the few characters shown on the medal's badge in the hangar; `how` is what the player has to do.
 
 import { JET_IDS, AIRFRAMES } from './airframes.js';
-import { MISSIONS } from './mission-data.js';      // (the missions part's, read only: to know what kinds of mission there are)
+import { MISSIONS, KINDS as KIND_NAMES } from './mission-data.js';      // (the missions part's, read only: to know what kinds of mission there are)
 import { ACTS, inWords, medalOf, numberOf } from './acts.js';      // (and which missions the acts after the first have)
 import { COURSES, ORDER, isBuilt, courseFor } from './mission-proving.js';      // (the missions part's, read only: which proving courses there are to fly, and whose each is)
 
@@ -89,7 +89,7 @@ export const MEDALS = [
   { id: 'six-jets', group: 'flying', so: r => [jets(r), 6], name: 'Six on the line', mark: 'J6', how: 'Own six aircraft.', test: r => jets(r) >= 6 },
   { id: 'all-jets', group: 'flying', so: r => [forSale.filter(id => r.owned.jets.includes(id)).length, forSale.length], name: 'Full hangar', mark: 'J', how: 'Own every aircraft that\'s for sale.', test: r => forSale.every(id => r.owned.jets.includes(id)) },
   { id: 'every-seat', group: 'flying', so: r => [seats(r), JETS.length], name: 'Every seat', mark: String(JETS.length), how: 'Fly a sortie in every aircraft. A test flight counts.', test: r => seats(r) === JETS.length },
-  { id: 'every-kind', group: 'campaign', so: r => [kindsWon(r).length, MISSION_KINDS.length], name: 'All trades', mark: '◆', how: `Win a mission of every kind: ${MISSION_KINDS.join(', ')}.`, test: r => MISSION_KINDS.length > 0 && kindsWon(r).length === MISSION_KINDS.length },
+  { id: 'every-kind', group: 'campaign', so: r => [kindsWon(r).length, MISSION_KINDS.length], name: 'All trades', mark: '◆', how: `Win a mission of every kind: ${MISSION_KINDS.map(k => (KIND_NAMES[k] ?? k).toLowerCase()).join(', ')}.`, test: r => MISSION_KINDS.length > 0 && kindsWon(r).length === MISSION_KINDS.length },
   ...MISSIONS.map((m, i) => ({ id: `clear-${m.id}`, group: 'campaign', name: m.name, mark: roman(i + 1), how: `Clear the mission ${m.name}.`, test: r => cleared(r, m.id) })),
   // (round 15: and for each of those that open after the campaign; Hard Frost brings the Foxglove)
   ...AFTER.map(([id, name], i) => ({ id: `clear-${id}`, group: 'campaign', name, mark: roman(MISSIONS.length + i + 1), how: `Clear the mission ${name}.`, test: r => cleared(r, id) })),
