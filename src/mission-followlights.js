@@ -28,7 +28,7 @@ export const FOLLOWLIGHTS = {
   goal: { island: 'Greyling', reach: 9000 },
   start: { at: { ...G(-13250, 8300), y: 640, toward: G(-12000, 13600) } },
   ship: { ...g2(cw(12300, 10900)), toward: g2(cw(13800, 14000)), speed: 5 },
-  bear: { easy: 700, normal: 600, hard: 480 },          // (what a flying boat takes)
+  bear: { easy: 760, normal: 740, hard: 560 },          // (what a flying boat takes)
   calls: { win: 'd64Win' },
   phases: [
     {
@@ -60,7 +60,7 @@ export const FOLLOWLIGHTS = {
       objective: { type: 'job' }, at: { ...G(...cw(10500, 8000), 260), toward: g2(cw(...OUT)) }, rest: 1.5,
     },
   ],
-  plan: () => ({ centre: p2(g2(cw(5800, 4200))), span: 17500, aims: ['0.0', '0.1', '1.0', '1.1', '2.0'], lines: [
+  plan: () => ({ centre: p2(g2(cw(6300, 5600))), span: 19500, aims: ['0.0', '0.1', '1.0', '1.1', '2.0'], lines: [
     [{ t: 0, side: 'friend', ring: { at: p2(G(-12155, 12703)), r: 700, name: 'Greyling' }, look: { at: p2(G(-12155, 12703)), d: 1.0, yaw: -18, pitch: 30 } }, { t: 0.4, ...pal('transport', 3, 'Drover', p2(g2(cw(0, 0))), p2(gap(0)), 500) }],
     [{ t: 0, ...me([p2(g2(cw(0, 0))), ...GAPS.map((q, i) => p2(gap(i))), p2(g2(cw(...OUT)))], 500), look: { at: p2(g2(cw(5200, 3600))), d: 1.7, yaw: 10, pitch: 40 } }, { t: 0.5, side: 'foe', ring: { at: p2(g2(cw(5300, 4300))), r: 900, name: 'Ash' } }],
     [{ t: 0.1, ...foe('fighter', 2, 'After the lights', p2(g2(cw(4400, 9000))), p2(gap(2)), 1500), look: { at: p2(gap(2)), d: 1.3, yaw: 30, pitch: 32 } }, { t: 0.6, side: 'goal', ring: { at: p2(g2(cw(12300, 10900))), r: 700, name: 'Out' } }],
@@ -70,7 +70,7 @@ export const FOLLOWLIGHTS = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _a = new THREE.Vector3(), Q = {}, Q2 = {};
 export class FollowLights extends Holm {
   constructor(...a) {
-    super(...a); const w = this.was ?? {}; this.heat.off = true; this.N = { sight: this.pick({ easy: 1950, normal: 1600, hard: 1350 }), hold: this.pick({ easy: 14, normal: 11, hard: 8 }), fast: this.pick({ easy: 262, normal: 246, hard: 236 }), gap: this.pick({ easy: 640, normal: 560, hard: 480 }) };
+    super(...a); const w = this.was ?? {}; this.heat.off = true; this.N = { sight: this.pick({ easy: 1950, normal: 1600, hard: 1350 }), hold: this.pick({ easy: 14, normal: 12, hard: 9 }), fast: this.pick({ easy: 262, normal: 246, hard: 236 }), gap: this.pick({ easy: 640, normal: 560, hard: 480 }) };
     this.gone = w.gone ?? [false, false, false]; this.times = w.times ?? 0; this.boats = []; this.way = []; this.next = w.next ?? 0; this.held = 0; this.blindT = 0; this.banks = []; this.bolts = []; this.lampK = 1; this.took = w.took ?? 0; this.foes = []; this.pilot = (f, dt) => this._fly(f, dt); this.C._friendKind?.('transport');
   }
   get S() { return this.tell.scenery?.() ?? {}; }
