@@ -35,7 +35,8 @@ export class Tornado {
       // with it he gains, against it he loses; and it draws him in, gently, so that he has to hold his circle
       const gain = along > 0.35 ? 72 * n * (along - 0.2) / 0.8 : along < -0.2 ? 30 * n * along : 0; if (gain) f.speed = clamp(f.speed + gain * dt * (f.speed > 520 && gain > 0 ? Math.max(0, (640 - f.speed) / 120) : 1), 95, 700); this.slung = clamp(this.slung + (gain > 6 ? dt * 0.28 * n + 0.02 * dt : -dt * 0.12), 0, 1);
       if (gain > 0 && this.slung > 0.6 && !this.toldSling) { this.toldSling = true; this.on.sling?.(f.speed); } if (this.slung < 0.15) this.toldSling = false;
-      f.swing = 1 + 0.45 * n; this.swung = true; const pull = 20 * n * n * n; f.pos.x += (q.inX * pull + q.x * 10 * n) * dt; f.pos.z += (q.inZ * pull + q.z * 10 * n) * dt;
+      f.swing = 1 + 0.45 * n; if (f.strain > 0.12) f.strain = Math.max(0.12, f.strain - dt * 2);          // (its wind carries him round: he's not to go gray over it)
+       this.swung = true; const pull = 20 * n * n * n; f.pos.x += (q.inX * pull + q.x * 10 * n) * dt; f.pos.z += (q.inZ * pull + q.z * 10 * n) * dt;
       const shake = smooth(320, 40, skin) * up * this.k; if (shake > 0) { f.bank += shake * 0.55 * Math.sin(this.t * 17) * dt * 6; f.heading += shake * 0.10 * Math.sin(this.t * 13.3 + 1) * dt * 3; f.buffet = Math.max(f.buffet ?? 0, shake * 0.8); } this.shake = shake;
       if (skin < SAFE && this.hurlT <= 0 && !(P.invuln > 60)) { this.hurlT = 1.25; C._hurt?.(({ easy: 16, normal: 24, hard: 30 })[this.level] ?? 24, 'gun'); P.invuln = Math.max(P.invuln ?? 0, 2.6); this.on.hurled?.(); this.tell?.boom?.(P.pos, 1, 'tornadoThrows'); }
       if (skin < HOLD && this.hurlT <= 0) f.speed = Math.max(f.speed, 220);

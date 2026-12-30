@@ -8,7 +8,7 @@ export function pilots(T) {
   const by = {};
   // 78: at the marked tower, half its width beside it, the burner on the straight, the brake in the turn. 'high': never comes down; 'wrong': the nearest tower whatever the mark says; 'timid': two hundred metres off
   by['wake-up-call'] = how => {
-    const j = J(); if (!j?.next && j?.next !== 0) return; const k = M().marks[0]; inp.gun = false; if (!k) { toward({ x: P.x + f.forward.x * 2000, y: 320, z: P.z + f.forward.z * 2000 }); inp.boost = inp.brake = 0; safe(60); return; }
+    const j = J(); if (!j?.next && j?.next !== 0) return; const k = M().marks[0]; inp.gun = false; if (j.hide > 0) { const m = j.map(P, {}), r = Math.hypot(m.x - 9000, m.z + 2000), a = Math.atan2(m.z + 2000, m.x - 9000) + 0.35, q = j.world(9000 + Math.cos(a) * 3500, -2000 + Math.sin(a) * 3500, 0); void r; toward({ x: q.x, y: 66, z: q.z }); inp.y = clamp((68 - P.y) / 120 - f.forward.y * 4, -1, 1); inp.boost = 0; inp.brake = f.speed > 210 ? 0.6 : 0; safe(18); tell('hide', j.hide, 'y', P.y, 'lit', j.lit); return; } if (!k) { toward({ x: P.x + f.forward.x * 2000, y: 320, z: P.z + f.forward.z * 2000 }); inp.boost = inp.brake = 0; safe(60); return; }
     const d = flat(k.x, k.z), dx = wrap(k.x - P.x) / (d || 1), dz = wrap(k.z - P.z) / (d || 1), off = how === 'timid' ? 230 : 62, s = (s1.id === j.next + ':' + j.margaret ? s1.side : (s1.id = j.next + ':' + j.margaret, s1.out = false, s1.side = (f.forward.x * dz - f.forward.z * dx) > 0 ? 1 : -1));
     // (just past it, or too near to turn in: straight on first, then round)
     const c = f.forward.x * dx + f.forward.z * dz; if (d < 1500 && c < 0.6) s1.out = true; if (s1.out && (d > (slow() ? 2300 : 1700) || c > 0.93)) s1.out = false;

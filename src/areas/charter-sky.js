@@ -53,7 +53,7 @@ export const SKY = {
     water: [0.022, 0.048, 0.060], glint: 0.8, sea: [0.05, 0], trails: 0.9, ice: 1, flakes: 0.5, veil: [0.34, 0.66, 0.22, 0.72], veilK: 0.62, veilTint: [1.03, 1.0, 1.02], cloudSun: 1.2, cloudAmb: 1.15, lamps: 0.4,
     cloud: { kind: 'sheet', family: 1, rags: 0.8, lift: 3000, dense: 0.45, fill: 0.2, billow: 0.6, clear: 0.60, whole: 0.95, cover: 0.55, thick: [0.04, 0.09] } },
   // 78: the blue hour. Lamps, mist on the river, and in the east the line where it will come up
-  curfew: { el: 21, az: 88, E0: 2.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.72, tint: [0.92, 1.18, 1.78], sunTint: [0.50, 0.52, 0.66], disc: 0, stars: 0.45, air: 1.15, landSun: 1.4, landAmb: 17, env: 4.6, caps: NONE, under: [0, 0, 0],
+  curfew: { el: 21, az: 88, E0: 2.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.72, tint: [0.92, 1.18, 1.78], sunTint: [0.50, 0.52, 0.66], disc: 0, stars: 0.45, air: 1.15, landSun: 1.4, landAmb: 8, env: 4.6, caps: NONE, under: [0, 0, 0],
     water: [0.012, 0.018, 0.030], glint: 0.6, sea: [0.15, 0], trails: 0.3, ice: 0, veil: [0.52, 0.78, 0.40, 0.86], veilK: 0.30, veilTint: [0.96, 0.96, 1.08], cloudSun: 1.2, cloudAmb: 1.3, lamps: 1,
     gap: { dark: 0.94, light: 1.6, over: 0.90, haze: 0.5, top: 3.2, torn: 0.2, wide: [30, 110], pale: [2.5, 0.98, 0.42], deep: [0.98, 1.0, 1.04] },
     cloud: { kind: 'few', lift: 1100, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.70, to: 1.0, family: 0.4, open: [MID + 9000, MID - 2000, 9000] } },
