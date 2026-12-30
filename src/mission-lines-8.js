@@ -38,23 +38,23 @@ Object.assign(LINES_EIGHT, {
 
 // ======================================================================== 84: Tornado Watch (SKIES)
 Object.assign(LINES_EIGHT, {
-  a84Brief1: a('We need a look at the Flats. Nobody lives out there, so there\'s nothing to hide behind, either.'),
+  a84Brief1: a('We need a look at the Flats. Nobody lives there. There\'s nothing to hide behind, either.'),
   v84Brief2: v('The Comptroller counted your aircraft this morning. One. She\'s sending twelve. She likes to be sure.'),
   b84Brief3: b('Son, the sky\'s the wrong color out there! Cows won\'t go out! Well, one did!'),
   a84Twelve: a('Twelve of them, dead ahead. That\'s too many. Do not stop and fight.', 'level, quick'),
   w84What: w('Uh. What is that? What\'s the sky doing?', 'uneasy'),
   b84Weather: b('That\'s not weather, son! That\'s a TORNADO! Get over there!', 'shouting, thrilled'),
   x84Close: x('He\'s right. Nobody sane follows you in there. A few hundred meters off, no closer.', 'serious, steady'),
-  b84Left: b('Keep it on your LEFT! It turns that way! It\'ll throw you around like a rock on a string!', 'shouting over wind'),
+  b84Left: b('Keep it on your LEFT! It turns that way! It\'ll sling you like a rock!', 'shouting over wind'),
   x84Sling: x('Look at your speed! It\'s slinging you! Stay with it!', 'amazed, trying to be serious'),
   v84Missile: v('Their missiles are losing you. They don\'t know which way is up near that thing.', 'surprised, pleased'),
   e84Taken: e('It\'s got me! It\'s got my wing! It\'s got my...', 'a pilot, screaming, cut off'),
-  w84Gone: w('Did it just eat him? It just ate him!', 'horrified, laughing'),
-  b84Cow: b('You see a cow in there? Brown spots? That\'s Doris!', 'shouting, worried'),
+  w84Gone: w('It just ate his airplane! ...There\'s his chute. He\'s okay. Wow.', 'horrified, then laughing'),
+  b84Cow: b('You see a cow in there? Black spots? That\'s Doris!', 'shouting, worried'),
   b84Bill: b('Ha! I oughta send that thing a thank-you card!', 'delighted'),
   w84Thrown: w('You okay? One! It spat you out!', 'alarmed'),
   b84Two: b('Aw, no. It\'s two of them now! And that one\'s headed for my barn!', 'loud, dismayed'),
-  v84Stove: v('It lives on heat. The Charter flares its leftover fuel right under it, five burners, day and night.', 'quick, clear'),
+  v84Stove: v('It lives on heat. That\'s the Charter\'s five burners, flaring leftover fuel day and night.', 'quick, clear'),
   b84Barn: b('Barn\'s empty! But I just PAINTED it! Go put that stove out!', 'shouting'),
   b84One: b('That\'s one! It felt that! Keep going!', 'excited'),
   v84Thin: v('It\'s getting thinner. Two more.', 'quiet, hopeful'),
@@ -62,7 +62,7 @@ Object.assign(LINES_EIGHT, {
   b84Barn2: b('...There goes the barn. That was forty gallons of red.', 'crushed, dry'),
   b84Starve: b('Look at that. It\'s starving. Skinny as my brother-in-law.', 'awed, then dry'),
   b84Fine: b('Hey! The cow\'s in the pond! She\'s fine! She\'s FINE!', 'shouting, overjoyed'),
-  a84Win: a('Twelve went in, and hardly anybody came out. The cow is fine. I repeat, the cow is fine.', 'deadpan'),
+  a84Win: a('Hardly anybody left up there. The cow is fine. I repeat: the cow is fine.', 'deadpan'),
 });
 
 // ======================================================================== 85: Loose Change (WORKS)
@@ -82,8 +82,8 @@ Object.assign(LINES_EIGHT, {
 // ======================================================================== 87: Hold Your Fire (SKIES)
 Object.assign(LINES_EIGHT, {
   a87Brief1: a('Third Fence. Four hundred guns, and the lady who runs them wants one good reason.'),
-  v87Brief2: v('I\'ve been reading her mail. Nobody\'s paid her since August. She\'s done with them, she just can\'t say it.'),
-  f87Brief3: f('Slow, level, wheels down, lights on. Right through the middle. You touch that trigger, I\'ll know.'),
+  v87Brief2: v('I read her mail. Nobody\'s paid her since August. She\'s done with them. Can\'t say it.'),
+  f87Brief3: f('Slow, level, wheels down, lights on. Right through the middle. Touch that trigger, I\'ll know.'),
   f87Slow: f('That\'s him? Huh. Okay. Nice and slow, pal. Keep it coming.'),
   a87Hands: a('Hands off that trigger, Ember One. Don\'t even look at it.', 'nearly whispering'),
   f87One: f('That\'s one mile. Everybody\'s looking at you. Don\'t make it weird.', 'low, tense, dry'),
@@ -103,7 +103,7 @@ Object.assign(LINES_EIGHT, {
   f87Trig: f('He fired! HOLD it! Everybody hold it. ...Last chance, pal.', 'shouting, then low'),
   f87Lost: f('That\'s it. I tried. Open up.', 'tired, final'),
   f87Up: f('All guns: barrels up. Now turn around. No, Walter. The OTHER way around.', 'loud, grinning'),
-  f87Bomb: f('She\'s sending bombers for my guns. Get level with them. We\'ll shoot at whatever height you fly.', 'quick, awake now'),
+  f87Bomb: f('Bombers, coming for my guns! Get level with them. We shoot at whatever height you fly.', 'quick, awake now'),
   a87Same: a('You\'re the rangefinder now, Ember One. Match their height, right over the guns.'),
   f87Black: f('Ha! Look at that! Three seconds late and right on time!', 'delighted'),
   f87Other: f('Next bunch is at a different height. Take my guns with you.', 'quick'),

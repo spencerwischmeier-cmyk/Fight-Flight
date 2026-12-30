@@ -68,6 +68,8 @@ export function* build(kit) {
   // the tornado (src/tornado.js): whoever makes one puts it into game.scenery.twister.list; the cloud it hangs from: .storm = { x, z, k, y } (metres from the middle). Its picture is fetched with the first
   const W1 = S.twister = { list: [], storm: null, barn: null, flash: null }; let twist = null, askedT = false; kit.later(on('end', () => { W1.list.length = 0; W1.storm = W1.barn = null; }) ?? (() => {}));
   const booms = []; let F0 = null, roar = 0, skyWas = null; const hear = (b, d) => { if (d < 5200) { roar = Math.min(1, roar + 0.10 * (1 - d / 5200)); if (d < 420 || (d < 1500 && Math.random() < 0.35)) booms.push({ at: b.at + Math.min(3, d / 640), x: b.x, y: b.y, z: b.z, d }); } };
+  // (the towers and the guns: LAND's list may call them as well; they stand there once)
+  { let f = null; yield import('./charter-fences.js').then(m => { f = m; }, e => console.warn('The Fences did not come:', e.message)); if (f) yield* f.build(kit); }
   import('../fence-show.js').catch(e => console.warn('The Fences\' display did not come:', e.message));
   kit.later(on('end', () => { booms.length = 0; roar = 0; S.leaves.k = S.beams.k = null; }) ?? (() => {}));
   kit.each((camera, time, dt) => {

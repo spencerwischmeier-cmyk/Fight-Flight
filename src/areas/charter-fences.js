@@ -82,7 +82,7 @@ export const SHADERS = [['the Fences', FENCE_VERT, FENCE_FRAG], ['searchlights',
 // what of it is solid, for whoever asks without a page as well (tools): solids((x, z) => the ground there)
 export const solids = G => FENCES.flatMap(f => [...f.towers.flatMap(([x, z]) => { const y = G(x, z); return [{ x, z, y: y - 6, h: 42, w: 28, d: 28 }, { x, z, y: y + 30.5, h: 6, w: 33, d: 33 }, { x, z, y: y + 36, h: 7, w: 16, d: 16 }]; }), ...f.finders.flatMap(([x, z]) => { const y = G(x, z); return [{ x, z, y: y - 6, h: 39, w: 12, d: 12 }, { x, z, y: y + 31, h: 4, w: 15, d: 15 }, { x, z, y: y + 35, h: 12, r: 5 }]; })]);
 export function* build(kit) {
-  if (!kit.land.u) return; const T = kit.THREE, u = { ...kit.uniforms, ...kit.land.u, uAim: { value: new T.Vector3(0, 900, 0) }, uNow: { value: 0 }, uWind: { value: new T.Vector4() } }, S = kit.scenery; u.uFill ??= { value: 0 };
+  if (!kit.land.u || kit.scenery.fences) return; const T = kit.THREE, u = { ...kit.uniforms, ...kit.land.u, uAim: { value: new T.Vector3(0, 900, 0) }, uNow: { value: 0 }, uWind: { value: new T.Vector4() } }, S = kit.scenery; u.uFill ??= { value: 0 };
   const mat = new T.ShaderMaterial({ name: 'the Fences', uniforms: u, vertexShader: FENCE_VERT, fragmentShader: FENCE_FRAG, side: T.DoubleSide }); kit.later(() => mat.dispose());
   const G = (x, z) => Math.max(0, kit.heightAt(x, z)), all = { tower: [], finder: [], pit: [] }, lights = [];
   for (const f of FENCES) { for (const [k, list] of [['tower', f.towers], ['finder', f.finders], ['pit', f.pits]]) list.forEach(([x, z], i) => all[k].push({ x, z, y: G(x, z), id: f.id, i, seed: ((x * 0.137 + z * 0.311) % 1 + 1) % 1, lit: 1, open: 1 })); for (const [x, z] of f.lights) lights.push({ x, z, y: G(x, z) }); if (f.id % 8 === 7) yield; }
