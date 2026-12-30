@@ -97,7 +97,7 @@ export class RushHour extends Halcyon {
     }
     if (n === 2) {
       let up = 0; for (const e of this.eight) if (e.alive && !this.leaving.has(e)) up++; f.total = 8; f.done = clamp(this.eight.length - up, 0, 8); const w = this.where; w.on = true; w.water = wet; w.k += ((wet ? 1 : 0) - w.k) * Math.min(1, dt * 4);
-      if (this.sent < 2 && (up <= 1 || this.pt > this.pick({ easy: 95, normal: 75, hard: 60 }))) { this._send(); this.once('a71Four', 7, 0.3, 7); this.tell.toast('Four more', 'warn'); }
+      if (this.sent === 1 && this.pt > 6 && (up <= 1 || this.pt > this.pick({ easy: 95, normal: 75, hard: 60 }))) { this._send(); this.once('a71Four', 7, 0.3, 7); this.tell.toast('Four more', 'warn'); }
       f.complete = this.sent >= 2 && up === 0 && this.pt > 5; return;
     }
     f.left = Math.max(0, 16 - this.pt); f.complete = this.pt > 16;

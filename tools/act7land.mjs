@@ -30,6 +30,11 @@ export const it = real ?? { id: 'city', area: { id: 'city', name: 'Halcyon', pla
 export const scenery = () => ({ ...S0, islands, base: null, area: it, heightAt: G, landBetween: between, onWater: it.onWater, walled, setSky() { return true; }, changeSky() { return true; }, prepareSky() {} });
 // flight and combat of a test: ground, walls; call the answer every frame before combat.update (what src/main.js does with a scrape)
 export function lay(flight, combat, S) {
+<<<<<<< HEAD
   flight.ground = combat.ground = G; combat.landBetween = between; const all = { x: MID, z: MID, radius: it.heights.half }; flight.walls = f => keepOut(f, all, G, 40, false, it.area?.high); if (real?.area?.water) layRiver(it, flight, S); real?.area?.towers?.(it, flight, S); const rock = new Scrape(); let n = 0, now = 0; const seen = { touch: 0, grind: 0, crash: 0, cost: 0 };
   return Object.assign(dt => { now += dt; S.city?.update?.(dt); if (n++ % 6 === 0) flight.rocky = rock.judge(!!S.walled(flight.pos), now); if (combat.player.dead) return; const w = rock.step(dt, flight, G); if (w) seen[w]++; if (w === 'crash') combat._hurt(100, 'crash'); else if (rock.cost) { seen.cost += rock.cost; combat._hurt(rock.cost * combat.level.hit * combat.up.hit, 'rock'); } }, { rock, seen });
+=======
+  flight.ground = combat.ground = G; combat.landBetween = between; const all = { x: MID, z: MID, radius: it.heights.half }; flight.walls = f => keepOut(f, all, G, 40, false, it.area?.high); if (real?.area?.water) layRiver(it, flight, S); if (real?.area?.towers) { real.area.towers(it, flight, S); combat.tops = (x, z) => S.tops(x, z); } const rock = new Scrape(); let n = 0, now = 0; const seen = { touch: 0, grind: 0, crash: 0, cost: 0 };
+  return Object.assign(dt => { now += dt; S.city?.update?.(dt); if (n++ % 6 === 0) flight.rocky = rock.judge(!!S.walled(flight.pos), now); if (combat.player.dead) return; const w = rock.step(dt, flight, S.tops ?? G); if (w) seen[w]++; if (w === 'crash') combat._hurt(100, 'crash'); else if (rock.cost) { seen.cost += rock.cost; combat._hurt(rock.cost * combat.level.hit * combat.up.hit, 'rock'); } }, { rock, seen });
+>>>>>>> r44-towers
 }
