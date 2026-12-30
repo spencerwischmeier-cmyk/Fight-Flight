@@ -69,9 +69,9 @@ export class Everybody extends Charterlands {
     if (!this.wing && n < 4) { this.wing = this.C.spawnFriends?.(this.level === 'easy' ? 2 : 1, { bearing: -50, distance: 240, hold: 3, quiet: true }) ?? []; this.wing.forEach((f, i) => { f.name = ['Ember Two', 'Ember Three'][i]; }); }
     if (n === 0) { this.after3(7, () => this.once('a89Many', 6, 0, 8)); this.after3(20, () => this.once('c89Hello', 5, 0, 9)); }
     if (n >= 1 && n <= 3) this._ship(n - 1);
-    if (n === 1) { this.after3(9, () => this.once('a89Ship1', 7, 0, 9)); this.after3(15, () => this._calls('jaybird')); this.after3(33, () => this.once('t89Hub', 4, 0, 12)); }
+    if (n === 1) { this.after3(9, () => this.once('a89Ship1', 7, 0, 9)); this.after3(15, () => this._calls('jaybird')); }
     if (n === 2) { this.fence.add('third'); this.fence.side = 'ours'; this.after3(7, () => this.once('f89Here', 7, 0, 10)); this.after3(14, () => { this.armed = true; this.once('f89How', 7, 0, 10); this.tell.toast('Fly level with her: the Fence fires', 'info'); }); }
-    if (n === 3) { this.armed = false; this.after3(6, () => this._calls('rime')); this.after3(11, () => this.once('k89Here', 6, 0, 9)); this.after3(40, () => this.once('q89Wow', 4, 0, 14)); this.after3(52, () => this.once('b89Crops', 4, 0, 14)); }
+    if (n === 3) { this.armed = false; this.after3(6, () => this._calls('rime')); this.after3(11, () => this.once('k89Here', 6, 0, 9)); this.after3(21, () => this.once('q89Wow', 5, 0, 12)); this.after3(46, () => this.once('b89Crops', 4, 0, 14)); }
     if (n === 4) { for (const e of this.jets()) this._off9(e, rnd(1), -1); this.after3(3.4, () => this.once('a89Time', 7, 0, 8)); this.after3(6.4, () => this.once('n89OnTime', 7, 0, 9)); this.after3(6, () => this._engine()); this.after3(25, () => this.once('e89Train', 6, 0, 8)); }
   }
   step(dt, n) {
@@ -173,7 +173,7 @@ export class Everybody extends Charterlands {
       if ((this.fireT = (this.fireT ?? 0) - dt) <= 0) { this.fireT = 0.10; const y = F.their ?? P.pos.y, c = this.world(S.x + rnd(260), S.z + rnd(260), 0, _v); F.burst(c.x, right ? S.y + rnd(44) : y + rnd(50), c.z, 0.9, 4, 0.3 * Math.random(), right); if (right && Math.random() < 0.25) this.C._spawn?.('glint', _w.set(c.x, S.y + rnd(20), c.z), rnd(30), 10, rnd(30), 3, 0.8, 0.5); }
       if (right) { S.hp -= dt / this.pick({ easy: 9, normal: 12, hard: 15 }); if (!S.lit) { S.lit = true; this.tell.toast('They\'re hitting her: hold it', 'good'); this.once('f89Fire', 8, 0.2, 7); if (!this.fenceShown) { this.fenceShown = true; const B = this.tell.boss?.(), N = F.near?.f?.towers?.length ? F.near.f.towers : null; if (B?.glimpse && N) { let q = N[0], bd = 1e9; for (const w of N) { const d1 = Math.hypot(w[0] - S.x, w[1] - S.z); if (d1 < bd) { bd = d1; q = w; } } const l = Math.hypot(S.x - q[0], S.z - q[1]) || 1, ux = (S.x - q[0]) / l, uz = (S.z - q[1]) / l, g = this.land(q[0] + 32768, q[1] + 32768); B.glimpse({ s: 3, eye: this.world(q[0] - ux * 62 - uz * 26, q[1] - uz * 62 + ux * 26, g + 34, new THREE.Vector3()), at: this.world(S.x + Math.cos(S.h) * 120, S.z + Math.sin(S.h) * 120, S.y * 0.86, new THREE.Vector3()), fov: 58 }); } } } if ((S.boomT = (S.boomT ?? 0) - dt) <= 0) { S.boomT = 1.1; const p = this.world(S.x + rnd(150), S.z + rnd(150), S.y + rnd(16), _w).clone(); this.C.explode?.(p, 1.3, 0.18); this.tell.boom?.(p, 0.8, 'flakBattery'); } } else S.lit = false;
     }
-    if (S.hp <= 0) { S.hp = 0; this._falls(S); this.once('f89Done', 8, 1, 9); this.fence.drop('all'); this.armed = false; }
+    if (S.hp <= 0) { S.hp = 0; this._falls(S); this.once('f89Done', 8, 1, 9); this.after3(5.5, () => this.once('t89Hub', 5, 0, 10)); this.fence.drop('all'); this.armed = false; }
   }
   // ---- the third: guns, and the two who draw them off; four engines of the six, and she can't stay up
   _engines(dt) {

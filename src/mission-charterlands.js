@@ -15,7 +15,7 @@ export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) /
 export const CHARTER = {
   'The Plinth': [9000, -2000, 240], Signet: [9000, -2000, 30], 'The Great Gate': [4850, -1500, 26], 'Treasury Station': [6600, -5000, 30], Overtime: [-2450, -7600, 34], 'The Line': [-3600, -7600, 34],
   Carry: [2450, -6700, 32], 'The Long Division': [-9000, -3300, 20], 'The Slot': [-17000, 13800, 90], 'Little Debt': [-6800, 3200, 40], 'Upper Debt': [-3200, 6600, 40], 'Lower Debt': [-600, 9800, 40], Tuppence: [4200, 10800, 40],
-  'The Flats': [-2750, 15250, 36], 'Halfpenny Field': [-10400, 7600, 42], Halfpenny: [-9400, 6600, 42], 'Parade Field': [5200, 5400, 36], 'The Blotter': [13500, 8500, 24], 'The Mast': [-1500, -14500, 700], 'The Margin': [-14500, 0, 160],
+  'The Flats': [-2750, 15250, 36], 'Halfpenny Field': [-10400, 7600, 42], Halfpenny: [-9400, 6600, 42], 'Parade Field': [5200, 5400, 36], 'The Blotter': [13500, 8500, 24], 'The Mast': [-1500, -14500, 700], 'The Margin': [-15000, 1000, 160],
 };
 // The Quill from the forest to the plains, with its two arms round the island; the Main Line and the Payroll Line: [x, z, height of the water, or of the rail]
 export const QUILL = [[-20480, -9800, 0], [-16500, -7600, 0], [-12500, -5200, 0], [-9000, -3300, 0], [-5600, -3600, 0], [-2200, -4400, 0], [1400, -3400, 0], [4400, -1700, 0], [6400, -1900, 0]];

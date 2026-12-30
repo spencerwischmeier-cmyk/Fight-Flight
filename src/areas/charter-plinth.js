@@ -23,7 +23,7 @@ export function layPlinth() {
 let one = null; export const theCount = () => one;
 // its meshes, made once while the country is up: the far shape first; the near one and what is inside it when somebody asks (`W.L.ahead()`, `W.L.hallAhead()`, `W.more()`)
 export function wantCount() {
-  if (one || !globalThis.document || !game.jet?.far || !game.jet.scene) return one; const far = game.jet.far; far.uGrit ??= { value: game.world?.noise ?? null }; const L = new CountMeshes(far); one = { L, far, held: null, body: new THREE.Matrix4(), t: 0, flock: null, wave: null, tape: null };
+  if (one || !globalThis.document || globalThis.process?.versions?.node || !game.jet?.far || !game.jet.scene) return one; const far = game.jet.far; far.uGrit ??= { value: game.world?.noise ?? null }; const L = new CountMeshes(far); one = { L, far, held: null, body: new THREE.Matrix4(), t: 0, flock: null, wave: null, tape: null };
   one.put = o => { game.jet.scene.add(o.mesh); return o; }; one.more = () => { one.flock ??= one.put(new Flock(far)); one.water ??= one.put(new Flock(far)); one.wave ??= one.put(new Wave(far)); one.tape ??= one.put(new Tape(far)); one.porch ??= one.put(new Porch(far)); return one; }; one.hide = () => { L.hide(); for (const k of ['flock', 'water', 'wave', 'tape', 'porch']) one[k]?.hide(); }; game.jet.scene.add(...L.all); return one;
 }
 // All of it, in steps, while a briefing is read: its shape near by, its inside, and its shaders ordered
