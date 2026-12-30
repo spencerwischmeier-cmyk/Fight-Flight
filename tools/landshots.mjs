@@ -2,7 +2,11 @@
 import { SKIES, flying } from './act6shots.mjs';
 export { SKIES };
 const M = 32768, at = (x, y, z, a, b, c, lens = 58) => JSON.stringify([[x + M, y, z + M], [a + M, b, c + M], lens]), pic = (n, k = 12) => [{ rest: 500 }, { pic: n, k }];
+// the river and the lakes of lava from near and far, under three skies
+const RIVER = [['up', 2600, 420, 1600, 900, 200, -1700], ['high', 1900, 1100, 1700, 0, 300, -2900], ['fall', 500, 900, -2300, -1500, 650, -4700], ['ring', 3300, 1300, -4100, 5600, 60, -6200], ['bed', 1750, 190, -120, 1500, 110, -900]];
+const lava = (id, k) => [{ begin: [id] }, { until: flying }, { pilot: false }, { pass: 1 }, ...RIVER.flatMap(([n, ...c]) => [{ cam: at(...c) }, ...pic(`${k}-${n}`, 24)]), { cam: null }];
 const L = {
+  lr1: lava('the-red-burn', 'night'), lr2: lava('black-sand', 'ember'), lr3: lava('born-at-noon', 'noon'),
   l57: [{ begin: ['the-curtain'] }, { until: flying }, { pilot: true }, { pass: 6 }, ...pic('57-opens'), { pass: 3.4 }, ...pic('57-first'), { pass: 1.2 }, ...pic('57-near'), { pass: 1.0 }, ...pic('57-in'), { pass: 1.6 }, ...pic('57-out'),
     { cam: at(-9300, 420, -700, -8000, 150, -2600) }, ...pic('57-wide', 24), { cam: at(-11200, 300, -2600, -8200, 160, -2800) }, ...pic('57-along', 24), { cam: at(-8900, 170, -2300, -8300, 190, -2850) }, ...pic('57-ground', 24), { cam: null }, { pilot: true }, { until: ['J.phase === 5', 200, 'Clinker'] }, { pass: 14 }, ...pic('57-clinker'), { pass: 6 }, ...pic('57-chase'), { pass: 5 }, ...pic('57-chase2')],
   l53: [{ begin: ['the-red-burn'] }, { until: flying }, { pilot: true }, { pass: 9 }, ...pic('53-valley'), { until: ['J.runs.three', 60, 'gate three is open'] }, { pass: 0.8 }, { cam: at(1560, 175, -430, 1840, 112, -600) }, ...pic('53-gate', 20), { pass: 8 }, { cam: at(1700, 260, -330, 2500, 100, -640) }, ...pic('53-comes', 24), { until: ['J.falls.some(f => f.i === 2 && f.t > 3)', 40, 'it is there'] }, { cam: at(2350, 210, -330, 3000, 110, -720) }, ...pic('53-burns', 24), { cam: null }, { until: ['J.phase === 2 && J.pt > 3', 60, 'the second fork'] }, { cam: at(1150, 330, -1180, 900, 185, -1690) }, ...pic('53-fork', 24), { cam: null },
