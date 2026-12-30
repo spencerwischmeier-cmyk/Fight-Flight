@@ -50,7 +50,7 @@ export class Timber extends Halcyon {
   begin(n) {
     const C = this.C; if (n === 0 && !this.wing) { this.wing = C.spawnFriends?.(1, { bearing: 60, distance: 230, hold: 3, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } }
     if (n === 0) {
-      this.guns = this.stand(LEDGES.map((g, i) => ({ k: { burn: 0.6, blast: 0.7 }, kind: g.kind, ...A(g.x, g.z), y: g.y, i }))); this.after3(8, () => this.once('t77Empty', 6, 0, 8)); this.after3(20, () => this.once('v77Empty', 5, 0, 8)); this.after3(34, () => this.once('b77Hello', 5, 0, 9));
+      this.guns = this.stand(LEDGES.map((g, i) => ({ k: { burn: 0, blast: 0.7 }, kind: g.kind, ...A(g.x, g.z), y: g.y, i }))); this.after3(8, () => this.once('t77Empty', 6, 0, 8)); this.after3(20, () => this.once('v77Empty', 5, 0, 8)); this.after3(34, () => this.once('b77Hello', 5, 0, 9));
       if (this.level !== 'easy') this.after3(24, () => { this.come(this.level === 'hard' ? 3 : 2, 'fighter', 5200, -1800, 900, { x: 0, z: 600 }, { hold: 7, gap: 90 }); this.once('a77Jets', 6, 0, 6); });
     }
     if (n === 1) { this._cutters(this.K.filter(c => c.bay && !c.out)); this.after3(10, () => this.once('a77Panel', 6, 0, 7)); this.after3(26, () => this.once('w77Axe', 4, 0, 7)); }
