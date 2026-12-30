@@ -4,7 +4,7 @@
 import standIn from './airframe-vt70.js';
 
 export default {
-  id: 'lf66', name: 'LF-66 Windlass', short: 'Windlass', kind: 'Gun platform', price: Infinity, prize: 'act-6-first', serial: 'LF 66-036',
+  id: 'lf66', name: 'LF-66 Windlass', short: 'Windlass', kind: 'Gun platform', price: Infinity, prize: 'clear-the-red-burn', serial: 'LF 66-036',
   act: 6, place: 'first',
   about: 'It stops in the air, and turns on the spot.',
   won: 'The Windlass is all yours. Don\'t stand still for long, Ember One.',
