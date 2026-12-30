@@ -3,7 +3,7 @@ import { game, on } from './game.js';
 const FONT = "600 11px 'Saira', system-ui, sans-serif", INK = 'rgba(246,236,218,0.92)', RED = '#ff7a5c', AMBER = '#ffc766', EDGE = 'rgba(8,10,14,0.50)', SPAN = 260;      // (metres from the middle of the tape to its ends)
 const DOTS = Array.from({ length: 26 }, (_, i) => [((i * 0.618) % 1) * 6.2832, Math.sqrt((i * 0.371 + 0.13) % 1), 1 + ((i * 7) % 3)]);
 let shown = 0, snow = 0, then = 0;
-export const strip = (w, h) => (h > w ? { x: w - 26, y: h * 0.40, r: Math.min(74, h * 0.10) } : { x: w * 0.5 + Math.min(210, w * 0.245), y: h * 0.39, r: Math.min(60, h * 0.15) });
+export const strip = (w, h) => (h > w ? { x: w - 26, y: h * 0.40, r: Math.min(74, h * 0.10) } : { x: w * 0.5 + Math.min(200, w * 0.215), y: h * 0.39, r: Math.min(60, h * 0.15) });
 function draw(hud, camera, now) {
   const F = game.combat?.fence, dt = Math.min(0.1, Math.max(0, now - then)), g = hud?.g; then = now; const P = game.combat?.player, up = F?.on && !P?.dead && !game.takeoff?.on && !hud?.noPlan && (F.seen || F.side === 'ours' && F.guns > 0) ? 1 : 0, noisy = F?.on && F.dist < 2600 && F.near && F.side !== 'ours' && !P?.dead ? 1 : 0;
   shown += (up - shown) * Math.min(1, dt * 5); snow += (noisy - snow) * Math.min(1, dt * 3); if (!g || hud.mapUp) return; g.save();
