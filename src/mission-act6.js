@@ -12,8 +12,7 @@ import { stub, Stub } from './mission-stub-6.js';
 import { BLACKSAND, BlackSand } from './mission-blacksand.js';
 
 // ---- 52 House Call: STRAND
-const HOUSECALL = stub('house-call', 'House Call', 62, { island: 'Old Smoke', place: 'Five holes in the ground', sky: 'dawn', hour: 'Clear morning', kind: 'low run', blurb: 'Five thermometers, five holes in the ground. The last one coughs.' });
-const HouseCall = Stub;
+import { HOUSECALL, HouseCall } from './mission-housecall.js';
 
 // ---- 53 The Red Burn: LAND
 const REDBURN = stub('the-red-burn', 'The Red Burn', 63, { island: 'Second Fork', sky: 'night', hour: 'Night', kind: 'strike', blurb: 'Tonight you decide where the fire goes.' });

@@ -42,9 +42,29 @@ Object.assign(LINES_SIX, {
 
 // ======================================================================== 62: House Call (STRAND)
 Object.assign(LINES_SIX, {
-  a62Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a62Brief2: a('Look around, and come home.'),
-  a62Win: a('That\'s it for today. Come on home.'),
+  t62Brief1: t('Hi! I\'m Tremor. I watch the mountain. I\'ve got five thermometers and nobody to drop them.', 'fast, thrilled to have company'),
+  a62Brief2: a('Five holes in the ground, Ember One. Fly in, let go, fly out. That\'s really all it is.', 'dry, as if he doesn\'t believe it either'),
+  t62Brief3: t('The last one\'s Old Smoke. She hasn\'t coughed since Tuesday. She\'ll be fine. Probably.', 'cheerful, fast'),
+  t62Go: t('Okay, okay, okay. Start with the Thumb. It\'s big, it\'s dead, you can\'t miss it.', 'bubbling'),
+  t62Thumb: t('It\'s in! Eighty degrees. That\'s just a nice day at the beach.', 'delighted'),
+  t62Slot: t('Now the Seam. It\'s a crack. Fly along it, and get down below the edge.', 'fast, pointing'),
+  t62Slot2: t('Six hundred and forty! In a crack! That\'s so cool. It\'s not good, but it\'s so cool.', 'thrilled'),
+  t62Kettle: t('That\'s the Kettle. Go in when the steam stops. Not when it doesn\'t.', 'fast, wagging a finger'),
+  t62Wait: t('Not now, not now! Let it blow off first!', 'squealing'),
+  t62Spit: t('It spit it right back out! Rude. I\'ve got more. Try again.', 'indignant, laughing'),
+  t62In3: t('It\'s in! You flew into a kettle! Who does that?', 'laughing out loud'),
+  w62Watch: w('I\'m just gonna watch this one from up here.', 'easy, very sure'),
+  t62Arch: t('Next one\'s under the arch, by the beach. Go straight through. It\'s wider than it looks.', 'encouraging, fast'),
+  t62In4: t('Right down the drain! I love you. I mean, good job.', 'blurting it out, then professional'),
+  v62Smoke: v('Three of theirs just came up out of the smoke. They live in there. Nobody lives in there.', 'quick, worried'),
+  c62Who: c('Well, look who\'s in our smoke. Lost something down a hole, buddy?', 'amused, lazy, a grin'),
+  c62Bye: c('Oh, he\'s good. He\'s good! Leave him. We\'ll see you in the dark.', 'laughing, breaking off'),
+  t62Old: t('Okay, now her. Down over the rim, drop it in, and get out quick. Really quick.', 'suddenly careful'),
+  t62In5: t('It\'s in! Wait. My needle\'s going nuts. Get out. Get out of there!', 'delighted, then alarmed'),
+  t62Cough: t('She coughed! She coughed at you! Oh, that\'s bad. That\'s so cool, but it\'s bad.', 'shouting, thrilled'),
+  t62Pull: t('You know what\'s weird? All five go up and down together. Every nine seconds. Mountains don\'t do that.', 'slowing down, puzzled'),
+  v62Pumps: v('No. Mountains don\'t. Pumps do.', 'very quiet'),
+  a62Win: a('Somebody\'s hooked up to that mountain, Ember One. Come on home.', 'grim, quiet'),
 });
 
 // ======================================================================== 63: The Red Burn (LAND)
