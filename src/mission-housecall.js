@@ -70,13 +70,13 @@ export class HouseCall extends Holm {
     h.d = d; return d < h.r && P.pos.y < h.go ? d : null;
   }
   _drop(h) {
-    const P = this.C.player, C = this.C; h.in = true; h.deep = clamp((h.go - P.pos.y) / Math.max(20, h.go - h.floor), 0, 1); const good = h.d < h.r * 0.4; if (good) this.deepN++; this.tubes[h.i].to = h.hot; this.tubes[h.i].at = this.t; this.liftT = 1.9;
+    const P = this.C.player, C = this.C; h.in = true; h.deep = clamp((h.go - P.pos.y) / Math.max(20, h.go - h.floor), 0, 1); const good = h.d < h.r * 0.4; if (good) this.deepN++; this.tubes[h.i].to = h.hot; this.tubes[h.i].at = this.t; this.liftT = h.i === 4 ? 2.6 : 1.9;
     const p = C._spawn?.('flare', _v.copy(P.pos).addScaledVector(P.fwd, -3), P.vel.x * 0.55, Math.min(-12, P.vel.y * 0.5) - 10, P.vel.z * 0.55, 2.6, 0.9, 1.6); void p; this.tell.boom?.(P.pos, 0.8, 'probeDrop'); this.tell.beep?.(1480, 0.07, 0.14); this.tell.toast(good ? 'Right down the middle' : 'It\'s in', 'good');
   }
   step(dt, n, run) {
     const f = this.facts, C = this.C, P = C.player; void run; this._steam(dt);
     // (hot air comes up out of every hole: for a moment after the drop it carries him, so that whoever dives a little steeply gets out as well)
-    if (this.liftT > 0 && !P.dead) { this.liftT -= dt; const up = P.pos.y - this.land(P.pos.x, P.pos.z); if (C.flight) C.flight.pos.y += 78 * smooth(0, 0.5, this.liftT) * smooth(330, 120, up) * dt; }
+    if (this.liftT > 0 && !P.dead) { this.liftT -= dt; const up = P.pos.y - this.land(P.pos.x, P.pos.z); if (C.flight) C.flight.pos.y += (this.H[4].in ? 105 : 78) * smooth(0, 0.5, this.liftT) * smooth(330, 120, up) * dt; }
     for (const q of this.tubes) q.k += (q.to - q.k) * Math.min(1, dt * 0.9); this.all = this.H.every(h => h.in);
     const i = HOLE[n]; if (i >= 0) {
       const h = this._lie(this.H[i]); if (!h.in) {
