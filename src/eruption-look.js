@@ -28,9 +28,10 @@ void main() {
   { float wave = V * 14.0 / w * (1.0 - 0.75 * min(aLook.w, 1.0)); w *= 1.0 + 0.12 * sin(ph * 2.1) * smoothstep(0.7, 2.2, wave) + 0.08 * sin(ph * 4.7 + 1.3) * smoothstep(1.6, 4.0, wave); }      // (swellings no shorter than it is wide: shorter ones were the rings of a worm)
   // its head is round, and rolls out wider than what follows
   float R = w * 1.15, left = l1 - run, cap = aAge.x < aAge.z ? 1.0 : 0.0, round1 = left < R ? sqrt(max(1.0 - (1.0 - left / R) * (1.0 - left / R), 0.0)) : 1.0, q1 = (left - 1.0 * R) / (0.9 * R); w *= mix(1.0, round1, cap) * (1.0 + 0.34 * cap * exp(-q1 * q1) * (1.0 - aLook.w));
-  vec3 to = cameraPosition - p; float d0 = length(to); to /= d0; vec3 side = cross(along, to); float f = max(length(side), 1e-3); side /= f;
-  vec3 all = way(mix(B, A, 0.8)) - way(B), over1 = cross(all, cameraPosition - way(mix(B, A, 0.3))); over1 /= max(length(over1), 1e-3); if (dot(side, over1) < 0.0) side = -side; side = normalize(mix(over1, side, 0.35 + 0.65 * smoothstep(0.25, 0.7, f))); vec3 face = normalize(cross(side, along)); float hand = 1.0; if (dot(face, to) < 0.0) { face = -face; hand = -1.0; }      // (hand: or it would be seen from inside, and its triangles thrown away)
-  float endOn = 1.0 - smoothstep(0.30, 0.80, f), th = position.x * hand * mix(1.80, 3.14159, endOn);      // (looked at along its length all of the round is seen, not half of it)
+  /* (it bends in one plane, the wind's. What stands square to that plane, on the eye's side of it, is square to every piece of it: from there the half that is turned to the eye is found, and it can never flip over from one ring to the next. Found from the eye alone it did, whenever the smoke came toward him: torn shells) */
+  vec3 to = cameraPosition - p; float d0 = length(to); to /= d0; float f = length(cross(along, to)), endOn = 1.0 - smoothstep(0.30, 0.80, f);
+  vec3 b0 = normalize(vec3(-aBlow.y, 0.0, aBlow.x + 1e-4)); if (dot(cameraPosition - aFoot.xyz, b0) < 0.0) b0 = -b0; vec3 n0 = cross(along, b0); float turn0 = atan(dot(to, n0), max(dot(to, b0), 1e-4)) * smoothstep(0.10, 0.45, f);
+  vec3 face = b0 * cos(turn0) + n0 * sin(turn0), side = n0 * cos(turn0) - b0 * sin(turn0); float th = position.x * mix(1.80, 3.14159, endOn);      /* (looked at along its length all of the round is seen, not half of it) */
   vec3 N = face * cos(th) + side * sin(th), T = side * cos(th) - face * sin(th);
   // the picture lies still on the smoke while the eye goes round it
   float az = atan(to.z, to.x) - aAge.w; az = aAge.w + az - 6.2831853 * floor(az / 6.2831853 + 0.5); float turn = dot(side, vec3(-to.z, 0.0, to.x)) > 0.0 ? 1.0 : -1.0;
