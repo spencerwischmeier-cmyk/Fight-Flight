@@ -5,6 +5,9 @@ import { hotAt } from './fire-hot.js';
 export { SIZE, HALF };
 export * from './fire-lines.js';
 export { hotAt };
+import { WORN } from './worn-files.js';
+import { unpack } from './worn.js';
+import { RIM_N, RIM_STEP } from './heights.js';
 const N = SIZE / 20, M = N / 2;
 // a height as a whole number: by five centimetres up to 24 m over the sea (a beach is flat), by a quarter of a metre over that; the sea's floor by five as well
 const LOW = 1500, code = h => (h < 24 ? Math.max(0, Math.round((h + 75) * 20)) : 1980 + Math.round((h - 24) * 4)), told = c => (c < 1980 ? c / 20 - 75 : 24 + (c - 1980) / 4);
@@ -16,9 +19,14 @@ function* make() {
   else for (let j = 0; j < N; j++) { for (let i = 0; i < N; i++) { const o = (j >> 1) * M + (i >> 1), e = i & 1 && i < N - 2 ? 1 : 0, s = j & 1 && j < N - 2 ? M : 0; h[j * N + i] = code((W.H[o] + W.H[o + e] + W.H[o + s] + W.H[o + e + s]) / 4); if (!((i | j) & 1)) k[o] = W.K[o]; } if (j % 64 === 63) yield; }
   H = h; K = k;
 }
-const all = () => { if (!H) { work ??= make(); while (!work.next().done); work = null; } };
+// (in Node, a mission's stand-ins and the tests take the worn land out of its file at once: nobody waits five seconds for it. WEAR=1 works it out anew: tools/wornland.mjs wants that after a change of fire-wear.js)
+function fromDisk() {
+  try { const fs = globalThis.process?.getBuiltinModule?.('fs'), zlib = globalThis.process?.getBuiltinModule?.('zlib'); if (!fs || typeof document !== 'undefined' || !WORN.fire || globalThis.process.env.WEAR) return false;
+    const all = new Uint8Array(zlib.inflateRawSync(fs.readFileSync(new URL('../../' + WORN.fire, import.meta.url)))), l = Shape.lists(true); for (const _ of unpack(all, [{ a: new Uint16Array(RIM_N * RIM_N), step: RIM_STEP }, ...l])); H = l[0].a; K = l[1].a; return true; } catch (e) { return false; }
+}
+const all = () => { if (!H && !fromDisk()) { work ??= make(); while (!work.next().done); work = null; } };
 export const Shape = {
-  get ready() { return !!H; }, making: () => (H ? [][Symbol.iterator]() : (work ??= make())), build: all, gone() { H = K = work = null; },
+  get ready() { return !!H; }, making: () => (H || fromDisk() ? [][Symbol.iterator]() : (work ??= make())), build: all, gone() { H = K = work = null; },
   lists: empty => { if (empty) return [{ a: new Uint16Array(N * N) }, { a: new Uint8Array(M * M) }]; all(); return [{ a: H }, { a: K }]; },
   * take([h, k]) { H = h.a; K = k.a; },
 };
