@@ -363,6 +363,7 @@ function hold() {                             // true while the flight waits
     if (game.scenery?.fieldSoon?.(12)) more = H.made = true; else if (H.made && !more) { H.made = false; more = H.again = true; }
   }
   if (veiled()) more = true;                  // (the title's own are not all there yet: then nor are the flight's)
+  if (!more && !lost && t - H.t < 45000 && (H.wait = (H.wait ?? 0) + 1) && P?.filter(p => p.isReady && !p.isReady()).length > 3) more = true;      // (round 43, a slow chip: rather the bar for as long as it takes than a frozen picture for as long)
   if (more) {
     let ready = 0; for (const p of P) if (!p.isReady || p.isReady()) ready++;
     ui.status.style.setProperty('--done', (H.done = Math.max(H.done, Math.min(0.96, 0.4 * (ordering ? ordering.i / Math.max(1, ordering.list.length) : 1) + 0.6 * ready / Math.max(1, P.length)))).toFixed(2));
