@@ -85,6 +85,6 @@ for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.lan
   const p = A.go('desert'); frames.splice(0).forEach(f => f()); await run(A.go('home')); await run(p); check('turned back half way: home, and the half made land given back', A.at === 'home' && alive === 0 && homeIn && answers === 'home' && A.busy === 0);
   fail = true; let told = ''; await run(A.go('desert')).catch(e => { told = e.message; }); fail = false; check('it cannot be made: home stays, and whoever asked is told', told === 'no room' && A.at === 'home' && alive === 0 && homeIn && A.busy === 0);
   await run(A.go('desert')); check('and the next time it comes', A.at === 'desert' && alive === 1);
-  let no = ''; await A.go('city').catch(e => { no = e.message; }); check('a country that is not made yet is refused', /No such/.test(no) && A.at === 'desert');
+  let no = ''; await A.go('charter').catch(e => { no = e.message; }); check('a country that is not made yet is refused', /No such/.test(no) && A.at === 'desert');
 }
 console.log(fails ? `${fails} FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);
