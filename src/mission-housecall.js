@@ -9,11 +9,11 @@ import { dress } from './clinker.js';
 const O5 = at('Old Smoke');
 // where each is (metres of the map), how wide its mouth is, how near its middle he has to be (r), and how deep: `down`, so much of the way from the rim to the floor; hot: what the thermometer says, 0 to 1 of its tube
 export const HOLES = [
-  { name: 'The Thumb', x: -6400, z: -6600, mouth: 300, r: 225, down: 0.1, hot: 0.12, word: 'OLD CRATER' },
+  { name: 'The Thumb', x: -6400, z: -6600, mouth: 300, r: 230, over: 16, hot: 0.12, word: 'OLD CRATER' },
   { name: 'The slot', x: -8250, z: -2800, mouth: 110, r: 74, down: 0.2, hot: 0.55, word: 'SLOT', line: [[-9100, -3370], [-7300, -2190]] },
-  { name: 'The Kettle', x: -4700, z: -500, mouth: 130, r: 105, over: 32, hot: 0.66, word: 'KETTLE' },
+  { name: 'The Kettle', x: -4700, z: -500, mouth: 130, r: 110, over: 62, hot: 0.66, word: 'KETTLE' },
   { name: 'The arch', x: -2300, z: 3300, mouth: 60, r: 70, under: 78, hot: 0.42, word: 'ARCH' },
-  { name: 'Old Smoke', x: -3800, z: -7600, mouth: 400, r: 290, down: 0.12, hot: 0.95, word: 'OLD SMOKE' },
+  { name: 'Old Smoke', x: -3800, z: -7600, mouth: 400, r: 300, down: 0.05, hot: 0.95, word: 'OLD SMOKE' },
 ];
 const PUFF = { on: 3.2, off: 5.2 };          // the Kettle: seconds of steam, and seconds of none
 const [T, S, K, A, M] = HOLES, W = h => ({ ...O5(h.x, h.z) });
@@ -57,7 +57,7 @@ export class HouseCall extends Holm {
     if (h.seen) return h; h.seen = true; const G = (x, z) => { const p = this.world(x, z, 0, _v); return this.C.ground?.(p.x, p.z) ?? 0; }; h.floor = Math.max(0, G(h.x, h.z)); if (h.under) { h.rim = h.under; h.go = h.under; return h; }          // (the arch)
     let sum = 0, low = 1e9; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; let top = 0; for (const k of [1, 1.15, 1.35]) top = Math.max(top, G(h.x + Math.cos(a) * h.mouth * k, h.z + Math.sin(a) * h.mouth * k)); sum += top; low = Math.min(low, top); }
     if (h.line) { const [p, q] = h.line, l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / l, nz = (q[0] - p[0]) / l; low = Math.min(G(h.x + nx * 170, h.z + nz * 170), G(h.x - nx * 170, h.z - nz * 170)); sum = low * 12; }
-    h.rim = Math.max(h.floor + 40, Math.min(sum / 12, low + 60)); h.go = Math.max(h.floor + 64, h.rim - (h.rim - h.floor) * h.down); if (h.over) h.go = h.rim + h.over; return h;          // (over: a chimney nobody gets out of again: low over its mouth is enough. And nobody flies lower than some 45 m over the ground)
+    h.rim = Math.max(h.floor + 40, Math.min(sum / 12, low + 60)); h.go = Math.max(h.floor + 64, h.rim - (h.rim - h.floor) * h.down); if (h.over) h.go = h.rim + h.over; return h;          // (over: low over its mouth is enough, for a chimney nobody would get out of again, and for the first of them. And nobody flies lower than some 45 m over the ground)
   }
   begin(n) {
     if (n === 0 && !this.wing) { this.wing = this.C.spawnFriends?.(1, { bearing: -58, distance: 200, hold: 3, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } }
@@ -70,13 +70,13 @@ export class HouseCall extends Holm {
     h.d = d; return d < h.r && P.pos.y < h.go ? d : null;
   }
   _drop(h) {
-    const P = this.C.player, C = this.C; h.in = true; h.deep = clamp((h.go - P.pos.y) / Math.max(20, h.go - h.floor), 0, 1); const good = h.d < h.r * 0.4; if (good) this.deepN++; this.tubes[h.i].to = h.hot; this.tubes[h.i].at = this.t; this.liftT = 1.9;
+    const P = this.C.player, C = this.C; h.in = true; h.deep = clamp((h.go - P.pos.y) / Math.max(20, h.go - h.floor), 0, 1); const good = h.d < h.r * 0.4; if (good) this.deepN++; this.tubes[h.i].to = h.hot; this.tubes[h.i].at = this.t; this.liftT = h.i === 4 ? 2.6 : 1.9;
     const p = C._spawn?.('flare', _v.copy(P.pos).addScaledVector(P.fwd, -3), P.vel.x * 0.55, Math.min(-12, P.vel.y * 0.5) - 10, P.vel.z * 0.55, 2.6, 0.9, 1.6); void p; this.tell.boom?.(P.pos, 0.8, 'probeDrop'); this.tell.beep?.(1480, 0.07, 0.14); this.tell.toast(good ? 'Right down the middle' : 'It\'s in', 'good');
   }
   step(dt, n, run) {
     const f = this.facts, C = this.C, P = C.player; void run; this._steam(dt);
     // (hot air comes up out of every hole: for a moment after the drop it carries him, so that whoever dives a little steeply gets out as well)
-    if (this.liftT > 0 && !P.dead) { this.liftT -= dt; const up = P.pos.y - this.land(P.pos.x, P.pos.z); if (C.flight) C.flight.pos.y += 78 * smooth(0, 0.5, this.liftT) * smooth(330, 120, up) * dt; }
+    if (this.liftT > 0 && !P.dead) { this.liftT -= dt; const up = P.pos.y - this.land(P.pos.x, P.pos.z); if (C.flight) C.flight.pos.y += (this.H[4].in ? 105 : 78) * smooth(0, 0.5, this.liftT) * smooth(330, 120, up) * dt; }
     for (const q of this.tubes) q.k += (q.to - q.k) * Math.min(1, dt * 0.9); this.all = this.H.every(h => h.in);
     const i = HOLE[n]; if (i >= 0) {
       const h = this._lie(this.H[i]); if (!h.in) {
@@ -99,12 +99,12 @@ export class HouseCall extends Holm {
   }
   // Clinker: up out of the plume, all three; nobody dies of it. Hit hard enough, each goes back into the smoke, laughing; and after a while they've seen what they came for
   _clinker() {
-    if (this.aces.length) return; const c = O5(-1500, -7000), N = 3, list = this.come(N, 'ace', c.x, c.z, 900, O5(-2300, -500), { hold: 5, gap: 130, tough: this.pick({ easy: 0.55, normal: 0.75, hard: 0.95 }) }); this.aces = list.map((e, i) => { dress(this.C, e, i, { spoof: 0.15, flareAt: 0 }); return { e, i, full: e.maxHp }; });
+    if (this.aces.length) return; const c = O5(-1500, -7000), N = 3, list = this.come(N, 'ace', c.x, c.z, 900, O5(-2300, -500), { hold: 5, gap: 130, tough: this.pick({ easy: 0.95, normal: 1.25, hard: 1.5 }) }); this.aces = list.map((e, i) => { dress(this.C, e, i, { spoof: 0.15, flareAt: 0 }); return { e, i, full: e.maxHp }; });
     this.after3(4.5, () => this.once('c62Who', 7, 0, 7));
   }
   _aces() {
     const f = this.facts, max = this.pick({ easy: 60, normal: 75, hard: 90 }); let up = 0; f.total = this.aces.length;
-    for (const a of this.aces) { if (a.gone) continue; if (!a.e.alive) { a.gone = true; this.felled = (this.felled ?? 0) + 1; continue; } if (a.e.hp < a.full * 0.45 || this.pt > max) { a.gone = true; a.hurt = a.e.hp < a.full * 0.45; for (const q of this.C.missiles ?? []) if (q.alive && q.target === a.e) q.target = null; a.e.hp = Math.max(a.e.hp, a.full * 0.4); this.home(a.e, 0.4, -1); if (a.hurt) this.beat = (this.beat ?? 0) + 1; if (!this.told5) { this.told5 = true; this.tell.toast('Back into the smoke', 'good'); } continue; } up++; }
+    for (const a of this.aces) { if (a.gone) continue; if (!a.e.alive) { a.gone = true; this.felled = (this.felled ?? 0) + 1; continue; } if (a.e.hp < a.full * 0.62 || this.pt > max) { a.gone = true; a.hurt = a.e.hp < a.full * 0.62; for (const q of this.C.missiles ?? []) if (q.alive && q.target === a.e) q.target = null; a.e.hp = Math.max(a.e.hp, a.full * 0.4); this.home(a.e, 0.4, -1); if (a.hurt) this.beat = (this.beat ?? 0) + 1; if (!this.told5) { this.told5 = true; this.tell.toast('Back into the smoke', 'good'); } continue; } up++; }
     f.done = f.total - up; f.complete = this.pt > 6 && up === 0; if (f.complete) this.once('c62Bye', 8, 0, 6);
   }
   _cough() {

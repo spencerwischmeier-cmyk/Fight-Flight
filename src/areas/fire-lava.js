@@ -9,34 +9,36 @@ const CELL = 14, X0 = -10640, Z0 = -9100, W = 1344, D = 912;
 export const uniforms = { uFire: { value: null }, uFireAt: { value: [X0, Z0, 1 / (W * CELL), 1 / (D * CELL)] }, uFireK: { value: 1 }, uFireSea: { value: 1 } };
 // ---- in GLSL. fireOf(t): the colour of what is so hot (0 black, 0.35 dark red, 0.6 orange, 1 yellow, 1.3 nearly white)
 export const LAVA_PARS = /* glsl */`
-uniform sampler2D uFire; uniform vec4 uFireAt; uniform float uFireK; vec3 fire9 = vec3(0.0); float lava9 = 0.0, near9 = 0.0;
-vec3 fireOf(float t) { t = max(t, 0.0); float a = t * t; return vec3(1.55 * smoothstep(0.08, 0.72, t) + 0.9 * a * a * 0.5, 0.40 * a * t + 0.46 * a * a * a * 0.6, 0.012 * a + 0.20 * a * a * a * a * 0.35); }
+uniform sampler2D uFire; uniform vec4 uFireAt; uniform float uFireK; vec3 fire9 = vec3(0.0); float lava9 = 0.0, near9 = 0.0, wide9 = 0.0;
+vec3 fireOf(float t) { t = max(t, 0.0); float a = t * t; float r = smoothstep(0.05, 0.80, t); return vec3(1.15 * r + 0.55 * a * a, 0.24 * a * r + 0.34 * a * a * a, 0.010 * a + 0.045 * a * a * a); }
 `;
 export const LAVA_GROUND = /* glsl */`
-  { vec2 at9 = (land - uFireAt.xy) * uFireAt.zw; if (at9.x > 0.0 && at9.y > 0.0 && at9.x < 1.0 && at9.y < 1.0) { vec4 f9 = textureLod(uFire, at9, 0.0); if (f9.r > 0.004) {
-    float d9 = f9.r * 168.0 - 105.0, rag9 = 7.0 * (fine - 0.5) + 5.0 * (mid - 0.5), soft9 = max(1.3, 0.75 * metres); vec2 go9 = (f9.gb - 0.50196) * 24.0; float in9 = smoothstep(-soft9, soft9, d9 + rag9) * smoothstep(0.03, 0.12, f9.a), hot9 = f9.a; near9 = hot9 * exp(min(d9, 0.0) / 24.0);
+  { vec2 at9 = (land - uFireAt.xy) * uFireAt.zw; if (at9.x > 0.0 && at9.y > 0.0 && at9.x < 1.0 && at9.y < 1.0) { wide9 = textureLod(uFire, at9, 4.6).a * smoothstep(0.0, 0.03, min(min(at9.x, 1.0 - at9.x), min(at9.y, 1.0 - at9.y))); vec4 f9 = textureLod(uFire, at9, 0.0); if (f9.r > 0.004) {
+    float d9 = f9.r * 168.0 - 108.0, rag9 = 7.0 * (fine - 0.5) + 5.0 * (mid - 0.5), soft9 = max(1.3, 0.75 * metres); vec2 go9 = (f9.gb - 0.50196) * 24.0; float in9 = smoothstep(-soft9, soft9, d9 + rag9) * smoothstep(0.03, 0.12, f9.a), hot9 = f9.a; near9 = hot9 * exp(min(d9, 0.0) / 24.0);
     if (in9 > 0.002) {
       // the crust drifts with the stream: two pictures of it, each carried along for a while, taking turns before they are drawn out of shape; once in plates as big as a street is wide, once in what those break into
       float beat9 = 0.045, t9 = uTime * beat9, a9 = fract(t9), b9 = fract(t9 + 0.5), k9 = abs(2.0 * a9 - 1.0), deep9 = smoothstep(0.0, 26.0, d9), run9 = 0.35 + 0.65 * deep9; vec2 way9 = go9 * run9 / beat9, wob9 = 9.0 * vec2(mid - 0.5, fine - 0.5);
       vec2 q1 = (p + wob9 - way9 * (a9 - 0.5)) / 96.0, q2 = (p + wob9 - way9 * (b9 - 0.5)) / 96.0 + 0.37; vec2 gx9 = goX / 96.0, gy9 = goY / 96.0; vec2 c9 = mix(textureGrad(uRills, q1, gx9, gy9).rg, textureGrad(uRills, q2, gx9, gy9).rg, k9), e9 = vec2(0.0, 0.5);
-      if (metres < 1.2) e9 = mix(textureGrad(uRills, q1 * 4.3, gx9 * 4.3, gy9 * 4.3).rg, textureGrad(uRills, q2 * 4.3, gx9 * 4.3, gy9 * 4.3).rg, k9) * smoothstep(1.2, 0.4, metres); vec2 m9 = textureGrad(uRills, (p - way9 * 0.0) / 410.0 - uTime * go9 * 0.0004, goX / 410.0, goY / 410.0).ra;
+      if (metres < 1.2) e9 = mix(textureGrad(uRills, q1 * 4.3, gx9 * 4.3, gy9 * 4.3).rg, textureGrad(uRills, q2 * 4.3, gx9 * 4.3, gy9 * 4.3).rg, k9) * smoothstep(1.2, 0.4, metres); vec2 m9; { float t8 = uTime * 0.012, a8 = fract(t8), b8 = fract(t8 + 0.5), k8 = abs(2.0 * a8 - 1.0); vec2 way8 = go9 / 0.012, w8 = 60.0 * vec2(mid - 0.5, big - 0.5); m9 = mix(textureGrad(uRills, (p + w8 - way8 * (a8 - 0.5)) / 1050.0, goX / 1050.0, goY / 1050.0).ra, textureGrad(uRills, (p + w8 - way8 * (b8 - 0.5)) / 1050.0 + 0.41, goX / 1050.0, goY / 1050.0).ra, k8); }
       float fall9 = smoothstep(0.10, 0.34, 1.0 - flat1.y), core9 = smoothstep(2.0, 30.0, d9) * (0.65 + 0.7 * smoothstep(0.35, 0.65, m9.y));
-      float crack9 = max(c9.r, 0.62 * e9.r), heat9 = crack9 * (0.55 + 0.75 * hot9) + 0.30 * hot9 * core9 + 0.10 * hot9 - 0.22 * (1.0 - core9) + 0.25 * (c9.g - 0.5);
-      // (from far off no crack is seen, only what all of them give together)
-      heat9 = mix(heat9, 0.30 + 0.42 * hot9 * core9 + 0.20 * hot9, smoothstep(2.5, 11.0, metres));
+      float crack9 = max(c9.r, 0.62 * e9.r), lake9 = smoothstep(45.0, 90.0, d9), pool9 = smoothstep(0.66, 0.80, m9.y), heat9 = max(crack9 * (1.0 - 0.80 * lake9 * (1.0 - pool9)), 1.05 * smoothstep(0.22, 0.95, m9.x) * lake9) * (0.50 + 0.72 * hot9) + (0.20 * hot9 * hot9 * core9 * (1.0 - 0.9 * lake9 * (1.0 - pool9)) + 0.05 * hot9 - 0.26 * (1.0 - core9)) + 0.22 * (c9.g - 0.5);
+      float far9 = smoothstep(2.0, 9.0, metres) * (1.0 - fall9), cover9 = mix(0.18 + 0.55 * hot9 * core9, 0.035 + 0.95 * smoothstep(0.24, 0.80, m9.x) + 0.40 * pool9, lake9);
       if (fall9 > 0.01) { float across9 = dot(p, vec2(-go9.y, go9.x) / max(length(go9), 0.1)), g1 = textureLod(uNoise, vec2(across9 / 31.0, vWorld.y / 210.0 + uTime * 0.16), max(0.0, log2(metres * 128.0 / 31.0))).r, g2 = textureLod(uNoise, vec2(across9 / 9.0 + 0.4, vWorld.y / 90.0 + uTime * 0.33), max(0.0, log2(metres * 128.0 / 9.0))).g; heat9 = mix(heat9, 0.62 + 0.62 * g1 + 0.55 * (g2 - 0.5) + 0.12 * core9, fall9); }
-      heat9 *= smoothstep(0.0, 0.5, hot9 + 0.25); vec3 crust9 = vec3(0.020, 0.018, 0.018) * (0.7 + 0.9 * c9.g + 0.5 * (e9.g - 0.5));
-      alb = mix(alb, crust9, in9); fire9 += fireOf(heat9) * in9; N = normalize(mix(N, normalize(vec3(0.5 * (c9.g - 0.5), 1.0, 0.5 * (e9.g - 0.5))), in9)); gloss = mix(gloss, 0.25, in9); rocky *= 1.0 - in9; lava9 = in9; }
+      heat9 *= smoothstep(0.0, 0.5, hot9 + 0.25); vec3 burn9 = mix(fireOf(heat9), fireOf(0.68 + 0.14 * hot9) * cover9, far9);      // (from far off no crack is seen, only what all of them give together: not a paler red, but less of the same orange)
+      vec3 crust9 = vec3(0.016, 0.0145, 0.0145) * (0.7 + 0.9 * c9.g + 0.5 * (e9.g - 0.5));
+      alb = mix(alb, crust9, in9); fire9 += burn9 * in9; N = normalize(mix(N, normalize(vec3(0.5 * (c9.g - 0.5), 1.0, 0.5 * (e9.g - 0.5))), in9)); gloss = mix(gloss, 0.25, in9); rocky *= 1.0 - in9; lava9 = in9; }
     // (its banks: crusted, still red in the joints right beside it)
-    float bank9 = (1.0 - lava9) * exp(min(d9, 0.0) / 9.0) * hot9; if (bank9 > 0.02) { float j9 = textureGrad(uRills, p / 37.0, goX / 37.0, goY / 37.0).r; fire9 += fireOf((0.30 + 0.62 * j9) * bank9 * smoothstep(0.05, 0.4, j9 + bank9 - 0.45)); alb *= 1.0 - 0.5 * bank9; }
+    float bank9 = (1.0 - lava9) * exp(min(d9, 0.0) / 7.0) * hot9; if (bank9 > 0.03) { float j9 = textureGrad(uRills, p / 53.0, goX / 53.0, goY / 53.0).r; fire9 += fireOf(0.52 * smoothstep(0.35, 0.9, j9) * bank9); alb *= 1.0 - 0.45 * bank9; }
   } } }
 `;
 // (after the light: it glows; and what lies beside it is lit from the side the fire is on)
 export const LAVA_LIGHT = /* glsl */`
-  if (near9 > 0.004 && lava9 < 1.0) col += (max(alb, vec3(0.020)) * vec3(1.0, 0.30, 0.07)) * (near9 * near9 * 5.0 * (1.0 - lava9) * uFireK);
-  { vec2 h9 = land - vec2(${HEARTH.x.toFixed(1)}, ${HEARTH.z.toFixed(1)}); float r9h = length(h9); if (r9h < 2100.0 && vWorld.y < 900.0) { float in9h = smoothstep(2050.0, 1750.0, r9h), up9h = clamp((vWorld.y - 50.0) / 700.0, 0.0, 1.0), face9 = 0.35 + 0.65 * max(dot(N.xz, -h9 / max(r9h, 1.0)), 0.0); col += max(alb, vec3(0.03)) * vec3(1.0, 0.27, 0.06) * (1.7 * uFireK * in9h * (1.0 - 0.75 * up9h) * face9 * (1.0 - lava9)); }
-    vec2 s9 = land - vec2(${SMOKE.x.toFixed(1)}, ${SMOKE.z.toFixed(1)}); float r9s = length(s9); if (r9s < 420.0) { float in9s = smoothstep(420.0, 340.0, r9s); col += max(alb, vec3(0.03)) * vec3(1.0, 0.27, 0.06) * (3.0 * uFireK * in9s * (1.0 - 0.7 * clamp((vWorld.y - 1840.0) / 260.0, 0.0, 1.0)) * (0.4 + 0.6 * max(dot(N.xz, -s9 / max(r9s, 1.0)), 0.0)) * (1.0 - lava9)); } }
-  col += fire9 * uFireK * 3.2;
+  float seen9 = uFireK * mix(1.0, 0.42, night9) * mix(1.0, 0.80, uDayK.w * (1.0 - night9));      // (how bright it is to an eye that is used to this sky)
+  if (wide9 > 0.004) col += (max(alb, vec3(0.022)) * vec3(1.0, 0.27, 0.055)) * (wide9 * wide9 * (3.0 + 20.0 * night9) * (1.0 - lava9) * seen9);      // (and far beyond its banks, by night: the whole valley has its light)
+  if (near9 > 0.004 && lava9 < 1.0) col += (max(alb, vec3(0.020)) * vec3(1.0, 0.30, 0.07)) * (near9 * near9 * (3.0 + 5.0 * night9) * (1.0 - lava9) * seen9);
+  { vec2 h9 = land - vec2(${HEARTH.x.toFixed(1)}, ${HEARTH.z.toFixed(1)}); float r9h = length(h9); if (r9h < 2100.0 && vWorld.y < 900.0) { float in9h = smoothstep(2050.0, 1750.0, r9h), up9h = clamp((vWorld.y - 50.0) / 700.0, 0.0, 1.0), face9 = 0.35 + 0.65 * max(dot(N.xz, -h9 / max(r9h, 1.0)), 0.0); col += max(alb, vec3(0.03)) * vec3(1.0, 0.27, 0.06) * ((1.7 + 2.0 * night9) * seen9 * in9h * (1.0 - 0.75 * up9h) * face9 * (1.0 - lava9)); }
+    vec2 s9 = land - vec2(${SMOKE.x.toFixed(1)}, ${SMOKE.z.toFixed(1)}); float r9s = length(s9); if (r9s < 420.0) { float in9s = smoothstep(420.0, 340.0, r9s); col += max(alb, vec3(0.03)) * vec3(1.0, 0.27, 0.06) * ((3.0 + 3.0 * night9) * seen9 * in9s * (1.0 - 0.7 * clamp((vWorld.y - 1840.0) / 260.0, 0.0, 1.0)) * (0.4 + 0.6 * max(dot(N.xz, -s9 / max(r9s, 1.0)), 0.0)) * (1.0 - lava9)); } }
+  col += fire9 * seen9 * 2.0;
 `;
 
 // ---- the picture
@@ -56,7 +58,7 @@ export function* build(kit) {
   // (only where fire is: line by line, and the lakes)
   const fill = function* ([a, b, c, e]) { let n = 0; for (let j = c; j <= e; j++) { for (let i = a; i <= b; i++) put(data, i, j); n += b - a; if (n > 5000) { n = 0; yield; } } };
   for (const L of ALL) for (let i = 1; i < L.line.length; i++) yield* fill(boxOf([L.line[i - 1], L.line[i]])); yield* fill(boxOf([[SMOKE.x, SMOKE.z, SMOKE.lake]])); yield* fill(boxOf([[HEARTH.x, HEARTH.z, HEARTH.ring[1]]])); yield* fill(boxOf([[KETTLE.x, KETTLE.z, KETTLE.r]]));
-  const t = kit.use(new T.DataTexture(data, W, D, T.RGBAFormat)); t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; t.unpackAlignment = 1; t.needsUpdate = true; t.name = 'where the lava runs'; uniforms.uFire.value = t; const R = kit.land.lend.renderer; R.initTexture?.(t); yield;
+  const t = kit.use(new T.DataTexture(data, W, D, T.RGBAFormat)); t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; t.name = 'where the lava runs'; uniforms.uFire.value = t; const R = kit.land.lend.renderer; R.initTexture?.(t); yield;
   uniforms.uFireAt.value = new T.Vector4(X0, Z0, 1 / (W * CELL), 1 / (D * CELL));
   // a channel that opens or shuts: the points of its own piece of the picture, some rows a frame, handed over as a strip
   const jobs = new Map();

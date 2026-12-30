@@ -184,7 +184,7 @@ export class GreatLand {
   *_tall() {
     const list = this.A.tall; if (!list?.length) return; const H = this.H, pos = [], idx = [], places = [], SIDES = 14, PARTS = [0.93, 0.72, 0.45, 0.2, 0.06];
     for (const [cx, cz, far] of list) {
-      const top = H.at(cx, cz); let foot = 1e9; for (let k = 0; k < 8; k++) foot = Math.min(foot, H.at(cx + Math.cos(k * 0.785) * far * 1.15, cz + Math.sin(k * 0.785) * far * 1.15)); const high = top - foot; if (!(high > 30)) continue; const from = pos.length / 3, begun = idx.length;
+      const top = H.at(cx, cz); let foot = 1e9; for (let k = 0; k < 8; k++) foot = Math.min(foot, H.at(cx + Math.cos(k * 0.785) * far * 1.15, cz + Math.sin(k * 0.785) * far * 1.15)); if (this.A.rim === 'sea') foot = Math.max(foot, 0.4); const high = top - foot; if (!(high > 30)) continue; const from = pos.length / 3, begun = idx.length;
       for (let s = 0; s < SIDES; s++) { const a = s / SIDES * 2 * Math.PI, dx = Math.cos(a), dz = Math.sin(a); let d = 0; for (const q of PARTS) { const y = foot + high * q; while (d < far * 1.2 && H.at(cx + dx * (d + 6), cz + dz * (d + 6)) > y) d += 6; pos.push(cx + dx * d * 0.97, y, cz + dz * d * 0.97); } }
       pos.push(cx, foot + high * 0.96, cz); const mid = pos.length / 3 - 1, n = PARTS.length;
       for (let s = 0; s < SIDES; s++) { const a = from + s * n, b = from + (s + 1) % SIDES * n; idx.push(mid, b, a); for (let q = 0; q < n - 1; q++) idx.push(a + q, b + q, a + q + 1, b + q, b + q + 1, a + q + 1); } places.push({ x: cx + MID, y: foot + high / 2, z: cz + MID, r: Math.hypot(far, high / 2), from: begun, upto: new Array(8).fill(idx.length) }); yield;
