@@ -8,7 +8,7 @@ import { Shade } from './city-shade.js';
 import { CityLight } from '../city-light.js';
 import { seenAt } from '../in-sight.js';
 import { MID } from './heights.js';
-import { game } from '../game.js';
+import { game, on } from '../game.js';
 const SEE = { small: 1500, near: 2300, low: 12000 }, PICTURE = 'art/city-fronts.webp', S = 512;
 
 // ---- the three shapes: x and z from -1 to 1, y from 0 to 1. aFace: 0 a wall, 4 a flat roof, 5 a round wall, 6 a slope, 7 a gable's end; uv.x: how far along the wall
@@ -49,7 +49,12 @@ export class Houses {
       const m = new T.Points(g, kit.use(new T.ShaderMaterial({ name: 'roof lamps', vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending }))); m.name = 'roof lamps'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 30; kit.group.add(m); this.roofs = m; } yield;
     this.order = K.chunks.map((c, i) => i); this.far = new Float32Array(K.chunks.length); this.mark = 0; this.jet = { p: new T.Vector3(), f: new T.Vector3(), r: new T.Vector3() };
     kit.each((camera, time, dt) => this.see(camera, dt)); kit.later(() => { CHARTER_STANDS.value = 1; });
+    // (it is felled in mission 67: after that one, and in a free flight once he has done it, its stump stands there; in 67 the mission has it in hand)
+    { const AFTER = ['candlepower', 'wide-load', 'the-crown'], done = () => !!game.missions?.list?.find?.(m => m.id === 'timber')?.best, set = id => { if (id !== 'timber') this.charter(id ? !AFTER.includes(id) : !done()); }; set(game.missions?.run?.mission?.id ?? null); const off = [on('mission:start', m => set(m?.id)), on('begin', o => { if (o?.mode !== 'mission') set(null); })]; kit.later(() => { for (const f of off) f?.(); }); }
   }
+  // One Charter Place: stands (true), is gone but for its stump (false); or as it leans: fell(which way it goes: x, z; how far, radians; at: its hinge, metres from the middle)
+  charter(stands) { const v = stands ? 1 : 0, T = this.u.uTimber.value; T.set(1, 0, 0, stands ? 1 : 0.7); if (CHARTER_STANDS.value !== v) { CHARTER_STANDS.value = v; this.shade.again(); } }
+  fell(x, z, angle, at) { this.u.uTimber.value.set(x, z, angle, 1); if (at) this.u.uTimberAt.value.set(...at); }
   see(camera, dt) {
     const K = this.K, L = K.chunks, F = this.far, O = this.order, c = camera.position; this.shade.follow(this.kit.lend.sun()); this.u.uAwake.value = this.awake; this.roofs.visible = this.kit.lamps.value > 0.05;
     // which places are in the picture, and how far off (the order hardly changes from frame to frame: sorted by moving each to its place)

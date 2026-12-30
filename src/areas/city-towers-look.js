@@ -26,7 +26,7 @@ void main() {
   vec2 l = vec2(p.x * hw, p.z * hd); vec3 P = vec3(a.x + l.x * cs - l.y * sn, a.z + y, a.y + l.x * sn + l.y * cs), N = vec3(n.x * cs - n.z * sn, n.y, n.x * sn + n.z * cs);
   float wide, u; if (face > 4.5 && face < 5.5) { wide = 3.14159 * (hw + hd); u = uv.x * wide; } else { bool end1 = abs(n.x) > 0.5; wide = end1 ? 2.0 * hd : 2.0 * hw; u = uv.x * wide; }
   if (charter && uTimber.z != 0.0) { vec3 o = P - uTimberAt.xyz; float c1 = cos(uTimber.z), s1 = sin(uTimber.z); vec3 w1 = vec3(uTimber.x, 0.0, uTimber.y); float d1 = dot(o, w1), bend = 1.0; o += w1 * (d1 * (c1 - 1.0) + o.y * s1) + vec3(0.0, o.y * (c1 - 1.0) - d1 * s1, 0.0); P = uTimberAt.xyz + o; d1 = dot(N, w1); N += w1 * (d1 * (c1 - 1.0) + N.y * s1) + vec3(0.0, N.y * (c1 - 1.0) - d1 * s1, 0.0); }
-  if (charter && uTimber.w < 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  if (charter && uTimber.w < 0.9) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   vec2 cell = CELLS[front]; float bays = max(1.0, floor(wide / cell.x + 0.5)), floors = max(1.0, floor(h / cell.y + 0.5)); vGrid = vec4(wide / bays, h / floors, bays, floors); vWall = vec2(u, y); vCell = vec2(u / vGrid.x, y / vGrid.y);
   bool top1 = face > 3.5 && face < 4.5; if (top1) { vWall = (p.xz * 0.5 + 0.5) * vec2(2.0 * hw, 2.0 * hd); vCell = p.xz * 0.5 + 0.5; vGrid = vec4(2.0 * hw, 2.0 * hd, 1.0, 1.0); } if (face > 5.5 && face < 6.5) { vWall = vec2(u, p.y > 0.9 ? 0.0 : length(vec2(hd, min(hd * (kind == 5 ? 0.34 : 0.72), h * 0.5)))); }
   vWhat = vec4(float(front), float(kind), seed, face); vN = N; vTint = vec3(float(t & 255), float((t >> 8) & 255), float((t >> 16) & 255)) / 128.0; vP = P; vFrom = vec3(P.x - uEye.x, P.y - cameraPosition.y, P.z - uEye.z);

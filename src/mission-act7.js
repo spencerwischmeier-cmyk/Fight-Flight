@@ -32,8 +32,7 @@ const DONTWAKE = stub('dont-wake-it', 'Don\'t Wake It', 76, { island: 'The Halo'
 const DontWake = Stub;
 
 // ---- 67 Timber: TOWERS
-const TIMBER = stub('timber', 'Timber', 77, { island: 'One Charter Place', sky: 'leaden', hour: 'Gray noon', kind: 'strike', blurb: 'Seven hundred meters of tower, and it has to fall that way.' });
-const Timber = Stub;
+import { TIMBER, Timber } from './mission-timber.js';
 
 // ---- 68 Candlepower: LAMPS
 const CANDLEPOWER = stub('candlepower', 'Candlepower', 78, { island: 'The Rond', place: 'The dark city', sky: 'candlepower', hour: 'Night, no lights', kind: 'duel', blurb: 'No radar, no lock, no lights. Then somebody finds a flashlight.' });
