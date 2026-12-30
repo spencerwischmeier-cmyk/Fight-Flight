@@ -19,9 +19,10 @@ for (const a of ALL_THIRD) WON[a.id] = a.won;
 export const wonKey = id => (id === 'vt70' ? 'prizeWolfsbane' : `won${id[0].toUpperCase()}${id.slice(1)}`);
 
 // "Shoot down 50 enemy jets": the medal's own words, without what else it brings.
-const COMING = /^act-(\d)-/;          // (`prize: 'act-6-first'`: of an act there is not yet)
+const COMING = /^act-(\d)-/;          // (`prize: 'act-7-first'`: of an act there is not yet)
+const coming = a => COMING.exec(a?.prize ?? '')?.[1] ?? (a?.act && !medalById(a.prize) ? a.act : null);          // (`act: 6`: its mission is named, and the act not open yet)
 export function wonHow(a) {
-  const act = COMING.exec(a?.prize ?? '')?.[1]; if (act) return `Won in act ${inWords(+act)}`;
+  const act = coming(a); if (act) return `Won in act ${inWords(+act)}`;
   const m = medalById(a?.prize);
   if (!m) return 'Win its medal';
   const how = m.id === 'clear-nightwharf' ? 'Sink the Nightwharf' : m.how.split('. ')[0].replace(/\.$/, '').replace(/^Clear the mission /, 'Clear ');
@@ -31,7 +32,7 @@ const SINKS = { 'sub-down': 'long-arms' };      // (a thing there is only one of
 const NONE = { have: 0, need: 0, part: 0, words: 'Not yet', short: 'To win', go: { what: 'fly', words: 'Go and win it' } };
 // { have, need (0: not counted), part (0 to 1), words ("31 of 50"), short ("31/50"), go: { what, id, words } or null }
 export function howFar(a, record, game = {}) {      // (game: { missions, school, store }, any of them missing)
-  const act = COMING.exec(a?.prize ?? '')?.[1]; if (act) return { ...NONE, words: `Act ${inWords(+act)} is on the way`, short: `Act ${act}`, go: null };
+  const act = coming(a); if (act) return { ...NONE, words: `Act ${inWords(+act)} is on the way`, short: `Act ${act}`, go: null };
   const m = medalById(a?.prize);
   if (!m) return NONE;
   const list = game.missions?.list ?? [], can = typeof game.missions?.open === 'function', on = (what, id = null, words = 'Go and win it') => ({ what, id, words });
