@@ -51,7 +51,7 @@ const KIND = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), Q = {}, SIL = { gunRange: 0, flakRange: 0, mslRange: 0 };
 export class WideLoad extends Halcyon {
   constructor(...a) {
-    super(...a); this.hush.off = true; const w = this.was ?? {}; this.hull = w.hull ?? 100; this.sz = w.sz ?? FROM; this.sv = 20; this.leaf = w.leaf ?? 0; this.mast = w.mast ?? 0; this.things = []; this.sunk = w.sunk ?? 0; this.early = w.early ?? 0; this.hits = w.hits ?? 0; this.pins = []; this.film = 0; this.wait = 0; this.k = this.pick({ easy: 0.7, normal: 1, hard: 1.25 }); this.slow = this.pick({ easy: 1.35, normal: 1.1, hard: 0.95 });
+    super(...a); this.hush.off = true; this.good = true; const w = this.was ?? {}; this.hull = w.hull ?? 100; this.sz = w.sz ?? FROM; this.sv = 20; this.leaf = w.leaf ?? 0; this.mast = w.mast ?? 0; this.things = []; this.sunk = w.sunk ?? 0; this.early = w.early ?? 0; this.hits = w.hits ?? 0; this.pins = []; this.film = 0; this.wait = 0; this.k = this.pick({ easy: 0.7, normal: 1, hard: 1.25 }); this.slow = this.pick({ easy: 1.35, normal: 1.1, hard: 0.95 });
   }
   get S() { return this.tell.scenery?.() ?? {}; }
 
@@ -108,8 +108,8 @@ export class WideLoad extends Halcyon {
     }
     if (n === 3) { f.total = 3; f.done = this.things.filter(q => q.kind === 'chain' && q.dead).length; f.complete = this.pt > 2 && !this._left(); return; }
     // tied up: cables, light, noise
-    const left = this.sz - END; f.far = left > 60 ? left : undefined; if (left < 26 && !this.plug) { this.plug = 0.001; this._plugs(); } if (this.plug) { this.plug += dt; const L = this.lights; if (this.plug > 3.4 && !this.on1) { this.on1 = true; this.tell.boom?.(this._ship(_v, 0, -50, 14).clone(), 1, 'plugIn'); L.set('stacks', 1, 4.5, [QUAY - 10, END]); this.S.landing?.live?.(1); } if (this.plug > 4.6 && !this.on2) { this.on2 = true; this.tell.boom?.(P.pos, 0.9, 'lightsOn'); L.set('glasshouse', 1, 6, [1400, -3000]); L.set('oldwater', 1, 9, [-4100, -2600]); L.set('suburbs', 1, 14, [600, -6000]); L.set('ironside', 1, 11, [5500, -1000]); this.once('t79Lights', 9, 0.6, 9); } if (this.plug > 8 && !this.on3) { this.on3 = true; this.tell.boom?.(P.pos, 0.8, 'cityCheers'); this.once('w79Cheer', 6, 2.6, 8); this.once('v79See', 7, 7.5, 9); if (this.S.roofs?.people) this.S.roofs.people.wave = 1; } }
-    f.complete = (this.plug ?? 0) > 13;
+    const left = this.sz - END; f.far = left > 60 ? left : undefined; if (left < 26 && !this.plug) { this.plug = 0.001; this._plugs(); } if (this.plug) { this.plug += dt; const L = this.lights; if (this.plug > 3.4 && !this.on1) { this.on1 = true; this.tell.boom?.(this._ship(_v, 0, -50, 14).clone(), 1, 'plugIn'); L.set('stacks', 1, 4.5, [QUAY - 10, END]); this.S.landing?.live?.(1); } if (this.plug > 4.6 && !this.on2) { this.on2 = true; this.tell.boom?.(P.pos, 0.9, 'lightsOn'); L.set('glasshouse', 1, 6, [1400, -3000]); L.set('oldwater', 1, 9, [-4100, -2600]); L.set('suburbs', 1, 14, [600, -6000]); L.set('ironside', 1, 11, [5500, -1000]); this.once('t79Lights', 9, 0.6, 9); } if (this.plug > 8 && !this.on3) { this.on3 = true; this.tell.boom?.(P.pos, 0.8, 'cityCheers'); this.once('w79Cheer', 6, 2.2, 9); this.once('v79See', 7, 7.4, 10); if (this.S.roofs?.people) this.S.roofs.people.wave = 1; } }
+    f.complete = (this.plug ?? 0) > 20.5;
   }
   // under the Second: sixty-two meters of air, and she's sixty-four tall
   _snaps() {
