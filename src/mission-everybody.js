@@ -205,7 +205,7 @@ export class Everybody extends Charterlands {
   // four seconds that take their time: the engine goes by the lens, ninety meters of bronze let go of each other, and she's through, with nobody on her
   _crash() {
     this.gate9 = 0.001; this.hitT = -1; const B = this.tell.boss?.(); for (const e of this.jets()) this._off9(e, rnd(1), -1); this.share = 0.25; this.facts.far = undefined; this.tell.boom?.(this.world(GATE.x - 40, -1540, 20, _v), 1, 'ironHorse');
-    const eye = this.world(GATE.x - 132, -1512, LEVEL.city + 9, new THREE.Vector3()), to = this.world(GATE.x, -1522, LEVEL.city + 27, new THREE.Vector3()); if (!this.C.player.dead) this.film = B?.glimpse?.({ s: 7.2, eye, at: to, fov: 62 }) ? B.film : null;
+    const eye = this.world(GATE.x - 118, -1529, LEVEL.city + 9, new THREE.Vector3()), to = this.world(GATE.x, -1530, LEVEL.city + 27, new THREE.Vector3()); if (!this.C.player.dead) this.film = B?.glimpse?.({ s: 7.2, eye, at: to, fov: 62 }) ? B.film : null;
   }
   _gate(dt) {
     const was = this.gate9, g = this.gate9 += dt, f = this.facts, T = this.train, at1 = s => was < s && g >= s, B = this.tell.boss?.(); f.total = 0; this._rolls(dt); const c = this.tell.scenery?.()?.charter;

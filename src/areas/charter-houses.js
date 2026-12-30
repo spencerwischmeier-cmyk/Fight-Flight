@@ -147,12 +147,15 @@ function* villages() {
 function* fill() { count = 0; yield* prepare(); yield* capital(); yield* rows(); yield* villages(); }
 export function* housesIn(ground) {
   land = ground; P = new Float32Array(200000 * N); tag = new Uint32Array(200000); n = 0; hits = null; yield* fill(); const P0 = P, tag0 = tag, m = n; P = tag = null; yield;
-  const order = new Float64Array(m); for (let i = 0; i < m; i++) order[i] = tag0[i] * 1048576 + i; order.sort(); yield; const out = new Float32Array(m * N), chunks = []; let c = null, k0 = -1, t0 = -1;
+  // (into order, place by place and shape by shape: counted, not sorted, so that it can stop for breath)
+  const keys = new Set(); for (let i = 0; i < m; i++) { keys.add(tag0[i] >>> 7); if (i % 30000 === 29999) yield; } yield; const list9 = [...keys].sort((p, q) => p - q), id9 = new Map(list9.map((k, i) => [k, i])), many9 = new Uint32Array(list9.length * 128 + 1); yield; const own9 = new Uint32Array(m); yield;
+  for (let i = 0; i < m; i++) { const v = id9.get(tag0[i] >>> 7) * 128 + (tag0[i] & 127); own9[i] = v; many9[v + 1]++; if (i % 20000 === 19999) yield; } yield; for (let i = 1; i < many9.length; i++) { many9[i] += many9[i - 1]; if (i % 90000 === 89999) yield; } yield; const order = new Uint32Array(m); for (let i = 0; i < m; i++) { order[many9[own9[i]]++] = i; if (i % 30000 === 29999) yield; } yield;
+  const out = new Float32Array(m * N); yield; const chunks = []; let c = null, k0 = -1, t0 = -1;
   for (let i = 0; i < m; i++) {
-    const t = Math.floor(order[i] / 1048576), j = order[i] - t * 1048576, key1 = t >> 7, o = i * N, q = j * N; for (let e = 0; e < N; e++) out[o + e] = P0[q + e];
+    const j = order[i], t = tag0[j], key1 = t >>> 7, o = i * N, q = j * N; for (let e = 0; e < N; e++) out[o + e] = P0[q + e];
     if (key1 !== k0) { k0 = key1; t0 = -1; c = { key: key1, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y0: 1e9, y1: 0, runs: [] }; chunks.push(c); } if (t !== t0) { t0 = t; c.runs.push({ shape: t >> 3 & 15, cls: t & 7, from: i, to: i }); } c.runs[c.runs.length - 1].to = i + 1;
     const wd = out[o + 4], r = Math.hypot(wd % 4096, Math.floor(wd / 4096)) * 0.05, x = out[o], z = out[o + 1]; if (x - r < c.x0) c.x0 = x - r; if (x + r > c.x1) c.x1 = x + r; if (z - r < c.z0) c.z0 = z - r; if (z + r > c.z1) c.z1 = z + r; if (out[o + 2] < c.y0) c.y0 = out[o + 2]; if (out[o + 2] + out[o + 3] > c.y1) c.y1 = out[o + 2] + out[o + 3];
-    if (i % 6000 === 5999) yield;
+    if (i % 3500 === 3499) yield;
   }
   for (const q of chunks) { q.x = (q.x0 + q.x1) / 2; q.z = (q.z0 + q.z1) / 2; q.y = (q.y0 + q.y1) / 2; q.r = Math.hypot(q.x1 - q.x0, q.z1 - q.z0, q.y1 - q.y0) / 2; q.flat = Math.hypot(q.x1 - q.x0, q.z1 - q.z0) / 2; } return { P: out, n: m, chunks, blocks: count };
 }
