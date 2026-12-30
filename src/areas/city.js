@@ -8,6 +8,7 @@ import { groundOf } from './city-ground.js';
 import { SKY } from './city-sky.js';
 import { CityLight } from '../city-light.js';
 import { over as housesOver, fly as towers } from './city-solid.js';
+import { over as thingsOver } from './city-works-solid.js';
 /** the city's light, quarter by quarter: `game.scenery.city.lights` */
 export const LIGHTS = new CityLight();
 
@@ -16,7 +17,7 @@ const PARTS = [() => import('./city-quays.js'), () => import('./city-towers.js')
 export const AREA = {
   id: 'city', name: 'Halcyon', size: 40960, cell: 20, range: [-80, 1700],
   height, far, ...groundOf(), uniforms: { ...LIGHTS.uniforms, uCityMap: { value: null }, uCityFar: { value: null }, uCityLamp: { value: 1 }, uCityWet: { value: 0 }, uCityShade: { value: null }, uCityShadeOn: { value: 0 } },
-  over: housesOver, towers,
+  over: (x, z, y) => Math.max(housesOver(x, z, y), thingsOver(x, z, y)), towers,
   sky: SKY, rim: 'land', high: 1700, even: 0.40,
   places: PLACES, base: BASE, ways: [{ kind: 'river', line: RIVER.points }, { kind: 'road', line: [...LOOP.points, LOOP.points[0]].map(p => [p[0], p[1]]) }, ...AVENUES.map(a => ({ kind: 'road', line: [[a.x0, a.z0], [a.x1, a.z1]] }))],
   // (on the radar and the big map: streets pale, blocks grey, parks and hills green)
