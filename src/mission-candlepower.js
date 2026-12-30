@@ -59,7 +59,7 @@ export class Candlepower extends Halcyon {
   // how many lights burn, and how far out from the first of them: where it goes, and in how many seconds
   _light(k, r, secs = 3) { this.kTo = k; this.rTo = r; this.kV = Math.max(1e-6, Math.abs(k - this.kNow) / secs); this.rV = Math.max(1, Math.abs(r - this.rNow) / secs); }
   begin(n) {
-    for (const r of this.men) if (r.e.alive && !r.dead) this.C.remove?.(r.e); this.men.length = 0; this.sent = 0; this.waveT = 0; this.quietT = 0; this.over = 0; this.she = Math.max(this.she, 60); const one = 1.5 / this.lamps.n;
+    for (const r of this.men) if (r.e.alive && !r.dead) this.C.remove?.(r.e); this.men.length = 0; this.sent = 0; this.waveT = 0; this.idle = 0; this.quietT = 0; this.over = 0; this.she = Math.max(this.she, 60); const one = 1.5 / this.lamps.n;
     if (n === 0) { this.kNow = 0; this.rNow = 6000; this._light(0, 6000, 0.1); this.after3(3, () => { this._send(0); this._send(1); }); this.after3(5.5, () => this.once('t78Hello', 7, 0, 9)); this.after3(14, () => this.once('w78Dark', 6, 0, 7));
       this.after3(this.pick({ easy: 17, normal: 21, hard: 25 }), () => { this._light(one, 6000, 0.1); this.tell.boom?.(this.C.player.pos, 0.5, 'beamOn'); this.once('w78Roof', 9, 1.2, 7); this.tell.toast('Somebody\'s got a flashlight', 'good'); this.first1 = true; this.after3(6, () => this._light(4.5 / this.lamps.n, 6000, 2)); this.after3(10, () => { this._light(0.012, 6000, 5); this.once('t78Light', 8, 0, 9); }); }); }
     if (n === 1) { this.kNow = Math.max(this.kNow, 0.012); this.rNow = 6000; this._light(0.05, 6000, 8); this.after3(26, () => this.once('t78Hot', 5, 0, 8)); this.after3(45, () => this.once('b78Cute', 6, 0, 8)); }
