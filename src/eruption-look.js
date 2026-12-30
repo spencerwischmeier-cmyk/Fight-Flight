@@ -132,7 +132,7 @@ vec3 hotAs(float k, float fireK) { return mix(vec3(1.6, 0.10, 0.015), vec3(11.0,
 const PATH_GLSL = /* glsl */`
 uniform vec4 uPath[${PATH}]; uniform vec2 uGap[${GAPS}]; uniform vec4 uWall;      // x, y, z of its points and metres along; the gaps (metres along, half the width); how high, how it stands (0 to 1), how long, seed
 vec3 along1(float s, out vec2 dir) { int i = 1; for (int k = 1; k < ${PATH - 1}; k++) if (s > uPath[k].w) i = k + 1; vec4 a = uPath[i - 1], b = uPath[i]; dir = normalize(b.xz - a.xz + 1e-4); return mix(a.xyz, b.xyz, clamp((s - a.w) / max(b.w - a.w, 1.0), 0.0, 1.0)); }
-float wallAt(float s) { float h = uWall.y; for (int k = 0; k < ${GAPS}; k++) if (uGap[k].y > 0.0) h *= smoothstep(uGap[k].y * 0.82, uGap[k].y * 1.12, abs(s - uGap[k].x)); return h * smoothstep(0.0, 60.0, s) * smoothstep(0.0, 60.0, uWall.z - s); }`;
+float wallAt(float s) { float h = uWall.y; for (int k = 0; k < ${GAPS}; k++) if (uGap[k].y > 0.0) h *= smoothstep(uGap[k].y * 0.80, uGap[k].y * 1.24, abs(s - uGap[k].x)); return h * smoothstep(0.0, 60.0, s) * smoothstep(0.0, 60.0, uWall.z - s); }`;
 const CLOT_VERT = /* glsl */`
 attribute vec4 aSeed; uniform float uNow, uHazeB; uniform vec4 uFount[${FOUNT}], uHow[${FOUNT}]; uniform vec2 uShare;      // a fountain's place and height; its breadth, strength, when it began, when it ends; how many lumps fly on fountains, how many fountains
 varying vec2 vAt; varying float vHot, vDist, vFade; varying vec3 vLeft;
@@ -171,10 +171,10 @@ const WALL_FRAG = /* glsl */`
 uniform sampler2D uBoil; uniform vec3 uHaze; uniform float uFireK, uNow; varying vec4 vAt; varying float vDist, vLay; varying vec3 vLeft;
 ${FAR_PARS}${HOT_GLSL}
 void main() {
-  if (vAt.z < 0.03) discard; float up = vAt.y * vAt.w, y = max(vAt.y - 0.28, 0.0) / 0.72, near8 = smoothstep(1500.0, 500.0, vDist);      // (three sheets, one behind the other. The lowest quarter of it stands down in the crack, where nobody sees it: what looks over the edge is still its foot, whole and white; the tongues begin above that)
+  if (vAt.z < 0.01) discard; float up = vAt.y * vAt.w, y = max(vAt.y - 0.28, 0.0) / 0.72, near8 = smoothstep(1500.0, 500.0, vDist);      // (three sheets, one behind the other. The lowest quarter of it stands down in the crack, where nobody sees it: what looks over the edge is still its foot, whole and white; the tongues begin above that)
   vec4 a1 = texture2D(uBoil, vec2(vAt.x / 230.0 + vLay * 0.37, up / 520.0 - uNow * 0.17)), b1 = texture2D(uBoil, vec2(vAt.x / 88.0 + 0.4 + vLay * 0.61 + (a1.b - 0.5) * 0.30, up / 215.0 - uNow * 0.40)), c1 = near8 > 0.0 ? texture2D(uBoil, vec2(vAt.x / 31.0 + vLay * 0.23 + (b1.b - 0.5) * 0.35, up / 83.0 - uNow * 0.85)) : vec4(0.5);
-  float n = a1.a * 0.50 + b1.a * 0.50, tall = texture2D(uBoil, vec2(vAt.x / 1700.0 + 0.2 + vLay * 0.09, uNow * 0.006)).a, top = (0.42 + 0.80 * n) * (0.74 + 0.70 * tall) * (1.0 - 0.26 * abs(vLay)), q = y / max(top, 0.05), foot = 1.0 - smoothstep(0.05, 0.60, q);
-  float k = clamp((1.0 - q) * 0.92 + ((b1.b - 0.5) * 1.15 + (n - 0.5) * 0.70 + near8 * (c1.b - 0.5) * 0.85) * (1.0 - 0.50 * foot) + 0.08 * foot, 0.0, 1.0), a = smoothstep(top, top - 0.45, y) * smoothstep(0.03, 0.25, vAt.z); a *= mix(smoothstep(0.02, 0.42, k), 1.0, 0.85 * foot); if (a < 0.01) discard;
+  float n = a1.a * 0.50 + b1.a * 0.50, tall = texture2D(uBoil, vec2(vAt.x / 1700.0 + 0.2 + vLay * 0.09, uNow * 0.006)).a, top = (0.42 + 0.80 * n) * (0.74 + 0.70 * tall) * (1.0 - 0.26 * abs(vLay)) * mix(0.30, 1.0, smoothstep(0.10, 0.95, vAt.z + 0.7 * (b1.b - 0.5))), q = y / max(top, 0.05), foot = 1.0 - smoothstep(0.05, 0.60, q);
+  float k = clamp((1.0 - q) * 0.92 + ((b1.b - 0.5) * 1.15 + (n - 0.5) * 0.70 + near8 * (c1.b - 0.5) * 0.85) * (1.0 - 0.50 * foot) + 0.08 * foot, 0.0, 1.0), a = smoothstep(top, top - 0.45, y) * smoothstep(0.05, 0.30, vAt.z + 0.55 * (b1.b - 0.5) + 0.35 * (a1.b - 0.5));      /* (beside a gap the tongues are low and ragged: it isn't cut out with a knife) */  a *= mix(smoothstep(0.02, 0.42, k), 1.0, 0.85 * foot); if (a < 0.01) discard;
   vec3 c = hotAs(0.22 + 0.80 * k * k, uFireK) * (0.60 + 0.75 * k); gl_FragColor = vec4((c * vLeft + uHaze * (1.0 - vLeft)) * a, a * 0.90) * (1.0 - cloudInFront(vDist));
 }`;
 
