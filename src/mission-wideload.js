@@ -45,7 +45,7 @@ export const WIDELOAD = {
 
 // what comes at her: how much of her it costs, how much it takes, how far off it can be hit, its picture, its word
 const KIND = {
-  barge: { cost: 24, hp: 120, boat: 'firebarge', word: 'Barge', score: 350, size: 34 }, chain: { cost: 26, hp: 170, boat: 'firebarge', word: 'Barge', score: 450, size: 34 }, mine: { cost: 13, hp: 26, boat: null, word: 'Mine', score: 200, size: 22 },
+  barge: { cost: 24, hp: 120, boat: 'firebarge', word: 'Barge', score: 350, size: 34 }, chain: { cost: 26, hp: 170, boat: 'firebarge', word: 'Chain', score: 450, size: 34 }, mine: { cost: 13, hp: 26, boat: null, word: 'Mine', score: 200, size: 22 },
   raider: { cost: 14, hp: 70, boat: 'raider', word: 'Boat', score: 300, size: 24, gun: { gunRange: 1300, gunHit: 2, gunSpread: 0.045, flakRange: 0 } },
 };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), Q = {}, SIL = { gunRange: 0, flakRange: 0, mslRange: 0 };
@@ -108,7 +108,7 @@ export class WideLoad extends Halcyon {
     }
     if (n === 3) { f.total = 3; f.done = this.things.filter(q => q.kind === 'chain' && q.dead).length; f.complete = this.pt > 2 && !this._left(); return; }
     // tied up: cables, light, noise
-    const left = this.sz - END; f.far = left > 60 ? left : undefined; if (left < 26 && !this.plug) { this.plug = 0.001; this._plugs(); } if (this.plug) { this.plug += dt; const L = this.lights; if (this.plug > 3.4 && !this.on1) { this.on1 = true; this.tell.boom?.(this._ship(_v, 0, -50, 14).clone(), 1, 'plugIn'); L.set('stacks', 1, 4.5, [QUAY - 10, END]); this.S.landing?.live?.(1); } if (this.plug > 4.6 && !this.on2) { this.on2 = true; this.tell.boom?.(P.pos, 0.9, 'lightsOn'); L.set('glasshouse', 1, 6, [1400, -3000]); L.set('oldwater', 1, 9, [-4100, -2600]); L.set('suburbs', 1, 14, [600, -6000]); L.set('ironside', 1, 11, [5500, -1000]); this.once('t79Lights', 9, 0.6, 9); } if (this.plug > 8 && !this.on3) { this.on3 = true; this.tell.boom?.(P.pos, 0.8, 'cityCheers'); this.once('w79Cheer', 6, 2.2, 9); this.once('v79See', 7, 7.4, 10); if (this.S.roofs?.people) this.S.roofs.people.wave = 1; } }
+    const left = this.sz - END; f.far = left > 60 ? left : undefined; if (left < 26 && !this.plug) { this.plug = 0.001; this._plugs(); } if (this.plug) { this.plug += dt; const L = this.lights; L.least = 0.9 * smooth(4.4, 7.5, this.plug); if (this.plug > 3.4 && !this.on1) { this.on1 = true; this.tell.boom?.(this._ship(_v, 0, -50, 14).clone(), 1, 'plugIn'); L.set('stacks', 1, 4.5, [QUAY - 10, END]); this.S.landing?.live?.(1); } if (this.plug > 4.6 && !this.on2) { this.on2 = true; this.tell.boom?.(P.pos, 0.9, 'lightsOn'); L.set('glasshouse', 1, 6, [1400, -3000]); L.set('oldwater', 1, 9, [-4100, -2600]); L.set('suburbs', 1, 14, [600, -6000]); L.set('ironside', 1, 11, [5500, -1000]); this.once('t79Lights', 9, 0.6, 9); } if (this.plug > 8 && !this.on3) { this.on3 = true; this.tell.boom?.(P.pos, 0.8, 'cityCheers'); this.once('w79Cheer', 6, 2.2, 9); this.once('v79See', 7, 7.4, 10); if (this.S.roofs?.people) this.S.roofs.people.wave = 1; } }
     f.complete = (this.plug ?? 0) > 20.5;
   }
   // under the Second: sixty-two meters of air, and she's sixty-four tall
@@ -126,7 +126,7 @@ export class WideLoad extends Halcyon {
   // set down again well over her, looking up the river
   again() { if (this.phase < 0) return false; this._ship(_v, -700, 0, 0); this.tell.setOff(_v.x, 420, _v.z, 0, -1); return true; }
   points(put, n) {
-    this.said = this.said ?? {}; const L = this.things.filter(T => !T.dead).sort((a, b) => (a.left ?? 99) - (b.left ?? 99)); for (const T of L.slice(0, 4)) { const p = this.world(T.x, T.z, 0, _w), name = `${T.kind}${this.things.indexOf(T)}`; this.said[name] = (T.left ?? 99) < 90 ? `${T.K.word} ${Math.ceil(T.left)} s`.toUpperCase() : T.K.word.toUpperCase(); put(p.x, 26, p.z, name); }
+    this.said = this.said ?? {}; let chain = false; const L = this.things.filter(T => !T.dead && (T.kind !== 'chain' || !chain && (chain = true))).sort((a, b) => (a.left ?? 99) - (b.left ?? 99)); for (const T of L.slice(0, 4)) { const p = this.world(T.x, T.z, 0, _w), name = `${T.kind}${this.things.indexOf(T)}`; this.said[name] = (T.left ?? 99) < 90 ? `${T.K.word} ${Math.ceil(T.left)} s`.toUpperCase() : T.K.word.toUpperCase(); put(p.x, 26, p.z, name); }
     if (n === 1) for (const [i, r] of this.pins.entries()) if (!r.dead) { this.said[`pin${i}`] = 'PIN'; put(r.e.pos.x, 24, r.e.pos.z, `pin${i}`); } if (n === 4 || !L.length && n !== 1) { this.said.Morrow = 'MORROW'; const p = this._ship(_w, 0, 26, 0); put(p.x, 74, p.z, 'Morrow'); }
   }
   mark(marks, pool, phase) { const r = super.mark(marks, pool, phase); for (const k of marks) k.word = this.said?.[k.name] ?? null; return r; }
@@ -139,6 +139,6 @@ export class WideLoad extends Halcyon {
   mercy() { return []; }
   keep() { return { ...super.keep(), hull: Math.max(this.hull, 45), sz: this.sz, leaf: this.leaf > 0.5 ? 1 : 0, mast: this.mast >= 0.5 ? 1 : 0, sunk: this.sunk, early: this.early, hits: this.hits }; }
   tellTest() { return `ship z ${Math.round(this.sz)} v ${this.sv.toFixed(1)} hull ${Math.round(this.hull)} leaf ${this.leaf.toFixed(2)} mast ${this.mast.toFixed(2)} ${this.things.filter(T => !T.dead).map(T => `${T.kind}${Math.round(T.left ?? 0)}s/${Math.round(T.r.e.hp)}`).join(' ')}${this.plug ? ' plug ' + this.plug.toFixed(1) : ''}`; }
-  release() { super.release(); this.over9 = true; this.cab?.gone(); this.cab = null; MAST_DOWN.value = 0; for (const T of this.things) if (T.b) this.S.boats?.drop?.(T.b); this.things.length = 0; this.S.boats?.own?.(true); for (const p of this.S.bridges?.pins ?? []) p.gone = false; if (this.S.bridges?.open) this.S.bridges.open(0, 0); setLeaves(0); this.S.landing?.live?.(0); if (this.S.roofs?.people) this.S.roofs.people.wave = 0.35; }
+  release() { this.lights.least = 0; super.release(); this.over9 = true; this.cab?.gone(); this.cab = null; MAST_DOWN.value = 0; for (const T of this.things) if (T.b) this.S.boats?.drop?.(T.b); this.things.length = 0; this.S.boats?.own?.(true); for (const p of this.S.bridges?.pins ?? []) p.gone = false; if (this.S.bridges?.open) this.S.bridges.open(0, 0); setLeaves(0); this.S.landing?.live?.(0); if (this.S.roofs?.people) this.S.roofs.people.wave = 0.35; }
 }
 
