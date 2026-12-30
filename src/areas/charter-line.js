@@ -1,7 +1,7 @@
 // The Line from inside (act 8, Overtime): 1,800 m of hall with a floor of half-built fighters that moves, columns and ribs, lamps in three rows, five stations of drop hammers and furnaces, cranes with wings and hulls on their hooks, welding light, daylight that falls
 // through the roof in bars, a wall of light at each end and before it the master clock. Where everything is and how it moves: charter-line-solid.js (plain numbers; a mission in Node flies the same hall). One material for all of it, with a sum of its own for the light.
 //   game.scenery.line8 { hall, clock(i, k) (0 it hangs and runs, 1 it's broken and falls), belt (metres a second), lit (0 to 1: the lamps), way(slot or null) }
-import { LINE1, LANES, STATIONS, HAMMERS, FURNACES, CRANES1, CLOCKS, HEAD, WIDE, THICK, hall, tick, rest, under1, TOP } from './charter-line-solid.js';
+import { wayIn, LINE1, LANES, STATIONS, HAMMERS, FURNACES, CRANES1, CLOCKS, HEAD, WIDE, THICK, hall, tick, rest, under1, TOP } from './charter-line-solid.js';
 import { buildEnemyShape } from '../enemy-shapes.js';
 import { castBig } from '../moment.js';
 import { game } from '../game.js';
@@ -122,5 +122,6 @@ export function* build(kit, W) {
     const Q = me.slot; if (Q) { const w = 19.5, h = 15.5, k = Q.k ?? 1, col = Q.sure ? [0.35, 1.9, 0.75] : [0.28, 1.3, 0.62], s = Q.s - (Q.way ?? 1) * 9, K = 0.499 * k; for (const q of [-1, 1]) { put(s, Q.h + q * h, Q.v, -w, ...col, K); put(s, Q.h, Q.v + q * w, -h, ...col, 1 + K); } }
     cg.instanceCount = n; cAt.needsUpdate = cLit.needsUpdate = true;
   });
-  kit.later(() => { out(); mirror(0); rest(); hall.inside = false; hall.deep = 0; heard.line = 0; }); void TOP; void hypot;
+  kit.scenery.cave ??= { ahead: (p, f) => hall.inside || wayIn(wrap(p.x - MID), p.y, wrap(p.z - MID), f) !== 0, clear: (x, y, z) => { const u = wrap(x - MID) - LINE1.x0, v = wrap(z - MID) - LINE1.z, h = y - LINE1.y; return u > 0 && u < L && abs(v) < H && h > 0 && h < TOP; }, get inside() { return hall.inside; }, get s() { return hall.s; }, get deep() { return hall.deep; }, bore: hall };
+  kit.later(() => { out(); mirror(0); rest(); hall.inside = false; hall.deep = 0; heard.line = 0; }); void hypot;
 }

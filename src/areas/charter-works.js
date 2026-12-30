@@ -5,6 +5,7 @@ import { shapes, mul, TAU, STEELY, PLAIN, PANEL, STEEL, ROOMS, SHINES, CONCRETE,
 import { HALLS, CHIMNEYS, COOLERS, HOLDERS, HEAPS, TANKS, POWER, WALL, GATES, LINE_OUT, CONVEYORS, CRANES2, LEVEL as Y, dice } from './charter-works-plan.js';
 import { Movers } from '../peaks-moving.js';
 import { nearby } from './fire-kit.js';
+import { people } from '../delta-people.js';
 export const PHOTO = 41, BRICKS = 42, SHELL = 44, SKYLIGHT = 45, BRICK8 = [0.200, 0.086, 0.054], DARKBRICK = [0.128, 0.070, 0.052], ROOFING = [0.105, 0.094, 0.090], RUSTY = [0.190, 0.082, 0.044], OILGREEN = [0.060, 0.092, 0.078], SOOTY = [0.060, 0.055, 0.052], OCHER = [0.42, 0.24, 0.040];
 /** a wall of the photograph from [u0, v0] to [u1, v1], y0 to y1 (its foot goes down to `low`): whole windows, whole floors */
 export function front(T, u0, v0, u1, v1, y0, y1, seed, tint = [1, 1, 1], { bay = 8, floor = 8, low = 0, out = [0, 0] } = {}) {
@@ -79,6 +80,8 @@ export function* alive(W) {
   for (let k = 0; k < 8; k++) { M.shape(k, T => { T.box(6.4, 0, 0, 12.6, 12.6, 0.6, OILGREEN, STEELY, 0, IRON); for (const y of [2, 6.3, 10.6]) T.box(6.4, 0, y, y + 0.8, 12.6, 0.95, mul(OILGREEN, 0.6), STEELY, 0, null); for (const u of [3.2, 9.6]) T.box(u, 0, 0, 12.6, 0.6, 0.95, mul(OILGREEN, 0.6), STEELY, 0, null); }); yield; } yield* M.done(); nearby(kit, M, 5200);
   const set = g => { const a = Math.atan2(g.dz, g.dx) - Math.PI / 2, c = Math.cos(a), s = Math.sin(a); for (const [j, e] of [[0, -1], [1, 1]]) { const u = e * 12.7, x = g.x + u * c, z = g.z + u * s, base = e < 0 ? a : a + Math.PI; M.put(g.i * 2 + j, x, Y, z, base + e * -1.75 * g.k, 0, 0); } };
   for (const g of O.gates) set(g); let first = 40; if (kit.land.u) kit.each((camera, time, dt) => { for (const g of O.gates) { if (first > 0 || Math.abs(g.to - g.k) > 1e-3) { g.k += Math.max(-dt * 0.4, Math.min(dt * 0.55, g.to - g.k)); set(g); } } if (first > 0) first--; }); kit.later(() => { delete real.overtime; });
+  // the shift: who streams out as a gate opens (g.people.go 1), out along the wall and, from the South Gate, to the pub
+  if (kit.land.u) for (const g of O.gates) { const r = dice(90 + g.i), men = [], px = -g.dz, pz = g.dx; for (let i = 0; i < 90; i++) { const back = 14 + 90 * r(), side = (r() - 0.5) * 46; men.push({ x: g.x - g.dx * back + px * side, y: Y + 0.1, z: g.z - g.dz * back + pz * side, to: null, col: [[0.10, 0.12, 0.20], [0.16, 0.13, 0.09], [0.08, 0.08, 0.09], [0.20, 0.08, 0.05]][i & 3] }); } g.people = people(kit, `The shift at the ${g.name}`, men, { see: 2000, gate: { x: g.x, y: Y + 0.1, z: g.z }, end: { x: g.x + g.dx * 70, y: Y + 0.1, z: g.z + g.dz * 70 }, takes: 26 }); if (g.people) { g.people.go = 0; g.people.share = 1; } yield; }
   // the smoke of the chimneys leans; the coolers' steam is broad and slow
   if (kit.fires) { const puff = (o, steam) => { kit.fires.hang(o); const f = kit.fires.still.at(-1); f.thick0 = f.thick; f.steam = steam; O.puffs.push(f); }; for (const [i, c] of CHIMNEYS.entries()) if (i % 5 !== 3) puff({ x: c.x, z: c.z, y: Y + c.high, kind: i % 3 === 1 ? 2 : 3, long: c.great ? 560 : 380, foot: c.r1 * 0.9, wide: c.great ? 86 : 60, thick: 0.72, see: 22000, own: (i * 0.618) % 1 }, false); for (const [i, c] of COOLERS.entries()) puff({ x: c.x, z: c.z, y: Y + c.high - 8, kind: 1, long: 470, foot: 30, wide: 120, thick: 0.85, see: 24000, own: 0.13 + i * 0.23 }, true); }
 }

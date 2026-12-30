@@ -13,8 +13,7 @@ const FRONTDOOR = stub('front-door', 'Front Door', 81, { island: 'The First Fenc
 const FrontDoor = Stub;
 
 // ---- 72 Overtime: WORKS
-const OVERTIME = stub('overtime', 'Overtime', 82, { island: 'Overtime', sky: 'grindstone', hour: 'Gray noon', kind: 'strike', blurb: 'The shift\'s been in there for thirty hours. Somebody should clock them out.', from: [-13000, -9000] });
-const Overtime = Stub;
+import { OVERTIME, Overtime } from './mission-overtime.js';
 
 // ---- 73 Junk Mail: LAND
 const JUNKMAIL = stub('junk-mail', 'Junk Mail', 83, { island: 'Upper Debt', place: 'The Columns', sky: 'breezy', hour: 'A windy afternoon', kind: 'low run', blurb: 'One page, four towns, and a lot of wind.' });
