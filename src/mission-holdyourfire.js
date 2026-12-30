@@ -71,7 +71,8 @@ export class HoldFire extends Charterlands {
     let bad = '', cost = 0; if (on) { if ((F?.speed ?? 140) > 200) { bad = 'fast'; cost = 9; } if (up > 175 || up < 34) { bad = 'high'; cost = Math.max(cost, up > 500 ? 14 : 7); } if (off > 340) { bad = 'off'; cost = Math.max(cost, off > 800 ? 16 : 8); } if (turned > 38) { bad = 'away'; cost = Math.max(cost, turned > 80 ? 18 : 10); } }
     const shot = Math.max(0, (this.ammo ?? P.ammo) - P.ammo) || (C.missiles?.some?.(m => m.mine && m.alive && !this.seenM?.has(m)) ? 1 : 0); this.ammo = P.ammo; if (shot) { this.seenM ??= new Set(); for (const m of C.missiles) if (m.mine && m.alive) this.seenM.add(m); }
     if (s > -2300) { if (shot) { this._shake(40 * k); this.shotT = this.t; } else if (C.firing) { this._shake(26 * k * dt * 2); if (!(this.t - (this.gunSaid ?? -9) < 4)) { this.gunSaid = this.t; } this.shotT = this.t; } }
-    if (this.t - (this.shotT ?? -9) < 1.2) bad = 'shot'; if (cost) this._shake(cost * k * dt); else if (bad !== 'shot') this.trust = Math.min(100, this.trust + 2.2 * dt); this.bad = bad;
+    if (this.t - (this.shotT ?? -9) < 1.2) bad = 'shot'; this.badFor = cost ? Math.min(6, (this.badFor ?? 0) + dt) : Math.max(0, (this.badFor ?? 0) - 2 * dt);          // (a slip costs little: it's staying wrong that costs; and the first mile is for finding out how)
+    if (cost) this._shake(cost * k * dt * Math.min(1, 0.3 + this.badFor / 6) * (s < MILE * 0.7 ? 0.55 : 1)); else if (bad !== 'shot') this.trust = Math.min(100, this.trust + 2.2 * dt); this.bad = bad;
     if (bad) this._warn(bad);
     // a voice that counts, and what else there is on the way
     if (this.trust > 0) {
