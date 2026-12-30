@@ -21,7 +21,7 @@ export const SKY = {
     water: [0.004, 0.030, 0.052], glint: 0.6, sea: [0.8, 0], trails: 0.9, ice: 0.5, flakes: 0.7, veil: [0.58, 0.82, 0.46, 0.90], veilK: 0.30, veilTint: [1, 1, 1], cloudSun: 0.95, cloudAmb: 0.95, lamps: 0.2,
     cloud: { ...HEAPS, thick: [0.03, 0.13], bare: 0.09 } },
   // 53: no moon to speak of. What light there is comes up out of the ground: the haze over the island is red, the smoke has a red belly, and where there's no smoke there are stars
-  burnlight: { el: 34, az: 200, E0: 1.25, mie: 1.2, ms: 1.6, dust: 0, sat: 0.9, tint: [1.55, 1.28, 1.55], sunTint: [0.95, 0.82, 0.78], disc: 9, discSize: [0.0105, 0.0125], stars: 0.95, air: 1.5, landSun: 3.2, landAmb: 25, env: 5.0, caps: NONE, under: [0, 0, 0],
+  burnlight: { el: 34, az: 200, E0: 1.25, mie: 1.2, ms: 1.6, dust: 0, sat: 0.9, tint: [1.55, 1.28, 1.55], sunTint: [0.95, 0.82, 0.78], disc: 9, discSize: [0.0105, 0.0125], stars: 0.45, air: 1.0, landSun: 3.2, landAmb: 19, env: 5.0, caps: NONE, under: [0, 0, 0],
     water: [0.016, 0.014, 0.018], glint: 0.7, sea: [0.6, 0], trails: 0.3, ice: 0, veil: [0.46, 0.74, 0.36, 0.84], veilK: 0.42, veilTint: [1.30, 0.86, 0.74], cloudSun: 1.0, cloudAmb: 1.5, lamps: 1,
     gap: { dark: 0.95, light: 2.2, over: 0.95, haze: 0.60, top: 7, torn: 0.2, wide: [190, 220], pale: [1.80, 0.62, 0.32], deep: [1.0, 0.97, 1.03] },
     cloud: { kind: 'few', lift: 200, dense: 0.9, fill: 0.1, billow: 0.9, from: 0.45, to: 0.9, family: 0.6 } },
