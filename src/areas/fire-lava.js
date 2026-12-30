@@ -62,7 +62,7 @@ export const lava = { at: hotAt, hot: (x, z) => hotAt(x - MID - 65536 * Math.rou
 export function* build(kit) {
   const T = kit.THREE, data = new Uint8Array(W * D * 4); for (let i = 0; i < data.length; i += 4) data[i + 1] = data[i + 2] = 128; yield;
   // (only where fire is: line by line, and the lakes)
-  const fill = function* ([a, b, c, e]) { let n = 0; for (let j = c; j <= e; j++) { for (let i = a; i <= b; i++) put(data, i, j); n += b - a; if (n > 5000) { n = 0; yield; } } };
+  const done = new Uint8Array(W * D); let n = 0; const fill = function* ([a, b, c, e]) { for (let j = c; j <= e; j++) { for (let i = a, o = j * W + a; i <= b; i++, o++) if (!done[o]) { done[o] = 1; put(data, i, j); n++; } if (n > 1300) { n = 0; yield; } } };      // (each point once, a millisecond or two at a time)
   for (const L of ALL) for (let i = 1; i < L.line.length; i++) yield* fill(boxOf([L.line[i - 1], L.line[i]])); yield* fill(boxOf([[SMOKE.x, SMOKE.z, SMOKE.lake]])); yield* fill(boxOf([[HEARTH.x, HEARTH.z, HEARTH.ring[1]]])); yield* fill(boxOf([[KETTLE.x, KETTLE.z, KETTLE.r]]));
   const t = kit.use(new T.DataTexture(data, W, D, T.RGBAFormat)); t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; t.name = 'where the lava runs'; uniforms.uFire.value = t; const R = kit.land.lend.renderer; R.initTexture?.(t); yield;
   uniforms.uFireAt.value = new T.Vector4(X0, Z0, 1 / (W * CELL), 1 / (D * CELL));

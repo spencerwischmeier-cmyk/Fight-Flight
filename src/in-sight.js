@@ -17,6 +17,7 @@ export const LEAST = 0.2;
 // after what lies behind it, in the order it was made; `nor`: the corners' normals; `glows(corner)`: it shines, and is seen from further than it is wide; `bone(corner)`: the row it moves with, a place for each unless it is all one (`whole`);
 // `loose(corner)`: it goes about by itself, one place that is always drawn; `thin(corner)`: a wire that the shader keeps a point wide; `shade(corner)`: how much light it gets, a whole number
 // `rough`: the list is made that many times more, each with everything stout drawn from fewer corners, none of them further from its place than so many metres
+// `drop`: and what is narrower than that share of such a size is left out of that list
 // (`idx` grows then, so it has to be a plain list). Gives the places: { x, y, z, r, bone, from, upto: how far the list goes for each class, rough: [[metres, from, upto], ...] }
 // Numbers for foursomes of whole numbers, the same for the same ones: 0, 1, 2 ... in the order they are first asked for
 // (their two lists are given back and used again: three pairs of them for every hut on the airfield kept the tidying of memory busy)
@@ -29,7 +30,7 @@ class Ids {
     for (;;) { const s = this.slot[i]; if (s < 0) { const o = this.n * 4; K[o] = a; K[o + 1] = b; K[o + 2] = c; K[o + 3] = d; this.slot[i] = this.n; return this.n++; } const o = s * 4; if (K[o] === a && K[o + 1] === b && K[o + 2] === c && K[o + 3] === d) return s; i = i + 1 & this.mask; }
   }
 }
-export function* tidying(pos, idx, from, to, { cell = 60, nor, clear, glows, bone, whole = false, loose, thin, tint, shade, rough = [], floor = -1 / 0 } = {}) {
+export function* tidying(pos, idx, from, to, { cell = 60, nor, clear, glows, bone, whole = false, loose, thin, tint, shade, rough = [], drop = 0, floor = -1 / 0 } = {}) {
   const many = (to - from) / 3; if (many < 1) return [];
   let least = 1 / 0, most = -1; for (let i = from; i < to; i++) { const c = idx[i]; if (c < least) least = c; if (c > most) most = c; }
   const n = most - least + 1, up = new Int32Array(n), find = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; }, join = (a, b) => { a = find(a); b = find(b); if (a !== b) up[a > b ? a : b] = a > b ? b : a; };
@@ -72,20 +73,20 @@ export function* tidying(pos, idx, from, to, { cell = 60, nor, clear, glows, bon
     if (at === idx.length) for (let i = 0; i < out.length; i++) idx.push(out[i]); else for (let i = 0; i < out.length; i++) idx[at + i] = out[i];
     return all.map((p, i) => [at + (i ? ends[i * KINDS - 1] : 0) * 3, Array.from({ length: KINDS }, (_, k) => at + ends[i * KINDS + k] * 3)]);
   };
-  const first = lay(was, mine, from), more = []; for (let i = 0; i < rough.length; i++) { yield; const [T, bitOf] = yield* roughly(pos, nor, tint, was, mine, list, rough.slice(0, i + 1), [x0, y0, z0], bone, shade); more.push([rough[i], lay(T, bitOf, idx.length)]); }
+  const first = lay(was, mine, from), more = []; for (let i = 0; i < rough.length; i++) { yield; const [T, bitOf] = yield* roughly(pos, nor, tint, was, mine, list, rough.slice(0, i + 1), [x0, y0, z0], bone, shade, drop * rough[i]); yield; more.push([rough[i], lay(T, bitOf, idx.length)]); }
   return all.map((p, i) => ({ x: (p.lx + p.hx) / 2, y: (p.ly + p.hy) / 2, z: (p.lz + p.hz) / 2, r: Math.hypot(p.hx - p.lx, p.hy - p.ly, p.hz - p.lz) / 2 + (p.loose ? 1e9 : 0.5), bone: p.bone, ...(p.hy < floor ? { box: [p.lx, p.ly, p.lz, p.hx, p.hy, p.hz] } : {}), from: first[i][0], upto: first[i][1], rough: more.map(([g, L]) => [g, ...L[i]]) }));
 }
 // (all at once; tidying() stops for breath, for whoever makes things a piece a frame)
 export const tidy = (...a) => { const it = tidying(...a); let q = it.next(); while (!q.done) q = it.next(); return q.value; };
 // The triangles from fewer corners: of all that lie in one box of so many metres (the largest of `sizes` that it is stouter than) one stands for the rest (one for each way they look and each colour), and what has no surface left goes.
 // Only what is stout: a rail thinner than the box would be gone altogether. It stays as it is until it is too thin to be seen.
-function* roughly(pos, nor, tint, was, mine, list, sizes, [x0, y0, z0], bone, shade) {
+function* roughly(pos, nor, tint, was, mine, list, sizes, [x0, y0, z0], bone, shade, least1 = 0) {
   let least = 1 / 0, most = 0; for (const c of was) { if (c < least) least = c; if (c > most) most = c; }
   const n = most - least + 1, boxes = new Ids(n), box = new Int32Array(n).fill(-1), best = [], near = [], T = [], bitOf = [];
   const sizeOf = list.map(q => { let k = -1; if (!q.last && !q.loose && !q.wire) while (k + 1 < sizes.length && q.w > 1.2 * sizes[k + 1]) k++; return k; });
   // the box each corner lies in, and of each box the corner nearest its middle
   for (let t = 0; t < mine.length; t++) {
-    const k = sizeOf[mine[t]]; if (k < 0) continue; const g = sizes[k];
+    if ((t & 2047) === 2047) yield; const k = sizeOf[mine[t]]; if (k < 0) continue; const g = sizes[k];
     for (let j = 0; j < 3; j++) {
       const c = was[t * 3 + j], i = c - least; if (box[i] >= 0) continue;
       const x = (pos[c * 3] - x0) / g, y = (pos[c * 3 + 1] - y0) / g, z = (pos[c * 3 + 2] - z0) / g, X = Math.round(x), Y = Math.round(y), Z = Math.round(z), d = (x - X) * (x - X) + (y - Y) * (y - Y) + (z - Z) * (z - Z), o = boxes.of(X, Y, Z, k + 4 * (bone ? bone(c) : 0));
@@ -97,10 +98,10 @@ function* roughly(pos, nor, tint, was, mine, list, sizes, [x0, y0, z0], bone, sh
   // (its colour and its slope to the last shade, which costs nothing, for the faces are as few either way: two slabs of a shelter's vault that lean by some degrees met in one corner, and through a long lens its wall was one pale sheet)
   const kindOf = c => Math.round(nor[c * 3] * 24) + 24 + 49 * (Math.round(nor[c * 3 + 1] * 24) + 24 + 49 * (Math.round(nor[c * 3 + 2] * 24) + 24 + 49 * Math.min(8000, Math.round(tint[c * 4 + 3] * 20 + 200)))), hue = c => Math.round(tint[c * 4] * 1000) + 1024 * (Math.round(tint[c * 4 + 1] * 1000) + 1024 * Math.round(tint[c * 4 + 2] * 1000));
   const kinds = new Ids(n), kind = new Int32Array(n), stand = [], off = [];
-  for (let i = 0; i < n; i++) if (box[i] >= 0) { const c = i + least, m = best[box[i]] * 3, o = kinds.of(box[i], kindOf(c), hue(c), shade ? shade(c) : 0), d = (pos[c * 3] - pos[m]) ** 2 + (pos[c * 3 + 1] - pos[m + 1]) ** 2 + (pos[c * 3 + 2] - pos[m + 2]) ** 2; if (o === stand.length) { stand.push(c); off.push(d); } else if (d < off[o]) { stand[o] = c; off[o] = d; } kind[i] = o; }
+  for (let i = 0; i < n; i++) { if ((i & 4095) === 4095) yield; if (box[i] < 0) continue; const c = i + least, m = best[box[i]] * 3, o = kinds.of(box[i], kindOf(c), hue(c), shade ? shade(c) : 0), d = (pos[c * 3] - pos[m]) ** 2 + (pos[c * 3 + 1] - pos[m + 1]) ** 2 + (pos[c * 3 + 2] - pos[m + 2]) ** 2; if (o === stand.length) { stand.push(c); off.push(d); } else if (d < off[o]) { stand[o] = c; off[o] = d; } kind[i] = o; }
   yield; const seen = new Ids(mine.length);
   for (let t = 0; t < mine.length; t++) {
-    const a = was[t * 3], b = was[t * 3 + 1], c = was[t * 3 + 2]; if (sizeOf[mine[t]] < 0) { T.push(a, b, c); bitOf.push(mine[t]); continue; }
+    if ((t & 2047) === 2047) yield; const a = was[t * 3], b = was[t * 3 + 1], c = was[t * 3 + 2]; if (list[mine[t]].w < least1 && !list[mine[t]].last) continue; if (sizeOf[mine[t]] < 0) { T.push(a, b, c); bitOf.push(mine[t]); continue; }
     const A = box[a - least], B = box[b - least], C = box[c - least]; if (A === B || B === C || A === C) continue;
     const p = kind[a - least], q = kind[b - least], r = kind[c - least], lo = Math.min(p, q, r), hi = Math.max(p, q, r), had = seen.n; if (seen.of(lo, p + q + r - lo - hi, hi, 0) !== had) continue; T.push(stand[p], stand[q], stand[r]); bitOf.push(mine[t]);
   }
