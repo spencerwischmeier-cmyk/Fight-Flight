@@ -136,6 +136,7 @@ export function bellowsMaterial(far, U, kind) {
   mat.customProgramCacheKey = () => 'far-bellows-' + (kind === 'solid' ? '' : kind); return mat;
 }
 
+const _f = new THREE.Frustum(), _fm = new THREE.Matrix4(), _fs = new THREE.Sphere();
 const v4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
 export class BellowsMeshes {
   constructor(far) {
@@ -157,6 +158,8 @@ export class BellowsMeshes {
   }
   build(near = true) { for (const _ of near ? this.ahead() : this.farAhead()) void _; }
   hide() { for (const m of this.all) m.visible = false; }
+  // is anything of it in the picture? (at: its foot)
+  seen(camera, at, r = 700) { if (!camera?.projectionMatrix) return true; _f.setFromProjectionMatrix(_fm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); _fs.center.copy(at); _fs.center.y += 440; _fs.radius = r; return _f.intersectsSphere(_fs); }
   // at: Vector3 (the middle of its foot, in the world); turn: which way it stands; near: in full; scaffold: is it still in it
   draw(at, turn, near, scaffold) {
     const R = this.rows, M = this.bones; for (let i = 0; i < BONES; i++) { const e = M[i].elements; R[i * 3].set(e[0], e[4], e[8], e[12]); R[i * 3 + 1].set(e[1], e[5], e[9], e[13]); R[i * 3 + 2].set(e[2], e[6], e[10], e[14]); }
