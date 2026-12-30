@@ -75,7 +75,6 @@ export function packsFor(mission) {
   if (/the-bellows/.test(mission?.id ?? '')) out.add('bs').add('bw');
   if (/the-crown/.test(mission?.id ?? '')) out.add('bs').add('cn');
   if (/the-countinghouse/.test(mission?.id ?? '')) out.add('bs').add('ct');
-  if (/the-countinghouse/.test(mission?.id ?? '')) out.add('bs').add('ct');
   out.delete('any'); out.delete('ground');
   return [...out].filter(p => PACKS[p]);
 }
