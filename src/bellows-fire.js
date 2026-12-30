@@ -47,11 +47,12 @@ export class Lumps {
   }
   update(dt) {
     if (!(dt > 0) || this.frame === (this.C.now ?? 0)) return; this.frame = this.C.now ?? 0; const C = this.C;
-    for (const q of this.items) {
-      if (!q.alive) continue; q.age += dt; const u = q.age / q.secs, was = _v.copy(q.pos); q.land = q.secs - q.age; q.pos.lerpVectors(q.from, q.to, u); if (q.high) q.pos.y += q.high * 4 * u * (1 - u); q.vel.subVectors(q.pos, was).divideScalar(dt); q.turn.premultiply(_q.setFromAxisAngle(q.axis, q.rate * dt));
+    let near = 0; const eye = C.player?.pos; for (const q of this.items) {
+      if (!q.alive) continue; q.age += dt; if (eye) near = Math.max(near, 1.2 - q.pos.distanceTo(eye) / (420 + 14 * q.size)); const u = q.age / q.secs, was = _v.copy(q.pos); q.land = q.secs - q.age; q.pos.lerpVectors(q.from, q.to, u); if (q.high) q.pos.y += q.high * 4 * u * (1 - u); q.vel.subVectors(q.pos, was).divideScalar(dt); q.turn.premultiply(_q.setFromAxisAngle(q.axis, q.rate * dt));
       if (u >= 1 && !q.past) { this._lands(q); continue; } if (q.past && u > 0.15) { const g = C.ground?.(q.pos.x, q.pos.z) ?? 0; if (q.pos.y < Math.max(0, g) + q.size * 0.4) { this._lands(q); continue; } if (u > 2.2) { q.alive = false; continue; } }
       if ((q.smokeT -= dt) <= 0 && C._spawn) { const v = q.vel.length() || 1, z = q.size; q.smokeT = clamp(z * 0.75 / v, 0.035, 0.22); _a.copy(q.pos).addScaledVector(q.vel, -0.55 * z / v).add(_b.set(rnd(z * 0.3), rnd(z * 0.3), rnd(z * 0.3))); C._spawn('soot', _a, q.vel.x * 0.10 + rnd(4), 3 + q.vel.y * 0.06, q.vel.z * 0.10 + rnd(4), 4.4 + Math.random(), z * 0.85, z * 2.9); if (Math.random() < 0.65) C._spawn('fire', _a, q.vel.x * 0.55 + rnd(8), q.vel.y * 0.55 + rnd(8), q.vel.z * 0.55 + rnd(8), 0.5 + 0.4 * Math.random(), z * 0.62, z * 0.9); }
     }
+    { const H = game.scenery?.heard; if (H) H.lump = clamp(near); }
   }
   draw() {
     const M = this.mesh; if (!M) return; let n = 0; for (const q of this.items) if (q.alive) { M.setMatrixAt(n, _m.compose(q.pos, q.turn, _s.setScalar(q.size))); this.hot.array[n * 2] = q.hot; this.hot.array[n * 2 + 1] = q.i * 0.37; n++; } M.count = n; M.visible = n > 0; if (n) { M.instanceMatrix.needsUpdate = true; this.hot.needsUpdate = true; }
