@@ -28,7 +28,7 @@ export const FOLLOWLIGHTS = {
   goal: { island: 'Greyling', reach: 9000 },
   start: { at: { ...G(-13250, 8300), y: 640, toward: G(-12000, 13600) } },
   ship: { ...g2(cw(12300, 10900)), toward: g2(cw(13800, 14000)), speed: 5 },
-  bear: { easy: 620, normal: 480, hard: 400 },          // (what a flying boat takes)
+  bear: { easy: 700, normal: 600, hard: 480 },          // (what a flying boat takes)
   calls: { win: 'd64Win' },
   phases: [
     {
