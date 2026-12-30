@@ -7,7 +7,7 @@
 import { AIR_GLSL } from './air.js';
 import { FAR_PARS, lights } from './effects.js';
 import { wantBoil } from './boil-picture.js';
-import { BOMBS, G, near, QUIET } from './eruption.js';
+import { BOMBS, G, near, QUIET, riseOf, driftOf, wideOf } from './eruption.js';
 import { BOLT_VERT, BOLT_FRAG, flashAt } from './storm.js';
 const BOLT = 64;
 
