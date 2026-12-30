@@ -3,16 +3,16 @@
 // batteries from behind, where they have no concrete. (It teaches the heat, src/heat.js, and nobody has to read anything.) Then our boats land, the last two batteries wake up, and theirs have learned it from him: they hide
 // over the lava too, and come out to shoot.   `BlackSand` runs it. No page in it: it runs in Node.
 import * as THREE from 'three';
-import { Holm, FINGERS, SHORE, at, p2, me, pal, clamp, rnd, smooth } from './mission-holm.js';
+import { Holm, TONGUES, SHORE, at, p2, me, pal, clamp, rnd, smooth } from './mission-holm.js';
 
 const B = at('Black Strand');
 // the batteries, west to east (WORKS built their rings: src/areas/fire-things-plan.js, BATTERIES): the middle four first, the two at the ends when the boats come
 const RINGS = [[-10150, 620], [-8900, 700], [-7650, 1010], [-6400, 1330], [-5150, 1760], [-3900, 2180]], SEAWARD = [-0.24, 0.97], FIRST = [4, 3, 2, 1], LAST = [0, 5];
 // where the sand begins, coming in from the sea
 const sand = x => { let i = 1; while (i < SHORE.length - 1 && x > SHORE[i][0]) i++; const a = SHORE[i - 1], b = SHORE[i]; return a[1] + (b[1] - a[1]) * clamp((x - a[0]) / (b[0] - a[0]), 0, 1) + 90; };
-const LINE = FINGERS.slice(0, 4).flat();          // (the four along the beach as one way, east to west)
-const LONG = LINE.map((p, i) => (i ? Math.hypot(p[0] - LINE[i - 1][0], p[1] - LINE[i - 1][1]) : 0)), ALL = LONG.reduce((a, b) => a + b, 0);
-const along = (s, out = {}) => { s = clamp(s, 0, ALL); let i = 1; while (i < LINE.length - 1 && s > LONG[i]) s -= LONG[i++]; const a = LINE[i - 1], b = LINE[i], u = clamp(s / LONG[i], 0, 1); out.x = a[0] + (b[0] - a[0]) * u; out.z = a[1] + (b[1] - a[1]) * u; return out; };
+// a point of a tongue, so far (metres) down it from its head to the surf
+const DOWN = TONGUES.map(L => [...L].reverse()), LONG = DOWN.map(L => L.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - L[i][0], p[1] - L[i][1]), 0));
+const along = (k, s, out = {}) => { const L = DOWN[k]; let i = 1; s = Math.max(0, s); for (; i < L.length - 1; i++) { const l = Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); if (s < l) break; s -= l; } const a = L[i - 1], b = L[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = Math.min(1.6, s / l); out.x = a[0] + (b[0] - a[0]) * u; out.z = a[1] + (b[1] - a[1]) * u; return out; };
 
 export const BLACKSAND = {
   id: 'black-sand', name: 'Black Sand', place: 'Black Strand', sky: 'ember', hour: 'Dawn', kind: 'strike', act: 6, area: 'fire',
@@ -36,12 +36,12 @@ export const BLACKSAND = {
     },
     {
       goal: 'Get low over the lava', plan: 'Get low over the lava, where they can\'t lock on', mood: null,
-      objective: { type: 'job' }, at: { ...B(-1800, 7600), y: 320, toward: B(-2900, 1650) },
+      objective: { type: 'job' }, at: { ...B(-1800, 7600), y: 320, toward: B(-4540, 2280) },
       start: { toast: 'Batteries: down, over the lava', say: 'a61Lock' }, done: { toast: 'They can\'t see you in there' }, rest: 0.1,
     },
     {
       goal: 'Take out the batteries', plan: 'Take out four batteries from the lava side', mood: 'boss',
-      objective: { type: 'job' }, at: { ...B(-900, 3600), y: 300, toward: B(-2900, 1650) },
+      objective: { type: 'job' }, at: { ...B(-4300, 5200), y: 260, toward: B(-4540, 2280) },
       start: { toast: 'From behind: no concrete there' }, done: { toast: 'The beach is quiet', say: 'a61Boats' }, rest: 1,
     },
     {
@@ -51,8 +51,8 @@ export const BLACKSAND = {
     },
   ],
   plan: () => ({ centre: [600, 1600], span: 14500, aims: ['0.0', '1.0', '2.0', '2.1'], lines: [
-    [{ t: 0, ...me([p2(B(-300, 11200)), p2(B(-1200, 6500)), p2(B(-2900, 1650))], 700), look: { at: p2(B(-3000, 3500)), d: 1.7, yaw: -8, pitch: 26 } }],
-    [{ t: 0.05, side: 'goal', ring: { at: p2(B(-4300, 1300)), r: 900, name: 'Lava' }, look: { at: p2(B(-6000, 1500)), d: 1.1, yaw: 24, pitch: 30 } }, { t: 0.4, ...me([p2(B(-2900, 1650)), p2(B(-6050, 880)), p2(B(-9850, -60))], 260) }],
+    [{ t: 0, ...me([p2(B(-300, 11200)), p2(B(-2500, 6500)), p2(B(-4540, 2280))], 700), look: { at: p2(B(-3000, 3500)), d: 1.7, yaw: -8, pitch: 26 } }],
+    [{ t: 0.05, side: 'goal', ring: { at: p2(B(-4450, 1500)), r: 700, name: 'Lava' }, look: { at: p2(B(-6000, 1500)), d: 1.1, yaw: 24, pitch: 30 } }, { t: 0.4, ...me([p2(B(-4540, 2280)), p2(B(-4080, 480)), p2(B(-5380, 200)), p2(B(-5770, 1960))], 260) }],
     [{ t: 0, side: 'foe', ring: { at: p2(B(-7000, 1200)), r: 2300, name: 'Batteries' }, look: { at: p2(B(-6800, 1800)), d: 1.3, yaw: -20, pitch: 34 } }, { t: 0.5, ...pal('cargo', 2, 'Our boats', p2(B(-6600, 5200)), p2(B(-6700, 2300)), 0) }],
   ] }),
 };
@@ -102,23 +102,26 @@ export class BlackSand extends Holm {
     this.after3(this.pick({ easy: 12, normal: 8, hard: 5 }), () => this._hiders(this.pick({ easy: 1, normal: 2, hard: 2 }))); this.after3(this.pick({ easy: 62, normal: 52, hard: 44 }), () => this._hiders(this.pick({ easy: 1, normal: 1, hard: 2 })));
   }
   _wake(k) { for (const r of this.ends) if (r.ring === LAST[k]) this.sleep(r, false); (this.shoots ??= {})[LAST[k]] = 2.5; }
-  _hiders(n) { const c = B(-2500, 400), list = this.come(n, 'fighter', c.x, c.z, 140, B(-4100, 1350), { hold: 6 }); for (const [i, e] of list.entries()) { e.k = { ...e.k, name: 'Lava jumper', own: this.fly, evade: false }; this.jets2.push({ e, s: 200 + 500 * i, way: 1, state: 'lava', t: 0, long: 7 + 3 * i + 2 * Math.random(), gunT: 0 }); } this.once('v61Hide', 7, 1.2, 9); }
-  // Their own way of flying: along the lava, low, where nobody can lock on them; out over the boats with their guns; and back in
+  _hiders(n) { const q = along(0, 0), c = B(q.x, q.z - 900), list = this.come(n, 'fighter', c.x, c.z, 140, B(q.x, q.z), { hold: 6 }); list.forEach((e, i) => { e.k = { ...e.k, name: 'Lava jumper', own: this.fly, evade: false }; this.jets2.push({ e, k: i + 1, s: 0, state: 'back', t: 0, gunT: 0 }); }); this.once('v61Hide', 7, 6, 9); }
+  // Their own way of flying: down a tongue of lava, low, where nobody can lock on them; out over the boats with their guns; and round to the head of the next one
   _own(e, dt) {
-    const r = this.jets2.find(x => x.e === e), C = this.C; if (!r) return; r.t += dt; e.dist = e.pos.distanceTo(C.player.pos);
+    const r = this.jets2.find(x => x.e === e), C = this.C; if (!r) return; r.t += dt; e.dist = e.pos.distanceTo(C.player.pos); const here = this.land(e.pos.x, e.pos.z);
     if (r.state === 'lava') {
-      r.s += r.way * 205 * dt; if (r.s > ALL || r.s < 0) { r.way *= -1; r.s = clamp(r.s, 0, ALL); } const q = along(r.s + r.way * 520, _q), p = this.world(q.x, q.z, 0, _v), here = this.land(e.pos.x, e.pos.z); p.y = Math.max(this.land(p.x, p.z), here) + 85; const at0 = along(r.s, {}), w = this.world(at0.x, at0.z, 0, _w); if (Math.hypot(w.x - e.pos.x, w.z - e.pos.z) > 900) r.s = clamp(r.s - r.way * 205 * dt, 0, ALL);
-      C._fly(e, p, e.turn * 1.5, 205, dt); if (r.t > r.long) { const b = this.boats.filter(b => b.state === 'sea').sort((a, c) => a.pos.distanceToSquared(e.pos) - c.pos.distanceToSquared(e.pos))[0]; if (b) { r.state = 'out'; r.b = b; r.t = 0; r.told = false; } else r.t = 0; }
+      r.s += 200 * dt; const q = along(r.k, r.s + 420, _q), p = this.world(q.x, q.z, 0, _v), a = along(r.k, r.s, {}), w = this.world(a.x, a.z, 0, _w); p.y = Math.max(this.land(p.x, p.z), here) + 80; const off = Math.hypot(w.x - e.pos.x, w.z - e.pos.z); if (off > 500) r.s -= 200 * dt; C._fly(e, p, e.turn * 1.6, off > 500 ? 240 : 200, dt);
+      if (r.s > LONG[r.k] - 150) { r.b = this.boats.filter(b => b.state === 'sea').sort((a, c) => a.pos.distanceToSquared(e.pos) - c.pos.distanceToSquared(e.pos))[0]; this._to(r, r.b ? 'out' : 'back'); }
     } else if (r.state === 'out') {
-      const b = r.b, d = Math.hypot(b.pos.x - e.pos.x, b.pos.z - e.pos.z); _v.copy(b.pos).setY(Math.max(70, d * 0.12)); C._fly(e, _v, e.turn * 1.4, 215, dt); const c = (b.pos.x - e.pos.x) * e.fwd.x + (b.pos.z - e.pos.z) * e.fwd.z;
-      if (d < 1150 && c > 0.9 * d) { if ((r.gunT -= dt) <= 0) { r.gunT = 0.11; this.shoot(_w.copy(e.pos).addScaledVector(e.fwd, 9), b, 0.02, 10); } r.on = (r.on ?? 0) + dt; if (r.on > 1.5 && !r.hit) { r.hit = true; this._hurtBoat(b, 1, 'jet'); } }
-      if (d < 260 || b.state !== 'sea' || r.t > 16) { r.state = 'away'; r.t = 0; r.on = 0; r.hit = false; }
-    } else { const m = this.map(e.pos, {}), s = r.s = clamp((-m.x - 2900) * 1.03 + 500, 200, ALL - 200), q = along(s, _q), p = this.world(q.x, q.z, 0, _v); p.y = this.land(p.x, p.z) + 100; C._fly(e, p, e.turn * 1.5, 225, dt); if (Math.hypot(p.x - e.pos.x, p.z - e.pos.z) < 420) { r.state = 'lava'; r.t = 0; r.long = 7 + 4 * Math.random(); } }
+      const b = r.b, d = Math.hypot(b.pos.x - e.pos.x, b.pos.z - e.pos.z); _v.copy(b.pos).setY(Math.max(65, d * 0.12)); C._fly(e, _v, e.turn * 1.4, 215, dt); const c = (b.pos.x - e.pos.x) * e.fwd.x + (b.pos.z - e.pos.z) * e.fwd.z;
+      if (d < 1150 && c > 0.9 * d) { if ((r.gunT -= dt) <= 0) { r.gunT = 0.11; this.shoot(_w.copy(e.pos).addScaledVector(e.fwd, 9), b, 0.02, 10); } r.on = (r.on ?? 0) + dt; if (r.on > 1.5 && !r.hit) { r.hit = true; this._hurtBoat(b, 1); } }
+      if (d < 260 || b.state !== 'sea' || r.t > 14) { r.k = (r.k + 1 + Math.floor(Math.random() * 3)) % DOWN.length; this._to(r, 'back'); }
+    } else {          // round over the black sand to the head of the next tongue: here he's in the open
+      const q = along(r.k, 0, _q), m = this.map(e.pos, {}), d = Math.hypot(q.x - m.x, q.z - m.z), p = this.world(q.x, q.z - (d > 900 ? 500 : 0), 0, _v); p.y = Math.max(this.land(p.x, p.z), here) + (d > 1500 ? 330 : 130); C._fly(e, p, e.turn * 1.6, 225, dt); if (d < 520) { this._to(r, 'lava'); r.s = 0; }
+    }
     C._wear(e);
   }
-  _hurtBoat(b, n, by) {
+  _to(r, state) { r.state = state; r.t = 0; r.on = 0; r.hit = false; }
+  _hurtBoat(b, n) {
     if (b.state !== 'sea') return; b.hp -= n; b.fire = 1; if (b.hp > 0) { this.once('a61Hit', 6, 0.3, 6); if (b.hp === 1) this.tell.toast('A boat can\'t take much more', 'bad'); return; }
-    b.state = 'lost'; b.alive = false; b.t = 0; this.C.groundBlast?.(_v.copy(b.pos).setY(2), 1.1, true); this.tell.toast('A boat is gone', 'bad'); this.once('w61Lost', 7, 0.6, 6); void by;
+    b.state = 'lost'; b.alive = false; b.t = 0; this.C.groundBlast?.(_v.copy(b.pos).setY(2), 1.1, true); this.tell.toast('A boat is gone', 'bad'); this.once('w61Lost', 7, 0.6, 6);
   }
   _sea(dt) {
     const C = this.C;
@@ -131,13 +134,13 @@ export class BlackSand extends Holm {
     }
     // the shells: four seconds in the air, and a white column where they come down; every third or so among the boats
     for (const i of LAST) { if (this.shoots?.[i] == null) continue; const r = this.ends.find(r => r.ring === i && r.kind === 'missile'); if (!r || r.dead) { this.shoots[i] = null; continue; } if ((this.shoots[i] -= dt) <= 0) { this.shoots[i] = this.pick({ easy: 9, normal: 7, hard: 5.4 }); const b = this.boats.filter(b => b.state === 'sea').sort(() => Math.random() - 0.5)[0]; if (b) { this.shells.push({ b, t: 3.6, hit: Math.random() < this.pick({ easy: 0.3, normal: 0.42, hard: 0.5 }), dx: rnd(1) }); C._spawn?.('flash', _v.copy(r.e.pos).setY(r.e.pos.y + 8), 0, 0, 0, 0.12, 5, 12); this.tell.boom?.(r.e.pos, 0.6, 'gunFar'); } } }
-    for (let i = this.shells.length - 1; i >= 0; i--) { const s = this.shells[i]; if ((s.t -= dt) > 0) continue; this.shells.splice(i, 1); const wide = s.hit ? 14 : 45 + 40 * Math.random(); _v.copy(s.b.pos); _v.x += Math.sign(s.dx) * wide; _v.z += rnd(wide * 0.6); C.groundBlast?.(_v, 0.9, true); if (s.hit) this._hurtBoat(s.b, 1, 'shell'); }
+    for (let i = this.shells.length - 1; i >= 0; i--) { const s = this.shells[i]; if ((s.t -= dt) > 0) continue; this.shells.splice(i, 1); const wide = s.hit ? 14 : 45 + 40 * Math.random(); _v.copy(s.b.pos); _v.x += Math.sign(s.dx) * wide; _v.z += rnd(wide * 0.6); C.groundBlast?.(_v, 0.9, true); if (s.hit) this._hurtBoat(s.b, 1); }
     if (this.jets2.some(r => r.e.alive && r.state === 'lava' && C.target === r.e && C.targetHot)) this.once('w61Gun', 6, 0, 7);
   }
   points(put, n) {
-    if (n <= 0) { const p = this.world(-2900, 1650); put(p.x, 60, p.z, 'Black Strand'); return; }
+    if (n <= 0) { const p = this.world(-5200, 2200); put(p.x, 40, p.z, 'Black Strand'); return; }
     const P = this.map(this.C.player.pos, _q);
-    if (n === 1) { if (this.heat.hid) return; const L = FINGERS.slice(0, 2).map(f => f[0]), q = L.sort((a, b) => Math.hypot(a[0] - P.x, a[1] - P.z) - Math.hypot(b[0] - P.x, b[1] - P.z))[0], p = this.world(...q); put(p.x, this.land(p.x, p.z) + 60, p.z, 'Lava'); return; }
+    if (n === 1) { if (this.heat.hid) return; const L = TONGUES.slice(0, 3).map(f => f[0]), q = L.sort((a, b) => Math.hypot(a[0] - P.x, a[1] - P.z) - Math.hypot(b[0] - P.x, b[1] - P.z))[0], p = this.world(...q); put(p.x, this.land(p.x, p.z) + 60, p.z, 'Lava'); return; }
     if (n === 3) for (const b of this.boats) if (b.state === 'sea' && (b.fire ?? 0) > 0.55) { put(b.pos.x, 14, b.pos.z, 'Boat'); break; }
   }
   rows() { return [['Batteries', String(this.quiet), this.quiet * 250], ...(this.fromFire ? [['Out of the lava', String(this.fromFire), this.fromFire * 200]] : []), ...(this.phase >= 3 || this.ashore ? [['Boats on the sand', `${this.ashore} of ${this.m.boats}`, this.ashore * 400]] : []), ...this.mercy()]; }

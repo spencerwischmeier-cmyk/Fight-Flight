@@ -1,16 +1,15 @@
 // The stand-in pilots of 51 and 52 (tools/act6pilots.mjs has them called)
-import { FINGERS } from '../src/mission-holm.js';
+import { TONGUES } from '../src/mission-holm.js';
 export function pilots(T) {
   const { near, jets, dog, go, hills, strafe, toward, inp, P, M, G, c, f, s1, pick, fire, skill, clamp } = T, by = {};
-  const L = FINGERS.slice(0, 4).flat();
-  // low along the lava: to the next end of a tongue that lies before him (way 1: west, -1: back east); when it gets too hot, a little out over the sand
+  // low along the lava: up one tongue from the surf to its head, over to the next, down that one; when it gets too hot, a little out over the sand
   const lava = (J, low = 85) => {
-    const m = J.map(P), H = J.heat; if (H.k > 0.86) s1.hot = true; else if (H.k < 0.25) s1.hot = false;
-    s1.way ??= 1; const list = s1.way > 0 ? L : [...L].reverse(); let q = list.find(p => (p[0] - m.x) * s1.way < -250); if (!q) { s1.way *= -1; q = (s1.way > 0 ? L : [...L].reverse()).find(p => (p[0] - m.x) * s1.way < -250) ?? L[3]; }
-    const w = J.world(q[0], q[1] + (s1.hot ? 380 : 0)); const a = toward({ x: w.x, y: G(P.x, P.z) + (Math.hypot(w.x - P.x, w.z - P.z) > 2500 ? 160 : low), z: w.z }); inp.boost = 0; inp.brake = Math.abs(a.ex) > 0.5 ? 1 : 0; hills(55); return a;
+    const m = J.map(P), H = J.heat; if (H.k > 0.86) s1.hot = true; else if (H.k < 0.25) s1.hot = false; s1.k ??= 0; s1.i ??= 0; s1.up ??= 1; s1.over ??= 1;
+    let q = TONGUES[s1.k][s1.i]; if (Math.hypot(q[0] - m.x, q[1] - m.z) < 330) { s1.i += s1.up; if (!TONGUES[s1.k][s1.i]) { if (!TONGUES[s1.k + s1.over]) s1.over *= -1; s1.k += s1.over; s1.up *= -1; s1.i = s1.up > 0 ? 0 : 3; } q = TONGUES[s1.k][s1.i]; }
+    const w = J.world(q[0] + (s1.hot ? 330 : 0), q[1]), d = Math.hypot(w.x - P.x, w.z - P.z), a = toward({ x: w.x, y: G(P.x, P.z) + (d > 2500 ? 160 : low), z: w.z }); inp.boost = 0; inp.brake = Math.abs(a.ex) > 0.4 ? 1 : 0; hills(55); return a;
   };
   by['black-sand'] = how => {
-    const J = M().job, n = M().run.phase; if (n <= 0) { const w = J.world(-2900, 1650); toward({ x: w.x, y: 420, z: w.z }); hills(); return; }
+    const J = M().job, n = M().run.phase; if (n <= 0) { const w = J.world(-4540, 2280); toward({ x: w.x, y: 420, z: w.z }); hills(); return; }
     if (n === 1) { lava(J); return; }
     if (n === 2) {
       const e = near(jets(), P, 1700), r = near(J.posts.filter(r => !r.dead && r.kind === 'missile').map(r => r.e), P);

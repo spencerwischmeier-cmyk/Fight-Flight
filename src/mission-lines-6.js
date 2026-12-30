@@ -128,5 +128,10 @@ Object.assign(LINES_SIX, {
 });
 
 // ======================================================================== the page at the end of the act (STRAND)
-export const CLOSING_SIX = [];
+Object.assign(LINES_SIX, {
+  t70End1: t('It\'s snowing ash up here. Really quiet. My needle isn\'t moving at all. I kind of miss it.', 'for once quiet, a little lost'),
+  v70End2: v('I read the last page of their orders, Ember One. The gun was only the loud half.', 'tired, uneasy'),
+  a70End3: a('There\'s something hanging over Halcyon. It\'s been there a week. Nobody down there looked up.', 'very quiet'),
+});
+export const CLOSING_SIX = ['t70End1', 'v70End2', 'a70End3'];
 void [a, v, w, x, d, i, e, t, f, c];

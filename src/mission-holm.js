@@ -20,8 +20,8 @@ export const HOLM = {
 export const BURN = [[-2600, -5600, 900], [-1700, -4850, 800], [-1500, -4700, 700], [-1420, -4560, 560], [-800, -3900, 430], [300, -2700, 260], [900, -1700, 180], [1700, -600, 105], [2200, 700, 40], [2600, 1900, 0]];
 export const SEAM = [[-10600, -4300, 120], [-9300, -3500, 110], [-8250, -2800, 100], [-7000, -2000, 90], [-5900, -1300, 80]];
 export const SHORE = [[-10500, 900, 3], [-9000, 1450, 3], [-7000, 1850, 3], [-5000, 2300, 3], [-3200, 2700, 3]];
-// The Fingers: tongues of live lava in one line behind Black Strand, some 145 m wide, with black crust between them (51 runs from one to the next), and one that goes down over the sand into the sea
-export const FINGERS = [[[-2900, 1650], [-4100, 1350]], [[-4750, 1200], [-6050, 880]], [[-6700, 720], [-8000, 400]], [[-8650, 240], [-9850, -60]], [[-5600, 990], [-5800, 2250]]];
+// The tongues of live lava that come down behind Black Strand and cross it into the sea, one between every two batteries, east to west, each from its mouth in the surf up to its head (LAND's, src/areas/fire-lines.js)
+export const TONGUES = [[[-4540, 2280], [-4430, 1500], [-4300, 1010], [-4080, 480]], [[-5770, 1960], [-5600, 990], [-5490, 600], [-5380, 200]], [[-7050, 1700], [-6960, 760], [-6880, 100], [-6700, -500]], [[-8290, 1480], [-8190, 760], [-7990, 250], [-7850, -300]], [[-9530, 1240], [-9420, 500], [-9330, -60], [-9150, -560]]];
 export const MORROW = [-6000, 17500];          // (where our carrier lies when a mission needs her)
 // A mission's data has its places in metres from its goal: this takes them from the map as it is written.  at('Black Strand')(x, z, y)
 export const at = name => { const [gx, gz] = HOLM[name]; return (x, z, y) => (y == null ? { x: x - gx, z: z - gz } : { x: x - gx, y, z: z - gz }); };
