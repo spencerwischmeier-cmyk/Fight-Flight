@@ -72,7 +72,7 @@ const FRAG = `
     } else if (kind == 2) {
       // the skin of a lung: thin, tight, the fire moving behind it; veins that are darker
       vec4 L = uLung[int(ex + 0.5)]; float burst = step(0.0, L.z), beat = 0.5 + 0.5 * sin(now * 5.0 - uv.y * 0.035), v1 = abs(texture2D(uGrit, uv * vec2(0.0075, 0.0055) + vec2(0.0, -now * 0.006)).r - 0.5), v2 = abs(texture2D(uGrit, uv * 0.021 + 0.5).g - 0.5), vein = (1.0 - smoothstep(0.0, 0.05, v1)) * 0.75 + (1.0 - smoothstep(0.0, 0.04, v2)) * 0.4;
-      float t = mix(0.34 + 0.40 * L.y + 0.07 * L.x * beat, 0.62 * exp(-L.z * 0.03) * smoothstep(0.42, 0.66, a.g), burst); iron = vec3(0.05, 0.018, 0.012); float rib9 = smoothstep(0.30, 0.05, abs(fract(uv.x / 104.0 + 0.25) - 0.5)); glow9 += hot9(t * (1.0 - 0.55 * clamp(vein, 0.0, 1.0)) * (0.55 + 0.85 * a.r) * (1.0 - 0.35 * rib9)) * 0.85; rough9 = 0.8;
+      float t = mix(0.34 + 0.40 * L.y + 0.07 * L.x * beat, 0.62 * exp(-L.z * 0.03) * smoothstep(0.42, 0.66, a.g), burst); iron = vec3(0.05, 0.018, 0.012); float rib9 = smoothstep(0.30, 0.05, abs(fract(uv.x / 104.0 + 0.25) - 0.5)); glow9 += hot9(t * (1.0 - 0.55 * clamp(vein, 0.0, 1.0)) * (0.55 + 0.85 * a.r) * (1.0 - 0.35 * rib9)) * 0.85 + hot9(1.25) * burst * exp(-L.z * 1.5) * (0.4 + 0.8 * a.r) + hot9(0.62 * (0.7 + 0.3 * beat)) * burst * smoothstep(0.60, 0.74, b.g * 0.6 + a.r * 0.4) * exp(-L.z * 0.02); rough9 = 0.8;
     } else if (kind == 4) {
       // a wall with people behind it
       vec2 w = uv / vec2(3.1, 4.6), i = floor(w), q = (fract(w) - 0.5) * vec2(3.1, 4.6); float room = rnd9(i + 7.0), burns = step(0.44, room) * step(0.22, rnd9(vec2(i.y, 5.0))), dq = max(abs(q.x) - 0.72, max(-1.3 - q.y, q.y > 0.6 ? length(vec2(q.x, q.y - 0.6)) - 0.72 : -9.0)), pane = clamp(0.5 - dq / (pm + 0.02), 0.0, 1.0), far = smoothstep(0.7, 2.4, pm);
@@ -98,7 +98,7 @@ const FRAG = `
       float crack = 1.0 - smoothstep(0.0, 0.045, abs(g2.r - 0.5)); glow9 += mix(hot9(t) * (0.55 + 0.7 * beat) , hot9(0.18 + 0.62 * crack * (0.4 + 0.6 * beat)), lid) + hot9(1.25) * 0.9 * exp(-pow((cap - edge - 0.02) / 0.035, 2.0)); iron = vec3(0.0); rough9 = 1.0; if (life > 1.0) glow9 += vec3(2.5, 1.8, 1.0) * (life - 1.0);
     }
     if (kind == 8) { glow9 += vec3(1.0, 0.62, 0.28) * uLights * (0.95 + 0.6 * sin(now * 1.7 + ex * 40.0) * step(0.9, fract(ex * 7.7))); }
-    if (kind == 6) { iron *= 1.4; float t = uGlow.z * (1.0 - 0.8 * ex) + uGlow.y * exp(-pow((ex - uGlow.x) / 0.085, 2.0)); glow9 += hot9(1.15 * t * (0.8 + 0.3 * b.r)); }
+    if (kind == 6) { iron *= 1.4; float t = uGlow.z * (1.0 - 0.8 * ex) + uGlow.y * exp(-pow((ex - uGlow.x) / 0.085, 2.0)) + 0.55 * uGlow.y * step(ex, uGlow.x) * exp(-(uGlow.x - ex) * 2.2); glow9 += hot9(1.15 * t * (0.8 + 0.3 * b.r)); }
     // (the neck: what climbs in it shows through its plates as well, and has left its colors on them)
     if (kind == 0 && vWho.x > 0.5 && vWho.x < ${(B.crane - 0.5).toFixed(1)}) { float t = uGlow.y * exp(-pow((ex - uGlow.x) / 0.10, 2.0)), e9 = smoothstep(0.55, 0.85, b.g + 0.3 * (c.r - 0.5)); glow9 += hot9(0.70 * t * (0.55 + 0.7 * a.g)) + hot9(0.95 * t) * e9 * 0.6; float w = smoothstep(0.35, 1.0, ex); iron = mix(iron, iron * vec3(0.95, 0.92, 1.45) + vec3(0.006, 0.004, 0.016), 0.7 * w * smoothstep(0.4, 0.6, d.b)); iron = mix(iron, iron * vec3(2.0, 1.35, 0.75), 0.7 * w * smoothstep(0.62, 0.8, d.g)); }
     #ifdef LACE
