@@ -108,7 +108,7 @@ export class Curtain extends Holm {
   _count(name) { const G = this.groups[name] ?? []; let n = 0; for (const r of G) if (r.kind === 'missile') { if (!r.dead && !r.e.alive) { r.dead = true; this.felled3++; } if (!r.dead) n++; } return n; }
   // what they fire at the beach, over the wall: a salvo now and then, a trail of light going up and over
   _salvos(dt, name) {
-    if ((this.salT = (this.salT ?? 3) - dt) <= 0) { this.salT = 5 + 3 * Math.random(); const r = (this.groups[name] ?? []).filter(r => r.kind === 'missile' && r.e.alive)[Math.random() < 0.5 ? 0 : 1]; if (r) { this.tell.boom?.(r.e.pos, 0.5, 'gunFar'); for (let i = 0; i < 3; i++) this.rockets.push({ p: new THREE.Vector3(r.e.pos.x + rnd(6), r.e.pos.y + 8, r.e.pos.z + rnd(6)), v: new THREE.Vector3(-0.25 * 230 + rnd(9), 185 + rnd(9), 0.97 * 150 + rnd(9)), t: -0.35 * i, s: 0 }); } }
+    if ((this.salT = (this.salT ?? 3) - dt) <= 0) { this.salT = 5 + 3 * Math.random(); const r = (this.groups[name] ?? []).filter(r => r.kind === 'missile' && r.e.alive)[Math.random() < 0.5 ? 0 : 1]; if (r) { this.tell.boom?.(r.e.pos, 0.5, 'rockets'); for (let i = 0; i < 3; i++) this.rockets.push({ p: new THREE.Vector3(r.e.pos.x + rnd(6), r.e.pos.y + 8, r.e.pos.z + rnd(6)), v: new THREE.Vector3(-0.25 * 230 + rnd(9), 185 + rnd(9), 0.97 * 150 + rnd(9)), t: -0.35 * i, s: 0 }); } }
     for (let i = this.rockets.length - 1; i >= 0; i--) { const q = this.rockets[i]; if ((q.t += dt) < 0) continue; q.v.y -= 22 * dt; q.p.addScaledVector(q.v, dt); if ((q.s -= dt) <= 0) { q.s = 0.055; this.C._spawn?.('fire', q.p, rnd(3), rnd(3), rnd(3), 0.5, 5, 2); if (q.t < 6) this.C._spawn?.('foam', q.p, rnd(2), rnd(2), rnd(2), 2.6, 4, 12); } if (q.t > 13 || q.p.y < 5) this.rockets.splice(i, 1); }
   }
 
