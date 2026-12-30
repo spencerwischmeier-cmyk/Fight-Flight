@@ -116,6 +116,7 @@ export class HouseCall extends Holm {
       const p = this.world(h.x, h.z, 0, _v); this.m.words[h.name] = i === 2 ? (this.kettle > 0.2 ? 'WAIT' : 'NOW') : h.word; put(p.x, h.under ? h.under * 0.5 : Math.max(h.floor + 25, h.go - 30), p.z, h.name); }
     else if (n === 6 && !this.gone) { const p = this.world(-3400, -3200, 0, _v); put(p.x, 2200, p.z, 'Out'); }
   }
+  driven(e) { if (this.aces.some(a => a.e === e)) { this.leaving.delete(e); return; } super.driven(e); }          // (Clinker's going home is counted by us)
   rows() { const k = this.H.filter(h => h.in).length; return [['Thermometers', `${k} of 5`, k * 600], ...(this.deepN ? [['Down the middle', String(this.deepN), this.deepN * 150]] : []), ...(this.clean ? [['Between two puffs', 'Yes', 300]] : []), ...(this.beat ? [['Clinker sent home', String(this.beat), this.beat * 400]] : []), ...(this.clear ? [['Out from under it', 'Yes', 700]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), done: this.H.filter(h => h.in).map(h => h.i), deepN: this.deepN, clean: this.clean }; }
   tellTest() { const n = HOLE[Math.max(0, this.phase)], h = n >= 0 ? this.H[n] : null; return `${h ? `${h.name} ${Math.round(h.d ?? 0)} m off, rim ${Math.round(h.rim ?? 0)} go ${Math.round(h.go ?? 0)} floor ${Math.round(h.floor ?? 0)}` : ''} in ${this.H.filter(h => h.in).length} kettle ${this.kettle.toFixed(1)} aces ${this.aces.filter(a => !a.gone).length}`; }
