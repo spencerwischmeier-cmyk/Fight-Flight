@@ -31,7 +31,7 @@ export const RUSHHOUR = {
   phases: [
     { goal: 'Fly in under the bridge', plan: 'In under the Long One', objective: { type: 'job' }, start: { say: 'a71Bridge' }, rest: 0.1, mood: 'low' },
     { goal: 'Hit the four roof guns', plan: 'Down the avenues, four roofs from below', objective: { type: 'job' }, at: { ...B(-1500, 2200, 220), toward: O(-1500, -3000) }, start: { toast: 'Get down in the streets', say: 'a71Guns' }, rest: 0.6, mood: 'low' },
-    { goal: 'Lead them over the bay', plan: 'Then take their jets out over the bay', objective: { type: 'job' }, at: { ...B(-1500, -900, 420), toward: O(-1500, 3000) }, start: { toast: 'Eight jets over the avenues', say: 'v71Eight' }, rest: 0.6, mood: 'fight' },
+    { goal: 'Lead them over the bay', plan: 'Then take their jets out over the bay', objective: { type: 'job' }, at: { ...B(-1500, -900, 420), toward: O(-1500, 3000) }, start: { toast: 'Eight jets over the avenues' }, rest: 0.6, mood: 'fight' },
     { goal: 'Listen to that', plan: false, objective: { type: 'job' }, rest: 1.5, mood: 'low' },
   ],
   plan: () => ({ centre: M([-1200, -400]), span: 15500, aims: ['1.0', '1.1', '1.2'], lines: [
@@ -60,7 +60,7 @@ export class RushHour extends Halcyon {
     if (n === 0 && !this.wing) { this.wing = this.C.spawnFriends?.(1, { bearing: 62, distance: 180, hold: 14, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } this.after3(4.2, () => this.once('w71Wow', 5, 0, 3)); }
     if (n === 1) this._roofs();          // (nothing is marked while he first sees the city)
     if (n === 1) { this.tell.beep?.(620, 0.12, 0.2); this.after3(3.6, () => this.once('t71Down', 9, 0, 9)); this.after3(31, () => this.once('t71Speed', 4, 0, 4)); }
-    if (n === 2) { for (const g of this.guns) if (!g.dead) this.sleep(g); this.after3(0.4, () => this._send()); this.after3(4.5, () => this.once('t71Water', 9, 0, 9)); this.after3(13, () => this.once('w71Follow', 4, 0, 3)); }
+    if (n === 2) { for (const g of this.guns) if (!g.dead) this.sleep(g); this.after3(0.4, () => this._send()); this.after3(6.5, () => this.once('v71Eight', 9, 0, 8)); this.after3(11.5, () => this.once('t71Water', 9, 0, 9)); this.after3(17, () => this.once('w71Follow', 4, 0, 4)); }
     if (n === 3) { this.tell.boom?.(this.world(-1500, -900, 60, _v), 1, 'cityHorns'); this.after3(2.2, () => this.once('t71Horns', 8, 0, 9)); this.after3(9.5, () => this.once('b71Bye', 7, 0, 8)); }
   }
   // four at a time, from the north down over the avenues, high enough to be seen against the sky

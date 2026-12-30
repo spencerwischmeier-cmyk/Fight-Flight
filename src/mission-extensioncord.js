@@ -75,7 +75,7 @@ export class Cord extends Halcyon {
     // (what the runs before have laid hangs there, whether he laid it in this flight or before a checkpoint)
     for (let k = this.old.length; k < n; k++) { const R = RUNS[k], r = new Rope(this.rope.ground), f = R.from; r.a = [f[0], this._top(f[0], f[1], k ? TALL : 26), f[1]]; for (const m of R.masts) r.over([m[0], this._top(m[0], m[1]), m[1]]); r.live = 1; this.old.push({ hung: r.hung, live: 1 }); }
     const R = RUNS[n]; this.run1 = n; this.stateT = this.mastT = 0; this.toldSaw = false; for (const s of this.saws) if (!s.done && s.e.alive) this.C.remove?.(s.e); this.saws.length = 0; this.sawing = null; this.sawsLeft = 0; this.masts = R.masts.map(([x, z], i) => ({ x, z, y: this._top(x, z), i, got: false, last: i === R.masts.length - 1 })); this.reel = { x: R.from[0], z: R.from[1], y: this._top(R.from[0], R.from[1], n ? TALL : 26) }; this.next = 0; this.state = 'reel'; this.rope.hung = []; this.rope.live = 0; this.rope.on = false; this.rope.fallT = null; this.pull = this.snag = 0; this.fell = false; this.wave = 0;
-    if (n === 1) this.after3(7, () => this.once('b74Hello', 7, 0, 8)); if (n === 2) { this.after3(9, () => this.once('v74Beds', 6, 0, 7)); }
+    if (n === 1) this.after3(27, () => this.once('b74Hello', 6, 0, 6)); if (n === 2) { this.after3(9, () => this.once('v74Beds', 6, 0, 7)); }
   }
   // his tail, metres of the map: the hook hangs some way under it
   _tail(m) { const P = this.C.player, f = P.fwd; return [m.x - f.x * 16, P.pos.y - f.y * 16 - 7, m.z - f.z * 16]; }
