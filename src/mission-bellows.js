@@ -23,7 +23,7 @@ export const BELLOWS = {
   phases: [
     {
       goal: 'Into the crater', plan: 'Fly in through the gap in the wall, and look', mood: null,
-      objective: { type: 'job' }, start: { toast: 'In through the gap in the south wall', say: 'a70Go' }, done: { toast: 'That was never a chimney' }, rest: 0,
+      objective: { type: 'job' }, start: { toast: 'In by the gap in the wall', say: 'a70Go' }, done: { toast: 'That was never a chimney' }, rest: 0,
     },
     {
       goal: 'Guns on its cranes', plan: 'Shoot the guns off its cranes', mood: 'boss', boss: true,
@@ -67,7 +67,7 @@ export class Sixty extends Holm {
     if (n === 4) { this.after3(25, () => this.once('t70Snow', 7, 0, 9)); this.after3(33, () => this.once('v70Over', 7, 0, 10)); this.C.friends?.forEach?.(f => { if (f.alive) f.after = 'jets'; }); }
   }
   // Whistler and Ember Two come when it has been going on for a while
-  _wings() { if (this.winged) return; this.winged = true; const l = this.C.spawnFriends?.(2, { bearing: 170, distance: 1100, hold: 4, quiet: true }) ?? []; l.forEach((f, i) => { f.name = i ? 'Ember Two' : 'Whistler'; f.hp = f.maxHp = 700; f.after = 'jets'; }); if (l.length) { this.tell.toast('Whistler and Ember Two are with you', 'good'); this.once('i70With', 6, 0.3, 9); } this.mates = l; }
+  _wings() { if (this.winged) return; this.winged = true; const l = this.C.spawnFriends?.(2, { bearing: 170, distance: 1100, hold: 4, quiet: true }) ?? []; l.forEach((f, i) => { f.name = i ? 'Ember Two' : 'Whistler'; f.hp = f.maxHp = 700; f.after = 'jets'; }); if (l.length) { this.tell.toast('Whistler\'s flight is here', 'good'); this.once('i70With', 6, 0.3, 9); } this.mates = l; }
   // who is slow is helped: after a while in one step what is left of it wears thin, down to the one hit that is his
   _wear(dt, n) {
     const K = this.K, most = n === 2 ? this.pick({ easy: 45, normal: 75, hard: 130 }) : n === 3 ? this.pick({ easy: 40, normal: 70, hard: 125 }) : this.pick({ easy: 38, normal: 60, hard: 100 }); if (n < 1 || n > 3 || this.C.player.dead) return; this.wearT += dt; if (this.wearT < most) return; const k = dt * Math.min(3, 1 + (this.wearT - most) / 60);

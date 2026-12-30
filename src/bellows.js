@@ -55,13 +55,13 @@ const STAGE = {
       throw: { kind: 'ship', id: 'throw', from: [0, 900, 0], awe: true, share: 60, wait: 5.0, word: 'BREAK ACROSS ITS LINE', clear: 'OFF ITS LINE: KEEP GOING', toast: 'It\'s aiming at you', say: ['bwThrow', 'awacs', BELLOWS_LINES.bwThrow[1]], hits: ['bwHit1', 'forgemaster', BELLOWS_LINES.bwHit1[1]], misses: ['bwMiss1', 'forgemaster', BELLOWS_LINES.bwMiss1[1]] },
       heat: { kind: 'flood', id: 'heat', from: [0, 80, 0], awe: true, share: 55, arc: 4, reach: 1750, safe: 330, wait: 5.2, colour: [1.0, 0.40, 0.10], word: 'CLIMB: HEAT OVER THE FLOOR', clear: 'ABOVE IT: STAY UP', toast: 'It\'s about to breathe out', say: ['bwHeat', 'awacs', BELLOWS_LINES.bwHeat[1]], hits: ['bwHit2', 'forgemaster', BELLOWS_LINES.bwHit2[1]], misses: ['bwMiss2', 'forgemaster', BELLOWS_LINES.bwMiss2[1]] },
       rain: { kind: 'ship', id: 'rain', from: [0, 900, 0], awe: true, share: 50, wait: 4.6, word: 'OUT OF THE RINGS', clear: 'CLEAR OF THE RINGS', toast: 'It\'s firing straight up', say: ['bwRain', 'awacs', BELLOWS_LINES.bwRain[1]], hits: ['bwHit1', 'forgemaster', BELLOWS_LINES.bwHit1[1]], misses: ['bwMiss1', 'forgemaster', BELLOWS_LINES.bwMiss1[1]] },
-      tongue: { kind: 'ship', id: 'tongue', from: [0, 900, 0], awe: true, share: 62, wait: 6.2, word: 'GET OVER IT, OR UNDER IT', clear: 'CLEAR OF IT: STAY THERE', toast: 'It\'s breathing in: down its throat!', say: ['bwTongue', 'awacs', BELLOWS_LINES.bwTongue[1]], hits: ['bwHit2', 'forgemaster', BELLOWS_LINES.bwHit2[1]], misses: ['bwMiss2', 'forgemaster', BELLOWS_LINES.bwMiss2[1]] },
+      tongue: { kind: 'ship', id: 'tongue', from: [0, 900, 0], awe: true, share: 62, wait: 6.2, word: 'GET OVER IT, OR UNDER IT', clear: 'CLEAR OF IT: STAY THERE', toast: 'It\'s about to spit fire', say: ['bwTongue', 'awacs', BELLOWS_LINES.bwTongue[1]], hits: ['bwHit2', 'forgemaster', BELLOWS_LINES.bwHit2[1]], misses: ['bwMiss2', 'forgemaster', BELLOWS_LINES.bwMiss2[1]] },
     } },
 };
-for (const b of Object.values(STAGE.blow.by)) b.after = 'It\'s out of breath: go in now';
+for (const b of Object.values(STAGE.blow.by)) b.after = 'Out of breath: go in now';
 export const BELLOWS = {
   name: NAME, news: 'bellows', stage: null, scale: 1, parts: PARTS, core: CORE, kinds: KINDS, lines: BELLOWS_LINES, solid, opens: 1e9, guns: { easy: 1, normal: 2, hard: 4 }, pay: 2000, reach: 1080, muzzle: [42, 4.2], falls: FALLS,
-  say: { found: `${NAME}: take it apart`, open: 'It\'s breathing through its mouth', falls: 'It can\'t let go', down: `${NAME} is gone`, bare: 'DOWN ITS THROAT' }, make: (far, many, C) => new Look(far, C),
+  say: { found: `${NAME}: take it apart`, open: 'Now it breathes by mouth', falls: 'It can\'t let go', down: `${NAME} is gone`, bare: 'DOWN ITS THROAT' }, make: (far, many, C) => new Look(far, C),
   rows: null, beams: null,
 };
 const BURST = [4.9, 5.4, 5.9, 6.4], ORDER = [2, 0, 3, 1], LUNGS = [0, 1, 2, 3].map(k => FIRST_LUNG + k);
@@ -77,7 +77,8 @@ class Look {
 
 export class Bellows extends Fortress {
   constructor(combat) {
-    const slots = combat.enemies.slice(-PARTS.length), was = slots.map(e => ({ fort: e.fort, own: e.own, fortI: e.fortI, box: e.box, plain: e.plain })), S = { ...BELLOWS }; super(combat, combat.jet?.far, (s, n) => combat._many?.(s, n), slots, S); this.fierce = 1.4; slots.forEach((e, i) => Object.assign(e, was[i])); this.was = was;
+    const slots = combat.enemies.slice(-PARTS.length), was = slots.map(e => ({ fort: e.fort, own: e.own, fortI: e.fortI, box: e.box, plain: e.plain })), S = { ...BELLOWS }; super(combat, combat.jet?.far, (s, n) => combat._many?.(s, n), slots, S); this.fierce = 1.4; this.farOff = 18; this.lastsFor = 15;          // (the last two for the replay: from how far, times 46 m, and how long its end is looked at)
+    slots.forEach((e, i) => Object.assign(e, was[i])); this.was = was;
     this.bones = makeBones(); this.joints = Array.from({ length: RINGS + 1 }, () => new THREE.Vector3()); this.lungs = LUNGS.map(() => ({ burst: -1 })); this.craneNow = Array.from({ length: CRANES }, () => [0, 0, 0]); this.goneC = new Array(CRANES).fill(false); this.hpWas = PARTS.map(() => 0); this.left = PARTS.map(() => true);
     this.st = { h: new Array(RINGS).fill(0), tilt: new Array(RINGS).fill(0), jaw: 0, crane: this.craneNow, aim: Array.from({ length: CRANES }, () => [0, 0.2]), gone: this.goneC, look: new THREE.Vector3(), beat: 0, t: 0 }; this.mouthAt = new THREE.Vector3(); this.mouthTo = new THREE.Vector3(0, 1, 0); this.heartAt = new THREE.Vector3(); this.eye = new THREE.Vector3(); this.aimAt = new THREE.Vector3(); this.rings = Array.from({ length: 10 }, () => ({ on: false, x: 0, y: 0, z: 0, t: 0, q: null }));
     S.solid = (x, y, z, pad = 0) => solid(x, y, z, pad, this.joints, this.st); this.leadAt = null; this.step = 0; this.reset();
@@ -176,10 +177,10 @@ export class Bellows extends Fortress {
   exposed(e) { if (e.fort.kind === 'engine') return this.drawn > 0.36 || this.gap > 0 && this.drawn > 0.2; if (e.fortI === CORE) { if (this.jaw < 0.36) return false; _a.subVectors(this.C.player.pos, this.heartAt).normalize(); return _a.dot(this.mouthTo) > 0.72; } return true; }
   _open() { for (const e of this.slots) { const i = e.fortI; if (!this.left[i]) { e.alive = false; continue; } if (i < CRANES || !e.alive) continue; const free = this.exposed(e) || this._chased(e) && !e.shut; if (e.shut === free) { e.shut = !free; e.k = (free ? KINDS : SHUT)[e.fort.kind]; if (!e.k.lockFrom && KINDS.turret.lockFrom) e.k.lockFrom = KINDS.turret.lockFrom; } } }
   // (asked by the fight as it is hit: src/combat.js) what gets through
-  takes(e, damage) { if (this.film0) return 0; if (!e.shut) return damage * (this.gap > 0 ? 1.35 : 1); if (this.shutT < this.C.now - 24 || this.shutT > this.C.now) { this.shutT = this.C.now; this.C.toast(e.fortI === CORE ? 'Its jaws are shut: wait till it breathes in' : 'Its plates are shut: wait till it breathes in', 'info'); } return damage * 0.25; }
+  takes(e, damage) { if (this.film0) return 0; if (!e.shut) return damage * (this.gap > 0 ? 1.35 : 1); if (this.shutT < this.C.now - 24 || this.shutT > this.C.now) { this.shutT = this.C.now; this.C.toast(e.fortI === CORE ? 'Jaws shut: wait for it' : 'Shut: wait for its breath', 'info'); } return damage * 0.25; }
   _chased(e) { for (const m of this.C.missiles) if (m.alive && m.target === e && m.pos.distanceToSquared(e.pos) < 4e6) return true; return false; }
   telling() { if (this.phase === 'armoured' && this.step === 1) return this.drawn > 0.36 ? 'It\'s breathing in: hit the lungs' : 'Plates shut: wait for its breath'; if (this.phase === 'open') { const c = this.slots[CORE]; return c.alive && !c.shut ? 'Right down its throat, now' : 'Get in front of its mouth'; } return null; }
-  afterWord() { return this.phase === 'open' ? 'It\'s gasping: right down its throat' : this.step === 1 ? 'It\'s gasping: hit the lungs now' : 'It\'s out of breath: go in now'; }
+  afterWord() { return this.phase === 'open' ? 'It\'s gasping: go in now' : this.step === 1 ? 'It\'s gasping: go in now' : 'Out of breath: go in now'; }
 
   // What a round strikes: a lung anywhere on its scales is that lung
   stops(t) {
