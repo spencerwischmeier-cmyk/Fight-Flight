@@ -43,12 +43,12 @@ function land(x, z, s) {
   // the two heads the Long One is tied to
   if (z > 1500) { hill = Math.max(hill, 72 * hump(x, z, -7360, 2720, 760, 170), 72 * hump(x, z, 5960, 2960, 720, 150)); }
   // Lull Park: a bowl round its lake, level lawns
-  if (x > -3900 && x < 300 && z < -5700 && z > -9000) { const p = smooth(-3900, -3400, x) * smooth(300, -200, x) * smooth(-5700, -6100, z) * smooth(-9000, -8500, z); G.park = p; hill *= 1 - p; h = mix(h, 12 + 2.5 * noise(x / 260, z / 260), p); const l = lake(x, z); if (l > -260) h = l > -SET ? -3 - 2 * smooth(-SET, 60, l) : mix(h, 2.4, smooth(-260, -20, l)); }
+  if (x > -3900 && x < 300 && z < -5700 && z > -9000) { const p = smooth(-3900, -3400, x) * smooth(300, -200, x) * smooth(-5700, -6100, z) * smooth(-9000, -8500, z); G.park = p; hill *= 1 - p; h = mix(h, 12 + 2.5 * noise(x / 260, z / 260), p); const l = lake(x, z); if (l > -260) h = l > -SET ? -4 - 13 * smooth(-SET, 60, l) : mix(h, 2.4, smooth(-260, -20, l)); }
   h += hill; return w > 0 ? mix(h, Math.min(h, 0.6 + inn * mix(0.10, 0.42, smooth(8, 60, h))), w) : h;
 }
 function solve(x, z) {
   if (x === last[0] && z === last[1]) return last[2]; last[0] = x; last[1] = z; const s = G.s = shore(x, z); G.park = G.rock = 0; const w = G.wild = s > -400 ? wild(x, z) : 0;
-  if (s > 0 || (w < 0.5 && s > -SET)) return last[2] = w > 0.5 ? -0.5 - Math.min(24, s * 0.045) : -5 - Math.min(20, Math.max(0, s - 40) * 0.05);
+  if (s > 0 || (w < 0.5 && s > -SET)) return last[2] = w > 0.5 ? -0.5 - Math.min(24, s * 0.045) : -17 - Math.min(8, Math.max(0, s - 40) * 0.02);      // (deep right under the wall: what lies so deep under this water is not drawn at all)
   return last[2] = Math.max(land(x, z, s), w > 0.5 ? 0.4 : 3.2);
 }
 export const height = (x, z) => solve(x, z);
