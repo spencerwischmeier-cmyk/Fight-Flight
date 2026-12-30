@@ -3,7 +3,7 @@ import { shapes as sooty, dice, mul, TAU, STEELY, PLAIN, PANEL } from './fire-ki
 import { cityMaterial } from './city-works-look.js';
 import { InSight, tidying } from '../in-sight.js';
 export { dice, mul, TAU, STEELY, PLAIN, PANEL };
-export const ROAD = 31, STONE = 33, STEEL = 35, ROOMS = 36, SHINES = 37;
+export const ROAD = 31, STONE = 33, BOXES = 34, STEEL = 35, ROOMS = 36, SHINES = 37;
 export const LIMESTONE = [0.40, 0.375, 0.325], GRANITE = [0.235, 0.232, 0.228], PALE = [0.46, 0.455, 0.435], CONCRETE = [0.30, 0.295, 0.28], ASPHALT = [0.07, 0.07, 0.075], IRON = [0.050, 0.052, 0.056], VERDIGRIS = [0.16, 0.30, 0.25], SLATE = [0.10, 0.105, 0.115], GILT = [0.55, 0.36, 0.07], WHITE = [0.62, 0.615, 0.59], GLASS = [0.030, 0.036, 0.042], BRICK = [0.21, 0.090, 0.058];
 export const SODIUM = [1, 0.60, 0.25], WARM = [1, 0.72, 0.42], COLD = [0.80, 0.90, 1], RED = [1, 0.09, 0.05], GREEN = [0.12, 1, 0.42];
 export function shapes(kit) {

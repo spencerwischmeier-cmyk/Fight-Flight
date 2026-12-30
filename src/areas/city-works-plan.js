@@ -62,6 +62,7 @@ export const WHEEL = { x: -4400, z: 860, r: 74, y: 87, wide: 16 };              
 export const STACKS4 = { x: 7400, z: -3500, y: DOCK, at: [-150, -50, 50, 150], high: 260, r: 11 };          // the Candlesticks
 export const GASHOLDERS = [[8750, -2050, 34, 46], [8860, -2130, 30, 38], [8770, -2190, 26, 52]];
 export const CRANES = [...[110, 300, 490, 990, 1180, 1370, 1560, 1750].map(z => ({ x: 5622, z, a: Math.PI })), ...[6060, 6480, 6900].map(x => ({ x, z: 42, a: -Math.PI / 2 })), ...[6060, 6480, 6900].map(x => ({ x, z: 598, a: Math.PI / 2 }))];      // where their arms reach: out over the water
+export const POWER_BARGE = { x: 6480, z: -118, a: 0 };          // the barge of mission 64 lies in Ironside's northern basin
 export const BELL = { x: -600, z: 4260, y: 30, half: [170, 105], tower: 44 };
 export const LIGHT = { x: -9000, z: 2300, high: 46 };
 export const STADIUM = { x: -700, z: -7900, y: STREET, a: 0.2, half: [128, 104], high: 44 };
