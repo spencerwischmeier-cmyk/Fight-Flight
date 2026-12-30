@@ -34,14 +34,14 @@ export const HOUSECALL = {
   calls: { win: 'a62Win' },
   phases: [
     { goal: 'Dive into the old crater', plan: 'Drop one into the old crater', objective: { type: 'job' }, start: { toast: 'Into the crater, and out again', say: 't62Go' }, rest: 0.1, mood: 'low' },
-    fly('Along the slot, low', 'Fly down the slot, below its edge', S, { ...O5(-10900, -4500), y: 420, toward: O5(S.x, S.z) }, 't62Slot'),
-    fly('Low over the Kettle', 'Low over the Kettle, between two puffs', K, { ...O5(-6900, -1900), y: 620, toward: O5(K.x, K.z) }, 't62Kettle'),
+    fly('Along the slot, low', 'Then the slot, and the Kettle', S, { ...O5(-10900, -4500), y: 420, toward: O5(S.x, S.z) }, 't62Slot'),
+    fly('Low over the Kettle', false, K, { ...O5(-6900, -1900), y: 620, toward: O5(K.x, K.z) }, 't62Kettle'),
     fly('Through the arch', 'Through the arch on the beach', A, { ...O5(-5600, 2900), y: 260, toward: O5(A.x, A.z) }, 't62Arch'),
     { goal: 'Shake off Clinker', plan: 'See who comes out of the smoke', objective: { type: 'job' }, at: { ...O5(-2300, 700), y: 1100, toward: O5(M.x, M.z) }, start: { toast: 'Three jets, out of the smoke', say: 'v62Smoke' }, rest: 0.1, mood: 'boss' },
-    fly('Down into Old Smoke', 'Drop the last one into Old Smoke', M, { ...O5(-3000, -2600), y: 2500, toward: O5(M.x, M.z) }, 't62Old', { mood: 'low' }),
-    { goal: 'Get out of there!', plan: 'Get out from under it', objective: { type: 'job' }, at: { ...O5(-3800, -5200), y: 2700, toward: O5(-3800, 3000) }, start: { toast: 'She\'s going to cough: get out' }, rest: 2, mood: 'boss' },
+    fly('Down into Old Smoke', 'The last one into Old Smoke', M, { ...O5(-3000, -2600), y: 2500, toward: O5(M.x, M.z) }, 't62Old', { mood: 'low' }),
+    { goal: 'Get out of there!', plan: false, objective: { type: 'job' }, at: { ...O5(-3800, -5200), y: 2700, toward: O5(-3800, 3000) }, start: { toast: 'She\'s going to cough: get out' }, rest: 2, mood: 'boss' },
   ],
-  plan: () => ({ centre: [-3300, 3400], span: 21500, aims: ['1.0', '1.1', '1.2', '1.3', 'Clinker', '2.0', '2.0'], lines: [
+  plan: () => ({ centre: [-3300, 3400], span: 21500, aims: ['1.0', '1.1|1.2', '1.3', 'Clinker', '2.0'], lines: [
     [{ t: 0, ...me([p2(O5(-12300, -10200)), p2(W(T))], 1500), look: { at: p2(W(T)), d: 1.2, yaw: -30, pitch: 26 } }],
     [{ t: 0, side: 'goal', ring: { at: p2(W(T)), r: 420, name: 'Old crater' }, look: { at: p2(O5(-6000, -2800)), d: 1.3, yaw: 10, pitch: 36 } }, { t: 0.18, side: 'goal', ring: { at: p2(W(S)), r: 420, name: 'Slot' } }, { t: 0.36, side: 'goal', ring: { at: p2(W(K)), r: 420, name: 'Kettle' } }, { t: 0.54, side: 'goal', ring: { at: p2(W(A)), r: 420, name: 'Arch' } }],
     [{ t: 0.05, side: 'goal', ring: { at: p2(W(M)), r: 900, name: 'Old Smoke' }, look: { at: p2(W(M)), d: 0.95, yaw: -28, pitch: 24 } }, { t: 0.5, side: 'foe', units: { shape: 'fighter', n: 3, name: 'Clinker', at: p2(O5(-1200, -7800)), to: p2(O5(-2600, -4600)), h: 2300 }, path: [p2(O5(-1200, -7800)), p2(O5(-2600, -4600))], h: 2300 }],
