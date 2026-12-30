@@ -315,6 +315,9 @@ export const SFX = {
   jarBreaks: { gain: 0.9, files: ["jarbreaks-2"] },
   flashlights: { gain: 0.5, files: ["flashlights-2"] },
   cableSnaps: { gain: 0.85, files: ["cablesnaps-2"] },
+  towCableLoop: { gain: 0.55, files: ["towcableloop-1"], loop: true },
+  hushLoop: { gain: 0.4, files: ["hushloop-1"], loop: true },
+  potsAndPans: { gain: 0.7, files: ["potsandpans-1"] },
   sandLoop: { gain: 0.7, files: ["sandloop-1"], loop: true },
   flareLoop: { gain: 0.6, files: ["flareloop-1"], loop: true },
   dunesLoop: { gain: 0.5, files: ["dunesloop-1"], loop: true },
@@ -5493,6 +5496,1005 @@ export const VOICE = {
   ] },
   bwWing: { who: 'wing', lines: [
     ["That's not a chimney. That was never a chimney.", "bwwing-1a"],
+  ] },
+  a71Brief1: { who: 'awacs', lines: [
+    ["Halcyon. Four million people, and not one of them ever signed up for this war.", "a71brief1-1a"],
+  ] },
+  v71Brief2: { who: 'evensong', lines: [
+    ["The Charter put guns on four roofs last night. For everyone's safety, it says.", "v71brief2-1a"],
+  ] },
+  t71Brief3: { who: 'dispatch', lines: [
+    ["Traffic desk. If you're coming through my downtown, hon, you're doing it my way.", "t71brief3-1a"],
+  ] },
+  a71Bridge: { who: 'awacs', lines: [
+    ["Straight on, Ember One. In under the bridge. And then look up.", "a71bridge-1a"],
+  ] },
+  w71Wow: { who: 'wing', lines: [
+    ["Oh, wow. And people just live here? Every day?", "w71wow-1a"],
+  ] },
+  b71Hello: { who: 'broker', lines: [
+    ["Good morning, Ember One. Lovely wings. This airspace is under private care. Do turn around.", "b71hello-1a"],
+  ] },
+  a71Guns: { who: 'awacs', lines: [
+    ["Guns, on four roofs! Get down! Get down in the streets!", "a71guns-1a"],
+  ] },
+  t71Down: { who: 'dispatch', lines: [
+    ["Dispatch here. Below the roofs they can't see you, hon. Stay in my streets.", "t71down-1a"],
+  ] },
+  t71Clock: { who: 'dispatch', lines: [
+    ["Next corner's a right, onto Market. Brake first, then turn.", "t71clock-1a"],
+  ] },
+  t71Ferry: { who: 'dispatch', lines: [
+    ["Left on Third Avenue. Mind the train.", "t71ferry-1a"],
+  ] },
+  t71Landing: { who: 'dispatch', lines: [
+    ["Another left, on Cross Street. You drive like my sister.", "t71landing-1a"],
+  ] },
+  t71Rond: { who: 'dispatch', lines: [
+    ["Go around the needle. Either side. Nobody ever does it right.", "t71rond-1a"],
+  ] },
+  t71Penny: { who: 'dispatch', lines: [
+    ["Right on First Avenue. Great bakery there. No, you don't have time.", "t71penny-1a"],
+  ] },
+  t71Garden: { who: 'dispatch', lines: [
+    ["Right on North Street. I'm holding all the lights green for you.", "t71garden-1a"],
+  ] },
+  t71Court: { who: 'dispatch', lines: [
+    ["Right on Founders', and it's straight on down to the bay. No charge.", "t71court-1a"],
+  ] },
+  t71High: { who: 'dispatch', lines: [
+    ["You're up over the roofs, hon. That's where people get shot at.", "t71high-1a"],
+  ] },
+  t71Speed: { who: 'dispatch', lines: [
+    ["Ember One, you're doing five hundred in a thirty. I'm gonna let it go.", "t71speed-1a"],
+  ] },
+  t71Brake: { who: 'dispatch', lines: [
+    ["Brake before the corner. Works for cabs. It'll work for you.", "t71brake-1a"],
+  ] },
+  t71Lost: { who: 'dispatch', lines: [
+    ["That's not the way I said. It's fine. We'll go around again.", "t71lost-1a"],
+  ] },
+  t71Roof1: { who: 'dispatch', lines: [
+    ["That's one roof. The super says thank you.", "t71roof1-1a"],
+  ] },
+  t71Roof3: { who: 'dispatch', lines: [
+    ["Three quiet. One to go.", "t71roof3-1a"],
+  ] },
+  t71Roofs: { who: 'dispatch', lines: [
+    ["That's all four. Would you look at that. Green lights everywhere.", "t71roofs-1a"],
+  ] },
+  v71Eight: { who: 'evensong', lines: [
+    ["The Broker's sending eight aircraft. He calls it customer service.", "v71eight-1a"],
+  ] },
+  t71Water: { who: 'dispatch', lines: [
+    ["Not over the streets, hon. Take 'em out over the water.", "t71water-1a"],
+  ] },
+  w71Follow: { who: 'wing', lines: [
+    ["They're right behind you, One. Just keep going. Out to the bay.", "w71follow-1a"],
+  ] },
+  t71Splash: { who: 'dispatch', lines: [
+    ["Splash. That one's the harbor's problem now.", "t71splash-1a"],
+  ] },
+  t71Land: { who: 'dispatch', lines: [
+    ["That came down on somebody's street! Over the water, I said!", "t71land-1a"],
+  ] },
+  t71Land2: { who: 'dispatch', lines: [
+    ["Another one on my streets. You're buying me new windows.", "t71land2-1a"],
+  ] },
+  a71Four: { who: 'awacs', lines: [
+    ["Four more, coming down the avenues. Same place. Out over the bay.", "a71four-1a"],
+  ] },
+  t71Horns: { who: 'dispatch', lines: [
+    ["Hear that? Twenty-nine years, and that's the first time they've honked to say thanks.", "t71horns-1a"],
+  ] },
+  b71Bye: { who: 'broker', lines: [
+    ["Nicely done. No hard feelings. We'll talk again soon. We always do.", "b71bye-1a"],
+  ] },
+  a71Win: { who: 'awacs', lines: [
+    ["Good work, Ember One. The city's awake now, and it knows whose side you're on.", "a71win-1a"],
+  ] },
+  a74Brief1: { who: 'awacs', lines: [
+    ["The Broker just turned off Mercy Hill. It's a hospital. Four hundred beds.", "a74brief1-1a"],
+  ] },
+  t74Brief2: { who: 'dispatch', lines: [
+    ["They've got batteries for five minutes. I've got a power barge and a lot of cable.", "t74brief2-1a"],
+  ] },
+  a74Brief3: { who: 'awacs', lines: [
+    ["So we need somebody to pull it across town. Low, and gently. Yes, really.", "a74brief3-1a"],
+  ] },
+  a74Barge: { who: 'awacs', lines: [
+    ["There's the barge, Ember One. The hook's on the reel. Low over it, and you've got it.", "a74barge-1a"],
+  ] },
+  w74Kidding: { who: 'wing', lines: [
+    ["You're kidding. An extension cord?", "w74kidding-1a"],
+  ] },
+  t74Low: { who: 'dispatch', lines: [
+    ["Lower, hon. It's a hook, not a magnet.", "t74low-1a"],
+  ] },
+  t74Hook: { who: 'dispatch', lines: [
+    ["You're hooked. No boost, or it slips right off. Follow the masts.", "t74hook-1a"],
+  ] },
+  t74Fast: { who: 'dispatch', lines: [
+    ["Easy, easy! You're pulling it off the hook!", "t74fast-1a"],
+  ] },
+  t74Snag: { who: 'dispatch', lines: [
+    ["It's dragging on the roofs. Somebody just lost a chimney. Come up a little.", "t74snag-1a"],
+  ] },
+  t74Slipped: { who: 'dispatch', lines: [
+    ["It's loose. Go back to the last mast. The end's hanging right there.", "t74slipped-1a"],
+  ] },
+  t74Lights: { who: 'dispatch', lines: [
+    ["Look at that. Oldwater. Row by row. You can hear them cheering from here.", "t74lights-1a"],
+  ] },
+  t74Second: { who: 'dispatch', lines: [
+    ["Next reel's up on the cathedral. Hook it there. North, to the water tower.", "t74second-1a"],
+  ] },
+  b74Hello: { who: 'broker', lines: [
+    ["It's only a quiet evening, Ember One. People pay good money for that.", "b74hello-1a"],
+  ] },
+  t74Hook2: { who: 'dispatch', lines: [
+    ["Got it. Four masts. And don't hang it on my tram wires.", "t74hook2-1a"],
+  ] },
+  w74Saws: { who: 'wing', lines: [
+    ["Little drones, dead ahead. Are those... saws? They brought saws!", "w74saws-1a"],
+  ] },
+  t74Sawing: { who: 'dispatch', lines: [
+    ["One's sitting on the cable. I can hear it sawing. Get it off there.", "t74sawing-1a"],
+  ] },
+  t74Switch: { who: 'dispatch', lines: [
+    ["It's in. But I'm not throwing the switch with saws on my cable. Shoot 'em off.", "t74switch-1a"],
+  ] },
+  t74Sawn: { who: 'dispatch', lines: [
+    ["And that's one less handyman.", "t74sawn-1a"],
+  ] },
+  w74Mine: { who: 'wing', lines: [
+    ["That one's mine. You just keep pulling.", "w74mine-1a"],
+  ] },
+  t74Lights2: { who: 'dispatch', lines: [
+    ["The whole north side's back on. Porch lights, everything. One more to go.", "t74lights2-1a"],
+  ] },
+  a74Third: { who: 'awacs', lines: [
+    ["Last one, Ember One. Up around the hill, and onto the hospital roof.", "a74third-1a"],
+  ] },
+  t74Hook3: { who: 'dispatch', lines: [
+    ["That's the last reel. It's uphill from here. Keep it off the roofs.", "t74hook3-1a"],
+  ] },
+  v74Beds: { who: 'evensong', lines: [
+    ["The hospital is counting out loud on an open channel. They're down to one floor.", "v74beds-1a"],
+  ] },
+  t74Half: { who: 'dispatch', lines: [
+    ["Half the battery's gone. No rush. Well. A little rush.", "t74half-1a"],
+  ] },
+  t74Last: { who: 'dispatch', lines: [
+    ["Less than a minute left up there. Come on, hon. Come on.", "t74last-1a"],
+  ] },
+  t74Lights3: { who: 'dispatch', lines: [
+    ["Mercy General's lit. Top to bottom. Four hundred beds, and nobody even noticed.", "t74lights3-1a"],
+  ] },
+  a74Dark: { who: 'awacs', lines: [
+    ["The batteries are out. We're too late, Ember One. Break off.", "a74dark-1a"],
+  ] },
+  a74Win: { who: 'awacs', lines: [
+    ["Lights are on at Mercy. Best thing anybody's towed all year. Come on home.", "a74win-1a"],
+  ] },
+  a72Brief1: { who: 'awacs', lines: [
+    ["Twelve towers have something crawling up the glass. Big as a bus, eight legs each.", "a72brief1-1a"],
+  ] },
+  v72Brief2: { who: 'evensong', lines: [
+    ["Each one carries a needle for the roof. I don't know what for, and I don't like it.", "v72brief2-1a"],
+  ] },
+  t72Brief3: { who: 'dispatch', lines: [
+    ["They told the front desk they're window cleaners. I've got the work order right here. It's laminated.", "t72brief3-1a"],
+  ] },
+  t72Go: { who: 'dispatch', lines: [
+    ["Three on the Crescent, hon. Streets are empty, everybody's down in the subway. Mind the glass.", "t72go-1a"],
+  ] },
+  a72Lock: { who: 'awacs', lines: [
+    ["Your missiles can't tell them from the building. It's gonna have to be the gun.", "a72lock-1a"],
+  ] },
+  a72Under: { who: 'awacs', lines: [
+    ["Their backs are armored. Get underneath, and shoot straight up the wall.", "a72under-1a"],
+  ] },
+  b72Hello: { who: 'broker', lines: [
+    ["Ember One, isn't it? We're doing the city a favor here. Those windows were filthy.", "b72hello-1a"],
+  ] },
+  t72First: { who: 'dispatch', lines: [
+    ["That's one. It's not even falling. It's just kinda hanging there.", "t72first-1a"],
+  ] },
+  a72Leave: { who: 'awacs', lines: [
+    ["Leave it. Somebody'll bring a crane Monday.", "a72leave-1a"],
+  ] },
+  a72Four: { who: 'awacs', lines: [
+    ["Four more, and these have guns on their backs. They can't shoot you from under there.", "a72four-1a"],
+  ] },
+  t72Order: { who: 'dispatch', lines: [
+    ["Work order says two coats of polish and a rinse. Nothing in here about machine guns.", "t72order-1a"],
+  ] },
+  v72Needle: { who: 'evensong', lines: [
+    ["I've read their manual now. Once a needle's in, the building stops belonging to the people in it.", "v72needle-1a"],
+  ] },
+  w72Up: { who: 'wing', lines: [
+    ["Straight up a wall, over the top, down the next one. You're enjoying this.", "w72up-1a"],
+  ] },
+  w72Mine: { who: 'wing', lines: [
+    ["Got one on my side. Don't ask how many passes that took.", "w72mine-1a"],
+  ] },
+  a72Top: { who: 'awacs', lines: [
+    ["One's on the roof! You've got ten seconds before it plants that thing.", "a72top-1a"],
+  ] },
+  v72In: { who: 'evensong', lines: [
+    ["That one's in. We'll have to live with it. Don't let them have many more.", "v72in-1a"],
+  ] },
+  t72Desk: { who: 'dispatch', lines: [
+    ["Front desk on Sable Tower wants to know who's paying for the window. I said the Charter.", "t72desk-1a"],
+  ] },
+  e72Run: { who: 'enemy', lines: [
+    ["It's coming straight up underneath me! How's it even doing that?", "e72run-1a"],
+  ] },
+  t72Five: { who: 'dispatch', lines: [
+    ["Five more over in the Stacks. Cross the river, hon, and stay off Third, there's a train.", "t72five-1a"],
+  ] },
+  w72Dizzy: { who: 'wing', lines: [
+    ["Up, over, down. I'm gonna need a minute after this. Maybe a bucket.", "w72dizzy-1a"],
+  ] },
+  a72Drones: { who: 'awacs', lines: [
+    ["Drones over the roofs, coming in from the bay. Stay between the towers and they can't touch you.", "a72drones-1a"],
+  ] },
+  t72Big: { who: 'dispatch', lines: [
+    ["Okay. That one's not a bus. That's about nine buses. And it's on the Spire.", "t72big-1a"],
+  ] },
+  a72Joints: { who: 'awacs', lines: [
+    ["Four joints, two on each side. Shoot those out and it's got nothing to hold on with.", "a72joints-1a"],
+  ] },
+  b72Offer: { who: 'broker', lines: [
+    ["That's our best machine, friend. Tell you what, let it finish, and I'll name the lobby after you.", "b72offer-1a"],
+  ] },
+  t72Glass: { who: 'dispatch', lines: [
+    ["Glass! Glass coming down! Get out from under there!", "t72glass-1a"],
+  ] },
+  w72Slip: { who: 'wing', lines: [
+    ["It's slipping! One more like that!", "w72slip-1a"],
+  ] },
+  e72Grip: { who: 'enemy', lines: [
+    ["We're losing grip! Everybody hang on to something!", "e72grip-1a"],
+  ] },
+  t72One: { who: 'dispatch', lines: [
+    ["It's holding on by one leg. I've had mornings like that.", "t72one-1a"],
+  ] },
+  t72Tourists: { who: 'dispatch', lines: [
+    ["Two hundred people in the ring up top, and they're all taking pictures of you.", "t72tourists-1a"],
+  ] },
+  v72Half: { who: 'evensong', lines: [
+    ["It's halfway up. If that needle goes into the Spire, they won't need the other eleven.", "v72half-1a"],
+  ] },
+  a72Near: { who: 'awacs', lines: [
+    ["It's nearly at the ring, Ember One. Finish it, now!", "a72near-1a"],
+  ] },
+  w72Look: { who: 'wing', lines: [
+    ["Oh, look at it go!", "w72look-1a"],
+  ] },
+  t72Ten: { who: 'dispatch', lines: [
+    ["Stopped ten feet over the fountain. Leave it there. Tourists are gonna love it.", "t72ten-1a"],
+  ] },
+  a72Win: { who: 'awacs', lines: [
+    ["Walls are clean, Ember One. Come on home, and maybe stay level for a while.", "a72win-1a"],
+  ] },
+  a77Brief1: { who: 'awacs', lines: [
+    ["That black tower's holding the Crown's cable. The tower comes down today, Ember One.", "a77brief1-1a"],
+  ] },
+  v77Brief2: { who: 'evensong', lines: [
+    ["It has to fall into the bay. Anywhere else and it lands on somebody's street.", "v77brief2-1a"],
+  ] },
+  t77Brief3: { who: 'dispatch', lines: [
+    ["It's empty. I had the night janitor walk all hundred and sixty floors. He wants overtime.", "t77brief3-1a"],
+  ] },
+  a77Go: { who: 'awacs', lines: [
+    ["Guns on the ledges first. Then we play lumberjack.", "a77go-1a"],
+  ] },
+  t77Empty: { who: 'dispatch', lines: [
+    ["One more time, for the record: nobody's in there. Not even the goldfish. I checked.", "t77empty-1a"],
+  ] },
+  v77Empty: { who: 'evensong', lines: [
+    ["I've listened to every phone in the building. It's empty. Go ahead.", "v77empty-1a"],
+  ] },
+  b77Hello: { who: 'broker', lines: [
+    ["You do know what that building cost, right? I picked the marble myself.", "b77hello-1a"],
+  ] },
+  a77Jets: { who: 'awacs', lines: [
+    ["Jets coming in from the east. They'd like to keep their lobby.", "a77jets-1a"],
+  ] },
+  a77Notch: { who: 'awacs', lines: [
+    ["Now the notch. Two corner columns, on the bay side. It falls where you cut first.", "a77notch-1a"],
+  ] },
+  a77Panel: { who: 'awacs', lines: [
+    ["Panels first, then the column behind them. Low over the water's the easy way in.", "a77panel-1a"],
+  ] },
+  w77Axe: { who: 'wing', lines: [
+    ["My grandpa did this with an axe. Smaller tree, though.", "w77axe-1a"],
+  ] },
+  t77One: { who: 'dispatch', lines: [
+    ["Every coffee cup on the waterfront just rattled. Keep going, hon.", "t77one-1a"],
+  ] },
+  a77Leans: { who: 'awacs', lines: [
+    ["It's leaning toward the bay. That's your notch.", "a77leans-1a"],
+  ] },
+  t77Back: { who: 'dispatch', lines: [
+    ["Okay, back cut. The streets are clear for eight blocks. I'd still like it to go the other way.", "t77back-1a"],
+  ] },
+  v77Wind: { who: 'evensong', lines: [
+    ["Wind's picking up from the west. It's pushing the whole thing over toward the street.", "v77wind-1a"],
+  ] },
+  a77Plumb: { who: 'awacs', lines: [
+    ["Watch the plumb line. Cut the side it's leaning away from. That's the west one.", "a77plumb-1a"],
+  ] },
+  b77Offer: { who: 'broker', lines: [
+    ["Last chance, friend. Walk away, and the penthouse is yours. Great view of what's coming.", "b77offer-1a"],
+  ] },
+  t77Good: { who: 'dispatch', lines: [
+    ["Oh, that's pretty. Straight out over the water. Now the last one.", "t77good-1a"],
+  ] },
+  a77Twist: { who: 'awacs', lines: [
+    ["Wrong corner! It's twisting toward the street. Get the other one, quick!", "a77twist-1a"],
+  ] },
+  t77Twist: { who: 'dispatch', lines: [
+    ["Not the street, not the street, not the street.", "t77twist-1a"],
+  ] },
+  t77Street: { who: 'dispatch', lines: [
+    ["It's going the wrong way. Everybody off Harbor Street, now!", "t77street-1a"],
+  ] },
+  w77Timber: { who: 'wing', lines: [
+    ["Timber! Oh, I've always wanted to say that!", "w77timber-1a"],
+  ] },
+  t77Down: { who: 'dispatch', lines: [
+    ["Twenty-nine years I've been looking at that thing.", "t77down-1a"],
+  ] },
+  w77Behind: { who: 'wing', lines: [
+    ["Behind you! A wave! A big one! Go, go, go!", "w77behind-1a"],
+  ] },
+  t77Dust: { who: 'dispatch', lines: [
+    ["It's right on your tail, hon. Step on it, straight up the river.", "t77dust-1a"],
+  ] },
+  t77Bridges: { who: 'dispatch', lines: [
+    ["Bridges are closed, nobody's on them. Go under, go over, I don't care, just go.", "t77bridges-1a"],
+  ] },
+  v77Cable: { who: 'evensong', lines: [
+    ["The Crown's cable is down. It's drinking from a dry glass now.", "v77cable-1a"],
+  ] },
+  a77Win: { who: 'awacs', lines: [
+    ["One Charter Place is one Charter reef. Nice cut, Ember One. Come on home.", "a77win-1a"],
+  ] },
+  a75Brief1: { who: 'awacs', lines: [
+    ["Somebody's been buzzing the Long One all afternoon, and she's asking for you by name.", "a75brief1-1a"],
+  ] },
+  a75Brief2: { who: 'awacs', lines: [
+    ["She wants a race. Two laps, no guns. Winner gets whatever's in her pocket.", "a75brief2-1a"],
+  ] },
+  t75Brief3: { who: 'dispatch', lines: [
+    ["For the record, the limit's thirty. I'm not stopping you. I'm just gonna write it all down.", "t75brief3-1a"],
+  ] },
+  j75Hello: { who: 'jaybird', lines: [
+    ["Ember One! Finally. I'm Jaybird. I've got something shiny, and you can't have it.", "j75hello-1a"],
+  ] },
+  j75Rules: { who: 'jaybird', lines: [
+    ["Up Founders', round the needle, down the river, round the Wheel. Twice. Don't scratch my paint.", "j75rules-1a"],
+  ] },
+  j75Three: { who: 'jaybird', lines: [
+    ["Ready? Okay. Three, two...", "j75three-1a"],
+  ] },
+  j75Go: { who: 'jaybird', lines: [
+    ["One! Oops, I already went.", "j75go-1a"],
+  ] },
+  t75Corner: { who: 'dispatch', lines: [
+    ["Big right at the Spire, hon. The brake's there for a reason.", "t75corner-1a"],
+  ] },
+  j75Under: { who: 'jaybird', lines: [
+    ["Ooh, close to the wall! It pushes, right? Free speed!", "j75under-1a"],
+  ] },
+  t75Bridge: { who: 'dispatch', lines: [
+    ["I put the First Bridge up for you. Go through the middle. Don't thank me.", "t75bridge-1a"],
+  ] },
+  t75Ticket1: { who: 'dispatch', lines: [
+    ["That's four hundred in a thirty. I'm gonna need a bigger pad.", "t75ticket1-1a"],
+  ] },
+  t75Ticket2: { who: 'dispatch', lines: [
+    ["Going around the wrong side of a bridge tower. That's a new one. Eighty bucks.", "t75ticket2-1a"],
+  ] },
+  w75Close: { who: 'wing', lines: [
+    ["You're keeping up with her! Did she just wave?", "w75close-1a"],
+  ] },
+  j75Wait: { who: 'jaybird', lines: [
+    ["Fine, I'll wait. I'm doing my nails. Take your time.", "j75wait-1a"],
+  ] },
+  j75Passed: { who: 'jaybird', lines: [
+    ["Hey! That's my spot! I was sitting there!", "j75passed-1a"],
+  ] },
+  j75Back: { who: 'jaybird', lines: [
+    ["And I'm back in front. Bye!", "j75back-1a"],
+  ] },
+  j75Ahead: { who: 'jaybird', lines: [
+    ["Are you coming, or did you stop for a hot dog?", "j75ahead-1a"],
+  ] },
+  t75Route: { who: 'dispatch', lines: [
+    ["You're off the route, hon. Follow the arrows.", "t75route-1a"],
+  ] },
+  j75Lap: { who: 'jaybird', lines: [
+    ["That's one! And now I'm actually gonna try.", "j75lap-1a"],
+  ] },
+  j75Short: { who: 'jaybird', lines: [
+    ["Shortcut! What? It's a street. I'm on a street.", "j75short-1a"],
+  ] },
+  w75Short: { who: 'wing', lines: [
+    ["She skipped the whole Spire. Is she allowed to do that?", "w75short-1a"],
+  ] },
+  t75Half: { who: 'dispatch', lines: [
+    ["The bridge is coming down, I've got a bus waiting. Stay low, and stay in the middle.", "t75half-1a"],
+  ] },
+  t75Ticket3: { who: 'dispatch', lines: [
+    ["No turn signal. Either one of you. Unbelievable.", "t75ticket3-1a"],
+  ] },
+  t75Ticket4: { who: 'dispatch', lines: [
+    ["The bus driver says hi. He used other words.", "t75ticket4-1a"],
+  ] },
+  j75Last: { who: 'jaybird', lines: [
+    ["Last stretch! Ooh, you're close. Nobody's ever close!", "j75last-1a"],
+  ] },
+  j75Lost: { who: 'jaybird', lines: [
+    ["You beat me? Nobody beats me. Okay, do-over. Catch me!", "j75lost-1a"],
+  ] },
+  j75Won: { who: 'jaybird', lines: [
+    ["I win, I win! Okay, okay, double or nothing. Catch me!", "j75won-1a"],
+  ] },
+  t75Fight: { who: 'dispatch', lines: [
+    ["Not over the avenues, please. The Crescent's closed for paving. Use that.", "t75fight-1a"],
+  ] },
+  j75Cheat: { who: 'jaybird', lines: [
+    ["So, funny thing. I never said no missiles.", "j75cheat-1a"],
+  ] },
+  e75Brother: { who: 'enemy', lines: [
+    ["Her brother here. She does this every time. It's nothing personal.", "e75brother-1a"],
+  ] },
+  j75Alone: { who: 'jaybird', lines: [
+    ["He went home? He always goes home! Fine. Just us, then.", "j75alone-1a"],
+  ] },
+  j75Hit: { who: 'jaybird', lines: [
+    ["Ow! That was my good side!", "j75hit-1a"],
+  ] },
+  j75Give: { who: 'jaybird', lines: [
+    ["Okay! Uncle! You're good, you know that? Here. A deal's a deal.", "j75give-1a"],
+  ] },
+  j75Look: { who: 'jaybird', lines: [
+    ["It's a call code. For something up there. You ever look up, Ember One?", "j75look-1a"],
+  ] },
+  w75Look: { who: 'wing', lines: [
+    ["That cloud over downtown. It hasn't moved all week, has it?", "w75look-1a"],
+  ] },
+  v75Code: { who: 'evensong', lines: [
+    ["That isn't a code for an aircraft. It's for something much, much bigger.", "v75code-1a"],
+  ] },
+  a75Win: { who: 'awacs', lines: [
+    ["Nice driving, Ember One. Dispatch would like a word about the tickets.", "a75win-1a"],
+  ] },
+  a79Brief1: { who: 'awacs', lines: [
+    ["Four million people in the dark, and we own a ship with a power plant in her.", "a79brief1-1a"],
+  ] },
+  a79Brief2: { who: 'awacs', lines: [
+    ["So the Morrow's going up the river. Yeah, that river. You go ahead and clear the way.", "a79brief2-1a"],
+  ] },
+  t79Brief3: { who: 'dispatch', lines: [
+    ["That's an aircraft carrier. On my river. I'm gonna need a different form for this.", "t79brief3-1a"],
+  ] },
+  t79Barge: { who: 'dispatch', lines: [
+    ["Somebody lit a barge and let it go. It's drifting right at her. Sink it way out, hon.", "t79barge-1a"],
+  ] },
+  w79Fog: { who: 'wing', lines: [
+    ["I can only see the top of her. Looks like a building going for a walk.", "w79fog-1a"],
+  ] },
+  a79Mines: { who: 'awacs', lines: [
+    ["Mines, dead ahead of her. Look for the red lights blinking.", "a79mines-1a"],
+  ] },
+  b79Hello: { who: 'broker', lines: [
+    ["Friends, that berth is reserved. Turn her around, and we'll say no more about the parking.", "b79hello-1a"],
+  ] },
+  t79First: { who: 'dispatch', lines: [
+    ["Small problem. The First Bridge won't open. Somebody jammed two pins in it.", "t79first-1a"],
+  ] },
+  t79Pins: { who: 'dispatch', lines: [
+    ["One on each pier, down by the water. Shoot 'em out. I'll bill the city.", "t79pins-1a"],
+  ] },
+  t79One: { who: 'dispatch', lines: [
+    ["That's one! Other side, hon.", "t79one-1a"],
+  ] },
+  t79Raiders: { who: 'dispatch', lines: [
+    ["Two fast boats out of the docks. No lights, no permit, no manners.", "t79raiders-1a"],
+  ] },
+  a79Wait: { who: 'awacs', lines: [
+    ["She's had to stop, and she can't sit there long. Get that bridge open.", "a79wait-1a"],
+  ] },
+  t79Open: { who: 'dispatch', lines: [
+    ["And up she goes. Haven't done that since the parade.", "t79open-1a"],
+  ] },
+  a79Second: { who: 'awacs', lines: [
+    ["Second Bridge next. Sixty-two meters of air, and she's sixty-four tall. Everybody duck.", "a79second-1a"],
+  ] },
+  t79Mast: { who: 'dispatch', lines: [
+    ["And there goes the mast. I told 'em. Didn't I tell 'em?", "t79mast-1a"],
+  ] },
+  a79Hit: { who: 'awacs', lines: [
+    ["She's hit! She can take it, but not all morning.", "a79hit-1a"],
+  ] },
+  a79Low: { who: 'awacs', lines: [
+    ["She's burning, Ember One. She won't take many more of those.", "a79low-1a"],
+  ] },
+  b79Chain: { who: 'broker', lines: [
+    ["Last offer, then. Three barges and one long chain. I do hate waste.", "b79chain-1a"],
+  ] },
+  t79Chain: { who: 'dispatch', lines: [
+    ["Three of 'em, coming under the Third. Break it up before it gets to her.", "t79chain-1a"],
+  ] },
+  a79Berth: { who: 'awacs', lines: [
+    ["That's the last of it. Bring her in, nice and slow.", "a79berth-1a"],
+  ] },
+  t79Plug: { who: 'dispatch', lines: [
+    ["Okay. Big cable goes in the big hole. Everybody stand back.", "t79plug-1a"],
+  ] },
+  t79Lights: { who: 'dispatch', lines: [
+    ["Oh. Oh, look at that. That's my office. That's my coffee machine.", "t79lights-1a"],
+  ] },
+  w79Cheer: { who: 'wing', lines: [
+    ["They're leaning out of the windows. All the way up. Listen to that!", "w79cheer-1a"],
+  ] },
+  v79See: { who: 'evensong', lines: [
+    ["Somebody else saw those lights too, Ember One. Look up. It's coming down.", "v79see-1a"],
+  ] },
+  a79Win: { who: 'awacs', lines: [
+    ["She's parked. Biggest parking job in the history of the city. Come on home.", "a79win-1a"],
+  ] },
+  v76Brief1: { who: 'evensong', lines: [
+    ["There's one cloud over Halcyon that hasn't moved in nine days. Jaybird's code came out of it.", "v76brief1-1a"],
+  ] },
+  a76Brief2: { who: 'awacs', lines: [
+    ["Go in with your engine at idle. Whatever's in there is asleep, and noise wakes it up.", "a76brief2-1a"],
+  ] },
+  t76Brief3: { who: 'dispatch', lines: [
+    ["I've been looking at that cloud for a week, hon. I figured it was just stubborn.", "t76brief3-1a"],
+  ] },
+  a76Go: { who: 'awacs', lines: [
+    ["Engine's at idle. You're a glider now, Ember One. Height is all the money you've got.", "a76go-1a"],
+  ] },
+  w76Pretty: { who: 'wing', lines: [
+    ["First sun we've had to ourselves in weeks. Wish I could enjoy it.", "w76pretty-1a"],
+  ] },
+  v76Dive: { who: 'evensong', lines: [
+    ["Nose down for speed, nose up for height. Easy on the throttle. It can hear you.", "v76dive-1a"],
+  ] },
+  v76Hello: { who: 'evensong', lines: [
+    ["I'm sending Jaybird's code. ...It thinks you're a delivery. Go on in.", "v76hello-1a"],
+  ] },
+  w76Spire: { who: 'wing', lines: [
+    ["That's a spire. That's a church. Why's there a church in a cloud?", "w76spire-1a"],
+  ] },
+  v76One: { who: 'evensong', lines: [
+    ["That's a gallery, with lamps in it. Nobody's home. Keep going around.", "v76one-1a"],
+  ] },
+  v76Two: { who: 'evensong', lines: [
+    ["Spires, two dozen of them, on a ring. It's a mile across. Don't breathe on it.", "v76two-1a"],
+  ] },
+  v76Three: { who: 'evensong', lines: [
+    ["That's a needle, folded up. It's made to come down on a cable.", "v76three-1a"],
+  ] },
+  v76Four: { who: 'evensong', lines: [
+    ["And that's an eye. It's shut. Please let it stay shut.", "v76four-1a"],
+  ] },
+  v76Five: { who: 'evensong', lines: [
+    ["It has a mouth, too. It points straight down at the Stacks.", "v76five-1a"],
+  ] },
+  v76Six: { who: 'evensong', lines: [
+    ["One more. That thing in the middle, on the strings. Get close, and look inside.", "v76six-1a"],
+  ] },
+  w76Lamps: { who: 'wing', lines: [
+    ["Lamps are going around. Stay out of the light.", "w76lamps-1a"],
+  ] },
+  a76Loud: { who: 'awacs', lines: [
+    ["Too loud! Let go of the throttle and let it settle.", "a76loud-1a"],
+  ] },
+  a76Stirs: { who: 'awacs', lines: [
+    ["It heard that. Nobody move. ...Okay. It rolled over.", "a76stirs-1a"],
+  ] },
+  a76Again: { who: 'awacs', lines: [
+    ["That's twice, Ember One. It won't sleep through a third.", "a76again-1a"],
+  ] },
+  v76Eleven: { who: 'evensong', lines: [
+    ["Little lights, in a row. Eleven of them. ...I know that one. That's Port Amity. That's a city.", "v76eleven-1a"],
+  ] },
+  w76Cities: { who: 'wing', lines: [
+    ["They've got cities in there?", "w76cities-1a"],
+  ] },
+  e76Dock: { who: 'enemy', lines: [
+    ["Tower, morning delivery, coming in to dock. ...Oops. Whoa. Sorry! Sorry!", "e76dock-1a"],
+  ] },
+  a76Wakes: { who: 'awacs', lines: [
+    ["That wasn't us. That was not us! It's waking up!", "a76wakes-1a"],
+  ] },
+  a76Down: { who: 'awacs', lines: [
+    ["Straight down through the middle! Burner! Doesn't matter who hears you now!", "a76down-1a"],
+  ] },
+  a76Out: { who: 'awacs', lines: [
+    ["It's coming down after you! Get out from under it!", "a76out-1a"],
+  ] },
+  t76Streets: { who: 'dispatch', lines: [
+    ["Down in the streets, hon! Founders' Avenue, all the way out to the water!", "t76streets-1a"],
+  ] },
+  w76Lights: { who: 'wing', lines: [
+    ["Its lamps are sweeping the roofs. Stay down, stay down!", "w76lights-1a"],
+  ] },
+  t76Look: { who: 'dispatch', lines: [
+    ["Uh, Sundial? Four million people just stopped walking. Everybody's looking up.", "t76look-1a"],
+  ] },
+  b76Hello: { who: 'broker', lines: [
+    ["Good morning, Halcyon. I was hoping to do this over dinner. We should talk about your lights.", "b76hello-1a"],
+  ] },
+  t76No: { who: 'dispatch', lines: [
+    ["Buddy, I run traffic in this town. You're double-parked.", "t76no-1a"],
+  ] },
+  a76Win: { who: 'awacs', lines: [
+    ["You counted eleven, and you got out. That's plenty for one morning. Come on home.", "a76win-1a"],
+  ] },
+  a80Brief1: { who: 'awacs', lines: [
+    ["Nobody signed. Not one out of four million. So tonight it's coming down to take everything.", "a80brief1-1a"],
+  ] },
+  v80Brief2: { who: 'evensong', lines: [
+    ["It lets six needles down into the streets. Cut those loose, blind it, and then look inside.", "v80brief2-1a"],
+  ] },
+  t80Brief3: { who: 'dispatch', lines: [
+    ["I told everybody to switch everything on. Porch lights, fridges, Christmas trees. Let it choke on it.", "t80brief3-1a"],
+  ] },
+  t80Go: { who: 'dispatch', lines: [
+    ["Evening, Ember One. That's the whole town down there. That's every bulb we've got.", "t80go-1a"],
+  ] },
+  b80Last: { who: 'broker', lines: [
+    ["Last chance, Halcyon. One signature, and it's a quiet night. ...No? Well, I did ask.", "b80last-1a"],
+  ] },
+  w80Still: { who: 'wing', lines: [
+    ["You feel that? The wind just quit.", "w80still-1a"],
+  ] },
+  t80Dogs: { who: 'dispatch', lines: [
+    ["Every dog in town just started barking. Hon, look up.", "t80dogs-1a"],
+  ] },
+  a80Down: { who: 'awacs', lines: [
+    ["It's moving. It's coming down on them!", "a80down-1a"],
+  ] },
+  t80Court: { who: 'dispatch', lines: [
+    ["That one's in Court Square. Founders' Avenue, all the way up to the top.", "t80court-1a"],
+  ] },
+  t80Crescent: { who: 'dispatch', lines: [
+    ["That's the Crescent, across the river. Big round street. You can't miss it.", "t80crescent-1a"],
+  ] },
+  t80Landing: { who: 'dispatch', lines: [
+    ["Founders' Landing, right on the river. Come in low over the water, hon.", "t80landing-1a"],
+  ] },
+  t80Clock: { who: 'dispatch', lines: [
+    ["Clock Square. First big corner on Founders', coming up from the bay.", "t80clock-1a"],
+  ] },
+  t80Old: { who: 'dispatch', lines: [
+    ["Oldwater. Follow the canal, and mind the chimneys. My sister lives there.", "t80old-1a"],
+  ] },
+  t80Penny: { who: 'dispatch', lines: [
+    ["Penny Square. Take Cross Street west till it's right in your face.", "t80penny-1a"],
+  ] },
+  a80Jets: { who: 'awacs', lines: [
+    ["Charter fighters over the roofs. Stay down in the streets and they can't lock you up.", "a80jets-1a"],
+  ] },
+  w80Two: { who: 'wing', lines: [
+    ["I've got the ones up top, One. You do the plumbing.", "w80two-1a"],
+  ] },
+  t80Speed: { who: 'dispatch', lines: [
+    ["Four hundred knots on Founders' Avenue. I'm not even writing these up anymore.", "t80speed-1a"],
+  ] },
+  v80Hungry: { who: 'evensong', lines: [
+    ["Every one you cut loose, it goes hungry. I can hear them yelling at each other up there.", "v80hungry-1a"],
+  ] },
+  x80Inside: { who: 'wing3', lines: [
+    ["Stay inside the ring and keep turning. It can't look everywhere at once.", "x80inside-1a"],
+  ] },
+  v80Labels: { who: 'evensong', lines: [
+    ["The jars have labels. Those towns went dark one by one. I figured it was the war.", "v80labels-1a"],
+  ] },
+  v80Twelfth: { who: 'evensong', lines: [
+    ["There's a twelfth jar. It's empty. It's got Halcyon on it already.", "v80twelfth-1a"],
+  ] },
+  j80Hi: { who: 'jaybird', lines: [
+    ["Hiii! Wow. It's so much uglier up close.", "j80hi-1a"],
+  ] },
+  w80Ask: { who: 'wing', lines: [
+    ["Jaybird? You here to help?", "w80ask-1a"],
+  ] },
+  j80Free: { who: 'jaybird', lines: [
+    ["We don't work for free.", "j80free-1a"],
+  ] },
+  j80Once: { who: 'jaybird', lines: [
+    ["...Okay. Once.", "j80once-1a"],
+  ] },
+  j80Pop: { who: 'jaybird', lines: [
+    ["Got one! Pop! It's like bottle caps!", "j80pop-1a"],
+  ] },
+  t80Roofs: { who: 'dispatch', lines: [
+    ["It's sitting on the top of the Stacks now. My desk is in the Stacks, Ember One.", "t80roofs-1a"],
+  ] },
+  t80Street: { who: 'dispatch', lines: [
+    ["They're all out in the street. In their pajamas. Just looking up.", "t80street-1a"],
+  ] },
+  b80Dark: { who: 'broker', lines: [
+    ["...Is anybody there? Could somebody... turn on a light?", "b80dark-1a"],
+  ] },
+  t80Ferry: { who: 'dispatch', lines: [
+    ["Somebody send a ferry out for him. And a blanket.", "t80ferry-1a"],
+  ] },
+  v80Wall: { who: 'evensong', lines: [
+    ["There's an address on that wall. All those jars were going to the same front door.", "v80wall-1a"],
+  ] },
+  a80Whose: { who: 'awacs', lines: [
+    ["Whose front door, Evensong?", "a80whose-1a"],
+  ] },
+  v80Theirs: { who: 'evensong', lines: [
+    ["The Charter's own. ...We know where they live now.", "v80theirs-1a"],
+  ] },
+  j80Bill: { who: 'jaybird', lines: [
+    ["So who do I send the bill to? ...Kidding! Kidding. Mostly.", "j80bill-1a"],
+  ] },
+  t80Tickets: { who: 'dispatch', lines: [
+    ["Ember One, about all those speeding tickets. I seem to have lost the paperwork.", "t80tickets-1a"],
+  ] },
+  a80Win: { who: 'awacs', lines: [
+    ["The sun's up and the city's still there. Come on home, Ember One.", "a80win-1a"],
+  ] },
+  a80End1: { who: 'awacs', lines: [
+    ["Halcyon's lit. All of it. You can see it from here.", "a80end1-1a"],
+  ] },
+  cnHow: { who: 'dispatch', lines: [
+    ["Six needles in my streets, hon. Go down the avenue and shoot 'em in the claws.", "cnhow-1a"],
+  ] },
+  cnGuns: { who: 'awacs', lines: [
+    ["No lock down there, it's all dark. Use your gun, Ember One.", "cnguns-1a"],
+  ] },
+  cnHush: { who: 'awacs', lines: [
+    ["Something dark's coming across the roofs! Get a building between you and it!", "cnhush-1a"],
+  ] },
+  cnBeam: { who: 'awacs', lines: [
+    ["It's shining straight down! Keep moving, get around a corner!", "cnbeam-1a"],
+  ] },
+  cnFall: { who: 'dispatch', lines: [
+    ["It's dropping spires! Stay out of those rings, hon!", "cnfall-1a"],
+  ] },
+  cnCaught: { who: 'wing', lines: [
+    ["One? One, you're dark. Say something!", "cncaught-1a"],
+  ] },
+  cnBack: { who: 'wing', lines: [
+    ["There you are. Don't do that.", "cnback-1a"],
+  ] },
+  cnFirst: { who: 'dispatch', lines: [
+    ["There go the lights. No, wait. They're coming back! Look at that!", "cnfirst-1a"],
+  ] },
+  cnHalf: { who: 'dispatch', lines: [
+    ["Three down. I got people leaning out of windows, cheering.", "cnhalf-1a"],
+  ] },
+  cnLast: { who: 'dispatch', lines: [
+    ["That's all six. Town's lit. Now it looks mad.", "cnlast-1a"],
+  ] },
+  cnTurn: { who: 'evensong', lines: [
+    ["It's opening its hand. Those lenses are looking for you. Hit one while it shines, Ember One.", "cnturn-1a"],
+  ] },
+  cnLens: { who: 'wing', lines: [
+    ["You blinded one! It didn't like that.", "cnlens-1a"],
+  ] },
+  cnFour: { who: 'awacs', lines: [
+    ["Four lenses out. It's half blind.", "cnfour-1a"],
+  ] },
+  cnRoom: { who: 'evensong', lines: [
+    ["Eleven jars. Those are cities, Ember One. Shoot the lids. Not the lights.", "cnroom-1a"],
+  ] },
+  cnSits: { who: 'dispatch', lines: [
+    ["It's coming down on my roofs. Whatever you're gonna do, do it quicker.", "cnsits-1a"],
+  ] },
+  cnCapt0: { who: 'broker', lines: [
+    ["Good evening, Halcyon. Nobody signed. That's fine. We'll just take it, then.", "cncapt0-1a"],
+  ] },
+  cnCapt1: { who: 'broker', lines: [
+    ["Those were only the straws, friend. Let's have a look at you.", "cncapt1-1a"],
+  ] },
+  cnCapt2: { who: 'broker', lines: [
+    ["Now, that's private. That's other people's property. Let's talk!", "cncapt2-1a"],
+  ] },
+  cnHit1: { who: 'broker', lines: [
+    ["See? It's so much quieter with the lights off.", "cnhit1-1a"],
+  ] },
+  cnMiss1: { who: 'broker', lines: [
+    ["You're a hard man to do something nice for.", "cnmiss1-1a"],
+  ] },
+  cnHit2: { who: 'broker', lines: [
+    ["We can stop anytime you like. Just say the number.", "cnhit2-1a"],
+  ] },
+  cnMiss2: { who: 'broker', lines: [
+    ["You know, everybody signs in the end.", "cnmiss2-1a"],
+  ] },
+  cnHands: { who: 'broker', lines: [
+    ["Don't. Don't! Do you know what those are worth?", "cnhands-1a"],
+  ] },
+  cnFalls: { who: 'awacs', lines: [
+    ["Everything just went out. Everything. Ember One?", "cnfalls-1a"],
+  ] },
+  cnSnow: { who: 'dispatch', lines: [
+    ["...Oh. Oh, look at that.", "cnsnow-1a"],
+  ] },
+  a73Brief1: { who: 'awacs', lines: [
+    ["Founders' Night, Ember One. Eight barges of fireworks, and a million people down on the waterfront.", "a73brief1-1a"],
+  ] },
+  v73Brief2: { who: 'evensong', lines: [
+    ["The Broker sent drones, painted black. Radar can't tell them from the rockets. Nobody can.", "v73brief2-1a"],
+  ] },
+  t73Brief3: { who: 'dispatch', lines: [
+    ["We've done this every year since my grandma was a kid. Nobody's canceling it now.", "t73brief3-1a"],
+  ] },
+  a73Go: { who: 'awacs', lines: [
+    ["Radar's nothing but sparks tonight. Use your eyes, Ember One.", "a73go-1a"],
+  ] },
+  t73Hello: { who: 'dispatch', lines: [
+    ["Evening, hon. Dispatch here. You've got the best seat in town.", "t73hello-1a"],
+  ] },
+  a73Big: { who: 'awacs', lines: [
+    ["Wait for the big ones. For two seconds they show you everything up there.", "a73big-1a"],
+  ] },
+  w73There: { who: 'wing', lines: [
+    ["There! Black, right in front of the red one! Did you see that?", "w73there-1a"],
+  ] },
+  t73Beat: { who: 'dispatch', lines: [
+    ["There's a beat to it. Little one, little one, big one. You'll feel it.", "t73beat-1a"],
+  ] },
+  t73Cheer: { who: 'dispatch', lines: [
+    ["You hear that? They think you're part of the show.", "t73cheer-1a"],
+  ] },
+  w73Clap: { who: 'wing', lines: [
+    ["A million people just clapped for us. Nobody tell them.", "w73clap-1a"],
+  ] },
+  b73Hello: { who: 'broker', lines: [
+    ["Good evening, Ember One. I love a party. I'd just love it a little quieter.", "b73hello-1a"],
+  ] },
+  t73Him: { who: 'dispatch', lines: [
+    ["Is that him? He sounds like my second husband.", "t73him-1a"],
+  ] },
+  a73Dive: { who: 'awacs', lines: [
+    ["One's going down on a barge! Get on him!", "a73dive-1a"],
+  ] },
+  t73Barge: { who: 'dispatch', lines: [
+    ["That barge is out. Crew's in the water. All fine, all wet, all mad.", "t73barge-1a"],
+  ] },
+  t73Save: { who: 'dispatch', lines: [
+    ["Barge crew says thanks. They also say duck.", "t73save-1a"],
+  ] },
+  x73Flown: { who: 'wing3', lines: [
+    ["Two of those aren't drones, Ember One. Somebody's flying them.", "x73flown-1a"],
+  ] },
+  t73Half: { who: 'dispatch', lines: [
+    ["Half my barges are dark, hon. Folks are starting to notice.", "t73half-1a"],
+  ] },
+  w73Hotdog: { who: 'wing', lines: [
+    ["There's a guy on a roof down there saluting you with a hot dog.", "w73hotdog-1a"],
+  ] },
+  t73Finale: { who: 'dispatch', lines: [
+    ["Here it comes. The finale. Twenty-nine years, and I still get goose bumps.", "t73finale-1a"],
+  ] },
+  v73Bomber: { who: 'evensong', lines: [
+    ["Ember One, there's a bomber in it. A big one. He's waiting for the noise.", "v73bomber-1a"],
+  ] },
+  a73Foil: { who: 'awacs', lines: [
+    ["He's full of metal foil. One pass over the power lines, and the whole waterfront goes dark.", "a73foil-1a"],
+  ] },
+  w73Wing: { who: 'wing', lines: [
+    ["Behind the gold one! That's not smoke. That's a wing!", "w73wing-1a"],
+  ] },
+  b73Offer: { who: 'broker', lines: [
+    ["Let him by, and the city goes to bed early. Nobody's hurt. Where's the harm?", "b73offer-1a"],
+  ] },
+  a73Half: { who: 'awacs', lines: [
+    ["He's burning! Stay on him!", "a73half-1a"],
+  ] },
+  a73Close: { who: 'awacs', lines: [
+    ["He's almost at the waterfront! Now, Ember One!", "a73close-1a"],
+  ] },
+  t73Down: { who: 'dispatch', lines: [
+    ["Oh, look at that. Right in the bay. They're gonna want that every year.", "t73down-1a"],
+  ] },
+  a73Win: { who: 'awacs', lines: [
+    ["Come on home, Ember One. Take the long way. You earned the view.", "a73win-1a"],
+  ] },
+  a78Brief1: { who: 'awacs', lines: [
+    ["Halcyon's dark, Ember One. All of it. Four million people, and not one lamp.", "a78brief1-1a"],
+  ] },
+  v78Brief2: { who: 'evensong', lines: [
+    ["One voice is still on the air. Dispatch carried a battery up the Spire, by the stairs. They're going there.", "v78brief2-1a"],
+  ] },
+  a78Brief3: { who: 'awacs', lines: [
+    ["You'll have no radar, no lock, and no lights. Just the gun and your eyes.", "a78brief3-1a"],
+  ] },
+  a78Go: { who: 'awacs', lines: [
+    ["No radar. No lock. From here on you're on your own, Ember One.", "a78go-1a"],
+  ] },
+  t78Hello: { who: 'dispatch', lines: [
+    ["Evening, hon. Dispatch. Two thousand steps, one battery, one thermos, and a great view of nothing.", "t78hello-1a"],
+  ] },
+  w78Dark: { who: 'wing', lines: [
+    ["I can see stars. I've never seen stars over a city.", "w78dark-1a"],
+  ] },
+  t78Shot: { who: 'dispatch', lines: [
+    ["That's my window. Somebody's shooting at my window.", "t78shot-1a"],
+  ] },
+  w78Roof: { who: 'wing', lines: [
+    ["There's a light. Somebody's on a roof with a flashlight. They're pointing it at him!", "w78roof-1a"],
+  ] },
+  t78Light: { who: 'dispatch', lines: [
+    ["That's Mrs. Okafor's building. That's... okay, now it's the whole block.", "t78light-1a"],
+  ] },
+  a78Lock: { who: 'awacs', lines: [
+    ["He's in the light, and I've got a lock! Take him!", "a78lock-1a"],
+  ] },
+  w78Got: { who: 'wing', lines: [
+    ["They got him! I mean, you got him. I mean, we all got him!", "w78got-1a"],
+  ] },
+  t78More: { who: 'dispatch', lines: [
+    ["More roofs, hon. Folks are going through their kitchen drawers.", "t78more-1a"],
+  ] },
+  t78Hot: { who: 'dispatch', lines: [
+    ["Cab drivers are out on Market Street with their high beams pointed up. I trained half of them.", "t78hot-1a"],
+  ] },
+  b78Cute: { who: 'broker', lines: [
+    ["Flashlights. That's adorable. Really, I mean that.", "b78cute-1a"],
+  ] },
+  t78Roofs: { who: 'dispatch', lines: [
+    ["Hear that? That's people banging pots, all the way down to the water.", "t78roofs-1a"],
+  ] },
+  a78Weak: { who: 'awacs', lines: [
+    ["Dispatch is breaking up. Keep them off the Spire!", "a78weak-1a"],
+  ] },
+  t78Low: { who: 'dispatch', lines: [
+    ["I'm losing the... hon, if I drop out, it's been a pleasure.", "t78low-1a"],
+  ] },
+  b78Offer: { who: 'broker', lines: [
+    ["Friends, a one-time offer. Turn your light off tonight, have power back tomorrow. Hot showers. Coffee.", "b78offer-1a"],
+  ] },
+  w78Going: { who: 'wing', lines: [
+    ["They're... they're going out.", "w78going-1a"],
+  ] },
+  t78Figured: { who: 'dispatch', lines: [
+    ["Yeah. ... I don't blame them. It's cold out there.", "t78figured-1a"],
+  ] },
+  t78Who: { who: 'dispatch', lines: [
+    ["Wait. ... Who's that? Who's still up?", "t78who-1a"],
+  ] },
+  t78All: { who: 'dispatch', lines: [
+    ["Oh. ... Oh, you beautiful, stubborn people.", "t78all-1a"],
+  ] },
+  v78Blind: { who: 'evensong', lines: [
+    ["They can't see a thing, Ember One. There's a city shining in their eyes.", "v78blind-1a"],
+  ] },
+  b78Hm: { who: 'broker', lines: [
+    ["Well. That's... not in the projections.", "b78hm-1a"],
+  ] },
+  e78Blind: { who: 'enemy', lines: [
+    ["I'm blind! I can't see anything! I'm going home!", "e78blind-1a"],
+  ] },
+  t78End: { who: 'dispatch', lines: [
+    ["That's all of them. Now they're pointing at you, hon. Say hi.", "t78end-1a"],
+  ] },
+  a78Win: { who: 'awacs', lines: [
+    ["Ember One, I've never seen anything like it. Come on home. Follow the lights.", "a78win-1a"],
+  ] },
+  t80End1: { who: 'dispatch', lines: [
+    ["Morning, hon. Power's back, coffee's on, and the Loop's backed up for miles. It's beautiful.", "t80end1-1a"],
+  ] },
+  v80End2: { who: 'evensong', lines: [
+    ["There was an address on the wall up there, Ember One. The same one that's on every bill I ever read.", "v80end2-1a"],
+  ] },
+  a80End3: { who: 'awacs', lines: [
+    ["It's their front door. Get some sleep. Then we're gonna go knock.", "a80end3-1a"],
   ] },
 };
 
