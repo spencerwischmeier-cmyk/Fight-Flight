@@ -1,7 +1,7 @@
 // The steps by which tools/act6real.chrome.mjs looks at the ten of the sixth act. ONLY=w53: the whole mission flown, a picture every STEP seconds (15; MANY pictures, 14); a53: its first ten seconds; several with a comma. For
 // chosen moments write a list of your own beside this one (tools/strandshots.mjs ...) with the same two exports.
 // begin: [id, part or null, the class's kept things, tally]; until: [js of G, J, C, seconds, what it is]; pass: seconds flown with the lights off; pilot: the stand-in on or off; cam: "[[x, y, z], [x, y, z] it looks at, lens]" in
-// world metres, js of G, J, C (J.world(x, z) gives them from the map), null: the game's own; pic: a picture's name (k: so many frames drawn before it); size: [w, h]; js: anything
+// world metres, js of G, J, C (J.world(x, z) gives them from the map), null: the game's own; rest: so many real milliseconds (what the page itself fades needs them: put 700 before a picture of a film, or his buttons are still in it); pic: a picture's name (k: so many frames drawn before it); size: [w, h]; js: anything
 import { ACT_SIX } from '../src/mission-act6.js';
 const E = globalThis.process?.env ?? {}, STEP = +(E.STEP ?? 15), MANY = +(E.MANY ?? 14);
 export const SKIES = Object.fromEntries(ACT_SIX.map(m => [m.id, m.sky]));

@@ -62,13 +62,13 @@ export class BlackSand extends Holm {
   constructor(...a) { super(...a); const w = this.was; this.quiet = w?.quiet ?? 0; this.lostN = w?.lostN ?? 0; this.ashore = 0; this.boats = []; this.jets2 = []; this.shaken = w?.shaken ?? 0; this.safe = 0; this.fly = (C, e, dt) => this._own(e, dt); this.shells = []; }
   begin(n) {
     if (n === 0 && !this.wing) { this.wing = this.C.spawnFriends?.(1, { bearing: -58, distance: 190, hold: 3, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } }
-    if (n >= 1 && n <= 2 && !this.posts) { this.posts = this._rings(FIRST); if (n === 1) for (const r of this.posts) if (r.kind === 'gun') this.sleep(r); }
+    if (n >= 1 && n <= 2 && !this.posts) { this.posts = this._rings(FIRST); if (n === 1) for (const r of this.posts) if (r.kind === 'gun') this.sleep(r); else { r.e.hot = true; r.e.cooldown = 1 + 3 * r.ring % 5; } }          // (they're awake: the first missile is what sends him down over the lava)
     if (n === 2) { for (const r of this.posts) this.sleep(r, false); this.once('v61Back', 7, 0.6, 9); }
     if (n === 3) { this.ends = this._rings(LAST); for (const r of this.ends) this.sleep(r); this._land(); }
   }
   // one battery: a launcher in the middle of its ring and a gun beside it; what's in the launcher takes the gun along
   _rings(list) {
-    const S = [Math.cos(0.24), Math.sin(0.24)]; return this.stand(list.flatMap(i => { const [x, z] = RINGS[i], a = B(x, z), b = B(x + S[0] * 44, z + S[1] * 44); return [{ kind: 'missile', ...a, h: Math.PI - 0.24, ring: i, k: { name: 'Coast battery', many: 'batteries', tag: 'BATTERY', chain: 75, chainHit: 400, blast: 2.2, mslMin: 900, mslRange: 6400, mslEvery: this.pick({ easy: 20, normal: 17, hard: 15 }), score: 350 } }, { kind: 'gun', ...b, h: Math.PI - 0.24, ring: i, k: { armour: 80, gunRange: this.pick({ easy: 1500, normal: 1700, hard: 1800 }), gunHit: this.pick({ easy: 2, normal: 2, hard: 1.6 }), flakRange: 3000, flakEvery: 1.9, flakHit: this.pick({ easy: 5, normal: 5, hard: 4 }) } }]; }));
+    const S = [Math.cos(0.24), Math.sin(0.24)]; return this.stand(list.flatMap(i => { const [x, z] = RINGS[i], a = B(x, z), b = B(x + S[0] * 44, z + S[1] * 44); return [{ kind: 'missile', ...a, h: Math.PI - 0.24, ring: i, k: { name: 'Coast battery', many: 'batteries', tag: 'BATTERY', chain: 75, chainHit: 400, blast: 2.2, mslMin: 900, mslRange: 6400, mslEvery: this.pick({ easy: 20, normal: 17, hard: 15 }), score: 350 } }, { kind: 'gun', ...b, h: Math.PI - 0.24, ring: i, k: { armour: 80, gunRange: this.pick({ easy: 1200, normal: 1350, hard: 1400 }), gunHit: this.pick({ easy: 2, normal: 1.8, hard: 1.3 }), flakRange: 2500, flakEvery: 2.3, flakHit: this.pick({ easy: 5, normal: 4.5, hard: 3.5 }) } }]; }));
   }
   // Their concrete faces the sea: from there a launcher takes two and a half times as much
   _concrete(list) {
