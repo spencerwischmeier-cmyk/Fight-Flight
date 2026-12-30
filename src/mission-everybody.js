@@ -52,7 +52,7 @@ export const EVERYBODY = {
   ],
   plan: () => { const q = i => p2(A(SHIPS[i].x, SHIPS[i].z)); return { centre: [-3800, 900], span: 14500, aims: ['0.1', '1.0', '1.1', '1.2', '2.1'], lines: [
     [{ t: 0, ...me([p2(A(START.x, START.z)), p2(A(-900, 300))], 1500), look: { at: [-3800, 900], d: 1.35, yaw: -24, pitch: 32 } }, { t: 0.05, side: 'foe', ring: { at: p2(A(1200, -800)), r: 2600, name: 'Everybody they\'ve got' } }],
-    [{ t: 0, ...foe('fort', 1, 'All missiles', p2(A(2600, -900)), q(0), 1900), look: { at: q(0), d: 1.05, yaw: 14, pitch: 34 } }, { t: 0.34, ...foe('fort', 1, 'All armor', p2(A(3600, 600)), q(1), 1700) }, { t: 0.66, ...foe('fort', 1, 'All guns', p2(A(1500, 2600)), q(2), 1500) }],
+    [{ t: 0, ...foe('gunship', 1, 'All missiles', p2(A(2600, -900)), q(0), 1900), look: { at: q(0), d: 1.05, yaw: 14, pitch: 34 } }, { t: 0.34, ...foe('gunship', 1, 'All armor', p2(A(3600, 600)), q(1), 1700) }, { t: 0.66, ...foe('gunship', 1, 'All guns', p2(A(1500, 2600)), q(2), 1500) }],
     [{ t: 0, ...me([p2(A(START.x, START.z)), p2(A(-900, 300))], 1500), look: { at: [0, 0], d: 0.8, yaw: -30, pitch: 26 } }, { t: 0.2, side: 'goal', ring: { at: [0, 0], r: 420, name: 'The Great Gate' } }],
   ] }; },
 };
