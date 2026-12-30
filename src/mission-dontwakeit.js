@@ -32,9 +32,9 @@ export const DONTWAKE = {
     { goal: 'Down in the streets', plan: 'Stay under the roofs, out to the bay', mood: 'boss', objective: { type: 'job' }, at: { ...H(-1500, -2450), y: 330, toward: H(-1500, 600) }, done: { toast: 'You\'re out from under it' }, rest: 0 },
     { goal: 'Out in the open', plan: false, mood: 'city', objective: { type: 'job' }, at: { ...H(-600, -2800 + 3600), y: 1200, toward: H(-600, 5200) } },
   ],
-  plan: () => ({ centre: [-900, 100], span: 7200, aims: ['0.0', '1.0', '2.0', '2.0'], lines: [
+  plan: () => ({ centre: [-1700, -700], span: 9000, aims: ['0.0', '1.0', '2.0', '2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: p2(H(...M)), r: 900, name: 'The Halo' }, look: { at: p2(H(...M)), d: 1.2, yaw: -30, pitch: 26 } }],
-    [{ t: 0.05, ...me([p2(H(-600 - 4700, -2800 - 2000)), p2(H(-600 - 930, -2800 + 130)), ...[1, 2, 3, 5].map(i => p2(H(-600 + LOOKS[i][0], -2800 + LOOKS[i][2])))], 2700), draws: 4, look: { at: p2(H(...M)), d: 0.7, yaw: 40, pitch: 40 } }],
+    [{ t: 0.05, ...me([p2(H(-600 - 3900, -2800 - 1600)), p2(H(-600 - 930, -2800 + 130)), ...[1, 2, 3, 5].map(i => p2(H(-600 + LOOKS[i][0], -2800 + LOOKS[i][2])))], 2700), draws: 4, look: { at: p2(H(...M)), d: 0.7, yaw: 40, pitch: 40 } }],
     [{ t: 0.05, side: 'goal', beacon: { at: p2(H(...M)), r: 200 }, look: { at: p2(H(...M)), d: 0.6, yaw: 120, pitch: 24 } }],
   ] }),
   *ahead() { const W = (yield import('./crown-far.js').catch(() => null)) ?? null; void W; },

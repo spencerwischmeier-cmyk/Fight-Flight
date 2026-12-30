@@ -11,14 +11,14 @@ const f = v => Number(v).toFixed(3), names = Object.keys(CELL);
 export const VERT = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
 attribute float aFace; attribute float aWhich;
-uniform sampler2D uParts, uWeather; uniform vec3 uEye, uDrift, uSunDir; uniform float uShadeLow, uHazeB, uLamps; uniform vec4 uTimber, uTimberAt;      // (uTimber: One Charter Place, leaning: which way it falls (x, z), how far (radians), how much of it stands (1); uTimberAt: about where)
+uniform sampler2D uParts, uWeather; uniform vec3 uEye, uDrift, uSunDir; uniform float uShadeLow, uHazeB, uLamps; uniform vec4 uTimber; uniform vec3 uTimberAt; uniform float uStump;      // (uTimber: One Charter Place, leaning: which way it falls (x, z), how far (radians), how much of it stands (1); uTimberAt: about where)
 ${AIR_GLSL}${CLOUD_SUN}${LIT_GLSL}
 const vec2 CELLS[${names.length}] = vec2[${names.length}](${names.map(n => `vec2(${f(CELL[n][0])}, ${f(CELL[n][1])})`).join(', ')});
 varying vec2 vCell, vWall; varying vec3 vP, vFrom; varying vec4 vAir;                     // (vCell: bays and floors; vWall: metres along the wall and up it; vAir: haze a metre, cloud's shade)
 flat varying vec4 vWhat; flat varying vec3 vN, vTint; flat varying vec4 vGrid, vMid;       // (vWhat: front, kind, seed, face; vGrid: metres to a bay, to a floor, how many of each; vMid: how much light its quarter has, roof, its foot, how high it is)
 void main() {
   int i = int(aWhich + 0.5); ivec2 at = ivec2((i % ${WIDE}) * 2, i / ${WIDE}); vec4 a = texelFetch(uParts, at, 0), b = texelFetch(uParts, at + ivec2(1, 0), 0);
-  int s = int(b.x + 0.5), k = int(b.z + 0.5), t = int(b.w + 0.5); float hw = float(s & 4095) * 0.05, hd = float(s >> 12) * 0.05, h = a.w, cs = cos(b.y), sn = sin(b.y), seed = float((k >> 12) & 255) / 255.0; int front = k & 15, quarter = (k >> 4) & 7, kind = (k >> 9) & 7; bool charter = (k >> 20) == 1;
+  int s = int(b.x + 0.5), k = int(b.z + 0.5), t = int(b.w + 0.5); float hw = float(s & 4095) * 0.05, hd = float(s >> 12) * 0.05, h = a.w, cs = cos(b.y), sn = sin(b.y), seed = float((k >> 12) & 255) / 255.0; int front = k & 15, quarter = (k >> 4) & 7, kind = (k >> 9) & 7; bool charter = (k >> 20) == 1; if ((k >> 20) == 2) h *= uStump;
   vec2 way = vec2(a.x - uEye.x, a.y - uEye.z); float off = length(way);
   if (kind == 1) { float w = max(hw, 0.00055 * off); hw = hd = w; } if (kind == 2 && h < 5.3 && hw < 4.6) h *= smoothstep(1500.0, 1050.0, off);      // (a mast is never thinner than the eye can hold; small things grow out of the roof as he comes)
   if (h < 40.0 && (kind > 3 || front == 12 && kind == 0)) h *= smoothstep(5200.0, 4300.0, off);      // (what is low sinks into the ground's own picture before it is left out)
@@ -26,7 +26,7 @@ void main() {
   if (face > 5.5) { float rise = min(hd * (kind == 5 ? 0.34 : 0.72), h * 0.5); if (abs(p.y - 0.5) < 0.1) y = h - rise; if (face < 6.5 && face > 5.5) n = normalize(vec3(0.0, hd, sign(n.z) * rise)); }
   vec2 l = vec2(p.x * hw, p.z * hd); vec3 P = vec3(a.x + l.x * cs - l.y * sn, a.z + y, a.y + l.x * sn + l.y * cs), N = vec3(n.x * cs - n.z * sn, n.y, n.x * sn + n.z * cs);
   float wide, u; if (face > 4.5 && face < 5.5) { wide = 3.14159 * (hw + hd); u = uv.x * wide; } else { bool end1 = abs(n.x) > 0.5; wide = end1 ? 2.0 * hd : 2.0 * hw; u = uv.x * wide; }
-  if (charter && uTimber.z != 0.0) { vec3 o = P - uTimberAt.xyz; float c1 = cos(uTimber.z), s1 = sin(uTimber.z); vec3 w1 = vec3(uTimber.x, 0.0, uTimber.y); float d1 = dot(o, w1), bend = 1.0; o += w1 * (d1 * (c1 - 1.0) + o.y * s1) + vec3(0.0, o.y * (c1 - 1.0) - d1 * s1, 0.0); P = uTimberAt.xyz + o; d1 = dot(N, w1); N += w1 * (d1 * (c1 - 1.0) + N.y * s1) + vec3(0.0, N.y * (c1 - 1.0) - d1 * s1, 0.0); }
+  if (charter && uTimber.z != 0.0) { vec3 o = P - uTimberAt; float c1 = cos(uTimber.z), s1 = sin(uTimber.z); vec3 w1 = vec3(uTimber.x, 0.0, uTimber.y); float d1 = dot(o, w1), bend = 1.0; o += w1 * (d1 * (c1 - 1.0) + o.y * s1) + vec3(0.0, o.y * (c1 - 1.0) - d1 * s1, 0.0); P = uTimberAt + o; d1 = dot(N, w1); N += w1 * (d1 * (c1 - 1.0) + N.y * s1) + vec3(0.0, N.y * (c1 - 1.0) - d1 * s1, 0.0); }
   if (charter && uTimber.w < 0.9) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   vec2 cell = CELLS[front]; float bays = max(1.0, floor(wide / cell.x + 0.5)), floors = max(1.0, floor(h / cell.y + 0.5)); vGrid = vec4(wide / bays, h / floors, bays, floors); vWall = vec2(u, y); vCell = vec2(u / vGrid.x, y / vGrid.y);
   bool top1 = face > 3.5 && face < 4.5; if (top1) { vWall = (p.xz * 0.5 + 0.5) * vec2(2.0 * hw, 2.0 * hd); vCell = p.xz * 0.5 + 0.5; vGrid = vec4(2.0 * hw, 2.0 * hd, 1.0, 1.0); } if (face > 5.5 && face < 6.5) { vWall = vec2(u, p.y > 0.9 ? 0.0 : length(vec2(hd, min(hd * (kind == 5 ? 0.34 : 0.72), h * 0.5)))); }

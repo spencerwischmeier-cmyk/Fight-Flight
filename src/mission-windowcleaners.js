@@ -32,17 +32,17 @@ export const CLEANERS = {
   brief: ['a72Brief1', 'v72Brief2', 't72Brief3'],
   expect: 'Guns only: a missile can\'t tell them from the glass. Their backs are armored, so get underneath, go straight up the wall, and over the top.',
   suits: { by: 'gun', text: 'One with a good gun that climbs like a rocket.' },
-  lives: 4, par: 300, ranks: { S: 9400, A: 8000, B: 5600, easy: { S: 8400, A: 7000, B: 4800 }, hard: { S: 10800, A: 9200, B: 6400 } },
+  lives: 4, par: 300, ranks: { S: 8800, A: 7400, B: 4600, easy: { S: 7600, A: 6000, B: 3800 }, hard: { S: 10200, A: 8800, B: 5800 } },
   hints: { down: 'Slow down before you turn, and pull up in good time. The wall helps you once you\'re climbing.' },
   goal: { island: 'The Glasshouse', reach: 9000 },
   start: { at: { ...A(1500, 1500), y: 420, toward: A(2500, -2700) } },
   words: { Climber: 'CLIMBER', Planting: 'PLANTING', Joint: 'JOINT', Glass: 'GLASS' },
   calls: { win: 'a72Win' },
   phases: [
-    { goal: 'Shoot the climbers off the glass', plan: 'Three on the Crescent', objective: { type: 'job' }, start: { toast: 'Three climbers on the Crescent', say: 't72Go' }, rest: 1.2, mood: 'city' },
-    { goal: 'Four more, and these shoot back', plan: 'Four more that shoot back', objective: { type: 'job' }, at: { ...A(2900, -1300), y: 380, toward: A(3900, -3600) }, start: { toast: 'Four more, and they\'ve got guns', say: 'a72Four' }, rest: 1.2, mood: 'city' },
+    { goal: 'Climbers off the glass!', plan: 'Three on the Crescent', objective: { type: 'job' }, start: { toast: 'Three climbers on the Crescent', say: 't72Go' }, rest: 1.2, mood: 'city' },
+    { goal: 'Four more, armed this time', plan: 'Four more that shoot back', objective: { type: 'job' }, at: { ...A(2900, -1300), y: 380, toward: A(3900, -3600) }, start: { toast: 'Four more, and they\'ve got guns', say: 'a72Four' }, rest: 1.2, mood: 'city' },
     { goal: 'Five in the Stacks', plan: 'Five in the Stacks', objective: { type: 'job' }, at: { ...A(700, -1500), y: 420, toward: A(-400, -2700) }, start: { toast: 'Five more, across the river', say: 't72Five' }, rest: 1.2, mood: 'city' },
-    { goal: 'Get that thing off the Spire', plan: 'And whatever that is on the Spire', objective: { type: 'job' }, at: { ...A(-1500, -1000), y: 330, toward: S0 }, start: { toast: 'Sixty meters of it, on the Spire', say: 't72Big' }, rest: 2, mood: 'boss' },
+    { goal: 'Get it off the Spire', plan: 'And whatever that is on the Spire', objective: { type: 'job' }, at: { ...A(-1500, -1000), y: 330, toward: S0 }, start: { toast: 'Sixty meters of it, on the Spire', say: 't72Big' }, rest: 2, mood: 'boss' },
   ],
   plan: () => { const W = walls(), q = i => { const w = W[i]; return p2(A(w.x, w.z)); }; return { centre: [-1500, 300], span: 9000, aims: ['1.0', '1.1', '1.2', '2.0'], lines: [
     [{ t: 0, ...me([p2(A(1500, 1500)), q(0)], 500), look: { at: q(0), d: 1.0, yaw: -24, pitch: 30 } }],
@@ -63,9 +63,9 @@ export class Cleaners extends Halcyon {
     if (n < 3) {
       const [a, b] = WAVES[n], secs = this.pick([{ easy: 150, normal: 118, hard: 96 }, { easy: 170, normal: 132, hard: 108 }, { easy: 195, normal: 150, hard: 122 }][n]), list = [];
       for (let i = a; i < b; i++) { const w = this.W[i]; if (!w) continue; const y0 = 42 + 46 * ((i * 7) % 5) / 4 + (i - a) * 12, y1 = w.top - 4; list.push({ w, i, y: y0, y1, v: (y1 - y0) / (secs * (0.80 + 0.20 * ((i * 3) % 4) / 3)) }); }
-      const put = this.stand(list.map(c => ({ kind: 'gun', as: 'light', ...this._at(c, 4), y: c.y, even: true, k: { ...CLIMBER, armour: this.pick({ easy: 42, normal: 60, hard: 80 }), gunRange: n ? 1250 : 0 } })));
+      const put = this.stand(list.map(c => ({ kind: 'gun', as: 'light', ...this._at(c, 4), y: c.y, even: true, k: { ...CLIMBER, armour: this.pick({ easy: 42, normal: 60, hard: 80 }), radius: this.pick({ easy: 25, normal: 20, hard: 17 }), gunRange: n ? 1250 : 0 } })));
       put.forEach((r, k) => { const c = { ...list[k], r, s: rnd(0.35) * list[k].w.half, state: 'climb', dead: 0, walked: 0, from: list[k].y, top: 0, turnTo: 0, guns: n > 0 }; r.c = c; r.e.quat?.setFromUnitVectors?.(UP, _n.set(-c.w.nx, 0, -c.w.nz)); this.climbers.push(c); this._place(c); });
-      this.wingT = this.pick({ easy: 24, normal: 38, hard: 60 });
+      this.wingT = this.pick({ easy: 16, normal: 25, hard: 42 });
       if (n === 0) { this.after3(7, () => this.once('a72Lock', 6, 0, 7)); this.after3(16, () => this.once('a72Under', 6, 0, 8)); this.after3(34, () => this.once('b72Hello', 5, 0, 8)); }
       if (n === 1) { this.after3(12, () => this.once('t72Order', 4, 0, 8)); this.after3(40, () => this.once('v72Needle', 5, 0, 8)); }
       if (n === 2) { this.after3(9, () => this.once('w72Dizzy', 4, 0, 6)); if (this.level !== 'easy') this.after3(26, () => { this.come(this.level === 'hard' ? 3 : 2, 'drone', 1200, 1900, 900, { x: -4200, z: 200 }, { hold: 6, gap: 90 }); this.once('a72Drones', 7, 0, 6); }); }
@@ -76,7 +76,7 @@ export class Cleaners extends Halcyon {
   // the thing on the Spire: up its south side; four joints, one for each pair of legs; two of them have a gun
   _bigOne() {
     if (this.big) return; const w = this.was?.big, B = this.big = { y: w ?? 150, v: this.pick({ easy: 1.5, normal: 2.05, hard: 2.6 }), slide: 0, walked: 0, dead: 0, shake: this.pick({ easy: 17, normal: 14, hard: 11 }), next: 15, a: 0 };
-    const put = this.stand([[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([s, u], i) => ({ kind: 'gun', as: 'light', x: S0.x + s * 14, z: S0.z + 60, y: B.y + 30 * u, even: true, i, k: { ...JOINT, armour: this.pick({ easy: 75, normal: 105, hard: 145 }), gunRange: u > 0 ? 1500 : 0 } })));
+    const put = this.stand([[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([s, u], i) => ({ kind: 'gun', as: 'light', x: S0.x + s * 14, z: S0.z + 60, y: B.y + 30 * u, even: true, i, k: { ...JOINT, armour: this.pick({ easy: 75, normal: 105, hard: 145 }), radius: this.pick({ easy: 21, normal: 17, hard: 14 }), gunRange: u > 0 ? 1500 : 0 } })));
     put.forEach((r, i) => { r.i = i; r.sx = [-1, 1, -1, 1][i]; r.sy = [1, 1, -1, -1][i]; r.e.quat?.setFromUnitVectors?.(UP, _n.set(0, 0, -1)); this.joints.push(r); }); this._bigPlace();
     this.after3(8, () => this.once('a72Joints', 7, 0, 7)); this.after3(26, () => this.once('b72Offer', 5, 0, 9)); this.after3(60, () => this.once('t72Tourists', 4, 0, 8));
   }
@@ -89,7 +89,7 @@ export class Cleaners extends Halcyon {
       let up = 0, all = 0, soon = 1e9; for (const c of this.climbers) { if (c.i < WAVES[n][0] || c.i >= WAVES[n][1]) continue; all++; this._climb(c, dt); if (c.state === 'climb' || c.state === 'plant') { up++; soon = Math.min(soon, (c.y1 - c.y) / c.v + (c.state === 'plant' ? 9 - c.top : 9)); } }
       f.total = all; f.done = all - up; f.left = up && soon < 45 ? soon : undefined; if (this.lost > this.pick({ easy: 6, normal: 4, hard: 3 })) f.failed = 'needles';
       // (Ember Two works on the far side of the block: one every so often, whichever is farthest from him)
-      if (up > 1 && (this.wingT -= dt) <= 0 && !P.dead) { let b = null, bd = 500; for (const c of this.climbers) if (c.state === 'climb' && c.i >= WAVES[n][0]) { const d = c.r.e.pos.distanceTo(P.pos); if (d > bd) { bd = d; b = c; } } if (b) { this.wingT = this.pick({ easy: 20, normal: 30, hard: 48 }); this.byWing = b; b.r.e.alive = false; b.r.e.sink = 0; b.r.e.wreck = false; this._hang(b); if (this.wing?.pos) { this.wing.kills = (this.wing.kills ?? 0) + 1; } this.tell.toast('Ember Two got one', 'info'); this.once('w72Mine', 5, 0.4, 6); } }
+      if (up > 1 && (this.wingT -= dt) <= 0 && !P.dead) { let b = null, bd = 500; for (const c of this.climbers) if (c.state === 'climb' && c.i >= WAVES[n][0]) { const d = c.r.e.pos.distanceTo(P.pos); if (d > bd) { bd = d; b = c; } } if (b) { this.wingT = this.pick({ easy: 14, normal: 19, hard: 32 }); this.byWing = b; b.r.e.alive = false; b.r.e.sink = 0; b.r.e.wreck = false; this._hang(b); if (this.wing?.pos) { this.wing.kills = (this.wing.kills ?? 0) + 1; } this.tell.toast('Ember Two got one', 'info'); this.once('w72Mine', 5, 0.4, 6); } }
       let jets = 0; if (n === 2) for (const e of C.enemies) if (e.alive && !e.site && !e.ship && !this.leaving.has(e)) { jets++; if (!up) this.home(e, 1, 0.6); } f.complete = all > 0 && up === 0 && !P.dead; return;
     }
     this._big(dt);
