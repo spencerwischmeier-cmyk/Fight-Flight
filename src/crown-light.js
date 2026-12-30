@@ -13,6 +13,7 @@ import { NEEDLES } from './crown-shape.js';
 const ADD = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, MIX = { ...ADD, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 const own = far => ({ uHaze: far.uHaze, uHazeB: far.uHazeB, uCloudTex: far.uCloudTex, uCloudDist: far.uCloudDist, uVeilRes: far.uVeilRes, uClock: { value: 0 } }), HEAD = `precision highp float;\n`, AIR = `uniform vec3 uHaze; uniform float uHazeB, uClock;\n${AIR_GLSL}${FAR_PARS}`;
 const v4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) }), v3 = () => ({ value: new THREE.Vector3() });
+const _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _s = new THREE.Sphere();
 let s0 = 7; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
 class One {
   constructor(name, g, u, vertexShader, fragmentShader, how, order) { this.g = g; this.u = u; this.mat = new THREE.ShaderMaterial({ name: 'crown-' + name, uniforms: u, vertexShader, fragmentShader: HEAD + fragmentShader, ...how }); const m = this.mesh = new THREE.Mesh(g, this.mat); m.name = 'crown-' + name; m.visible = false; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = order; }
@@ -24,16 +25,17 @@ const inst = (g, k, a, n = 4) => g.setAttribute(k, new THREE.InstancedBufferAttr
 export const REACH = 430;          // (how far round a Needle it draws, metres)
 export class Threads extends One {
   constructor(far, per = 64) {
-    const g = ribbon(10, per * NEEDLES), A = []; for (let k = 0; k < NEEDLES; k++) for (let i = 0; i < per; i++) A.push(k, (i * 2.39996) % 6.28319, Math.sqrt((i + 0.6) / per), rnd()); inst(g, 'aT', A);
-    super('threads', g, { ...own(far), uSite: { value: Array.from({ length: NEEDLES }, () => new THREE.Vector4()) }, uTop: { value: Array.from({ length: NEEDLES }, () => new THREE.Vector3()) }, uPixel: { value: 0.002 } },
-      `attribute vec4 aT; uniform vec4 uSite[${NEEDLES}]; uniform vec3 uTop[${NEEDLES}]; uniform float uPixel, uClock; varying float vS, vU, vA, vN; varying vec3 vP;
+    const g = ribbon(8, per * NEEDLES), A = []; for (let k = 0; k < NEEDLES; k++) for (let i = 0; i < per; i++) A.push(k, (i * 2.39996) % 6.28319, Math.sqrt((i + 0.6) / per), rnd()); inst(g, 'aT', A);
+    super('threads', g, { ...own(far), uSite: { value: Array.from({ length: NEEDLES }, () => new THREE.Vector4()) }, uTop: { value: Array.from({ length: NEEDLES }, () => new THREE.Vector3()) }, uWho: { value: new Float32Array(NEEDLES) }, uPixel: { value: 0.002 } },
+      `attribute vec4 aT; uniform vec4 uSite[${NEEDLES}]; uniform vec3 uTop[${NEEDLES}]; uniform float uPixel, uClock, uWho[${NEEDLES}]; varying float vS, vU, vA, vN; varying vec3 vP;
       vec3 at(vec3 a, vec3 b, vec3 c, float s) { float q = 1.0 - s; return a * q * q + b * 2.0 * q * s + c * s * s; }
-      void main() { int k = int(aT.x + 0.5); vec4 S = uSite[k]; float on = smoothstep(aT.z - 0.14, aT.z + 0.10, S.w * 1.15); if (on < 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+      void main() { int k = int(uWho[int(aT.x + 0.5)] + 0.5); vec4 S = uSite[k]; float on = smoothstep(aT.z - 0.14, aT.z + 0.10, S.w * 1.15); if (on < 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         float r = 26.0 + ${REACH.toFixed(1)} * aT.z, high = 6.0 + 170.0 * fract(aT.w * 7.13) * fract(aT.w * 3.7) ; vec3 a = vec3(S.x + sin(aT.y) * r, S.y + high, S.z + cos(aT.y) * r), c = uTop[k] + vec3(sin(aT.y), 1.4 * fract(aT.w * 5.1) - 0.7, cos(aT.y)) * 9.0, b = mix(a, c, 0.42 + 0.2 * aT.w); b.y = max(a.y, c.y) + (30.0 + 70.0 * aT.w) * (0.4 + aT.z);
         float s = position.y; vec3 p = at(a, b, c, s), way = normalize(at(a, b, c, min(s + 0.02, 1.0)) - at(a, b, c, max(s - 0.02, 0.0))), eye = cameraPosition - p; float d = length(eye), w = max(0.32, d * uPixel * 0.8); vA = on * min(1.0, 0.32 / w * 2.2 + 0.16); p += normalize(cross(way, eye) + 1e-5) * position.x * w; vS = position.x; vU = s; vN = aT.w; vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-      `${AIR} varying float vS, vU, vA, vN; varying vec3 vP; void main() { float r = 1.0 - smoothstep(0.35, 1.0, abs(vS)), t = fract(vU * 3.0 - uClock * (0.55 + 0.3 * vN) + vN * 17.0), bead = exp(-pow((t - 0.5) * 6.5, 2.0)), d = length(vP - cameraPosition); vec3 c = mix(vec3(1.0, 0.58, 0.24), vec3(1.0, 0.86, 0.62), vU) * (0.22 + 3.4 * bead) * (0.35 + 0.65 * smoothstep(0.0, 0.08, vU)); gl_FragColor = vec4(c * r * vA * airLeft(uHazeB * d * airShare(cameraPosition.y, vP.y), d) * (1.0 - cloudInFront(d)), 1.0); }`, ADD, 5);
+      `${AIR} varying float vS, vU, vA, vN; varying vec3 vP; void main() { float r = 1.0 - smoothstep(0.35, 1.0, abs(vS)), t = fract(vU * 3.0 - uClock * (0.55 + 0.3 * vN) + vN * 17.0), bead = exp(-pow((t - 0.5) * 6.5, 2.0)), d = length(vP - cameraPosition); vec3 c = mix(vec3(1.0, 0.58, 0.24), vec3(1.0, 0.86, 0.62), vU) * (0.22 + 3.4 * bead) * (0.35 + 0.65 * smoothstep(0.0, 0.08, vU)); gl_FragColor = vec4(c * r * vA * airLeft(uHazeB * d * airShare(cameraPosition.y, vP.y), d) * (1.0 - cloudInFront(d)), 1.0); }`, ADD, 5); this.per = per;
   }
-  lay(now, pixel) { let any = false; for (const s of this.u.uSite.value) if (s.w > 0.01) any = true; this.mesh.visible = any; this.u.uClock.value = now % 4000; this.u.uPixel.value = pixel; }
+  // (only those that drink, and are in the picture)
+  lay(now, pixel, camera = null) { let n = 0; const W = this.u.uWho.value, S = this.u.uSite.value; if (camera?.projectionMatrix) _f.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (let k = 0; k < NEEDLES; k++) { const s = S[k]; if (s.w <= 0.01) continue; if (camera?.projectionMatrix) { _s.center.set(s.x, s.y + 120, s.z); _s.radius = REACH + 90; if (!_f.intersectsSphere(_s)) continue; } W[n++] = k; } this.g.instanceCount = n * this.per; this.mesh.visible = n > 0; this.u.uClock.value = now % 4000; this.u.uPixel.value = pixel; }
 }
 export class Beam extends One {
   constructor(far) {
@@ -101,7 +103,7 @@ export class Dome extends One {
   constructor(far) {
     super('dome', new THREE.SphereGeometry(1, 24, 14), { ...own(far), uMid: v4(), uMistIs: v4(), uSunTo: far.uFarSun ?? { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uGrit: far.uGrit ?? { value: null } },
       `uniform vec4 uMid; varying vec3 vP, vD; void main() { vD = position; vP = uMid.xyz + position * uMid.w; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
-      `uniform sampler2D uGrit; uniform vec4 uMistIs; uniform vec3 uSunTo; uniform float uClock; varying vec3 vP, vD; void main() { vec3 d = normalize(vD); float n = texture2D(uGrit, vec2(atan(d.x, d.z) * 0.32, d.y * 0.5) + vec2(uClock * 0.002, 0.0)).r, m = texture2D(uGrit, vec2(atan(d.x, d.z) * 0.95, d.y * 1.3) - vec2(uClock * 0.004, 0.0)).g, to = max(dot(d, normalize(uSunTo)), 0.0); vec3 c = uMistIs.rgb * (0.80 + 0.35 * d.y + 0.30 * (n - 0.5) + 0.75 * pow(to, 5.0)); float a = clamp(uMistIs.w * (0.93 + 0.55 * (n * 0.6 + m * 0.4 - 0.5)), 0.0, 1.0); gl_FragColor = vec4(c, a); }`, { ...MIX, side: THREE.BackSide }, 2);
+      `uniform sampler2D uGrit; uniform vec4 uMistIs; uniform vec3 uSunTo; uniform float uClock; varying vec3 vP, vD; void main() { vec3 d = normalize(vD); vec2 q = vec2(d.x + 0.53 * d.y, d.z - 0.61 * d.y); float n = texture2D(uGrit, q * 0.34 + vec2(uClock * 0.002, 0.0)).r, m = texture2D(uGrit, q.yx * 0.95 - vec2(uClock * 0.004, 0.0)).g, to = max(dot(d, normalize(uSunTo)), 0.0); vec3 c = uMistIs.rgb * (0.80 + 0.35 * d.y + 0.30 * (n - 0.5) + 0.75 * pow(to, 5.0)); float a = clamp(uMistIs.w * (0.93 + 0.55 * (n * 0.6 + m * 0.4 - 0.5)), 0.0, 1.0); gl_FragColor = vec4(c, a); }`, { ...MIX, side: THREE.BackSide }, 2);
   }
   // mist: a Vector4 (its colour, and how much of what lies outside is gone, 0 to 1)
   lay(eye, mist, k, now, r = 1700) { this.mesh.visible = k > 0.01; if (!this.mesh.visible) return; this.u.uMid.value.set(eye.x, eye.y, eye.z, r); this.u.uMistIs.value.set(mist.x, mist.y, mist.z, k); this.u.uClock.value = now % 4000; }

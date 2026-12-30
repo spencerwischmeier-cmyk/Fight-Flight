@@ -14,13 +14,13 @@ export const FOUNDERS = {
   brief: ['a73Brief1', 'v73Brief2', 't73Brief3'],
   expect: 'Radar can\'t see them. Wait for the big bursts: for two seconds they\'re black shapes, and you can lock.',
   suits: { by: 'turn', text: 'A quick one. You get two seconds a burst.' },
-  lives: 4, par: 260, ranks: { S: 11000, A: 9000, B: 6400, easy: { S: 9500, A: 7800, B: 5600 }, hard: { S: 13000, A: 10600, B: 7600 } },
+  lives: 4, par: 260, ranks: { S: 14600, A: 12800, B: 10000, easy: { S: 12200, A: 10900, B: 8600 }, hard: { S: 16900, A: 14600, B: 11400 } },
   hints: { down: 'Stay out over the bay and keep turning. Two of them are pilots, not drones.', job: 'Whoever dives for a barge can be seen all the way down. Go for him first.' },
   whys: { show: 'Too many barges went dark', dark: 'The waterfront went dark' },
   words: { Barge: 'SAVE IT' },
   goal: { island: 'Halcyon Bay', reach: 9000 },
   start: { at: { ...B(-1500, 7600), y: 760, toward: B(-600, 1500) } },
-  show: { every: { easy: 4.6, normal: 5.2, hard: 5.8 }, hold: { easy: 3.4, normal: 2.7, hard: 2.2 }, dives: { easy: 15, normal: 11, hard: 8.5 }, loses: { easy: 6, normal: 5, hard: 4 }, near: { easy: 1000, normal: 800, hard: 650 }, bomber: { easy: 480, normal: 700, hard: 950 }, speed: { easy: 86, normal: 96, hard: 106 } },
+  show: { every: { easy: 4.6, normal: 5.2, hard: 5.8 }, hold: { easy: 3.4, normal: 2.7, hard: 2.2 }, dives: { easy: 15, normal: 11, hard: 8.5 }, loses: { easy: 6, normal: 5, hard: 4 }, near: { easy: 1000, normal: 800, hard: 650 }, bomber: { easy: 450, normal: 620, hard: 900 }, speed: { easy: 84, normal: 90, hard: 104 } },
   calls: { win: 'a73Win' },
   phases: [
     {
@@ -125,7 +125,7 @@ export class Founders extends Halcyon {
     if (r.big) { this.won = 0.01; this.lastT = 0.4; this.lightBomber = light; for (const q of this.men) if (!q.dead && q !== r) { q.dead = true; if (q.e.alive) this.home(q.e, 9000, 9000); } this.tell.boom?.(P, 1, 'finale'); this.after3(1.0, () => this._watch()); this.once('t73Down', 9, 3.4, 9); }
   }
   // the end of it, as the people on the waterfront see it
-  _last() { const L = this.barges.filter(b => b.lit && Math.abs(b.x + 900) < 2100), b = one(L.length ? L : this.barges); const w = this.world(b.x, b.z, 0, _w), [c1, c2] = one(PAIRS), big = Math.random() < 0.5; this.F.shell({ x: w.x, z: w.z, y: 5, dx: rnd(260), dz: rnd(160), high: 470 + 560 * Math.random(), climb: 1.35, kind: big ? one(['willow', 'chrys', 'palm']) : one(['mine', 'crackle', 'peony', 'strobe']), c1: big ? GOLD : c1, c2, r: big ? 480 : 300, great: big }); }
+  _last() { const L = this.barges.filter(b => b.lit && Math.abs(b.x + 900) < 2100), b = one(L.length ? L : this.barges); const w = this.world(b.x, b.z, 0, _w), [c1, c2] = one(PAIRS), big = Math.random() < 0.5; this.F.shell({ x: w.x, z: w.z, y: 5, dx: rnd(260), dz: rnd(160), high: 470 + 560 * Math.random(), climb: 1.35, kind: big ? one(['willow', 'chrys', 'palm']) : one(['mine', 'crackle', 'peony', 'strobe']), c1: big && Math.random() < 0.4 ? GOLD : c1, c2, r: big ? 480 : 300, great: big }); }
   _watch() { const g = this.tell.boss?.(); if (!g?.glimpse || this.C.player.dead) return; const eye = this.world(-1150, -330, 46).clone(), to = this.world(-850, 2000, 600).clone(); g.glimpse({ s: 6.2, eye, at: to, fov: 58 }); }
   points(put, n) {
     for (const r of this.men) if (!r.dead && r.state === 'dive' && r.barge) { const q = this.world(r.barge.x, r.barge.z, 40, _v); put(q.x, q.y, q.z, 'Barge'); }

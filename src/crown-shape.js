@@ -59,8 +59,8 @@ function ribs(G, i0, i1) {
   }
 }
 // the lenses along its inner side: an iron collar and an eye of glass as wide as a street
-function lenses(G, simple) {
-  for (let k = 0; k < LENSES; k++) { const w = lensAt(k); G.at(Math.sin(w) * 652, -8, -Math.cos(w) * 652, -w, Math.PI / 2); G.as(IRON, B.ring, FIRST_LENS + k + 1, k); const n = simple ? 8 : 14;          // (y of the lathe looks inward: to the middle)
+function lenses(G, simple, one = -1) {
+  for (let k = 0; k < LENSES; k++) { if (one >= 0 && k !== one) continue; const w = lensAt(k); G.at(Math.sin(w) * 652, -8, -Math.cos(w) * 652, -w, Math.PI / 2); G.as(IRON, B.ring, FIRST_LENS + k + 1, k); const n = simple ? 8 : 14;          // (y of the lathe looks inward: to the middle)
     if (!simple) G.lathe([[26, -4, IRON, 0.6], [27, 6, IRON], [23, 14, IRON], [19.5, 15, IRON, 0.4], [18.5, 9, IRON, 0.3]], n); G.as(LENS, B.ring, FIRST_LENS + k + 1, k); G.lathe(simple ? [[22, 6, LENS], [0.1, 16, LENS]] : [[18.5, 9, LENS], [14, 13.2, LENS], [7.5, 15.6, LENS], [0.05, 16.4, LENS]], n, { keep: true });
     if (!simple) { G.as(IRON, B.ring, FIRST_LENS + k + 1, k); for (let j = 0; j < 6; j++) { const a = j / 6 * TAU; thorn(G, [Math.sin(a) * 25, 4, Math.cos(a) * 25], [Math.sin(a) * 11, 17, Math.cos(a) * 11], [-Math.sin(a) * 6, 6, -Math.cos(a) * 6], 2.4); } }
   }
@@ -95,10 +95,13 @@ function leaves(G, simple) {
     G.kind = IRON; if (!simple) { thorn(G, [0, -20 * dir, -66 + 30], [0, -34 * dir, -34], [0, 24 * dir, -8], 4); }
   }
 }
+// Near by it lies in twelve pieces round the ring, one after another in the list, and what is in its middle and its Needles after them: `userData.marks` says where each begins (corners), so that what is behind his back is not drawn (src/crown-look.js)
+export const SLICES = 12, sliceAt = k => (k * 30 + 7.5) * Math.PI / 180;          // (the middle of a piece)
 export function* crownSteps(simple = false) {
-  const G = new Bag(); if (simple) { band(G, true, 0, TAU, 60); yield; } else for (let k = 0; k < 6; k++) { band(G, false, k / 6 * TAU, (k + 1) / 6 * TAU, 22); ribs(G, k * 16, k * 16 + 16); yield; }
-  for (let i = 0; i < SPIRES; i++) { const S = SPIRE[i]; G.at().as(IRON, B.spire + i, 0, i / SPIRES); shaft(G, S.up, S.R, 1, simple); if (S.needle == null) shaft(G, S.down, S.R * 0.94, -1, simple); else if (!simple) G.lathe([[6, -62, IRON], [S.R * 0.9, -44, IRON], [S.R * 1.05, -30, IRON]], 8); if (i % 2) yield; }
-  lenses(G, simple); yield; for (let k = 0; k < NEEDLES; k++) { needle(G, k, simple); if (k % 2) yield; } room(G, simple); yield; leaves(G, simple); yield; return G.mesh();
+  const G = new Bag(), marks = []; const spire = i => { const S = SPIRE[i]; G.at().as(IRON, B.spire + i, 0, i / SPIRES); shaft(G, S.up, S.R, 1, simple); if (S.needle == null) shaft(G, S.down, S.R * 0.94, -1, simple); else if (!simple) G.lathe([[6, -62, IRON], [S.R * 0.9, -44, IRON], [S.R * 1.05, -30, IRON]], 8); };
+  if (simple) { band(G, true, 0, TAU, 60); yield; for (let i = 0; i < SPIRES; i++) { spire(i); if (i % 4 === 3) yield; } lenses(G, true); yield; }
+  else for (let k = 0; k < SLICES; k++) { marks.push(G.p.length / 3); const w0 = sliceAt(k) - TAU / 24, w1 = w0 + TAU / 12; band(G, false, Math.PI - w1, Math.PI - w0, 11); for (let i = 0; i < 96; i++) { const w = ((i + 0.5) / 96 * TAU - w0 + TAU * 2) % TAU; if (w < TAU / 12) ribs(G, i, i + 1); } yield; spire(k * 2); spire(k * 2 + 1); for (let j = 0; j < LENSES; j++) if ((lensAt(j) - w0 + TAU * 2) % TAU < TAU / 12) lenses(G, false, j); yield; }
+  marks.push(G.p.length / 3); for (let k = 0; k < NEEDLES; k++) { needle(G, k, simple); if (k % 2) yield; } marks.push(G.p.length / 3); room(G, simple); yield; leaves(G, simple); marks.push(G.p.length / 3); yield; const g = G.mesh(); g.userData.marks = marks; return g;
 }
 export function buildCrown(simple = false) { const s = crownSteps(simple); let r = s.next(); while (!r.done) r = s.next(); return r.value; }
 // The strings: [from (x, y, z), a number of its own], [to, kind]: 0 the harp between the band and the room; 1 + k: the three cables of needle k (their lower ends are where it is: worked out by the chip)

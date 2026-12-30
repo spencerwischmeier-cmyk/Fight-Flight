@@ -30,7 +30,7 @@ export function among(x, y, z) { const a = Math.floor((x - X0) / CELL), b = Math
 const ROOM = 10, EDGE = 7, UP = { x: 0, y: 1, z: 0 }, AX = { x: 0, y: 1, z: 0 }, was = { x: 0, y: 0, z: 0, ok: false };
 export const WALLS = { near: 1e9, nx: 0, nz: 0, up: 0 };      // (the wall beside him: metres to it, which way is out of it, how much he climbs along it)
 export function hold(f) {
-  const P = f.pos; let x = wrap(P.x - MID), z = wrap(P.z - MID), hit = false; const y = P.y, c = cellAt(x, z); WALLS.near = 1e9;
+  const P = f.pos; let x = wrap(P.x - MID), z = wrap(P.z - MID), hit = false, hit2 = false; const y = P.y, c = cellAt(x, z); WALLS.near = 1e9;
   if (c < 0 || y > 960) { was.ok = false; return false; } if (!S) lay(); if (y > high[c] + 2) { was.x = x; was.y = y; was.z = z; was.ok = true; return false; }
   if (was.ok && Math.hypot(x - was.x, z - was.z) > 60) was.ok = false;
   for (let turn = 0; turn < 3; turn++) {
@@ -46,13 +46,21 @@ export function hold(f) {
     if (!again) break;
     if (turn === 2 && was.ok) { x = was.x; z = was.z; }      // (a gap too narrow for him: back to where there was room, and the nose goes on turning)
   }
-  if (hit) { P.x = x + MID; P.z = z + MID; } was.x = x; was.y = y; was.z = z; was.ok = true; return hit;
+  // (a house that stands out into the street a little farther than the one he slides along, or a corner he would clip by a few metres: seen half a second ahead, he's drawn aside past it, and does not meet its end square on)
+  { const F = f.forward, L = f.speed * 0.45, ax = x + F.x * L, az = z + F.z * L, ay = y + F.y * L, c2 = cellAt(ax, az); if (c2 >= 0 && ay < high[c2]) for (let k = from[c2]; k < from[c2 + 1]; k++) {
+    const o = who[k] * H, t = S[o + 2] + S[o + 3]; if (ay > t - EDGE || y > t - EDGE || (S[o + 8] && !CHARTER_STANDS.value)) continue; const C = S[o + 6], s = S[o + 7], hu = S[o + 4] + ROOM + 1, hv = S[o + 5] + ROOM + 1, ex = ax - S[o], ez = az - S[o + 1], u = ex * C + ez * s, v = ez * C - ex * s, dx = x - S[o], dz = z - S[o + 1], fu = F.x * C + F.z * s, fv = F.z * C - F.x * s;
+    // (a glance may have passed the house already: where his way is nearest to its middle counts)
+    let pu = u, pv = v; if (Math.abs(u) > hu || Math.abs(v) > hv) { const q = Math.max(0, Math.min(1, -((dx * C + dz * s) * fu + (dz * C - dx * s) * fv) / ((fu * fu + fv * fv) * L || 1))); pu = dx * C + dz * s + fu * L * q; pv = dz * C - dx * s + fv * L * q; if (Math.abs(pu) > hu || Math.abs(pv) > hv) continue; }
+    const acrossU = Math.abs(fu) < Math.abs(fv), at = acrossU ? pu : pv, half = acrossU ? hu : hv, clip = half - Math.abs(at); if (clip > 30 || clip <= 0) continue; const w = at < 0 ? -1 : 1, nx = acrossU ? w * C : -w * s, nz = acrossU ? w * s : w * C, by = Math.min(clip, 1.25); if (over(x + nx * (by + ROOM * 0.6), z + nz * (by + ROOM * 0.6), y) > 0) continue; x += nx * by; z += nz * by; hit2 = true; _turn2(f, nx, nz); break;
+  } }
+  if (hit || hit2) { P.x = x + MID; P.z = z + MID; } was.x = x; was.y = y; was.z = z; was.ok = true; return hit;
 }
 // the nose is turned out along the wall, as a hand on a rail; up a wall as well as along it
 function _turn(f, nx, nz) {
   const F = f.forward, into = -(F.x * nx + F.z * nz); if (into <= 0 || !f._turnWorld) return; const ax = F.y * nz, ay = F.z * nx - F.x * nz, az = -F.y * nx, l = Math.hypot(ax, ay, az); if (l < 0.02) { f._turnWorld(UP, 0.04); f._read?.(); return; }
   AX.x = ax / l; AX.y = ay / l; AX.z = az / l; f._turnWorld(AX, Math.min(0.055, into * 0.12)); f._read?.();
 }
+const _turn2 = (f, nx, nz) => { if (!f._turnWorld) return; const F = f.forward; f._turnWorld(UP, 0.012 * (F.z * nx - F.x * nz < 0 ? -1 : 1)); f._read?.(); };
 // the camera stays out of the houses: on the way from the jet to where it wants to be, it stops before the wall
 export function eye(c, p) {
   const x = wrap(p.x - MID), z = wrap(p.z - MID), cx = wrap(c.x - MID), cz = wrap(c.z - MID); if (cellAt(cx, cz) < 0 || !over(cx, cz, c.y, 2.5)) return; let lo = 0, hi = 1;

@@ -14,12 +14,12 @@ export const CANDLEPOWER = {
   brief: ['a78Brief1', 'v78Brief2', 'a78Brief3'],
   expect: 'You\'ve got no radar and no lock. Stay close to the Spire and look for their tracers. Whoever stands in the light, you can lock.',
   suits: { by: 'turn', text: 'One that turns. It\'s all close to the Spire.' },
-  lives: 4, par: 270, ranks: { S: 9500, A: 7800, B: 5400, easy: { S: 8200, A: 6800, B: 4600 }, hard: { S: 11500, A: 9400, B: 6600 } },
+  lives: 4, par: 270, ranks: { S: 15200, A: 13000, B: 10400, easy: { S: 12600, A: 11200, B: 8900 }, hard: { S: 19600, A: 17400, B: 13800 } },
   hints: { down: 'Keep circling the Spire. Down between the towers they lose you too.', job: 'Whoever shoots at the Spire flies straight for five seconds. That\'s your shot.' },
   whys: { quiet: 'Dispatch went off the air' },
   goal: { island: 'The Rond', reach: 9000 },
   start: { at: { ...R(-1500, 4600), y: 820, toward: R(-1500, -3000) } },
-  dark: { reach: { easy: 1600, normal: 1250, hard: 950 }, cost: { easy: 0.7, normal: 1.0, hard: 1.15 }, tough: { easy: 1.0, normal: 1.3, hard: 1.8 }, many: { easy: 2, normal: 3, hard: 3 } },
+  dark: { reach: { easy: 1600, normal: 1250, hard: 950 }, cost: { easy: 0.7, normal: 1.0, hard: 1.7 }, tough: { easy: 1.0, normal: 1.15, hard: 1.5 }, many: { easy: 2, normal: 3, hard: 3 } },
   calls: { win: 'a78Win' },
   phases: [
     {
@@ -53,7 +53,7 @@ export const CANDLEPOWER = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), COAT = [0.14, 0.14, 0.155];
 export class Candlepower extends Halcyon {
   constructor(...a) {
-    super(...a); const w = this.was; this.K = this.m.dark; this.hush.high = 6000; this.hush.reach = this.pick(this.K.reach); this.hush.marks = false; this.hush.told = 1; this.lit({ all: 0 }); this.lamps = new PeopleLights().first(-1760, -2560, 90); this.thing('people')?.(this.lamps); this.lamps.spread.x = -1760; this.lamps.spread.z = -2560;
+    super(...a); const w = this.was; this.K = this.m.dark; this.hush.high = 6000; this.hush.reach = this.pick(this.K.reach); this.hush.marks = false; this.hush.told = 1; this.lit({ all: 0 }); this.thing('tower')?.lamp?.(0); this.lamps = new PeopleLights().first(-1760, -2560, 90); this.thing('people')?.(this.lamps); this.lamps.spread.x = -1760; this.lamps.spread.z = -2560;
     this.men = []; this.she = w?.she ?? 100; this.litHits = w?.litHits ?? 0; this.share = 0; this.wide = 0; this.fly = (C, e, dt) => this._raid(e, dt); this.her = { pos: new THREE.Vector3(), vel: new THREE.Vector3() }; this.kNow = 0; this.rNow = 0; this.worst = this.she;
   }
   // how many lights burn, and how far out from the first of them: where it goes, and in how many seconds
@@ -70,10 +70,11 @@ export class Candlepower extends Halcyon {
     }
     if (n === 3) { this.kNow = 1; this.rNow = 12000; this._light(1, 12000, 0.1); for (let i = 0; i < 5; i++) this.after3(0.5 + i * 0.6, () => this._send(4 + i, i > 2)); this.after3(2, () => this.once('t78All', 10, 0, 9)); this.after3(14, () => this.once('v78Blind', 7, 0, 8)); this.after3(26, () => this.once('b78Hm', 7, 0, 8)); }
   }
-  // all of them: from that one roof outward, street by street, till there's no dark left between here and the hills. Six seconds of it from beside the Spire
+  // all of them: from that one roof outward, street by street, till there's no dark left between here and the hills. Seven seconds of it: they all point at the top of the Spire, at her
   _all() {
-    this.kNow = 1; this.rNow = 40; this.kTo = 1; this.rTo = 12000; this.rV = 1450; const p = this.C.player.pos; this.tell.boom?.(p, 1, 'lightsOn'); this.after3(0.8, () => this.tell.boom?.(p, 0.9, 'flashlights')); this.after3(3.2, () => this.tell.boom?.(p, 0.8, 'cityCheers'));
-    const g = this.tell.boss?.(); if (!g?.glimpse || this.C.player.dead) return; const eye = this.world(-1150, -4150, 1010).clone(), to = this.world(-1850, -1500, 330).clone(); g.glimpse({ s: 6.4, eye, at: to, fov: 64 });
+    this.herT = 8; this.top9 = { pos: this.world(SPIRE.x, SPIRE.z, 893).clone(), alive: true, self: true };          // (and every one of them points at her)
+    this.kNow = 1; this.rNow = 40; this.kTo = 1; this.rTo = 12000; this.rV = 760; const p = this.C.player.pos; this.tell.boom?.(p, 1, 'lightsOn'); this.after3(0.8, () => this.tell.boom?.(p, 0.9, 'flashlights')); this.after3(3.2, () => this.tell.boom?.(p, 0.8, 'cityCheers'));
+    const g = this.tell.boss?.(); if (!g?.glimpse || this.C.player.dead) return; const eye = this.world(-420, -4720, 830).clone(), to = this.world(-1560, -2700, 520).clone(); g.glimpse({ s: 6.8, eye, at: to, fov: 62 });
   }
   // one of theirs: `hunts`: he's after the player; else he goes for the Spire, over and over
   _send(i, hunts = false) {
@@ -107,10 +108,10 @@ export class Candlepower extends Halcyon {
     for (const r of this.men) { if (r.dead) continue; const e = r.e; if (!e.alive) { r.dead = true; this._got(r, (r.shone ?? 0) > 0.35); continue; } if (r.home) { if (e.dist > 6000) { r.dead = true; C.remove?.(e); } continue; } r.shone = e.shone; left++; if (r.hunts) this._hunter(r); }
     // (nobody down for a good while: Ember Two takes one of those the lamps are on)
     this.idle = (this.idle ?? 0) + dt; if ((n === 1 || n === 3) && this.idle > this.pick({ easy: 32, normal: 45, hard: 75 })) { const r = this.men.find(q => !q.dead && !q.home && q.e.alive && (q.e.shone ?? 0) > 0.5 && q.e !== C.target) ?? this.men.find(q => !q.dead && !q.home && q.e.alive); if (r) { this.idle = 0; C._kill?.(r.e, 'missile', this.two ??= { name: 'Ember Two', friend: true, kills: 0, alive: true, pos: P.pos }); } }
-    if (!this.won) L.follow(this._list()); const m = this.pick(this.K.many);
+    if (!this.won) L.follow(this.herT > 0 ? [this.top9] : this._list()); if (this.herT > 0) { this.herT -= dt; L.bright = 1 + 1.4 * Math.min(1, this.herT); } else L.bright = 1; const m = this.pick(this.K.many);
     if (n === 0) { f.total = 2; f.done = this.men.length ? 2 - left : 0; f.complete = this.men.length > 1 && left === 0; if (this.first1 && this.men.some(r => (r.e.shone ?? 0) > 0.5)) this.once('a78Lock', 8, 0.4, 6); }
     if (n === 1) {
-      const all = 6; if (this.sent < all && (this.waveT -= dt) <= 0 && left < m) { const i = this.sent++; this._send(i + 10, i === 3 || i === 5); this.waveT = 3; } f.total = all; f.done = this.sent - left; f.complete = this.sent >= all && left === 0; this._light(clamp(0.05 + 0.032 * f.done, 0, 0.27), 7000, 4);
+      const all = this.pick({ easy: 5, normal: 5, hard: 6 }); if (this.sent < all && (this.waveT -= dt) <= 0 && left < m) { const i = this.sent++; this._send(i + 10, i === 3 || i === 5); this.waveT = 3; } f.total = all; f.done = this.sent - left; f.complete = this.sent >= all && left === 0; this._light(clamp(0.05 + 0.032 * f.done, 0, 0.27), 7000, 4);
     }
     if (n === 2) { f.total = 0; f.complete = !!this.over; this.she = Math.max(this.she, 25); }
     if (n === 3) {
@@ -133,5 +134,5 @@ export class Candlepower extends Halcyon {
   rows() { return [...(this.litHits ? [['Hits in the light', String(this.litHits), this.litHits * 250]] : []), ['Dispatch on the air', `${Math.round(this.she)}%`, Math.round(this.she) * 15], ...this.mercy()]; }
   keep() { return { ...super.keep(), she: this.she, litHits: this.litHits }; }
   tellTest() { return `she ${Math.round(this.she)} k ${this.kNow.toFixed(4)} r ${Math.round(this.rNow)} ${this.men.filter(r => !r.dead).map(r => `${r.hunts ? 'ace' : 'raid'}${r.e.unseen ? '-' : '+'}${r.state} shone ${(r.e.shone ?? 0).toFixed(2)} ${Math.round(r.e.pos.y)}m ${Math.round(r.e.hp)}hp ${Math.round(r.e.dist)}`).join(', ')}`; }
-  release() { this.lamps.release(); this.thing('people')?.(null); for (const r of this.men) { r.e.unseen = false; r.e.shone = 0; if (!r.dead && r.e.alive) this.C.remove?.(r.e); } super.release(); this.men.length = 0; }
+  release() { this.thing('tower')?.lamp?.(1); this.lamps.release(); this.thing('people')?.(null); for (const r of this.men) { r.e.unseen = false; r.e.shone = 0; if (!r.dead && r.e.alive) this.C.remove?.(r.e); } super.release(); this.men.length = 0; }
 }

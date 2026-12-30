@@ -8,7 +8,8 @@ const MID = 32768, near = d => d - 65536 * Math.round(d / 65536), smooth = (a, b
 export function* build(kit) {
   // (LAND hangs the lights up with the country; whoever comes first makes them)
   const city = kit.scenery.city ??= {}, L = city.lights ??= new CityLight(); let glow = 1;
-  const off = [on('end', () => L.reset()), on('mission:start', () => L.reset())]; kit.later(() => { for (const f of off) f?.(); L.reset(); });
+  const off = [on('end', () => L.reset())];          // (not at a mission's start: its class has put out what it wants out by then)
+  kit.later(() => { for (const f of off) f?.(); L.reset(); });
   // the fireworks (src/fireworks.js): there for whoever calls for them, game.scenery.fireworks; their picture is fetched with the first shell
   const F = kit.scenery.fireworks = new Fireworks(), P = game.combat; let look = null, asked = false; if (P) P.fireworks = F; kit.later(() => { F.clear(); look?.end(); if (P?.fireworks === F) P.fireworks = null; }); kit.later(on('end', () => F.clear()) ?? (() => {}));
   const eye = { x: 0, y: 0, z: 0 }, away = s => Math.hypot(near(s.x - eye.x), s.y - eye.y, near(s.z - eye.z)); let upT = -9, bigT = -9;

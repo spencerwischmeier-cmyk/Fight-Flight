@@ -54,7 +54,7 @@ export class RushHour extends Halcyon {
     if (this.guns.length) return; const hit = this.was?.roofs ?? [], list = [];
     ROOFS.forEach(([x, z, h], i) => { if (hit.includes(i)) return; let b = null, best = 1e9; for (let u = -70; u <= 70; u += 5) for (let v = -70; v <= 70; v += 5) { const y = topAt(x + u, z + v), d = Math.hypot(u, v) + (y > 260 ? 300 : 0); if (y > 50 && d < best && Math.abs(topAt(x + u + 4, z + v) - y) < 1 && Math.abs(topAt(x + u - 4, z + v) - y) < 1 && Math.abs(topAt(x + u, z + v + 4) - y) < 1 && Math.abs(topAt(x + u, z + v - 4) - y) < 1) { best = d; b = [x + u, z + v, y]; } }
       const p = b ?? [x, z, h]; list.push({ i, kind: i % 2 ? 'missile' : 'gun', ...O(p[0], p[1]), y: p[2], calm: true, even: true, k: { armour: this.pick({ easy: 45, normal: 60, hard: 80 }), score: 500 } }); });
-    this.guns = this.stand(list); for (const g of this.guns) this.sleep(g); this.hits = hit.length;
+    this.guns = this.stand(list); for (const g of this.guns) { g.e.roof = true; this.sleep(g); } this.hits = hit.length;
   }
   begin(n) {
     if (n === 0 && !this.wing) { this.wing = this.C.spawnFriends?.(1, { bearing: 62, distance: 180, hold: 14, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } this.after3(4.2, () => this.once('w71Wow', 5, 0, 3)); }

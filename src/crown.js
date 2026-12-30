@@ -17,7 +17,7 @@ import { game } from './game.js';
 import { SFX } from './sounds.js';
 import { Fortress, BIG } from './fortress.js';
 import { NAME, PARTS, CORE, FIRST_LENS, NEEDLES, LENSES, JARS, SPIRES, SPIRE, NEEDLE, MIDR, HOME, BARE, LOW, LEAST, BONES, B, spireAt, lensAt, jarAt, HARP, JARR, solid, pose, makeBones } from './crown-shape.js';
-import { theCrown, wantCrown, middleAt, cityUnder, tallOf } from './crown-far.js';
+import { theCrown, wantCrown, readyCrown, middleAt, cityUnder, tallOf } from './crown-far.js';
 import { CrownMeshes } from './crown-look.js';
 import { LANDS } from './crown-light.js';
 
@@ -95,8 +95,7 @@ export class Crown extends Fortress {
   }
   // Made while its briefing is read: its shapes, and its shaders are ordered, or the film of its coming would wait for them on its first frame
   *ahead() {
-    warmAll('rise'); if (!globalThis.document) return; let n = 0; while (!theCrown() && n++ < 1800) { if (game.areas?.up) wantCrown(); yield 'wait'; } const W = theCrown(); if (!W) return; yield* W.L.ahead(); yield; W.more(); const R = game.renderer, H = game.world, scene = this.C.jet?.scene; if (W.ordered || !R?.compile || !H?.hdr || !game.camera) return; W.ordered = true;
-    for (const o of [...W.L.all, W.beam.mesh, W.threads.mesh, W.hush.mesh, W.fallen.mesh, W.halo.mesh, W.dome.mesh]) { yield; const was = R.getRenderTarget?.() ?? null; try { R.setRenderTarget(H.hdr); R.compile(o, game.camera, scene); } catch (e) { /* then at its first draw */ } finally { R.setRenderTarget(was); } }
+    warmAll('rise'); yield* readyCrown();
   }
   // (whoever was quicker than the briefing: what isn't made yet is made in flight, a step a frame)
   more() { if (this.madeAll || !globalThis.document) return; const g = this.rest9 ??= this.ahead(); if (g.next().done) { this.rest9 = null; this.madeAll = !!theCrown()?.L.near; } }
@@ -329,9 +328,9 @@ export class Crown extends Fortress {
     if (dead) { this.fallT = (this.fallT ?? FALLS) + 1 / 60; const t = this.fallT; this._dies(FALLS); this.fallT = t; this._place(); this._pose(); } const out = F || dead ? 1 - Math.max(0, 1 - (this.fallT ?? 99) / 0.35) : 0, gone = dead ? 1 : 0;
     this.out += ((this.gather > 0.4 && game.boss?.b?.B.id === 'hush' ? 1 : 0) - this.out) * 0.10; const cold = (1 - 0.92 * this.out) * (1 - out) * 1.0; L.glow.value.set(cold, this.full * (1 - out), clamp(this.beamK * 2 + 0.25 * this.gather) * (1 - out), now); L.heart.value.set(dead ? 0 : 0.25 + 0.75 * this.J.reduce((s, j) => s + Math.min(1.6, j.k), 0) / JARS, this.phase === 'open' ? 0.5 + 0.5 * Math.sin(now * 3.1) : 0, 1, 0);
     L.city.value.set(0.7 * cityUnder(this._lights()), 1, 0, 0); L.mist.value.w = 0; L.thin.value = this.film0 || F ? 0.28 : 0.42; for (let k = 0; k < LENSES; k++) L.lens.value[k] = this.E[k].on * (1 - out); for (let k = 0; k < JARS; k++) L.jar.value[k].set(dead ? 0 : this.J[k].k, this.J[k].off); for (let k = 0; k < NEEDLES; k++) { L.pull.value[k] = this.N[k].go === 2 ? 0.25 + 0.75 * this.N[k].drunk : 0; L.head.value[k].w = this.N[k].go === 3 ? 0.2 : smooth(0, 0.5, this.N[k].u); }
-    for (let i = 0; i < BONES; i++) L.bones[i].copy(this.bones[i]); const seen = L.seen(camera, this.pos, 1200) || this.N.some(n => n.u > 0.2); if (!seen) L.hide(); else L.draw(this.body, d < 3300 || this.N.some(n => n.u > 0.5 && n.world && n.world.distanceToSquared(cam) < 1.2e6), camera, tallOf()); W.halo.hide(); W.dome?.hide(); const pixel = L.pixel.value; L.seen9 = gone;
+    for (let i = 0; i < BONES; i++) L.bones[i].copy(this.bones[i]); const seen = L.seen(camera, this.pos, 1200) || this.N.some(n => n.u > 0.2); { const o = L.loose ??= new Array(12).fill(false); o.fill(false); for (const q of this.S9) if (q.i >= 0) o[q.i >> 1] = true; } if (!seen) L.hide(); else L.draw(this.body, d < 2700 || this.N.some(n => n.u > 0.5 && n.world && n.world.distanceToSquared(cam) < 1.2e6), camera, tallOf()); W.halo.hide(); W.dome?.hide(); const pixel = L.pixel.value; L.seen9 = gone;
     if (this.beamK > 0.005 || !F && !dead && this.up && !this.film0 && game.boss?.b?.B.id !== 'beam') { const b9 = Math.max(this.beamK, 0); if (b9 > 0.005) W.beam.lay(this.mouth, this.foot, this.beamK > 0.2 ? BEAM.r : 9, this.beamK > 0.2 ? 1.5 * this.beamK : 4 * this.beamK, now); else W.beam.hide(); } else if (this.film0) W.beam.lay(this.mouth, _c.copy(this.pos).setY(12), 60, 0.55, now); else W.beam.hide();
-    if (W.threads) { const T = W.threads.u; for (let k = 0; k < NEEDLES; k++) { const n = this.N[k], q = SITES[k], s = T.uSite.value[k]; if (n.go === 2 && n.world) { this._w(q.x, q.z, 0, _a); s.set(_a.x, n.world.y - NEEDLE.long, _a.z, 0.30 + 0.70 * n.drunk); T.uTop.value[k].set(...VIAL).applyMatrix4(this.bones[B.needle + k]).applyMatrix4(this.body); } else s.w = 0; } W.threads.lay(now, pixel); }
+    if (W.threads) { const T = W.threads.u; for (let k = 0; k < NEEDLES; k++) { const n = this.N[k], q = SITES[k], s = T.uSite.value[k]; if (n.go === 2 && n.world) { this._w(q.x, q.z, 0, _a); s.set(_a.x, n.world.y - NEEDLE.long, _a.z, 0.30 + 0.70 * n.drunk); T.uTop.value[k].set(...VIAL).applyMatrix4(this.bones[B.needle + k]).applyMatrix4(this.body); } else s.w = 0; } W.threads.lay(now, pixel, camera); }
     if (W.hush) { if (this.waveR > 0) W.hush.lay(this.pos, this.waveR, 0, this.pos.y - 40, clamp(this.waveR / 200) * smooth(3900, 2900, this.waveR), now); else W.hush.hide(); }
     if (W.fallen) { const t = (F || dead ? this.fallT : 0) - JARS_GO; if ((F || dead) && t > 0 && t < 75) { this._w(HOME[0], HOME[1], 0, _a); this._w(HOME[0], HOME[1], (this.fell0?.y ?? LOW), _b); W.fallen.lay(_b, _a, t, smooth(3.4, 6, t) * (1 - smooth(45, 70, t)), 1, now, pixel); } else W.fallen.hide(); }
   }
