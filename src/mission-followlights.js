@@ -199,7 +199,7 @@ export class FollowLights extends Holm {
     if (n === 4) { f.complete = (c > GAPS[4][0] + 260 || this.next > 4 && c > GAPS[4][0] + 150) && !this.blind; return; }
     // out: behind a white moment the sun is there; then a look back at the wall they came out of
     if (!this.lit) return; this.lit.t += dt; if (this.lit.t > 1.5 && !this.lit.air) { this.lit.air = true; if (this.S.ashes) { this.S.ashes.over = 0; this.S.ashes.ask(false); } }
-    if (this.lit.t > 2.5 && !this.lit.shown) { this.lit.shown = true; this._look(); const h = this.tell.ship?.()?.pos; if (h) this.tell.boom?.(h.clone?.() ?? h, 1, 'shipHorn'); } if (this.S.ashWalls) this.S.ashWalls.clear9 = 0.16; f.complete = this.lit.t > 13;
+    if (this.lit.t > 2.5 && !this.lit.shown) { this.lit.shown = true; this._look(); const h = this.tell.ship?.()?.pos; if (h) this.tell.boom?.(h.clone?.() ?? h, 1, 'shipHorn'); } if (this.S.ashWalls) { this.S.ashWalls.clear9 = 0.16; if (this.lit.t > 1.5) this.S.ashWalls.day = true; } f.complete = this.lit.t > 13;
   }
   _light() { this.lit = { t: 0 }; this.held = 0; this.blind = this.wait = false; this.once('d64Sun', 9, 2.6, 9); this.after3(9, () => this.once('a64Morrow', 6, 0, 8)); for (const e of this.foes) if (e.alive) this.home(e, 1, -1); }
   _look() {
@@ -211,9 +211,9 @@ export class FollowLights extends Holm {
   // the beams: two before him, one before each of theirs (only where there is a picture: src/follow-lamps.js)
   _beams() {
     if (typeof globalThis.innerWidth !== 'number') return; if (this.beams === undefined) { this.beams = null; import('./follow-lamps.js').then(m => { if (!this.over9) this.beams = m.headLamps(this.C.jet, 5); }, e => console.warn('No beams:', e.message)); } const L = this.beams; if (!L) return;
-    const P = this.C.player, k = this.lit ? Math.max(0, 1 - this.lit.t / 1.5) : 1; L.start(); if (!P.dead) for (const s of [-1, 1]) L.put(P.pos, P.fwd, 3, s * 2.4, -0.4, 430, 46); for (const b of this.boats) if (b && b.lamp && b.f && b.state !== 'down') L.put(b.f.pos, b.f.fwd, 13, 0, -0.5, 240, 26, 0.08); L.end(this.beamK * k);
+    const P = this.C.player, k = this.lit ? Math.max(0, 1 - this.lit.t / 1.5) : 1; L.start(); if (!P.dead) for (const s of [-1, 1]) L.put(P.pos, P.fwd, 3, s * 2.4, -0.4, 620, 52); for (const b of this.boats) if (b && b.lamp && b.f && b.state !== 'down') L.put(b.f.pos, b.f.fwd, 13, 0, -0.5, 240, 26, 0.08); L.end(this.beamK * k);
   }
-  get beamK() { return 3.2; }
+  get beamK() { return 0.9; }
   update(dt, run) { super.update(dt, run); this._beams(); if (this.film) { this._eye(); if (!this.film.film) this.film = null; } }
 
   points(put, n) {
@@ -229,7 +229,7 @@ export class FollowLights extends Holm {
     const P = this.C.player, dark = this.lit ? Math.max(0, 1 - this.lit.t / 3) : 1; if (dark <= 0) return; const lamp = (p, d0, r, g, b, k = 1) => { const d = p.distanceTo(cam); if (d > 7000) return; S.add(p, Math.max(d0, d * 0.0042), r * dark * k, g * dark * k, b * dark * k, 0, 0, 0); };
     for (const q of this.boats) if (q && q.lamp && q.f) { const f = q.f, sx = -f.fwd.z, sz = f.fwd.x; lamp(_w.copy(f.pos).addScaledVector(f.fwd, 13), 1.6, 11, 9.5, 7); for (const s of [-1, 1]) lamp(_w.set(f.pos.x + sx * s * 17, f.pos.y + 1.5, f.pos.z + sz * s * 17), 1.0, s > 0 ? 0.6 : 8, s > 0 ? 7 : 0.6, 0.8); if ((now * 1.1 + q.i * 0.3) % 1 < 0.12) lamp(_w.copy(f.pos).setY(f.pos.y + 5), 1.8, 12, 1.2, 0.7); }
     if (this.flare && this.strayB?.state === 'stray') { const u = this.t - this.flareAt; if (u < 3.2) { _w.copy(this.flare).setY(this.flare.y + 60 * u - 14 * u * u + 30); lamp(_w, 5, 20, 5, 2.2, Math.min(1, u * 5) * smooth(3.2, 2.2, u)); } }
-    if (!P.dead) { const F = P.fwd; if ((now * 1.4) % 1 < 0.14) lamp(_w.copy(P.pos).addScaledVector(F, -6).setY(P.pos.y + 2.4), 0.9, 9, 7.6, 5.4); }
+    if (!P.dead) { const F = P.fwd; if ((now * 1.4) % 1 < 0.14) lamp(_w.copy(P.pos).addScaledVector(F, -6).setY(P.pos.y + 2.4), 0.45, 6, 5.0, 3.6); }
   }
   kill(e, how) { super.kill(e, how); const i = this.foes.indexOf(e); if (i >= 0) this.foes.splice(i, 1); }
   rows() { const on = this.boats.filter(b => b && b.state !== 'down').length; return [...(this.lit ? [['Flying boats out', `${on} of 3`, on * 1500]] : []), ...(!this.lit ? [] : this.times ? [['Lost sight of you', String(this.times), -Math.min(5, this.times) * 120]] : [['Never lost sight of you', '', 900]]), ...(this.took ? [['Found Drover Three', '', 600]] : []), ...this.mercy()]; }

@@ -1,5 +1,5 @@
 // Walls of falling ash, seen from outside (mission 54): curtains three thousand feet high from the lid down to the sea, along lines, with ends one can fly round. What they do to whoever flies in is src/ash.js's (and the mission's own sum); this is only the picture: one draw.
-//   game.scenery.ashWalls.put([{ x, z, long }, ...], way, { high, wide })   each begins at x, z (metres from the country's middle) and goes `long` metres along way [east, south]      .k 0 to 1: how thick they hang      .flash(x, z, k): lightning in one      .clear()      .clear9: how far the air before them is seen through (0.45; less: they stand blacker)
+//   game.scenery.ashWalls.put([{ x, z, long }, ...], way, { high, wide })   each begins at x, z (metres from the country's middle) and goes `long` metres along way [east, south]      .k 0 to 1: how thick they hang      .flash(x, z, k): lightning in one      .clear()      day: true: seen from outside in the sun, a wall that boils      .clear9: how far the air before them is seen through (0.45; less: they stand blacker)
 import { LIT, lightFor, over, MID } from './delta-air.js';
 const VERT = /* glsl */`
 precision highp float; attribute vec4 aAsh; attribute vec3 aWay; uniform vec4 uBolt; uniform float uHaze9; varying vec4 vAsh; varying vec3 vCol, vAir1; varying float vLeft1, vSeen, vFlash, vFar;      // aAsh: metres along, up (0 to 1), its own throw, metres to the nearer end; aWay: the way it looks (level), 1: a panel across the wall
@@ -9,17 +9,22 @@ void main() {
   vec2 b = uBolt.xy - p.xz; vFlash = uBolt.w * exp(-dot(b, b) / 6.4e5); vCol = lightOf(from, 0.30); vAir1 = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); vec3 left = airLeft(uHazeB * airShare(cameraPosition.y, max(p.y, 0.0)) * dist, dist); vLeft1 = pow(clamp(dot(left, vec3(0.333)), 0.0, 1.0), uHaze9); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
 }`;
 const FRAG = /* glsl */`
-precision highp float; uniform sampler2D uNoise; uniform float uTime, uThick; varying vec4 vAsh; varying vec3 vCol, vAir1; varying float vLeft1, vSeen, vFlash, vFar;
+precision highp float; uniform sampler2D uNoise; uniform float uTime, uThick, uDay9; varying vec4 vAsh; varying vec3 vCol, vAir1; varying float vLeft1, vSeen, vFlash, vFar;
 void main() {
   if (vSeen < 0.01) discard; float l = vAsh.x, u = vAsh.y, s = vAsh.z; vec2 q = vec2(l + u * 640.0, u * 2100.0);      // (it leans the way the wind goes)
   float big = textureLod(uNoise, q / vec2(1500.0, 1150.0) + vec2(s * 3.1, uTime * 0.0021), 2.0).r, mid = textureLod(uNoise, q / vec2(430.0, 620.0) + vec2(s * 7.7, uTime * 0.013), 1.5).g, fall = textureLod(uNoise, q / vec2(310.0, 3400.0) + vec2(s * 5.3, uTime * 0.030), 1.5).r;
   if (s > 1.5) {          // (the dark of it lying on the water before it)
     float a = smoothstep(1.0, 0.0, abs(u)) * smoothstep(0.0, 600.0, vAsh.w) * uThick * 0.62 * smoothstep(9000.0, 5000.0, vFar) * (0.75 + 0.5 * textureLod(uNoise, vec2(l, u * 700.0) / 330.0, 1.5).r); if (a < 0.008) discard; gl_FragColor = vec4(mix(vAir1 * 0.62, vec3(0.012, 0.010, 0.010) * vCol, vLeft1) * a, a); return; }
+  if (uDay9 > 0.5) {          // (from outside, in the sun: a black wall that boils; each heap of it lit from the side the day is on)
+    vec2 p = vec2(l + s * 900.0, u * 2100.0); float n1 = textureLod(uNoise, p / vec2(1250.0, 1050.0) + vec2(s * 3.1, uTime * 0.0016), 2.0).r, n2 = textureLod(uNoise, p / 430.0 + vec2(s * 5.0, n1 * 0.35 - uTime * 0.004), 1.5).g, n3 = textureLod(uNoise, p / 150.0 + vec2(n2 * 0.4, s * 2.0 - uTime * 0.008), 1.0).r, n4 = textureLod(uNoise, p / 52.0 + n3 * 0.3, 0.5).g;
+    float heap = 0.50 * (1.0 - abs(2.0 * n1 - 1.0)) + 0.30 * (1.0 - abs(2.0 * n2 - 1.0)) + 0.15 * n3 + 0.05 * n4, dx1 = dFdx(heap), dy1 = dFdy(heap), px = max(length(vec2(dFdx(p.x), dFdy(p.y))), 0.01), lit1 = clamp(0.42 + 120.0 * (dy1 * 0.8 - dx1 * 0.6) / px, 0.0, 1.0);
+    float edge = smoothstep(0.0, 700.0, vAsh.w + 900.0 * (heap - 0.5)) * smoothstep(1.0, 0.80, u + 0.5 * (heap - 0.5)), a = clamp(edge * 1.15, 0.0, 1.0) * smoothstep(0.02, 0.4, vSeen) * uThick * smoothstep(-0.004, 0.01, u); if (a < 0.008) discard;
+    vec3 col = mix(vec3(0.010, 0.0092, 0.0090), vec3(0.085, 0.076, 0.070), lit1 * (0.35 + 0.65 * heap)) * vCol * (0.55 + 0.6 * u); gl_FragColor = vec4(mix(vAir1 * 0.8, col, vLeft1) * a, a); return; }
   float end = smoothstep(0.0, 520.0, vAsh.w + 620.0 * (mid - 0.5)), thick = 0.52 * big + 0.36 * mid + 0.22 * fall, a = (0.30 + 0.70 * smoothstep(0.40, 0.64, thick + 0.05 * smoothstep(0.55, 0.05, u))) * end * smoothstep(0.98, 0.42, u + 0.55 * (big - 0.5) + 0.25 * (mid - 0.5)) * smoothstep(-0.004, 0.016, u) * mix(0.42, 1.0, smoothstep(0.0, 0.34, u + 0.20 * (big - 0.5) + 0.16 * (fall - 0.5))) * vSeen * uThick * 0.62; if (a < 0.008) discard;
   vec3 col = vec3(0.030, 0.027, 0.026) * (0.45 + 0.6 * mid + 0.4 * fall + 0.75 * u) * vCol + vec3(0.62, 0.66, 0.95) * vFlash * (0.25 + 1.2 * mid * mid) * 1.6; gl_FragColor = vec4(mix(vAir1 * 0.62, col, vLeft1) * a, a);
 }`;
 export class AshWalls {
-  constructor(kit) { this.kit = kit; this.k = 1; this.now = 0; this.bolt = null; this.mesh = null; kit.each((camera, time, dt) => { if (!this.mesh) return; this.now += (this.k - this.now) * Math.min(1, dt * 0.7); this.mesh.visible = this.now > 0.01; const u = this.mesh.material.uniforms; u.uThick.value = this.now; u.uHaze9.value += ((this.clear9 ?? 0.45) - u.uHaze9.value) * Math.min(1, dt * 4); const b = u.uBolt.value; b.w = Math.max(0, b.w - dt * 3.4) * (b.w > 0.3 && Math.random() < 0.18 ? 0.55 : 1); }); }
+  constructor(kit) { this.kit = kit; this.k = 1; this.now = 0; this.bolt = null; this.mesh = null; kit.each((camera, time, dt) => { if (!this.mesh) return; this.now += (this.k - this.now) * Math.min(1, dt * 0.7); this.mesh.visible = this.now > 0.01; const u = this.mesh.material.uniforms; u.uThick.value = this.now; u.uHaze9.value += ((this.clear9 ?? 0.45) - u.uHaze9.value) * Math.min(1, dt * 4); u.uDay9.value = this.day ? 1 : 0; const b = u.uBolt.value; b.w = Math.max(0, b.w - dt * 3.4) * (b.w > 0.3 && Math.random() < 0.18 ? 0.55 : 1); }); }
   flash(x, z, k = 1) { this.mesh?.material.uniforms.uBolt.value.set(x + MID, z + MID, 0, k); }
   clear() { const m = this.mesh; if (!m) return; m.parent?.remove(m); m.geometry.dispose(); m.material.dispose(); this.mesh = null; }
   put(lines, way, { high = 2100, wide = 460 } = {}) {
@@ -30,7 +35,7 @@ export class AshWalls {
       for (let l = 170; l < L.long - 100; l += 330) { const w = wide * 0.78, seed = (i * 0.37 + l * 0.00171) % 1, e = Math.min(l, L.long - l), P = (s, u) => put(L.x + ex * l + nx * s * w, u * high - 4, L.z + ez * l + nz * s * w, 900 * i + s * w, u, seed, Math.min(e + 200, (1 - Math.abs(s)) * w * 1.6), ex, ez, 1); let was = null; for (const s of [-1, -0.33, 0.33, 1]) { const now = [P(s, 0), P(s, 1)]; if (was) idx.push(was[0], now[0], was[1], was[1], now[0], now[1]); was = now; } }
     });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('aAsh', new T.BufferAttribute(new Float32Array(ash), 4)); g.setAttribute('aWay', new T.BufferAttribute(new Float32Array(look), 3)); g.setIndex(new T.BufferAttribute(new Uint16Array(idx), 1));
-    const m = this.mesh = new T.Mesh(g, new T.ShaderMaterial({ name: 'ash walls', vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...lightFor(this.kit), uThick: { value: 0 }, uHaze9: { value: 0.45 }, uBolt: { value: new T.Vector4(0, 0, 0, 0) } }, ...over(T) })); m.name = 'ash walls'; m.frustumCulled = false; m.renderOrder = 30; this.now = this.k = 1; this.clear9 = 0.45; this.kit.group.add(m); return this;
+    const m = this.mesh = new T.Mesh(g, new T.ShaderMaterial({ name: 'ash walls', vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...lightFor(this.kit), uThick: { value: 0 }, uHaze9: { value: 0.45 }, uDay9: { value: 0 }, uBolt: { value: new T.Vector4(0, 0, 0, 0) } }, ...over(T) })); m.name = 'ash walls'; m.frustumCulled = false; m.renderOrder = 30; this.now = this.k = 1; this.clear9 = 0.45; this.day = false; this.kit.group.add(m); return this;
   }
 }
 export const SHADERS = [['ash walls', VERT, FRAG]];
