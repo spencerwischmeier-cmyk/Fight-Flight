@@ -17,6 +17,7 @@ const PLACE = `vec3 own9, face9; vWho = aWho; vLook = aLook; vOwn = position;
     own9 = vec3(dot(uBone[i], p), dot(uBone[i + 1], p), dot(uBone[i + 2], p)); face9 = vec3(dot(uBone[i].xyz, normal), dot(uBone[i + 1].xyz, normal), dot(uBone[i + 2].xyz, normal)); }
   objectNormal = face9;`;
 const FRAG = `
+  if (vFarWorld.y < 0.0) discard;          // (the sea is not in the picture's depth: what is under it is left out here)
   vec3 glow9 = vec3(0.0); float rough9 = 0.42, bare9 = 1.0;
   { int kind = int(vLook.x + 0.5), tag = int(vWho.y + 0.5); vec2 uv = vLook.yz; float pm = max(length(dFdx(vOwn)), length(dFdy(vOwn))) + 1e-4, now = uGlow.w, ex = vWho.z, cold = uGlow.x, full = uGlow.y;
     float life = tag > 0 ? uLife[tag] : 1.0; vec4 a = texture2D(uGrit, uv * 0.0057 + vOwn.xz * 0.0013), b = texture2D(uGrit, uv * 0.031 + 0.6), c = texture2D(uGrit, uv * 0.17 + 0.1), d = texture2D(uGrit, vec2(uv.x * 0.043, uv.y * 0.0051) + 0.2); float fine = 1.0 - smoothstep(0.6, 2.4, pm);
@@ -25,7 +26,7 @@ const FRAG = `
       // plates, laid like scales of slate, their edges eaten; ribs of shadow between; a grey bloom where the rain runs off
       float row = floor(uv.y / 5.6), cx = uv.x / 8.4 + 0.5 * mod(row, 2.0); vec2 id = vec2(floor(cx), row), q = vec2(fract(cx), fract(uv.y / 5.6)), e = min(q, 1.0 - q) * vec2(8.4, 5.6); float edge = min(e.x, e.y + 1.2 * (0.5 - abs(q.x - 0.5))), one = rnd9(id);
       iron *= 0.70 + 0.65 * one; iron *= 1.0 - 0.75 * fine * (1.0 - smoothstep(0.08, 0.20 + pm, edge)); iron *= 1.0 + 0.7 * fine * smoothstep(0.20, 0.32, edge) * (1.0 - smoothstep(0.4, 0.7 + pm, edge)); iron = mix(iron, vec3(0.045, 0.052, 0.060) * (0.5 + c.r), 0.5 * smoothstep(0.56, 0.80, d.g)); rough9 += 0.18 * (one - 0.5);
-      if (kind == 6) { vec2 J = uJar[int(ex + 0.5)]; float s = smoothstep(3.0, 0.0, uv.y) + 0.35 * (1.0 - smoothstep(0.0, 0.05, abs(b.r - 0.5))); glow9 += ${WARM} * s * J.x * (0.35 + 0.65 * uHeart.x) * 2.2 + ${WARM} * 3.0 * uHeart.y * (1.0 - step(0.0, J.y)); iron *= 1.6; }
+      if (kind == 6) { vec2 J = uJar[int(ex + 0.5)]; float s = smoothstep(3.0, 0.0, uv.y) + 0.35 * (1.0 - smoothstep(0.0, 0.05, abs(b.r - 0.5))); glow9 += ${WARM} * s * J.x * (0.35 + 0.65 * uHeart.x) * (0.30 + 0.55 * uHeart.y * (1.0 - step(0.0, J.y))); iron *= 1.8; }
     } else if (kind == 1) {
       // dark glass between thin bars, and something pale that moves behind it, slowly
       vec2 w = uv / vec2(6.2, 9.0), i = floor(w), q = (fract(w) - 0.5) * vec2(6.2, 9.0); float bar = min(3.1 - abs(q.x), 4.5 - abs(q.y)), pane = smoothstep(0.16, 0.30 + pm, bar), room = rnd9(i + 3.0); iron = mix(iron, vec3(0.006, 0.008, 0.011), pane); rough9 = mix(rough9, 0.07 + 0.05 * room, pane * fine); float n = texture2D(uGrit, uv * vec2(0.004, 0.011) + vec2(now * 0.004, 0.0)).r; glow9 += ${COLD} * cold * mix(0.03, pane, fine) * (0.018 + 0.10 * smoothstep(0.55, 0.75, n) * room) + ${WARM} * full * pane * 0.10 * smoothstep(0.5, 0.75, n);
@@ -43,8 +44,8 @@ const FRAG = `
     } else if (kind == 5) {
       // a jar: a whole city's evening behind glass. Streets below, towers over them, every window as it was the night it was taken
       vec2 J = uJar[int(ex + 0.5)]; float col = floor(uv.x / 2.3), hi = 6.0 + 34.0 * pow(rnd9(vec2(col, ex * 3.1)), 1.7), col2 = floor(uv.x / 3.7 + 0.4), hi2 = 12.0 + 40.0 * pow(rnd9(vec2(col2, ex * 5.3 + 2.0)), 1.5), y = uv.y; vec2 w = uv / vec2(0.62, 1.05), i = floor(w), q = fract(w); float pane = step(0.22, q.x) * step(q.x, 0.80) * step(0.25, q.y) * step(q.y, 0.78), far = smoothstep(0.18, 0.75, pm), lit = step(0.38, rnd9(i + ex * 7.0)); float tower = step(y, hi), back = step(y, hi2) * (1.0 - tower);
-      vec3 tint = mix(${WARM}, vec3(1.0, 0.80, 0.52), rnd9(i * 1.7)); vec3 town = tint * (tower * mix(pane * lit * 2.6, 0.62, far) + back * mix(pane * lit, 0.25, far) * 0.55) + ${WARM} * (1.6 * exp(-y * 0.16) + 0.20 * exp(-y * 0.03)); float glass = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
-      iron = vec3(0.006, 0.008, 0.010); rough9 = 0.04; glow9 += town * J.x * 1.5 * (0.94 + 0.06 * sin(now * 1.3 + ex * 2.0)) + ${WARM} * J.x * 0.35 * glass * glass + ${COLD} * 0.05 * glass * glass * glass; bare9 = 0.4;
+      vec3 tint = mix(${WARM}, vec3(1.0, 0.80, 0.52), rnd9(i * 1.7)); vec3 town = tint * (tower * mix(pane * lit * 2.6, 0.62, far) + back * mix(pane * lit, 0.25, far) * 0.55) + ${WARM} * (1.1 * exp(-y * 0.16) + 0.20 * exp(-y * 0.03)); float glass = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
+      iron = vec3(0.006, 0.008, 0.010); rough9 = 0.04; glow9 += town * J.x * 0.52 * (0.94 + 0.06 * sin(now * 1.3 + ex * 2.0)) + ${WARM} * J.x * 0.16 * glass * glass + ${COLD} * 0.05 * glass * glass * glass; bare9 = 0.4;
     } else if (kind == 7) {
       // where what it has drunk runs: seams in the iron, gold, moving toward the middle
       float s = abs(fract(uv.y / 6.0) - 0.5) * 6.0, n = texture2D(uGrit, vec2(uv.x * 0.0045 - now * 0.05, floor(uv.y / 6.0) * 0.17)).r, seam = 1.0 - smoothstep(0.35, 0.75 + pm, abs(s - 1.5)); iron *= 0.8; glow9 += ${WARM} * full * mix(seam, 0.09, smoothstep(1.0, 4.0, pm)) * (0.25 + 3.2 * smoothstep(0.50, 0.72, n)); glow9 += ${COLD} * cold * 0.06 * seam;
@@ -56,7 +57,7 @@ const FRAG = `
     }
     if (tag > 0 && tag <= ${NEEDLES} && life > 1.0) glow9 += vec3(0.9, 0.42, 0.16) * (life - 1.0) * 0.6;
     if (life < 0.5 && kind != 4) { iron *= 0.6; glow9 *= 0.15; }
-    diffuseColor.rgb = iron * vLook.w; glow9 *= uHeart.z;
+    diffuseColor.rgb = iron * vLook.w; glow9 *= uHeart.z; { float f9 = (1.0 - smoothstep(2.0, 16.0 + 14.0 * b.r, vFarWorld.y)) * smoothstep(0.35, 0.65, c.r * 0.5 + b.g * 0.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55), f9 * 0.8); rough9 = mix(rough9, 0.9, f9); }
   }`;
 // the city under it lights it from below, warm, the less the more of it is dark; and its edges take the light of the air behind
 const LIGHT = `
@@ -85,7 +86,7 @@ const STRING_V = `attribute vec4 aFrom, aTo; attribute float aCut; uniform vec4 
   void main() { float s = position.y, kind = aTo.w, alive = 1.0; vec3 a = aFrom.xyz, b = aTo.xyz; float wide = 0.45, sag = 0.0, len; if (kind > 0.5) { vec4 h = uHead[int(kind - 0.5)]; b = h.xyz + aTo.xyz * vec3(1.0, 1.0, 1.0); wide = 1.5; len = distance(a, b); sag = h.w * len * 0.055; } else { len = distance(a, b); float slack = aCut >= 0.0 ? max(uGlow.w - aCut, 0.0) : 0.0; if (slack > 0.0) { alive = 1.0 - smoothstep(1.2, 3.0, slack); float w = (1.0 - s) * 0.0 + s; b = mix(b, a + vec3(0.0, -len * 0.55, 0.0), smoothstep(0.0, 1.6, slack)); sag = 26.0 * sin(slack * 9.0 + w * 9.0) * exp(-slack); } sag += 3.0; }
     vec3 p = mix(a, b, s); p.y -= sag * 4.0 * s * (1.0 - s); vec4 wp = modelMatrix * vec4(p, 1.0); vec3 way = normalize((modelMatrix * vec4(b - a, 0.0)).xyz), eye = cameraPosition - wp.xyz; float d = length(eye); vec3 side = normalize(cross(way, eye) + vec3(1e-5)); float least = d * uPixel * 0.75, w = max(wide, least); vA = alive * min(1.0, wide / w * 1.5 + 0.10); vS = position.x; vK = kind; vN = aFrom.w; vU = s; vP = wp.xyz + side * position.x * w; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`;
 const STRING_F = `precision highp float; uniform vec3 uHaze; uniform float uHazeB, uPull[${NEEDLES}]; uniform vec4 uGlow, uHeart, uMist; varying float vS, vA, vK, vN, vU; varying vec3 vP;\n${AIR_GLSL}${FAR_PARS}
-  void main() { float r = abs(vS), body = 1.0 - smoothstep(0.55, 1.0, r), now = uGlow.w; if (vA < 0.01) discard; vec3 c = vec3(0.010, 0.012, 0.015) + vec3(0.05, 0.06, 0.075) * exp(-pow((vS + 0.35) * 3.4, 2.0)); float run = 0.0;
+  void main() { if (vP.y < 0.0) discard; float r = abs(vS), body = 1.0 - smoothstep(0.55, 1.0, r), now = uGlow.w; if (vA < 0.01) discard; vec3 c = vec3(0.010, 0.012, 0.015) + vec3(0.05, 0.06, 0.075) * exp(-pow((vS + 0.35) * 3.4, 2.0)); float run = 0.0;
     // (what runs along them: up out of the streets, and from the band to the middle, bead behind bead)
     if (vK > 0.5) { float k = uPull[int(vK - 0.5)], t = fract(vU * 7.0 + now * 1.15 + vN * 3.0); run = k * (0.10 + 1.5 * exp(-pow((t - 0.5) * 5.0, 2.0))); } else { float t = fract(vU * 2.2 - now * 0.22 + vN * 11.0); run = uGlow.y * (0.10 + 1.7 * exp(-pow((t - 0.5) * 9.0, 2.0)) * step(0.35, fract(vN * 7.0))); }
     c += ${WARM} * run * 1.4 * uHeart.z; float d = length(vP - cameraPosition); c = mix(uHaze, c, airLeft(uHazeB * d * airShare(cameraPosition.y, vP.y), d)); c = mix(c, uMist.rgb, 1.0 - exp(-pow(d * uMist.w, 1.6))); float a = body * vA * (1.0 - 0.7 * cloudInFront(d)); gl_FragColor = vec4(c * a, a * (1.0 - 0.55 * clamp(run, 0.0, 1.0))); }`;
