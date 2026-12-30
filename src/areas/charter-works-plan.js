@@ -16,7 +16,7 @@ export const CHIMNEYS = some('stack').map((b, i) => ({ x: b.x, z: b.z, high: b.h
 export const WALL = { ...OVERTIME.wall, thick: 1.4, gap: 76 };          // (open for 152 m where the strip runs through it)
 // the four gates (72): a gatehouse, two iron doors with a lock on them, and which way the people run (dx, dz)
 export const GATES = OVERTIME.gates.map(g => { const e = Math.abs(g.x - WALL.x0) < 5 ? [-1, 0] : Math.abs(g.x - WALL.x1) < 5 ? [1, 0] : Math.abs(g.z - WALL.z0) < 5 ? [0, -1] : [0, 1]; return { ...g, dx: e[0], dz: e[1], wide: 26, name: { '-10': 'West Gate', 10: 'East Gate', '0-1': 'North Gate', '01': 'South Gate' }[`${e[0]}${e[1]}`] }; });
-export const LINE_OUT = { x: -3600, z: -7600, long: 1800, deep: 156, eaves: 74, high: 92 };
+export const LINE_OUT = { x: -3600, z: -7600, long: 1800, deep: 156, eaves: 78, high: 96 };
 export const CONVEYORS = [{ from: [-3520, 40, -9190], to: [-3340, 24, -8640] }, { from: [-4080, 34, -9330], to: [-4180, 24, -8640] }, { from: [-4640, 44, -9120], to: [-4560, 26, -8640] }, { from: [-1180, 34, -8240], to: [-880, 30, -8140] }, { from: [-2065, 22, -8135], to: [-2065, 22, -8225] }, { from: [-3590, 20, -7015], to: [-3590, 20, -7100] }];
 export const CRANES2 = [{ x: -3990, z: -9330, a: 0.35, high: 74, reach: 70 }, { x: -3300, z: -9120, a: 2.5, high: 82, reach: 78 }, { x: -4400, z: -9260, a: -0.7, high: 66, reach: 62 }];          // (over the heaps and the yards where steel lies)
 
