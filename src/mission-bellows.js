@@ -15,7 +15,7 @@ export const BELLOWS = {
   brief: ['a70Brief1', 'v70Brief2', 't70Brief3'],
   expect: 'Guns on its cranes first. Then its four lungs: hit them when it breathes in and the plates stand up. Then it looks at you. Shoot down its throat.',
   suits: { by: 'missiles', text: 'One that carries many missiles, and climbs well.' },
-  lives: 7, par: 390, ranks: { S: 11300, A: 9000, B: 5800, easy: { S: 9150, A: 7200, B: 4600 }, hard: { S: 14100, A: 11400, B: 7200 } },
+  lives: 4, par: 390, ranks: { S: 11300, A: 9000, B: 5800, easy: { S: 9150, A: 7200, B: 4600 }, hard: { S: 14100, A: 11400, B: 7200 } },
   hints: { down: 'Do what the words across the picture say, right away. After every big shot it\'s out of breath, and that\'s when it\'s soft.' },
   goal: { island: 'The Hearth', reach: 2600 },
   start: { at: { ...H(4700, 700), y: 620, toward: H(5250, -4350) } },

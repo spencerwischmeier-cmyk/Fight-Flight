@@ -36,7 +36,7 @@ export const LAVA_GROUND = /* glsl */`
 `;
 // (after the light: it glows; and what lies beside it is lit from the side the fire is on)
 export const LAVA_LIGHT = /* glsl */`
-  float seen9 = uFireK * mix(1.0, 0.42, night9) * mix(1.0, 0.80, uDayK.w * (1.0 - night9));      // (how bright it is to an eye that is used to this sky)
+  float seen9 = uFireK * mix(1.0, 0.42, night9) * mix(1.0, 0.50, smoothstep(3.9, 4.5, uAmbK) * (1.0 - night9)) * mix(1.0, 0.80, uDayK.w * (1.0 - night9));      // (how bright it is to an eye that is used to this sky)
   if (wide9 > 0.004) col += (max(alb, vec3(0.022)) * vec3(1.0, 0.27, 0.055)) * (wide9 * wide9 * (3.0 + 20.0 * night9) * (1.0 - lava9) * seen9);      // (and far beyond its banks, by night: the whole valley has its light)
   if (near9 > 0.004 && lava9 < 1.0) col += (max(alb, vec3(0.020)) * vec3(1.0, 0.30, 0.07)) * (near9 * near9 * (3.0 + 5.0 * night9) * (1.0 - lava9) * seen9);
   { vec2 h9 = land - vec2(${HEARTH.x.toFixed(1)}, ${HEARTH.z.toFixed(1)}); float r9h = length(h9); if (r9h < 2100.0 && vWorld.y < 900.0) { float in9h = smoothstep(2050.0, 1750.0, r9h), up9h = clamp((vWorld.y - 50.0) / 700.0, 0.0, 1.0), face9 = 0.35 + 0.65 * max(dot(N.xz, -h9 / max(r9h, 1.0)), 0.0); col += max(alb, vec3(0.03)) * vec3(1.0, 0.27, 0.06) * ((1.7 + 2.0 * night9) * seen9 * in9h * mix(1.0 - 0.75 * up9h, 2.1 * exp(-max(vWorld.y - 58.0, 0.0) / 150.0) * smoothstep(2000.0, 900.0, r9h), night9) * face9 * (1.0 - lava9)); }
