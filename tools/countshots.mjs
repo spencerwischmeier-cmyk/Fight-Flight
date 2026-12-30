@@ -12,6 +12,6 @@ const SHOTS = {
   books: [...at(B, 3), { pilot: true }, { pic: 'bo-0', k: 20 }, { until: ['J.K.inn', 60, 'he is in'] }, ...every('bo1', [0.4, 1.4, 1.4, 1.2, 1.2, 1.2, 2, 2, 2, 2, 2], 4)],
   end: [...at(B, 3), { pilot: true }, { until: ['J.K.inn && J.K.ip.z > 0', 60, 'he is in'] }, { js: 'const e = J.K.slots.at(-1); for (let i = 0; i < 3; i++) { G.combat._hitEnemy(e, 1e5, "gun"); J.K._inside(0.001); }' }, { until: ["J.K.phase === 'falling'", 60, 'it ends'] }, ...every('en', [0.9, 0.9, 1, 0.9, 1.2, 1.2, 1.4, 1.4, 1.4, 1.4, 1.6, 1.6, 1.2, 1.2], 4)],
   quiet: [...at(B, 4), { pass: 1.5 }, { pic: 'qu-gun', k: 8 }, { until: ['G.boss.film', 60, 'the door'] }, ...every('qu', [0.6, 2, 2, 2, 1.6], 6), { until: ['!G.boss.film', 30, 'his'] }, ...every('qa', [1, 6, 6], 6)],
-  w80: whole(B), w76: whole(A), reunion: [{ begin: [A] }, { until: flying }, { pilot: true }, ...every('re', [1, 6, 8, 8, 10, 10, 12, 12, 14, 14, 14, 14])],
+  w80: whole(B), w76: whole(A), reunion: [{ begin: [A] }, { until: flying }, { pilot: true }, ...every('re', [1, 6, 8, 5, 10, 14, 20]), ...at(A, 2), { pilot: true }, ...every('rw', [6, 6, 6, 6]), ...at(A, 4), { pilot: true }, ...every('rb', [2.5, 6, 6, 8, 8])],
 };
 export const chosen = only => (only ? only.split(',') : ['guns']).flatMap(k => SHOTS[k] ?? []);

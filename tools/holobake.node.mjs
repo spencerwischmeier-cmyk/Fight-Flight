@@ -62,6 +62,11 @@ const GREAT = {
     const S = await src('crown-shape.js'), g = S.buildCrown(false), M9 = S.makeBones(); S.pose(M9, { fold: 0.12, open: 0.35, t: 0 }); const a = g.attributes, p = a.position.array.slice(), w = a.aWho, v = new THREE.Vector3(); for (let i = 0; i < p.length; i += 3) v.fromArray(p, i).applyMatrix4(M9[Math.round(w.getX(i / 3))]).toArray(p, i);
     return { list: [[new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(p, 3)), I]], most: 22000, weak: named(S.PARTS, { launcher: 'Needles', engine: 'Lenses', core: 'The counting room' }) };
   },
+  // (as he finds it: it sits)
+  async count() {
+    const S = await src('count-shape.js'), g = S.buildCount(false), M9 = S.makeBones(); S.pose(M9, { lift: 0, yaw: [0.5, -0.5, 2.4, -2.4], pitch: [0.3, 0.3, 0.3, 0.3] }); const a = g.attributes, n = g.userData.sit, p = a.position.array.slice(0, n * 3), w = a.aWho, v = new THREE.Vector3(); for (let i = 0; i < p.length; i += 3) { const t = w.getY(i / 3); v.fromArray(p, i); if (t === S.PUSH) v.set(0, 0, 0); v.applyMatrix4(M9[Math.round(w.getX(i / 3))]).toArray(p, i); }
+    return { list: [[new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(p, 3)), I]], most: 20000, weak: named(S.PARTS.filter(q => q.kind === 'turret'), { turret: 'Gun towers' }) };
+  },
   // (a place that is fought over: the listening post in the snow with its two domes)
   async farwatch() { const S = await src('hideout-station-shape.js'), turn = M(0, 0, 0, 0, Math.PI / 2), p = S.PLAN.map(([what, x, z]) => ({ what, x, z, y: 0 })), D = p.filter(q => q.what === 'dome'), m = p.find(q => q.what === 'mast'); return { list: [[S.buildStation(p), turn], [S.buildMast(), turn.clone().multiply(M(m.x, 0, m.z))], [S.buildShells(D), turn]], most: 26000, weak: [['Two radar domes', [D[0].z, 12.5, -D[0].x]], ['Two radar domes', [D[1].z, 12.5, -D[1].x]], ...p.filter(q => q.what === 'gun').map(q => ['Guns', [q.z, 4, -q.x]]), ...p.filter(q => q.what === 'launcher').map(q => ['Launchers', [q.z, 4, -q.x]])] }; },
   async morrow() { const V = await src('carrier-shape.js'); return { list: [[V.buildCarrierHull(false), I]], weak: [], most: 9000, edges: 3200 }; },
@@ -158,7 +163,7 @@ function pack(m) {
   const head = Buffer.from(JSON.stringify({ v, k: +big.toFixed(6), i: m.idx.length, e: m.lines.length / 2, ...m.meta })), len = Buffer.alloc(4); len.writeUInt32LE(head.length); return Buffer.concat([len, head, ...S]);
 }
 
-const LISTED = path.join(root, 'src/briefing-figure-files.js'), had = fs.existsSync(LISTED) ? (await import(LISTED)).FIGURES : {}, MINI = Object.fromEntries(['nightwharf', 'ironwake', 'hollowtide', 'patience', 'ferryman', 'stairkeeper', 'bellows', 'crown', 'morrow'].map(k => [`mini-${k}`, async () => { const o = await GREAT[k](); return { list: o.list.map(([g, at]) => [g, at]), most: 1700, edges: 320, weak: [] }; }])), ALL = { ...GREAT, ...SMALL, ...JETS, ...LARGE, ...MINI }      /* (mini: the great ones as they lie on their own place, a finger long) */, ask = process.argv.slice(2).filter(a => !a.startsWith('-')), now = { ...had };
+const LISTED = path.join(root, 'src/briefing-figure-files.js'), had = fs.existsSync(LISTED) ? (await import(LISTED)).FIGURES : {}, MINI = Object.fromEntries(['nightwharf', 'ironwake', 'hollowtide', 'patience', 'ferryman', 'stairkeeper', 'bellows', 'crown', 'count', 'morrow'].map(k => [`mini-${k}`, async () => { const o = await GREAT[k](); return { list: o.list.map(([g, at]) => [g, at]), most: 1700, edges: 320, weak: [] }; }])), ALL = { ...GREAT, ...SMALL, ...JETS, ...LARGE, ...MINI }      /* (mini: the great ones as they lie on their own place, a finger long) */, ask = process.argv.slice(2).filter(a => !a.startsWith('-')), now = { ...had };
 delete ALL.morrow;      // (she is only ever shown small)
 for (const [name, f] of Object.entries(ALL)) {
   if (ask.length && !ask.includes(name)) continue; const t0 = performance.now(); let m; try { m = make(await f()); } catch (e) { console.log(name, 'FAILED', String(e.stack).slice(0, 400)); continue; }

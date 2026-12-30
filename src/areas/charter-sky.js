@@ -7,9 +7,9 @@
 // `moon`: a harvest moon instead of the disc: how many degrees it is across (drawn by charter-air.js, with its seas).
 import { GRADES } from '../grade.js';
 
-const NONE = [0, 0], MID = 32768;
+const NONE = [0, 0], MID = 32768, W = 65536, smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // ---- 79: towers of white cloud, each where it belongs: round the fight and never over its middle, with blue between them. [x, z (metres from the country's middle), how wide, how high (0.1 is some 800 m)]
-export const TOWERS = [[-3500, -9000, 2300, 0.34], [4500, -13500, 2900, 0.44], [13500, -11000, 2500, 0.38], [17500, -3000, 2200, 0.32], [16500, 6500, 2700, 0.42], [8500, 12500, 2100, 0.30], [-1500, 13000, 2600, 0.40], [-9500, 9000, 2000, 0.28], [-12500, 500, 2500, 0.38], [-9500, -14500, 1900, 0.26], [1500, 6500, 1100, 0.15], [-6500, -3500, 1200, 0.16], [11500, 4500, 1000, 0.14], [2500, -6500, 1050, 0.15], [-15500, -8500, 2300, 0.33], [-17000, 14000, 2600, 0.36], [6000, 19000, 2600, 0.38], [19500, -15500, 2400, 0.36]];
+export const TOWERS = [[-1500, -5200, 1900, 0.50], [5200, -7600, 2400, 0.62], [12200, -7000, 2100, 0.54], [14800, 500, 2300, 0.60], [11500, 7200, 2100, 0.52], [4200, 9200, 2500, 0.64], [-3200, 7600, 1900, 0.48], [-6800, 1800, 2200, 0.58], [-9500, -6500, 2300, 0.55], [-12000, 7500, 2400, 0.60], [1800, 4300, 800, 0.17], [6800, 3600, 900, 0.19], [500, -2600, 780, 0.16], [18500, -9500, 2600, 0.62], [19000, 9500, 2600, 0.60], [3000, 17000, 2800, 0.62], [-6000, 15500, 2500, 0.56], [2500, -15500, 2800, 0.64], [-17000, -500, 2600, 0.6]];
 function* layTowers(cov, top, N, nz, spec) {
   const cell = W / N, blobs = []; let s = 11; const die = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (const [x, z, r, h] of TOWERS) { blobs.push([x, z, r * 0.62, h]); for (let k = 0; k < 8; k++) { const a = k * 0.785 + die(), d = r * (0.45 + 0.5 * die()); blobs.push([x + Math.cos(a) * d, z + Math.sin(a) * d, r * (0.26 + 0.24 * die()), h * (0.30 + 0.45 * die())]); } }
@@ -28,6 +28,15 @@ function* layPuffs(cov, top, N, nz, spec) {
     for (let k = 0; k < 4; k++) { const r = size * (k ? 0.45 + 0.35 * die() : 1), x = x0 + (k ? (die() - 0.5) * 2.1 * size : 0), z = z0 + (k ? (die() - 0.5) * 1.3 * size : 0), h = 0.052 + 0.07 * (r / 780);
       for (let b = Math.floor((z - r * 1.2) / cell); b <= Math.ceil((z + r * 1.2) / cell); b++) for (let a = Math.floor((x - r * 1.2) / cell); a <= Math.ceil((x + r * 1.2) / cell); a++) { const q = Math.hypot((a + 0.5) * cell - x, (b + 0.5) * cell - z) / r + 0.35 * (0.5 - nz(1, a / N * 34 + 0.2, b / N * 34 + 0.7)); if (q >= 1) continue; const o = ((b % N + N) % N) * N + (a % N + N) % N, c = spec.cover * smooth(1, 0.72, q), t = h * Math.sqrt(1 - Math.max(0, q) ** 2); if (c > cov[o]) cov[o] = c; if (t > top[o]) top[o] = t; } }
     if (++n % 90 === 0) yield;
+  }
+}
+// ---- 76: a white sheet on the low land under the moon: from the ground to some sixty meters over it (the plain lies 20 to 40 m over the sea), torn, with holes one sees the hedges through; none on the hills and in the forest's heights
+export const MIST = { top: 98, lies(x, z) { return Math.min(smooth(-15500, -9500, x) * 0.6 + 0.4, smooth(-13500, -11000, z)); } };
+function* layMist(cov, top, N, nz, spec) {
+  const [t0, t1] = spec.thick, cell = W / N;
+  for (let y = 0; y < N; (y & 15) === 15 && (yield), y++) for (let x = 0; x < N; x++) {
+    const X = (x + 0.5) * cell - MID, Z = (y + 0.5) * cell - MID, l = Math.abs(X) > 21000 || Math.abs(Z) > 21000 ? 0.4 : MIST.lies(X, Z), i = y * N + x, u = x / N, v = y / N, slow = smooth(0.30, 0.70, nz(0, u * 9 + 0.2, v * 7 + 0.4)), lumps = smooth(0.30, 0.70, nz(1, u * 23 + v * 9 + 0.1, v * 21 - u * 8 + 0.6)), torn = smooth(0.42, 0.74, 0.62 * slow + 0.38 * lumps + 0.45 * l - 0.30);
+    cov[i] = spec.cover * l * torn; top[i] = (t0 + (t1 - t0) * (0.55 * slow + 0.45 * lumps)) * (0.5 + 0.5 * Math.sqrt(torn));
   }
 }
 const HEAPS = { kind: 'heaps', lift: 500, dense: 1, fill: 0.3, billow: 1, drift: 6 };
@@ -55,12 +64,13 @@ export const SKY = {
     water: [0.014, 0.036, 0.048], glint: 1, sea: [0.4, 0], trails: 0.9, ice: 0.2, flakes: 0.9, veil: [0.48, 0.74, 0.38, 0.84], veilK: 0.44, veilTint: [1.16, 0.88, 0.78], cloudSun: 1.4, cloudAmb: 1.0, lamps: 0.5,
     cloud: { kind: 'few', lift: 700, dense: 1, fill: 0.15, billow: 0.9, from: 0.46, to: 0.90, family: 0.8, open: [MID - 6000, MID + 6000, 8000] } },
   // 76: night, and a harvest moon as big as a barn: warm, low, bright enough to read by; silver mist over the fields
-  harvestmoon: { el: 9, az: 128, E0: 2.5, mie: 0.8, ms: 1.6, dust: 0, sat: 0.72, tint: [0.98, 1.14, 1.62], sunTint: [1.06, 0.95, 0.72], disc: 0, moon: 6.2, stars: 0.8, air: 0.85, landSun: 11, landAmb: 8, env: 4.8, caps: NONE, under: [0, 0, 0.3],
+  harvestmoon: { el: 8, az: 128, E0: 2.5, mie: 0.8, ms: 1.6, dust: 0, sat: 0.72, tint: [0.92, 1.14, 1.70], sunTint: [0.92, 0.94, 0.92], disc: 0, moon: 11, stars: 0.8, air: 0.85, landSun: 5.2, landAmb: 2.3, env: 3.4, caps: NONE, under: [0, 0, 0.3],
     water: [0.012, 0.018, 0.028], glint: 1, sea: [0.25, 0], trails: 0.6, ice: 0.4, flakes: 0.7, veil: [0.56, 0.80, 0.46, 0.88], veilK: 0.20, veilTint: [1.05, 0.98, 0.95], cloudSun: 1.8, cloudAmb: 1.4, lamps: 1,
-    cloud: { kind: 'few', lift: 1300, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.76, to: 1.02, family: 0.3, open: [MID - 10400, MID + 7600, 14000] } },
+    cloud: { kind: 'fog', lay: layMist, lift: -1397, dense: 0.20, fill: 0.42, billow: 0.7, drift: 1, cover: 0.90, thick: [0.0130, 0.0190] } },
   // 77: white: the first frost, a sun without warmth in it, high thin cloud, no wind; one hears it
-  firstfrost: { el: 13, az: 118, E0: 17, mie: 0.8, ms: 1.6, dust: 0.25, dustTo: [1.12, 1.0, 0.98], belt: 0.35, sat: 0.62, tint: [0.98, 1.0, 1.05], sunTint: [1.02, 0.96, 0.88], disc: 260, stars: 0, air: 1.25, landSun: 1.25, landAmb: 2.3, env: 2.6, caps: NONE, under: [0, 0, 0],
+  firstfrost: { el: 10, az: 52, E0: 17, mie: 0.8, ms: 1.6, dust: 0.25, dustTo: [1.12, 1.0, 0.98], belt: 0.35, sat: 0.62, tint: [0.98, 1.0, 1.05], sunTint: [1.18, 0.96, 0.72], disc: 260, stars: 0, air: 1.25, landSun: 1.25, landAmb: 2.3, env: 2.6, caps: NONE, under: [0, 0, 0],
     water: [0.022, 0.048, 0.060], glint: 0.8, sea: [0.05, 0], trails: 0.9, ice: 1, flakes: 0.5, veil: [0.34, 0.66, 0.22, 0.72], veilK: 0.62, veilTint: [1.03, 1.0, 1.02], cloudSun: 1.2, cloudAmb: 1.15, lamps: 0.4,
+    gap: { dark: 0.96, light: 1.75, over: 0.97, haze: 0.5, top: 3.6, torn: 0.45, wide: [24, 84], pale: [1.52, 1.04, 0.60], deep: [0.98, 1.0, 1.03] },
     cloud: { kind: 'sheet', family: 1, rags: 0.8, lift: 3000, dense: 0.45, fill: 0.2, billow: 0.6, clear: 0.60, whole: 0.95, cover: 0.55, thick: [0.04, 0.09] } },
   // 78: the blue hour. Lamps, mist on the river, and in the east the line where it will come up
   curfew: { el: 21, az: 88, E0: 2.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.72, tint: [0.92, 1.18, 1.78], sunTint: [0.50, 0.52, 0.66], disc: 0, stars: 0.45, air: 1.15, landSun: 1.4, landAmb: 8, env: 4.6, caps: NONE, under: [0, 0, 0],
@@ -72,11 +82,11 @@ export const SKY = {
     water: [0.014, 0.042, 0.056], glint: 1, sea: [0.2, 0], trails: 0.8, ice: 0.5, flakes: 0.9, veil: [0.50, 0.76, 0.38, 0.85], veilK: 0.38, veilTint: [1.12, 0.93, 0.88], cloudSun: 1.3, cloudAmb: 1.1, lamps: 0.7,
     cloud: { kind: 'few', lift: 1100, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.70, to: 1.0, family: 0.4, open: [MID + 9000, MID - 2000, 9000] } },
   // 79: a huge afternoon: towers of white cloud with room between them for everybody, light coming down past them in beams, and the lines of three hundred aircraft
-  bigsky: { el: 27, az: 244, E0: 17, mie: 0.45, ms: 1.4, dust: 0, sat: 1.08, tint: [0.92, 0.97, 1.04], sunTint: [1.16, 0.98, 0.78], disc: 300, stars: 0, air: 0.5, landSun: 1.2, landAmb: 1.65, env: 2.4, caps: NONE, under: [0, 0.5, 0.6],
+  bigsky: { el: 27, az: 244, E0: 17, mie: 0.28, ms: 1.3, dust: 0, sat: 1.12, tint: [0.88, 0.96, 1.07], sunTint: [1.16, 0.98, 0.78], disc: 300, stars: 0, air: 0.24, landSun: 1.2, landAmb: 1.65, env: 2.4, caps: NONE, under: [0, 0.5, 0.6],
     water: [0.008, 0.038, 0.058], glint: 1, sea: [0.5, 0], trails: 1, ice: 0.4, flakes: 0.6, veil: [0.54, 0.80, 0.42, 0.88], veilK: 0.3, veilTint: [1.03, 0.99, 0.96], cloudSun: 1.25, cloudAmb: 1.0, lamps: 0,
     cloud: { kind: 'heaps', lay: layTowers, lift: 500, dense: 1, fill: 0.25, billow: 1, drift: 5, cover: 0.97, thick: [0.10, 0.42] } },
   // 80: a storm in the evening, violet, with one red strip of the day left under it
-  laststorm: { el: 9, az: 266, E0: 9.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.30, tint: [0.98, 0.96, 1.0], lift: 0.2, sunTint: [0.80, 0.30, 0.17], disc: 0, stars: 0, air: 0.6, landSun: 2.6, landAmb: 5, env: 3.2, caps: NONE, under: [0.4, 0, 0], damp: 0.3,
+  laststorm: { el: 9, az: 266, E0: 9.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.16, tint: [0.99, 0.98, 0.98], lift: 0.2, sunTint: [0.80, 0.30, 0.17], disc: 0, stars: 0, air: 0.6, landSun: 2.6, landAmb: 5, env: 2.5, caps: NONE, under: [0.4, 0, 0], damp: 0.3,
     water: [0.018, 0.018, 0.030], glint: 0.8, sea: [0.7, 0.1], trails: 0, ice: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.95, veilTint: [0.125, 0.12, 0.14], cloudSun: 0.40, cloudAmb: 0.36, lamps: 0.95,
     gap: { dark: 0.20, light: 2.0, over: 0.19, haze: 0.14, top: 2.3, torn: 0.6, wide: [26, 74], pale: [2.5, 0.40, 0.12], deep: [0.99, 0.96, 1.05] },
     cloud: { kind: 'storm', lift: 300, dense: 1, fill: 0.5, billow: 1, ragged: 0.05, drift: 9, clear: 0.0, whole: 0.22, cover: 0.99, thick: [0.12, 0.19], towers: [0.82, 0.96], tall: 0.7 } },
@@ -88,7 +98,7 @@ export const SKY = {
 // (whoever flies here without a mission has the game's own names: they stand for the one here that is most like them)
 Object.assign(SKY, { overcast: SKY.grindstone, noon: SKY.breezy, night: SKY.harvestmoon, dawn: SKY.firstgold, dusk: SKY.goldenend, storm: SKY.greensky, mist: SKY.firstfrost });
 // What mist lies in the hollows under each of them: for AREA.mistBy (LAND's country)
-export const MIST_BY = { frontdoor: 1, grindstone: 0.12, breezy: 0.03, greensky: 0.02, payday: 0.18, harvestmoon: 0.9, firstfrost: 0.55, curfew: 0.7, firstgold: 0.6, bigsky: 0.03, laststorm: 0.1, goldenend: 0.35, overcast: 0.12, noon: 0.03, night: 0.9, dawn: 0.6, dusk: 0.35, storm: 0.02, mist: 0.55 };
+export const MIST_BY = { frontdoor: 1, grindstone: 0.12, breezy: 0.03, greensky: 0.02, payday: 0.18, harvestmoon: 0.7, firstfrost: 0.55, curfew: 0.7, firstgold: 0.6, bigsky: 0.03, laststorm: 0.1, goldenend: 0.35, overcast: 0.12, noon: 0.03, night: 0.9, dawn: 0.6, dusk: 0.35, storm: 0.02, mist: 0.55 };
 
 // How the picture is graded under them (src/grade.js says what each number does): a phone in a lit room must show the ground under every one
 const G = (of, more) => ({ ...GRADES[of], ...more });

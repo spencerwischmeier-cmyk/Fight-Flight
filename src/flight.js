@@ -745,6 +745,7 @@ export class CameraRig {
       flight.eye?.(cam.position, flight.pos);      // (never in a house: src/areas/city-solid.js)
       // aim a little ahead of the jet so it sits in the lower part of the frame
       this._t.set(-slideX, -slideY, -ahead * (1 - lookBack)).applyQuaternion(this._q).add(flight.pos);
+      flight.view?.(cam.position, this._t, this._up, dt);      // (a mission's own way of looking at it: src/mission-loosechange.js)
       this._m.lookAt(cam.position, this._t, this._up);
       cam.quaternion.setFromRotationMatrix(this._m);
     }

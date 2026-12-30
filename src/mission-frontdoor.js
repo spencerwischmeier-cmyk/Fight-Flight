@@ -40,12 +40,13 @@ const _v = new THREE.Vector3(), _q = {}, DODGES = 4;
 export class FrontDoor extends Charterlands {
   constructor(...a) {
     super(...a); const w = this.was ?? {}; this.fence.take?.(w.fence); this.shook = w.shook ?? 0; this.low = w.low ?? 0; this.inRide = w.inRide ?? 0; this.blind = w.blind ?? 0; this.jets2 = []; this.sent = false; this.stage = 0; this.hot = false; this.dodged = 0;
-    this.eyes = this.level === 'easy' ? EYES.slice(0, 2) : EYES; this.geese = { on: false, x: -16400, z: -6680, y: 430, t: 0 };
+    this.eyes = this.level === 'easy' ? EYES.slice(0, 2) : EYES; this.geese = { on: false, x: -16760, z: -7190, y: 632, t: 0 };
     if (globalThis.document?.body && !globalThis.process?.versions?.node) import('./frontdoor-show.js').then(m => { if (!this.gone) this.show = m.hang?.(this); }).catch(e => console.warn('The geese did not come:', e));
   }
   _signs(on = true) { const S = this.thing('charter'); if (!S?.sign) return false; for (const n of ['arrow', 'sheets', 'welcome']) S.sign(n, on); return true; }
   begin(n) {
-    this.fence.noFinders = n < 3;          // (nobody needs a box round them before he's inside)
+    this.fence.noFinders = n !== 3;          // (nobody needs a box round them before he's inside, nor after)
+    if (n === 3) for (const f of FENCES) if (f.belt === 0 && !this.eyes.includes(f.id)) this.fence.drop?.(f.id);          // (the stretches north and south have lost him)
     if (n === 0) { this.geese.on = true; this.wing = this.C.spawnFriends?.(1, { bearing: 60, distance: 170, hold: 16, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } this.after3(4.5, () => this.once('a81Address', 7, 0, 6)); this.after3(9.5, () => this.once('w81Wow', 5, 0, 5)); this.after3(15.6, () => this.once('v81Geese', 5, 0, 4)); }
     if (n === 1) { this.dodged = 0; this.after3(5, () => this.once('v81Law', 9, 0, 9)); this.after3(13, () => this.once('w81Flight', 5, 0, 5)); this.after3(19, () => this.once('v81Low', 6, 0, 6)); }
     if (n === 2) this.sawT = 0;
