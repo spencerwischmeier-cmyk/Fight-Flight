@@ -61,7 +61,7 @@ void main() {
   float t = uClock - aPuff.w, life = aHow.y; vP = vec4(position.xy, aHow.z, 0.0); vLit = vec3(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); if (t < 0.0 || t > life) return;
   vec3 p = aPuff.xyz + vec3(uView2.y, 0.0, uView2.z) * t * 4.5 - vec3(0.0, 1.0, 0.0) * t * 0.8; p.xz = cameraPosition.xz + mod(p.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0; float r = aHow.x * (0.45 + 0.75 * (1.0 - exp(-t * 0.7)) + 0.030 * t);
   vec3 l = uDim; for (int i = 0; i < 4; i++) { vec3 b = uBurst[i].xyz; b.xz = p.xz + mod(b.xz - p.xz + 32768.0, 65536.0) - 32768.0; vec3 d = b - p; l += uTint[i] * uBurst[i].w / (1.0 + dot(d, d) / 48000.0); }
-  vLit = l; float far = distance(p, cameraPosition); vP.w = smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.35 * life, life, t)) * aHow.w * smoothstep(0.35 * r, 1.4 * r, far);
+  vLit = l / (1.0 + 2.2 * l); float far = distance(p, cameraPosition); vP.w = smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.35 * life, life, t)) * aHow.w * smoothstep(0.35 * r, 1.4 * r, far);
   vec4 mv = viewMatrix * vec4(p, 1.0); mv.xy += position.xy * r; gl_Position = projectionMatrix * mv;
 }`;
 const SMOKE_FRAG = /* glsl */`
@@ -89,7 +89,7 @@ export class FireworksLook {
     const F = this.F; let top = 0; for (const s of F.slots) if (s.on && F.t - s.t0 > -s.climb) top = s.i + 1; const smoke = F.t < this.smokeTo; this.stars.visible = this.water.visible = top > 0; this.smoke.visible = smoke; const folk = F.crowd > 0.01; if (folk && !this.folk) this._crowd(); if (this.folk) { this.folk.visible = folk; if (folk) this.cu.uMany.value.set(F.crowd, F.cheer, 0, 0); } if (!top && !smoke && !folk) return;
     this.u.uClock.value = F.t; this.u.uView2.value.x = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(300, tall); this.g.instanceCount = top * STARS;
     for (const s of F.slots) { const o = s.i * 5, R = this.rows; if (!s.on) { R[o + 2].y = 0; continue; } R[o].set(s.x, s.y, s.z, F.t - s.t0); R[o + 1].set(s.x0, s.y0, s.z0, s.climb); R[o + 2].set(KINDS[s.kind], s.r, s.life, s.seed); R[o + 3].set(s.c1[0], s.c1[1], s.c1[2], s.drag); R[o + 4].set(s.c2[0], s.c2[1], s.c2[2], (s.great ? 1.35 : 1) * F.sheer); }
-    F.lights.forEach((l, i) => { this.su.uBurst.value[i].set(l.x, l.y, l.z, l.k * 0.42); this.su.uTint.value[i].set(l.c[0], l.c[1], l.c[2]); });
+    F.lights.forEach((l, i) => { this.su.uBurst.value[i].set(l.x, l.y, l.z, l.k * 0.30); this.su.uTint.value[i].set(l.c[0], l.c[1], l.c[2]); });
   }
   _crowd() {
     const T = this.T, at = new Float32Array(PEOPLE * 3), one = new Float32Array(PEOPLE * 4); let s = 5; const die = () => (s = (s * 16807) % 2147483647) / 2147483647, legs = [];
