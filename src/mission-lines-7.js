@@ -126,7 +126,7 @@ Object.assign(LINES_SEVEN, {
   t74Hook: t('You\'re hooked. No boost, or it slips right off. Follow the masts.'),
   t74Fast: t('Easy, easy! You\'re pulling it off the hook!', 'quick, sharp'),
   t74Snag: t('It\'s dragging on the roofs. Somebody just lost a chimney. Come up a little.'),
-  t74Slipped: t('It slipped off. Go back to the last mast. The end\'s hanging right there.'),
+  t74Slipped: t('It\'s loose. Go back to the last mast. The end\'s hanging right there.'),
   t74Lights: t('Look at that. Oldwater. Row by row. You can hear them cheering from here.', 'quiet, warm'),
   t74Second: t('Next reel\'s up on the cathedral. Hook it there. North, to the water tower.'),
   b74Hello: b('It\'s only a quiet evening, Ember One. People pay good money for that.'),
