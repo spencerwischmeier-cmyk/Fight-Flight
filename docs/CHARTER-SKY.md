@@ -8,6 +8,7 @@
 | The Fences: towers, guns, rangefinders, searchlights; the Avenue of 77 | `src/areas/charter-fences.js`, `src/areas/charter-avenue.js` |
 | Their bursts; what his display shows of them | `src/fence-look.js`, `src/fence-show.js` |
 | The tornado: numbers; picture | `src/tornado.js` (Node), `src/tornado-look.js` |
+| Doris, the cow it carries round: her shape and coat (made by `tools/cowmake.py`) | `src/cow-shape.js` (Node) |
 
 **Skies.** 71 `frontdoor`, 72 `grindstone`, 73 `breezy`, 74 `greensky`, 75 `payday`, 76 `harvestmoon`, 77 `firstfrost`, 78 `curfew` turning into `firstgold`, 79 `bigsky`, 80 `laststorm` turning into `goldenend` (`game.scenery.changeSky('goldenend', 40)`). `overcast`, `noon`, `night`, `dawn`, `dusk`, `storm`, `mist` stand for grindstone, breezy, harvestmoon, firstgold, goldenend, greensky, firstfrost.
 What went wrong on the way: a dark sky graded with the eye's own measuring (`meter`) is a pale one: for a dark lid take `meter` down, not the light; haze (`air`, `mie`) turned the plain pink from three kilometers on: by day it is a quarter to a half of the other countries'; `gap` has a second lobe opposite the sun (`wide` keeps it out); a sun's red (`sunTint`) dyes clouds and his aircraft: the red strip is `gap.pale`, not the sun.

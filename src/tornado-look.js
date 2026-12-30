@@ -1,7 +1,8 @@
 // What is seen of the tornado (src/tornado.js): the rope, as a band that turns to the eye and is lit, turned and torn like a round thing at every point of it (no cone of cardboard); dust, straw and bales about its foot; the turning cloud it
-// hangs from, with a hard dark edge, and the curtain of rain behind. Four draws, under four thousand triangles. Hung up by src/areas/charter-air.js: `new TornadoLook({ T, land, group, own, wind })`, `.see(list, sky, camera, dt)`.
+// hangs from, with a hard dark edge, and the curtain of rain behind. Five draws, under eight thousand triangles, half of them the cow (src/cow-shape.js). Hung up by src/areas/charter-air.js: `new TornadoLook({ T, land, group, own, wind })`, `.see(list, sky, camera, dt)`.
 import { SOFT_PARS, softMesh } from './areas/charter-soft.js';
 import { HIGH } from './tornado.js';
+import { cow, COAT } from './cow-shape.js';
 const AXIS = /* glsl */`
 uniform vec4 uFoot, uHow; uniform vec2 uLean;      // uFoot: x, ground, z, how much of it there is; uHow: its clock, its dice, how thick, how far it has turned
 vec3 axisAt(float s) { float t = uHow.x, p = uHow.y * 6.28, b = sin(3.14159 * clamp(s, 0.0, 1.0)); return vec3(uFoot.x + uLean.x * s * s + b * (80.0 * sin(4.6 * s - 1.15 * t + p) + 30.0 * sin(9.7 * s - 2.3 * t)), uFoot.y + s * ${HIGH.toFixed(1)}, uFoot.z + uLean.y * s * s + b * (80.0 * cos(3.9 * s - 0.95 * t + p) + 30.0 * cos(8.9 * s - 2.0 * t))); }
@@ -37,7 +38,7 @@ void main() {
   vUv = position.xy; vSeed = aOne.x; float k = smoothstep(0.35, 1.0, uFoot.w) * smoothstep(0.0, 0.18, life) * smoothstep(1.0, 0.45, life); vec4 mv = vec4(mat3(viewMatrix) * from, 1.0); mv.xy += position.xy * vec2(size * 1.35, size * 0.80);
   vec3 c = stormLit(normalize(out1 + vec3(0.0, 0.6, 0.0)), vec3(0.27, 0.205, 0.115), 0.6); vCol = vec4(mix(airBefore(from), c, keeps(from)), k * 0.62 * smoothstep(60.0, 260.0, length(from))); gl_Position = projectionMatrix * mv; }`;
 export const FOOT_FRAG = 'precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec2 vUv; varying vec4 vCol; varying float vSeed; void main() { float r = length(vUv); if (r > 1.0) discard; float n = texture2D(uNoise, vUv * 0.17 + vSeed * vec2(7.3, 3.1) + uTime * 0.02).r, m = texture2D(uNoise, vUv * 0.5 + vSeed * vec2(1.3, 9.1) - uTime * 0.03).g, a = smoothstep(1.0, 0.1, r + 0.9 * (0.5 - n)) * smoothstep(1.0, 0.72, r) * (0.5 + 0.9 * m) * vCol.a; gl_FragColor = vec4(vCol.rgb * (0.72 + 0.5 * n + 0.25 * vUv.y) * a, min(a, 0.95)); }';
-// ---- what goes round in it: bales, planks, a barn door, a sheet of tin, and one cow, upright, chewing
+// ---- what goes round in it: bales, planks, a barn door and a sheet of tin
 export const BITS_VERT = SOFT_PARS + AXIS + /* glsl */`
 attribute vec4 aOrb; attribute vec4 aCol; varying vec3 vCol, vN, vFrom;      // aOrb: how far out, how high, its dice, 1: it tumbles, 0: it doesn't
 void main() {
@@ -46,6 +47,16 @@ void main() {
   vec3 w = way * p.x + vec3(0.0, p.y, 0.0) + out1 * p.z; vN = way * n.x + vec3(0.0, n.y, 0.0) + out1 * n.z; vec3 from = fromEye(vec3(a.x, uFoot.y + y, a.z) + out1 * r + w); vCol = aCol.rgb; vFrom = from; gl_Position = uFoot.w < 0.4 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
 }`;
 export const BITS_FRAG = SOFT_PARS + LIT + 'varying vec3 vCol, vN, vFrom; void main() { vec3 N = normalize(vN); if (dot(N, vFrom) > 0.0) N = -N; gl_FragColor = vec4(mix(airBefore(vFrom), stormLit(N, vCol, 0.8), keeps(vFrom)), 1.0); }';
+// ---- and one cow, upright, chewing: she goes round where she always has, rolls a little, swings her tail and looks at whoever flies by
+export const COW_VERT = SOFT_PARS + AXIS + /* glsl */`
+attribute vec4 aSkin; varying vec3 vAt, vN, vFrom; varying float vOpen;
+void main() {
+  float t = uHow.w * 0.384 + 17.63, lift = 0.5 + 0.5 * sin(uTime * 0.252 + 8.2), y = 210.0 * (0.35 + 0.65 * lift) * smoothstep(0.3, 1.0, uFoot.w) + 5.0, r = uHow.z * (wideAt(y / ${HIGH.toFixed(1)}) / max(uHow.z, 0.1) + 142.8); vec3 a = axisAt(y / ${HIGH.toFixed(1)}), out1 = vec3(sin(t), 0.0, cos(t)), way = vec3(cos(t), 0.0, -sin(t));
+  vec3 p = position, n = aSkin.xyz; vAt = p; float jaw = smoothstep(5.5, 6.6, p.x) * smoothstep(1.95, 1.55, p.y - 0.75 * (6.9 - p.x)) * step(0.5, p.y), chew = uTime * 5.2; p += jaw * vec3(0.0, -0.05 - 0.05 * sin(chew), 0.09 * cos(chew)); float tail = max(0.0, -4.3 - p.x); p.z += tail * tail * 0.32 * sin(uTime * 2.3 + 0.5 * p.y);
+  float q = 0.13 * sin(uTime * 0.9), c = cos(q), s = sin(q); p.yz = vec2(p.y * c - p.z * s, p.y * s + p.z * c); n.yz = vec2(n.y * c - n.z * s, n.y * s + n.z * c); q = 0.10 * sin(uTime * 0.7 + 1.0); c = cos(q); s = sin(q); p.xy = vec2(p.x * c - p.y * s, p.x * s + p.y * c); n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c);
+  vec3 w = way * p.x + vec3(0.0, p.y, 0.0) + out1 * p.z; vN = way * n.x + vec3(0.0, n.y, 0.0) + out1 * n.z; vOpen = aSkin.w; vec3 from = fromEye(vec3(a.x, uFoot.y + y, a.z) + out1 * r + w); vFrom = from; gl_Position = uFoot.w < 0.4 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
+}`;
+export const COW_FRAG = SOFT_PARS + LIT + COAT + 'varying vec3 vAt, vN, vFrom; varying float vOpen; void main() { vec3 N = normalize(vN); gl_FragColor = vec4(mix(airBefore(vFrom), stormLit(N, cowCoat(vAt), mix(0.30, 0.95, vOpen) * (0.85 + 0.15 * N.y)), keeps(vFrom)), 1.0); }';
 // ---- the cloud it hangs from, a slow wheel with a hard dark edge, and behind it, away from the sun, the curtain: slate, green, black, with light going off inside
 export const WHEEL_VERT = SOFT_PARS + /* glsl */`
 attribute vec2 aWhat; uniform vec4 uStorm; varying vec3 vP, vFrom; varying vec2 vWhat;      // aWhat: 0 the wheel, 1 the curtain; how far out, 0 to 1.   uStorm: x, z, the cloud's height, how much of it
@@ -73,7 +84,7 @@ export const BARN_VERT = SOFT_PARS + /* glsl */`
 attribute vec4 aCol; uniform vec4 uBarn, uTo; varying vec3 vCol, vN, vFrom;
 void main() { vec3 p = position, n = normal; float k = uBarn.w, side = aCol.w; if (k > 0.0) { float t = k * 9.0, q = t * (0.8 + 0.5 * side) + side * 2.0, c = cos(q * 0.7), s = sin(q * 0.7); vec3 m = vec3(side * 4.0 - 6.0, 6.0, 0.0), o = p - m; o.xy = vec2(o.x * c - o.y * s, o.x * s + o.y * c); o.yz = vec2(o.y * c - o.z * s, o.y * s + o.z * c); n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c); float a = t * 1.1 + side, r = 90.0 + 30.0 * side; vec3 goal = vec3(uTo.x + cos(-a) * r - uBarn.x, 40.0 * t + side * 14.0, uTo.z + sin(-a) * r - uBarn.z); p = o + mix(m, goal, smoothstep(0.0, 1.6, t - side * 0.25)); }
   vec3 from = fromEye(uBarn.xyz + p); vCol = aCol.rgb; vN = n; vFrom = from; gl_Position = k >= 1.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0); }`;
-export const SHADERS = [['the rope', ROPE_VERT, ROPE_FRAG], ['the dust at its foot', FOOT_VERT, FOOT_FRAG], ['what goes round in it', BITS_VERT, BITS_FRAG], ['the turning cloud', WHEEL_VERT, WHEEL_FRAG], ['Barley\'s barn', BARN_VERT, BITS_FRAG]];
+export const SHADERS = [['the rope', ROPE_VERT, ROPE_FRAG], ['the dust at its foot', FOOT_VERT, FOOT_FRAG], ['what goes round in it', BITS_VERT, BITS_FRAG], ['the cow', COW_VERT, COW_FRAG], ['the turning cloud', WHEEL_VERT, WHEEL_FRAG], ['Barley\'s barn', BARN_VERT, BITS_FRAG]];
 export class TornadoLook {
   constructor({ T, land, group, own, wind }) {
     this.T = T; this.land = land; this.group = group; this.own = own; this.wind = wind; this.ropes = []; this.bolt = 0; this.boltT = 3;
@@ -92,8 +103,8 @@ export class TornadoLook {
     const f = softMesh({ T, u, name: 'the dust at its foot', vert: FOOT_VERT, frag: FOOT_FRAG, count: 46, attrs: { aOne: [one, 4] }, order: 6 }); this.own(f.geo); this.own(f.mesh.material); this.group.add(f.mesh);
     // (twice as large as they are: they're seen from a kilometer)
     const o = { pos: [], nor: [], col: [], orb: [], idx: [] }; for (let i = 0; i < 16; i++) box(o, 0, 0, 0, 7, 5.5, 5.5, [0.52, 0.38, 0.13], [die(), 60 + 330 * die(), die(), 1]); for (let i = 0; i < 22; i++) box(o, 0, 0, 0, 9 + 6 * die(), 0.5, 1.3, i % 3 ? [0.30, 0.10, 0.06] : [0.34, 0.27, 0.19], [die(), 40 + 480 * die(), die(), 1]); for (let i = 0; i < 26; i++) box(o, 0, 0, 0, ...(i % 3 ? [5 + 5 * die(), 0.4, 1.0] : [3.8, 3.0, 3.0]), i % 3 ? [0.33, 0.25, 0.16] : [0.50, 0.37, 0.13], [1.4 + 3.2 * die(), 260 + 420 * die(), die(), 1]); for (let i = 0; i < 3; i++) box(o, 0, 0, 0, 13, 0.6, 11, i ? [0.36, 0.37, 0.38] : [0.40, 0.07, 0.045], [0.4 + 0.4 * die(), 200 + 160 * die(), die(), 1]);
-    { const c = [0.80, 0.78, 0.74], d = [0.045, 0.04, 0.04], p = [0.62, 0.36, 0.32], orb = [0.62, 210, 0.41, 0], B = (...a) => box(o, ...a, orb); B(0, 0, 0, 8.4, 4.2, 3.6, c); B(-1.2, 0.6, 0, 2.6, 3.3, 3.75, d); B(2.4, 0.9, 0, 1.5, 2.2, 3.7, d); B(5.4, 1.9, 0, 2.6, 2.0, 1.9, c); B(5.2, 2.5, 0, 1.4, 0.9, 2.0, d); B(6.9, 1.5, 0, 0.8, 1.3, 1.6, p); for (const [x, z] of [[-3.3, -1.2], [-3.3, 1.2], [3.1, -1.2], [3.1, 1.2]]) { B(x, -3.4, z, 0.95, 3.0, 0.95, c); B(x, -5.0, z, 1.0, 0.5, 1.0, d); } B(-1.6, -2.4, 0, 1.6, 0.9, 1.6, p); B(-4.5, 0.2, 0, 0.35, 3.4, 0.35, c); B(4.9, 3.2, 1.2, 0.4, 0.8, 0.9, d); B(4.9, 3.2, -1.2, 0.4, 0.8, 0.9, d); }
-    const bits = this._mesh('what goes round in it', o.pos, o.idx, { normal: [o.nor, 3], aCol: [o.col, 4], aOrb: [o.orb, 4] }, u, BITS_VERT, BITS_FRAG, 0, true); return { u, rope, foot: f.mesh, bits };
+    const bits = this._mesh('what goes round in it', o.pos, o.idx, { normal: [o.nor, 3], aCol: [o.col, 4], aOrb: [o.orb, 4] }, u, BITS_VERT, BITS_FRAG, 0, true);
+    const K = cow(), doris = this._mesh('the cow', K.pos, K.idx, {}, u, COW_VERT, COW_FRAG, 0, true); doris.geometry.setAttribute('aSkin', new T.BufferAttribute(K.skin, 4, true)); doris.material.side = T.FrontSide; return { u, rope, foot: f.mesh, bits, doris };
   }
   _barnMesh() {
     const T = this.T, o = { pos: [], nor: [], col: [], orb: [], idx: [] }, red = [0.36, 0.055, 0.035], dark = [0.05, 0.045, 0.04], tin = [0.30, 0.31, 0.31], white = [0.62, 0.60, 0.56], W = 13, H = 11, L = 26, face = (P, n, c, part) => { const i = o.pos.length / 3; for (const q of P) { o.pos.push(...q); o.nor.push(...n); o.col.push(...c, part); } for (let k = 2; k < P.length; k++) o.idx.push(i, i + k - 1, i + k); };
@@ -104,7 +115,7 @@ export class TornadoLook {
   // list: the tornados there are; barn: { x, y, z, gone (0 to 1), to: [x, z] }; storm: { x, z, k } the cloud alone (null: it goes with the first of them)
   see(list, storm, camera, dt, barn = null) {
     if (barn) { const B = this.barn ??= this._barnMesh(); B.m.visible = barn.gone < 1; B.u.uBarn.value.set(barn.x, barn.y, barn.z, barn.gone); B.u.uTo.value.set(barn.to?.[0] ?? barn.x, 0, barn.to?.[1] ?? barn.z, 0); } else if (this.barn) this.barn.m.visible = false;
-    const n = list?.length ?? 0; while (this.ropes.length < n) this.ropes.push(this._rope()); this.ropes.forEach((q, i) => { const N = list?.[i], on = !!N && N.k > 0.01; q.rope.visible = q.foot.visible = on; q.bits.visible = on && N.k > 0.4; if (!on) return; q.u.uFoot.value.set(N.x, N.ground(), N.z, N.k); q.u.uHow.value.set(N.t, N.seed, N.thick, N.spinA); q.u.uLean.value.set(N.leanX, N.leanZ); });
+    const n = list?.length ?? 0; while (this.ropes.length < n) this.ropes.push(this._rope()); this.ropes.forEach((q, i) => { const N = list?.[i], on = !!N && N.k > 0.01; q.rope.visible = q.foot.visible = on; q.bits.visible = q.doris.visible = on && N.k > 0.4; if (!on) return; q.u.uFoot.value.set(N.x, N.ground(), N.z, N.k); q.u.uHow.value.set(N.t, N.seed, N.thick, N.spinA); q.u.uLean.value.set(N.leanX, N.leanZ); });
     const s = storm ?? null, k = s?.k ?? 0, S = this.wu.uStorm.value; S.w += ((k > 0 ? k : 0) - S.w) * (s?.now ? 1 : Math.min(1, dt * 0.8)); if (s?.now) { S.x = s.x; S.y = s.z; s.now = false; } if (s && S.w < 0.02) { S.x = s.x; S.y = s.z; } if (s) { S.x += (s.x - S.x) * Math.min(1, dt * 0.5); S.y += (s.z - S.y) * Math.min(1, dt * 0.5); S.z = s.y ?? 1000; } this.wheel.visible = S.w > 0.01;
     // light going off inside it
     const B = this.wu.uBolt.value, sun = this.land.u.uSunDir.value; B.w = Math.atan2(-sun.z, -sun.x) / (Math.PI * 2); if ((this.boltT -= dt) <= 0) { this.boltT = Math.random() < 0.45 ? 0.09 + 0.12 * Math.random() : 1.5 + 4.5 * Math.random(); this.bolt = 0.5 + 0.8 * Math.random(); if (this.boltT > 1) B.x = B.w + 0.30 * (Math.random() - 0.5); this.flash?.(this.bolt); } this.bolt *= Math.exp(-dt * 9); B.y = this.bolt; B.z = this.bolt * 0.8;
