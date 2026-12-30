@@ -26,7 +26,7 @@ export const HOUSECALL = {
   brief: ['t62Brief1', 'a62Brief2', 't62Brief3'],
   expect: 'Hardly any shooting. Dive into each hole, and the thermometer drops by itself when you\'re deep enough. Then up and out, over the rim. The last one\'s a volcano.',
   suits: { by: 'turn', text: 'One that turns tight: it goes down, and then it goes up again.' },
-  lives: 4, par: 260, ranks: { S: 8200, A: 7000, B: 5200, easy: { S: 6800, A: 6000, B: 4400 }, hard: { S: 9600, A: 8200, B: 6000 } },
+  lives: 4, par: 260, ranks: { S: 8100, A: 7400, B: 5800, easy: { S: 7000, A: 6300, B: 4800 }, hard: { S: 10000, A: 9000, B: 6600 } },
   hints: { down: 'Slow down before you go in, and pull up as soon as the thermometer\'s gone.' },
   goal: { island: 'Old Smoke', reach: 9000 },
   start: { at: { ...O5(-12300, -10200), y: 1750, toward: O5(T.x, T.z) } },
@@ -89,13 +89,13 @@ export class HouseCall extends Holm {
     }
     if (n === 4) { this._aces(); return; }
     const m = this.map(P.pos, _q), d = Math.hypot(m.x - M.x, m.z - M.z); this.outD = d; f.left = this.gone ? undefined : Math.max(0, this.when - this.t);
-    if (!this.gone && this.t >= this.when) { this.gone = true; this.tell.boom?.(this.world(M.x, M.z, 2000, _v), 1, 'eruption'); if (d < 430 && !P.dead) { C._hurt?.(this.pick({ easy: 25, normal: 45, hard: 65 }), 'hit'); this.tell.toast('She got you', 'bad'); } else { this.clear = true; } this.once('t62Cough', 8, 1.0, 8); if (d >= 430 && !P.dead) this._look(); this.after3(6.5, () => this.once('t62Pull', 7, 0, 10)); this.after3(12, () => this.once('v62Pumps', 7, 0, 9)); }
+    if (!this.gone && this.t >= this.when) { this.gone = true; this.tell.boom?.(this.world(M.x, M.z, 2000, _v), 1, 'eruption'); if (d < 430 && !P.dead) { C._hurt?.(this.pick({ easy: 25, normal: 45, hard: 65 }), 'hit'); this.tell.toast('She got you', 'bad'); } else { this.clear = true; } this.once('t62Cough', 8, 1.0, 8); if (d >= 430 && !P.dead) this.after3(1.3, () => this._look()); this.after3(6.5, () => this.once('t62Pull', 7, 0, 10)); this.after3(12, () => this.once('v62Pumps', 7, 0, 9)); }
     if (this.film) { if (this.tell.boss?.()?.film !== this.film) this.film = null; else this._eye(this.t - this.when); }
     f.complete = !!this.gone && !P.dead && this.t - this.when > 16.5 && d > 1500;
   }
   // The cough is behind him: for five seconds he sees it all the same, from before his own nose, himself in front of it. (Any press ends it; src/boss.js, `glimpse`)
-  _look() { const B = this.tell.boss?.(); if (!B?.glimpse) return; this.eyeV = new THREE.Vector3(); this.eyeA = new THREE.Vector3(); this._eye(0); if (B.glimpse({ s: 5.2, eye: this.eyeV, at: this.eyeA, fov: 58 })) this.film = B.film; }
-  _eye(t) { const p = this.C.player.pos, m = this.world(M.x, M.z, 2100, _w), dx = p.x - m.x, dz = p.z - m.z, l = Math.hypot(dx, dz) || 1, far = 46 + 9 * t; this.eyeV.set(p.x + dx / l * far - dz / l * 16, p.y + 7 - 1.5 * t, p.z + dz / l * far + dx / l * 16); this.eyeA.set(m.x, m.y + 500 + 260 * Math.min(4, t), m.z); this.film?.eye.copy(this.eyeV); }
+  _look() { const B = this.tell.boss?.(); if (!B?.glimpse) return; this.eyeV = new THREE.Vector3(); this.eyeA = new THREE.Vector3(); this._eye(0); if (B.glimpse({ s: 5.6, eye: this.eyeV, at: this.eyeA, fov: 46 })) this.film = B.film; }
+  _eye(t) { const p = this.C.player.pos, m = this.world(M.x, M.z, 2100, _w), dx = p.x - m.x, dz = p.z - m.z, l = Math.hypot(dx, dz) || 1, far = 34 + 4 * t; this.eyeV.set(p.x + dx / l * far - dz / l * 9, p.y + 5 - t, p.z + dz / l * far + dx / l * 9); this.eyeA.set(m.x, m.y + 350 + 150 * Math.min(7, t), m.z); this.film?.eye.copy(this.eyeV); }
   // The Kettle: puffs, all the while; white and quick, a dome that climbs out of its mouth
   _steam(dt) {
     const h = this.H[2], u = this.t % (PUFF.on + PUFF.off); this.kettle = u < PUFF.on ? smooth(0, 0.5, u) * smooth(PUFF.on, PUFF.on - 0.7, u) : 0; const V = this.thing('volcano');

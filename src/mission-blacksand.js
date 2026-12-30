@@ -68,7 +68,7 @@ export class BlackSand extends Holm {
   }
   // one battery: a launcher in the middle of its ring and a gun beside it; what's in the launcher takes the gun along
   _rings(list) {
-    const S = [Math.cos(0.24), Math.sin(0.24)]; return this.stand(list.flatMap(i => { const [x, z] = RINGS[i], a = B(x, z), b = B(x + S[0] * 44, z + S[1] * 44); return [{ kind: 'missile', ...a, h: Math.PI - 0.24, ring: i, k: { name: 'Coast battery', many: 'batteries', tag: 'BATTERY', chain: 75, chainHit: 400, blast: 2.2, mslMin: 900, mslRange: 6400, mslEvery: this.pick({ easy: 20, normal: 17, hard: 15 }), score: 350 } }, { kind: 'gun', ...b, h: Math.PI - 0.24, ring: i, k: { armour: 80, gunRange: this.pick({ easy: 1200, normal: 1350, hard: 1400 }), gunHit: this.pick({ easy: 2, normal: 1.8, hard: 1.3 }), flakRange: 2500, flakEvery: 2.3, flakHit: this.pick({ easy: 5, normal: 4.5, hard: 3.5 }) } }]; }));
+    const S = [Math.cos(0.24), Math.sin(0.24)]; return this.stand(list.flatMap(i => { const [x, z] = RINGS[i], a = B(x, z), b = B(x + S[0] * 44, z + S[1] * 44); return [{ kind: 'missile', ...a, h: Math.PI - 0.24, ring: i, k: { name: 'Coast battery', many: 'batteries', tag: 'BATTERY', chain: 75, chainHit: 400, blast: 2.2, mslMin: 900, mslRange: 6400, mslEvery: this.pick({ easy: 22, normal: 21, hard: 27 }), score: 350 } }, { kind: 'gun', ...b, h: Math.PI - 0.24, ring: i, k: { armour: 80, gunRange: this.pick({ easy: 1200, normal: 1350, hard: 1400 }), gunHit: this.pick({ easy: 1.8, normal: 1.5, hard: 0.75 }), flakRange: 2500, flakEvery: 2.3, flakHit: this.pick({ easy: 5, normal: 4, hard: 2 }) } }]; }));
   }
   // Their concrete faces the sea: from there a launcher takes two and a half times as much
   _concrete(list) {
