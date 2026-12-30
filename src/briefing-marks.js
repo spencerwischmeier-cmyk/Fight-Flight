@@ -39,10 +39,10 @@ export function kindOf(c, id) {
   const q = c.units; if (!q) return null; if (q.shape === 'me') return `jet-${game.progress?.selected?.jet ?? 'sf26'}`; if (q.jet) return `jet-${q.jet}`; const n = q.name || c.is || '', flies = /^(fighter|ace|drone|heavy|heli)$/.test(q.shape); for (const [r, k] of NAMED) if (r.test(n) && (!flies || k === 'tamarisk')) return k;      // (what flies for the train is no train)
   if (id === 'nine-bells' && q.shape === 'bomber') return q.h > 700 ? 'tugs' : 'glider';
  
-  if (id === 'stiltmarket' && q.shape === 'cargo') return 'longboat'; if (q.shape === 'fort') return id === 'nightwharf' ? 'nightwharf' : id === 'the-bellows' ? 'bellows' : 'stairkeeper'; if (q.shape === 'warship' && id === 'old-patience') return 'patience'; if (q.shape === 'warship' && id === 'the-ferryman') return 'ferryman'; const k = SHAPE[q.shape] ?? q.shape; return k in FIGURES ? k : null;
+  if (id === 'stiltmarket' && q.shape === 'cargo') return 'longboat'; if (q.shape === 'fort') return id === 'nightwharf' ? 'nightwharf' : id === 'the-bellows' ? 'bellows' : id === 'the-crown' ? 'crown' : 'stairkeeper'; if (q.shape === 'warship' && id === 'old-patience') return 'patience'; if (q.shape === 'warship' && id === 'the-ferryman') return 'ferryman'; const k = SHAPE[q.shape] ?? q.shape; return k in FIGURES ? k : null;
 }
 // The one it is all about hangs over its place, large: the great foes, a rival's own aircraft, and else what is named first of theirs (smaller, and only while it is spoken of).
-const GREAT = new Set(['nightwharf', 'stairkeeper', 'bellows', 'patience', 'ferryman', 'ironwake', 'hollowtide', 'longnight']);
+const GREAT = new Set(['nightwharf', 'stairkeeper', 'bellows', 'crown', 'patience', 'ferryman', 'ironwake', 'hollowtide', 'longnight']);
 // (a place can be what it is all about: by the name of its cue)
 const PLACES = { 'hard-frost': ['Farwatch', 'farwatch', 0.5], evensong: ['What has he kept?', 'longnight', 0.7, 1] };      // (1: nobody has seen it yet: it stands there in static, without its weak places)
 // where a cue has it: { at, to, h }
@@ -56,7 +56,7 @@ export function greatOf(plan, id) {
 export const small = k => (k && `mini-${k}` in FIGURES ? `mini-${k}` : k);
 export const figuresOf = (plan, id) => { const all = plan.lines.flat(), l = new Set(all.flatMap(c => { const k = kindOf(c, id); return k === 'tugs' ? ['heavy', 'glider'] : [small(k)]; }).filter(Boolean)), g = greatOf(plan, id); for (const c of all) { if (c.units?.lead) l.add(SHAPE[c.units.lead] ?? c.units.lead); if (c.units?.with) l.add('fighter'); } for (const c of all) for (const s of c.sites ?? []) l.add(`site-${s[0]}`); if (g) l.add(g.name); return [...l].filter(k => k in FIGURES); };
 // (of these the words speak: each weak place is called out as its name falls)
-const SAID = { Guns: /\bguns?\b(?! that)|turret/i, Turrets: /\bguns?\b|turret/i, Launchers: /launcher|missile/i, Radar: /radar|echo/i, 'Her radar': /radar/i, Engines: /engine/i, Cranes: /crane/i, Plates: /plate|armou?r/i, 'The furnace': /furnace|cooked/i, 'The great gun': /gun that|one gun|great gun|big gun|it can reach/i, 'Missile doors': /missiles have/i, 'Signal arms': /signal/i, Lungs: /breathe/i, 'Its throat': /throat|on us/i };
+const SAID = { Guns: /\bguns?\b(?! that)|turret/i, Turrets: /\bguns?\b|turret/i, Launchers: /launcher|missile/i, Radar: /radar|echo/i, 'Her radar': /radar/i, Engines: /engine/i, Cranes: /crane/i, Plates: /plate|armou?r/i, 'The furnace': /furnace|cooked/i, 'The great gun': /gun that|one gun|great gun|big gun|it can reach/i, 'Missile doors': /missiles have/i, 'Signal arms': /signal/i, Lungs: /breathe/i, Needles: /needle/i, Lenses: /blind/i, 'The counting room': /look inside/i, 'Its throat': /throat|on us/i };
 
 const V = THREE.Vector3;
 export const COLOUR = { foe: [2.3, 0.30, 0.17], friend: [0.62, 1.30, 2.35], me: [0.5, 1.75, 2.9], goal: [2.5, 1.22, 0.32], '': [0.8, 1.45, 1.65] };
