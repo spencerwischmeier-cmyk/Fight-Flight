@@ -25,8 +25,7 @@ const LOOSECHANGE = stub('loose-change', 'Loose Change', 85, { island: 'Little D
 const LooseChange = Stub;
 
 // ---- 76 Class Reunion: COUNT
-const CLASSREUNION = stub('class-reunion', 'Class Reunion', 86, { island: 'Halfpenny Field', place: 'Over the mist', sky: 'harvestmoon', hour: 'Night, a huge moon', kind: 'duel', blurb: 'Five old friends. Two of them aren\'t mad anymore.', from: [-14000, 12000], high: 2400 });
-const ClassReunion = Stub;
+import { CLASSREUNION, Reunion as ClassReunion } from './mission-classreunion.js';
 
 // ---- 77 Hold Your Fire: SKIES
 import { HOLDFIRE, HoldFire } from './mission-holdyourfire.js';
