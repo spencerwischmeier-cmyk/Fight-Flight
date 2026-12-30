@@ -88,7 +88,7 @@ export class Eighty extends Charterlands {
   _after80(dt, f, K, P) {
     f.total = 0; f.left = undefined; if (!K.hulk) { this.end0 = null; return; } K.rests(dt); const u = this.u9 = (this.u9 ?? 0) + dt, C = this.C; if (!this.turned) this._gold();
     if (this.held == null) {
-      if (!this.gunOn && u > 0.8) { this.gunOn = true; this.holdT = 0; this.ammo0 = P.ammo; K.lastGun(true); this.once('a90Gun', 9, 0, 5); this.tell.toast('One gun\'s still on you. Hold your fire', 'bad'); } if (!this.gunOn) return; f.left = Math.max(0, HOLD - this.holdT); if (!P.dead) this.holdT += dt;
+      if (!this.gunOn && u > 0.8) { this.gunOn = true; this.holdT = 0; this.ammo0 = P.ammo; K.lastGun(true); this.once('a90Gun', 9, 0, 5); this.tell.toast('One gun\'s still on you. Don\'t shoot', 'bad'); } if (!this.gunOn) return; f.left = Math.max(0, HOLD - this.holdT); if (!P.dead) this.holdT += dt;
       K.gunAt(_v); _w.subVectors(_v, P.pos); const d = _w.length(), nose = d > 1 ? _w.dot(P.fwd ?? game.flight?.forward ?? _w) / d : 0, fires = this.holdT > 1.2 && (C.firing && nose > 0.965 && d < 2600 || P.ammo < this.ammo0 && nose > 0.8); this.ammo0 = P.ammo; if (fires) { this.held = false; K.gunGone(); this.once('a90Had', 9, 0.8, 6); this.after9 = u; } else if (this.holdT >= HOLD) { this.held = true; K.lastGun(false); this.tell.toast('It\'s putting it down', 'good'); this.after9 = u; } return;
     }
     const v = u - (this.after9 ??= u); f.left = undefined; if (v > (this.held ? 1.8 : 3.4) && !this.doorT) { this.doorT = 1e-3; K.doorOn = true; this._look(K); this.once('c90Never', 9, 2.6, 9); } if (this.doorT) this.doorT += dt; const q = this.doorT ?? 0; if (this.eye9) this._doorEye(K, q);
