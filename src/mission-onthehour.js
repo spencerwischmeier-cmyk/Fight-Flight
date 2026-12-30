@@ -40,7 +40,7 @@ export const ONTHEHOUR = {
       done: { toast: 'All four. Look at that' }, rest: 5,
     },
   ],
-  plan: () => ({ centre: p2(D(-5200, -5200)), span: 21000, aims: ['1.0', '1.1', '2.0'], lines: [
+  plan: () => ({ centre: p2(D(-5200, -5200)), span: 21000, aims: ['2.0|2.1', '0.0', '1.0'], lines: [
     [{ t: 0.05, ...foe('bomber', 3, 'Bombers', p2(D(-8600, -13500)), p2(D(...STRAND)), 1900), look: { at: p2(D(-7600, -4500)), d: 1.5, yaw: -24, pitch: 34 } }, { t: 0.3, side: 'friend', ring: { at: p2(D(...STRAND)), r: 900, name: 'Our boats' } }],
     [{ t: 0.05, side: 'goal', ring: { at: [0, 0], r: 1500, name: 'Old Smoke' }, look: { at: [0, 0], d: 1.1, yaw: 20, pitch: 26 } }],
     [{ t: 0.05, ...me([p2(D(-8300, 3600)), p2(D(-8400, -4200)), [0, 0], p2(D(400, -2200))], 2900), look: { at: p2(D(-4200, -5600)), d: 1.2, yaw: 40, pitch: 24 } }, { t: 0.45, ...foe('bomber', 2, 'Right behind you', p2(D(-8600, -7200)), [0, 0], 2800) }],

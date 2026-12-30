@@ -7,7 +7,7 @@
 import { AIR_GLSL } from './air.js';
 import { FAR_PARS, lights } from './effects.js';
 import { wantBoil } from './boil-picture.js';
-import { BOMBS, G, near, QUIET } from './eruption.js';
+import { BOMBS, G, near, QUIET, riseOf, driftOf, wideOf } from './eruption.js';
 import { BOLT_VERT, BOLT_FRAG, flashAt } from './storm.js';
 const BOLT = 64;
 
@@ -187,21 +187,22 @@ uniform vec3 uSmokeSun, uSmokeSky; varying vec2 vAt; varying float vK, vDist; ${
 void main() { float r = length(vAt); if (r > 1.0) discard; float a = pow(r, 14.0) * smoothstep(1.0, 0.975, r) * 0.42 * vK * (0.55 + 0.45 * smoothstep(-0.5, 0.6, vAt.y)); if (a < 0.004) discard; gl_FragColor = vec4((uSmokeSun * 0.5 + uSmokeSky * 1.2) * a, a) * (1.0 - cloudInFront(vDist)); }`;
 // and the smoke that stands over it: one long bank, lit red from below, leaning the way the wind goes and coming apart at its top
 const BANK_VERT = /* glsl */`
-uniform float uNow, uHazeB; uniform vec2 uWindOf; uniform sampler2D uBoil; varying vec4 vAt; varying float vDist; varying vec3 vLeft, vN;
+uniform float uNow, uHazeB; uniform vec2 uWindOf; uniform sampler2D uBoil; varying vec4 vAt; varying float vDist, vFace; varying vec3 vLeft, vN;
 ${AIR_GLSL}${PATH_GLSL}
+float bulge(vec2 q) { return (textureLod(uBoil, q, 5.0).a - 0.45) * 380.0 + (textureLod(uBoil, q * 2.0 + 0.37, 5.5).a - 0.45) * 170.0; }      /* (no smaller than its net can carry: smaller ones were folds in paper) */
 void main() {
   float s = position.x * uWall.z, y = position.y, h = 0.0; for (int i = -2; i <= 2; i++) h += 0.2 * wallAt(clamp(s + float(i) * 170.0, 70.0, uWall.z - 70.0)); vec2 d; vec3 p = along1(s, d); float high = 760.0 + uWall.x; vec2 c = vec2(-d.y, d.x), w = normalize(uWindOf); if (dot(c, w) < 0.0) c = -c;
-  vec2 q = vec2(s / 900.0, y * 0.95 - uNow * 0.030); float a = textureLod(uBoil, q, 3.5).a, b = textureLod(uBoil, q * 2.3 + 0.37, 3.5).a, out1 = (a - 0.45) * 380.0 + (b - 0.45) * 150.0;
-  p.y += uWall.x * 0.30 * h + high * y; p.xz += w * (820.0 * pow(y, 1.6)) + c * out1 * smoothstep(0.0, 0.25, y); vN = normalize(vec3(c.x, 0.25, c.y)); if (dot(vN, cameraPosition - p) < 0.0) vN.xz = -vN.xz;
+  vec2 q = vec2(s / 900.0, y * 0.95 - uNow * 0.030); float out1 = bulge(q), side1 = (bulge(q + vec2(0.07, 0.0)) - out1) / 63.0, up1 = (bulge(q + vec2(0.0, 0.07)) - out1) / (0.0737 * high);
+  p.y += uWall.x * 0.30 * h + high * y; p.xz += w * (820.0 * pow(y, 1.6)) + c * out1 * smoothstep(0.0, 0.25, y); vN = normalize(vec3(c.x - d.x * side1, 0.2 - up1, c.y - d.y * side1)); vFace = dot(vN, normalize(cameraPosition - p));
   vAt = vec4(s, y, h, high); vDist = length(cameraPosition - p); vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), thinAir(vDist, cameraPosition.y)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const BANK_FRAG = /* glsl */`
-uniform sampler2D uBoil; uniform vec3 uHaze, uSmokeSun, uSmokeSky, uSunDir; uniform float uFireK, uNow; varying vec4 vAt; varying float vDist; varying vec3 vLeft, vN;
+uniform sampler2D uBoil; uniform vec3 uHaze, uSmokeSun, uSmokeSky, uSunDir; uniform float uFireK, uNow; varying vec4 vAt; varying float vDist, vFace; varying vec3 vLeft, vN;
 ${FAR_PARS}
 void main() {
   float y = vAt.y, t = uNow * 0.030; vec2 q = vec2(vAt.x / 900.0, y * 0.95 - t); vec4 A = texture2D(uBoil, q), B = texture2D(uBoil, q * 2.3 + 0.37 + vec2(0.0, -t * 0.4)), C = texture2D(uBoil, q * 6.1 + 0.11); float h = A.a * 0.5 + B.a * 0.32 + C.a * 0.18, m = A.b * 0.5 + B.b * 0.3 + C.b * 0.2; vec2 lean = (A.rg - 0.5) * 1.6 + (B.rg - 0.5) * 1.1 + (C.rg - 0.5) * 0.7;
-  float a = smoothstep(0.0, 0.34, h + 0.42 - 1.12 * y - 0.55 * (1.0 - vAt.z)) * smoothstep(0.0, 0.16, y) * smoothstep(0.02, 0.4, vAt.z) * smoothstep(60.0, 420.0, vDist) * 0.94; if (a < 0.01) discard;
-  float night = 1.0 - smoothstep(0.12, 0.30, uSmokeSky.g), sun = max(0.35 + 0.6 * dot(vN, uSunDir) + lean.x * 0.5 + (m - 0.5), 0.0); vec3 col = vec3(0.060, 0.054, 0.050) * (uSmokeSun * sun * 1.4 + uSmokeSky * m * 1.6);
+  float a = smoothstep(0.0, 0.34, h + 0.42 - 1.12 * y - 0.55 * (1.0 - vAt.z)) * smoothstep(0.0, 0.16, y) * smoothstep(0.02, 0.4, vAt.z) * smoothstep(60.0, 420.0, vDist) * smoothstep(0.0, 0.34, abs(vFace) + 0.25 * (h - 0.4)) * 0.94; if (a < 0.01) discard;      /* (edge on it gives out, like the rim of any smoke) */
+  float night = 1.0 - smoothstep(0.12, 0.30, uSmokeSky.g), sun = max(0.35 + 0.6 * dot(normalize(vN), uSunDir) * clamp(vFace * 3.0, -1.0, 1.0) + lean.x * 0.5 + (m - 0.5), 0.0); vec3 col = vec3(0.060, 0.054, 0.050) * (uSmokeSun * sun * 1.4 + uSmokeSky * m * 1.6);
   col += vec3(1.0, 0.27, 0.07) * uFireK * exp(-y * 4.2) * max(0.45 * m + 0.25 - lean.y * 1.1, 0.03) * mix(0.65, 1.25, night) * vAt.z; gl_FragColor = vec4(mix(uHaze, col, vLeft) * a, a) * (1.0 - cloudInFront(vDist));
 }`;
 
@@ -224,7 +225,7 @@ export class EruptionLook {
     this.clots = add('lava that flies', cg, CLOT_VERT, CLOT_FRAG, 3.6, { side: T.DoubleSide });
     const wg = new T.BufferGeometry(), WP = [], WX = [], ACROSS = 200, ROWS = 2; for (const z of [1, 0, -1]) for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= ACROSS; i++) WP.push(i / ACROSS, j / ROWS, z); for (let z = 0; z < 3; z++) for (let j = 0; j < ROWS; j++) for (let i = 0; i < ACROSS; i++) { const o1 = (z * (ROWS + 1) + j) * (ACROSS + 1) + i; WX.push(o1, o1 + 1, o1 + ACROSS + 2, o1, o1 + ACROSS + 2, o1 + ACROSS + 1); }
     wg.setAttribute('position', new T.BufferAttribute(new Float32Array(WP), 3)); wg.setIndex(WX); this.wall = add('the wall of fire', wg, WALL_VERT, WALL_FRAG, 3.5, { side: T.DoubleSide });
-    const sg = new T.BufferGeometry(), SP = [], SX = [], SA = 110, SR = 14; for (let j = 0; j <= SR; j++) for (let i = 0; i <= SA; i++) SP.push(i / SA, j / SR, 0); for (let j = 0; j < SR; j++) for (let i = 0; i < SA; i++) { const o1 = j * (SA + 1) + i; SX.push(o1, o1 + 1, o1 + SA + 2, o1, o1 + SA + 2, o1 + SA + 1); }
+    const sg = new T.BufferGeometry(), SP = [], SX = [], SA = 130, SR = 16; for (let j = 0; j <= SR; j++) for (let i = 0; i <= SA; i++) SP.push(i / SA, j / SR, 0); for (let j = 0; j < SR; j++) for (let i = 0; i < SA; i++) { const o1 = j * (SA + 1) + i; SX.push(o1, o1 + 1, o1 + SA + 2, o1, o1 + SA + 2, o1 + SA + 1); }
     sg.setAttribute('position', new T.BufferAttribute(new Float32Array(SP), 3)); sg.setIndex(SX); this.bank = add('smoke over the wall of fire', sg, BANK_VERT, BANK_FRAG, 3.45, { side: T.DoubleSide });
     const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); rg.setIndex([0, 1, 2, 0, 2, 3]); base.uRing = { value: new T.Vector4(0, 0, 0, 0) }; this.ring = add('shock in the air', rg, RING_VERT, RING_FRAG, 3.1, { side: T.DoubleSide });
     // the bolt: src/storm.js draws its own the same way
