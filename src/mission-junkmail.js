@@ -10,7 +10,7 @@ const HERE = 'Upper Debt', O = at(HERE), B = (x, z, y) => ({ ...O(x, z), y }), M
 const APRON = [PARADE.x - Math.sin(PARADE.a) * 165, PARADE.z + Math.cos(PARADE.a) * 165];
 // where the mail goes: metres of the map, r: how far from the middle it still counts, wide: how far the paper spreads
 export const TOWNS = [{ name: 'Little Debt', x: -6800, z: 3200, r: 330, wide: 170 }, { name: 'Upper Debt', x: -3200, z: 6600, r: 350, wide: 180 }, { name: 'Lower Debt', x: -600, z: 9800, r: 370, wide: 185 }, { name: 'Tuppence', x: 4200, z: 10800, r: 380, wide: 210, halves: [[3840, 10700], [4590, 10910]] }, { name: 'Parade Field', x: APRON[0], z: APRON[1], r: 430, wide: 210, base: true }];
-export const FALL = 17, BLOW = 2.6, OPENS = 1.0;          // metres a second the paper comes down; how much of the wind it takes with it (times WIND); seconds until the can opens
+export const FALL = 17, BLOW = 2.6, OPENS = 0.8, AHEAD = 2.7;          // metres a second the paper comes down; how much of the wind it takes with it (times WIND); seconds until the can opens; how many seconds before him that is (it's thrown ahead, so that he sees it open and flies through it)
 const WHICH = [0, 1, -1, 2, 3, 4, -2], AWAKE = 'third', EAST = [9.5, 3.2], TURNED = [-8.2, -6.4];
 const LEG = (n, x, z, y) => ({ ...B(x, z, y), toward: O(TOWNS[n].x, TOWNS[n].z) });
 export const JUNKMAIL = {
@@ -29,7 +29,7 @@ export const JUNKMAIL = {
   phases: [
     { goal: 'Mail for Little Debt', plan: 'Drop the paper up the wind', objective: { type: 'job' }, start: { toast: 'Ring on the town, then press Missile' }, rest: 0.1, mood: 'low' },
     { goal: 'Mail for Upper Debt', plan: false, objective: { type: 'job' }, at: LEG(1, -6100, 4000, 420), start: { say: 'b83Upper' }, rest: 0.1, mood: 'low' },
-    { goal: 'Get the fighters off the mail', plan: 'Their fighters go for the cans', objective: { type: 'job' }, at: LEG(2, -3000, 7100, 700), start: { say: 'x83Jets', toast: 'Fighters: they want the cans' }, rest: 0.3, mood: 'fight' },
+    { goal: 'Clear the fighters first', plan: 'Their fighters go for the cans', objective: { type: 'job' }, at: LEG(2, -3000, 7100, 700), start: { say: 'x83Jets', toast: 'Fighters: they want the cans' }, rest: 0.3, mood: 'fight' },
     { goal: 'Mail for Lower Debt', plan: 'Halfway through, the wind turns', objective: { type: 'job' }, at: LEG(2, -2700, 7200, 420), start: { say: 'a83Gust', toast: 'The wind\'s turning around' }, rest: 0.1, mood: 'low' },
     { goal: 'Mail for Tuppence', plan: false, objective: { type: 'job' }, at: LEG(3, 600, 10100, 420), start: { say: 'b83Tuppence' }, rest: 0.1, mood: 'low' },
     { goal: 'Mail for their mechanics', plan: 'The last one goes to their air base', objective: { type: 'job' }, at: LEG(4, 4600, 9600, 420), start: { say: 'a83Parade', toast: 'Last one: Parade Field' }, rest: 0.1, mood: 'fight' },
@@ -56,18 +56,18 @@ export class JunkMail extends Charterlands {
     if (n === 0) { this.wing = this.C.spawnFriends?.(1, { bearing: 60, distance: 170, hold: 14, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } this.after3(2, () => this.once('b83Hello', 7, 0, 6)); this.after3(7.5, () => this.once('a83Ring', 8, 0, 6)); this.after3(14, () => this.once('w83Upwind', 5, 0, 5)); }
     if (n === 2) { const k = this.pick({ easy: 1, normal: 2, hard: 3 }), p = O(1700, 8900); this.jets2 = this.come(k, 'fighter', p.x, p.z, 900, null, { hold: 5, gap: 140, tough: this.pick({ easy: 0.5, normal: 0.65, hard: 0.9 }) }); this.after3(6, () => this.once('w83Cans', 5, 0, 6)); }
     if (n >= 3 && !this.turned) { this.turned = true; WIND.set(...TURNED, 4); } if (n === 3) { this.after3(6.5, () => this.once('b83Hat', 6, 0, 6)); this.after3(14, () => this.once('b83Lower', 6, 0, 6)); }
-    if (n === 5) { this.fence.add?.(AWAKE); this.after3(7, () => this.once('a83Flak', 8, 0, 7)); this.after3(13, () => this.once('w83Nuts', 5, 0, 6)); }
-    if (n === 6) { this.fence.quiet?.(AWAKE); this.after3(0.6, () => this.once('e83Pay', 8, 0, 6)); this.after3(5.5, () => this.once('a83Start', 8, 0, 7)); this.after3(11.5, () => this.once('v83Mechanics', 6, 0, 5)); this.after3(15.5, () => this.once('b83Bye', 7, 0, 6)); }
+    if (n === 5) { this.fence.add?.(AWAKE); this.after3(7, () => this.once('a83Flak', 8, 0, 7)); this.after3(13, () => this.once('w83Nuts', 5, 0, 6)); this.after3(9, () => { const p = O(6400, 6300), k = this.pick({ easy: 1, normal: 2, hard: 2 }); this.jets2.push(...this.come(k, 'fighter', p.x, p.z, 260, null, { hold: 4, gap: 160, tough: this.pick({ easy: 0.45, normal: 0.55, hard: 0.85 }) })); this.tell.toast('Two of them got off the ground', 'warn'); }); }
+    if (n === 6) { for (const e of this.jets2) if (e.alive && !this.leaving.has(e)) this.home(e, 1, 0.3); this.fence.quiet?.(AWAKE); this.after3(0.6, () => this.once('e83Pay', 8, 0, 6)); this.after3(5.5, () => this.once('a83Start', 8, 0, 7)); this.after3(11.5, () => this.once('v83Mechanics', 6, 0, 5)); this.after3(15.5, () => this.once('b83Bye', 7, 0, 6)); }
   }
   // where it would come down if he let go now
   _aim(m) {
-    const P = this.C.player, L = this.land1, f = P.fwd, l = Math.hypot(f.x, f.z) || 1, go = Math.min(P.speed, 420) * OPENS, x0 = m.x + f.x / l * go, z0 = m.z + f.z / l * go, p = this.world(x0, z0, 0, _v), g = this.land(p.x, p.z), T = clamp((P.pos.y - g) / FALL, 3, 42);
+    const P = this.C.player, L = this.land1, f = P.fwd, l = Math.hypot(f.x, f.z) || 1, go = Math.min(P.speed, 420) * AHEAD, x0 = m.x + f.x / l * go, z0 = m.z + f.z / l * go, p = this.world(x0, z0, 0, _v), g = this.land(p.x, p.z), T = clamp((P.pos.y - g) / FALL, 3, 42);
     L.x0 = x0; L.z0 = z0; L.y0 = P.pos.y; L.T = T; L.wx = WIND.x * BLOW; L.wz = WIND.z * BLOW; L.x = x0 + L.wx * T; L.z = z0 + L.wz * T; return L;
   }
   _more() { return this.pick({ easy: 130, normal: 60, hard: 10 }); }
   _press() {
     const t = this.town(), C = this.C; if (!t || this.done9 || C.player.dead || !this.land1.on) return false; if (C.locked && C.target?.alive && !C.target.site) return false; if (this.wait > 0 || this.cans <= 0) return true;
-    this.cans--; this.wait = 1.6; const L = this.land1, ok = L.ok, q = clamp(1 - L.d / (t.r + this._more()), 0, 1), p = this.world(L.x0, L.z0, 0, _w), g = this.world(L.x, L.z, 0, _v), c = { x: p.x, y: L.y0 - 4, z: p.z, t: -OPENS, T: L.T, wx: L.wx, wz: L.wz, gy: this.land(g.x, g.z), wide: t.wide, ok, town: t.of ?? t, n: this.phase, told: false }; this.mail.push(c); if (this.mail.length > 6) this.mail.shift(); this.tell.beep?.(ok ? 880 : 330, 0.1, 0.2);
+    this.cans--; this.wait = 1.6; const P9 = C.player, L = this.land1, ok = L.ok, q = clamp(1 - L.d / (t.r + this._more()), 0, 1), p = this.world(L.x0, L.z0, 0, _w), g = this.world(L.x, L.z, 0, _v), c = { x: p.x, y: Math.max(L.y0 + clamp(P9.vel.y, -120, 60) * 1.6 + 8, this.land(p.x, p.z) + 30), z: p.z, t: -OPENS, T: L.T, wx: L.wx, wz: L.wz, gy: this.land(g.x, g.z), wide: t.wide, ok, town: t.of ?? t, n: this.phase, told: false }; this.mail.push(c); if (this.mail.length > 6) this.mail.shift(); this.tell.beep?.(ok ? 880 : 330, 0.1, 0.2);
     if (ok) { this.good.push(Math.round(q * 100)); const more = t.halves && this.half < t.halves.length - 1; c.half = more; if (more) { this.half++; this.told = false; L.ok = false; this.tell.toast('Now the other side of the square', 'good'); } else { this.done9 = { t: 0, q }; this.tell.toast(q > 0.72 ? 'Right on the roofs' : 'On its way', 'good'); } if (this.phase === 0) this.once('v83First', 8, 1.4, 6); }
     else { this.wasted++; this.tell.toast(this.cans > 0 ? `Missed. ${this.cans} ${this.cans === 1 ? 'can' : 'cans'} left` : 'Missed. That was the last can', 'bad'); this.once(this.phase === 0 ? 'b83Pond' : 'a83Again', 7, 1.5, 6); if (this.wasted === 2) this.once('a83Again', 6, 2, 6); }
     return true;
@@ -86,7 +86,7 @@ export class JunkMail extends Charterlands {
         if (L.ok) { this.best = Math.min(this.best, L.d); if (this.level === 'easy' && L.d < t.r * 0.75 && L.d > this.best + 6) this._press(); }
         if (this.cans <= 0 && !this.mail.some(c => c.ok && c.n === n) && this.wait < -3 && !f.failed) f.failed = 'Out of mail';
       }
-      if (this.done9) { const D = this.done9; D.t += dt; f.complete = D.t > (n === 0 ? 13 : n === 5 ? 8 : 6); }
+      if (this.done9) { const D = this.done9; D.t += dt; f.complete = D.t > (n === 0 ? 14 : n === 5 ? 9 : 8); }
       if (n === 5 && this.fence.dist < 3300) void 0; return;
     }
     if (n === 2) { let up = 0; for (const e of this.jets2) if (e.alive && !this.leaving.has(e)) up++; f.total = this.jets2.length; f.done = f.total - up; if (up && this.pt > this.pick({ easy: 45, normal: 70, hard: 95 })) { for (const e of this.jets2) if (e.alive && !this.leaving.has(e)) this.home(e, 1, 0.2); this.tell.toast('They\'ve had enough', 'good'); } f.complete = up === 0 && this.pt > 4; if (f.complete) this.once('a83Clear', 7, 0.2, 5); return; }
