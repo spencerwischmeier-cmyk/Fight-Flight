@@ -19,7 +19,7 @@ export const TIMBER = {
   brief: ['a77Brief1', 'v77Brief2', 't77Brief3'],
   expect: 'Think like a lumberjack. First the notch, on the side you want it to fall. Then the back cut. Watch the plumb line: green is water, red is street. When it goes, you go.',
   suits: { by: 'ground', text: 'One that hits hard and stays put while it aims.' },
-  lives: 4, par: 270, ranks: { S: 8600, A: 7300, B: 5200, easy: { S: 7700, A: 6400, B: 4500 }, hard: { S: 9800, A: 8300, B: 5900 } },
+  lives: 4, par: 270, ranks: { S: 9000, A: 7600, B: 5000, easy: { S: 7750, A: 6500, B: 4400 }, hard: { S: 11000, A: 9000, B: 6000 } },
   hints: { down: 'Come in low over the water. The bay side\'s wide open.' },
   goal: { island: 'One Charter Place', reach: 9000 },
   start: { at: { ...A(700, 4700), y: 520, toward: A(CHARTER.x, CHARTER.z) } },

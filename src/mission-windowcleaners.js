@@ -32,7 +32,7 @@ export const CLEANERS = {
   brief: ['a72Brief1', 'v72Brief2', 't72Brief3'],
   expect: 'Guns only: a missile can\'t tell them from the glass. Their backs are armored, so get underneath, go straight up the wall, and over the top.',
   suits: { by: 'gun', text: 'One with a good gun that climbs like a rocket.' },
-  lives: 4, par: 300, ranks: { S: 9400, A: 8000, B: 5600, easy: { S: 8400, A: 7000, B: 4800 }, hard: { S: 10800, A: 9200, B: 6400 } },
+  lives: 4, par: 300, ranks: { S: 8800, A: 7400, B: 4600, easy: { S: 7600, A: 6000, B: 3800 }, hard: { S: 10200, A: 8800, B: 5800 } },
   hints: { down: 'Slow down before you turn, and pull up in good time. The wall helps you once you\'re climbing.' },
   goal: { island: 'The Glasshouse', reach: 9000 },
   start: { at: { ...A(1500, 1500), y: 420, toward: A(2500, -2700) } },
