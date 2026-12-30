@@ -4,7 +4,7 @@
 import standIn from './airframe-aj8.js';
 
 export default {
-  id: 'ms87', name: 'MS-87 Marlinspike', short: 'Marlinspike', kind: 'Sharpshooter', price: Infinity, prize: 'act-8-second', serial: 'MS 87-025',
+  id: 'ms87', name: 'MS-87 Marlinspike', short: 'Marlinspike', kind: 'Sharpshooter', price: Infinity, prize: 'clear-class-reunion', serial: 'MS 87-025',
   act: 8, place: 'second',
   about: 'One gun, a very long way.',
   won: 'The Marlinspike\'s yours. You\'ll want to be a long way off.',
