@@ -33,8 +33,7 @@ const CLASSREUNION = stub('class-reunion', 'Class Reunion', 86, { island: 'Halfp
 const ClassReunion = Stub;
 
 // ---- 77 Hold Your Fire: SKIES
-const HOLDFIRE = stub('hold-your-fire', 'Hold Your Fire', 87, { island: 'Carry', place: 'The Third Fence', sky: 'firstfrost', hour: 'Morning, first frost', kind: 'low run', blurb: 'Four hundred guns, five miles, wheels down. Don\'t touch the trigger.' });
-const HoldFire = Stub;
+import { HOLDFIRE, HoldFire } from './mission-holdyourfire.js';
 
 // ---- 78 Wake-Up Call: SIGNET
 const WAKEUP = stub('wake-up-call', 'Wake-Up Call', 88, { island: 'Signet', sky: 'curfew', hour: 'Before sunrise', kind: 'low run', blurb: 'Seven bells, no ropes. You\'ll have to do it with the noise.', from: [1500, -9000] });

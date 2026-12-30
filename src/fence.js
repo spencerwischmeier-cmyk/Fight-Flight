@@ -12,7 +12,8 @@
 //   hold = true                       barrels turn after him, nobody shoots
 //   their, aim, seen, near, hits      the height they have of him; 0 to 1 how well they have him; is anybody shooting at him; the nearest stretch awake; how often he was hit
 //   burst(x, y, z, size, secs)        one more burst wherever the class wants it (world metres; harmless)
-//   and the class's own ears:  fenceBlind(id), fenceHit(n), finderDown(f), fenceKill(e): called if they are there
+//   heights = [y, ...]                heights worth showing on his strip (world metres); look = { x, y, z }: the barrels turn there; strength(e): what one burst of ours takes of a man's armor (0.24); wary: ours scratch him too if he stays in them
+//   and the class's own ears:  fenceBlind(id), fenceHit(n), finderDown(f), fenceKill(e), fenceOwn(): called if they are there
 import { FENCES } from './areas/charter-plan.js';
 const MID = 32768, W = 65536, wrap = d => d - W * Math.round(d / W), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), rnd = k => (Math.random() * 2 - 1) * k;
 const NAMES = { first: 0, second: 1, third: 2 };
@@ -80,6 +81,8 @@ export class Fence {
     const C = this.C, reach = LAW.reach + 600; let any = null; if (!this.guns) return;
     if ((this.ourT = (this.ourT ?? 0) - dt) > 0) return; this.ourT = 0.11 / this.level; const y = this.ago(lag); let n = 0;
     for (const e of C.enemies) if (e.alive && !e.site && !e.ship && !e.friend && !this.spare?.(e)) { const x = wrap(e.pos.x - MID), z = wrap(e.pos.z - MID); let in1 = false; for (const s of this.awake.values()) if (Math.hypot(s.f.x - x, s.f.z - z) < reach) { in1 = true; break; } if (!in1) continue; if (Math.abs(e.pos.y - y) < 150 && Math.random() * ++n < 1) any = e; }
+    // (who sits in his own flak gets some of it: `wary`, and only a little)
+    { const P = C.player, same = Math.abs(P.pos.y - y) < 45 && this.over(P.pos) > LAW.low && any && !P.dead; this.ownT = same ? (this.ownT ?? 0) + 0.11 / this.level : Math.max(0, (this.ownT ?? 0) - 0.3); if (this.wary && this.ownT > 2.6) { this.ownT = 1.0; const v = P.vel; this._round(P.pos.x + v.x * 0.3 + rnd(40), y + rnd(20), P.pos.z + v.z * 0.3 + rnd(40), 1.1, 0.3, true); C._hurt?.(3 * C.level.hit, 'flak'); this.J.fenceOwn?.(); } }
     if (any) { const tof = 0.4, b = this._round(any.pos.x + any.vel.x * tof + rnd(70), y + rnd(30), any.pos.z + any.vel.z * tof + rnd(70), 1.2, tof, true); b.for = 2; b.e = any; }
     else { const P = C.player, a = Math.random() * 6.283, far = 500 + 1400 * Math.random(); this._round(P.pos.x + Math.sin(a) * far, Math.max(this.ago(lag) + rnd(50), P.pos.y - this.over(P.pos) + 150), P.pos.z + Math.cos(a) * far, undefined, 0.5); }
   }
@@ -87,7 +90,7 @@ export class Fence {
   _off(b) {
     const C = this.C, P = C.player, d = Math.hypot(wrap(b.x - P.pos.x), b.y - P.pos.y, wrap(b.z - P.pos.z)), S = this.J.tell, lv = this.J.level ?? 'normal'; this.last = b; b.d = d;
     if (this.ear) this.ear(b, d);
-    if (b.for === 2) { for (const e of C.enemies) if (e.alive && !e.site && !e.ship && Math.hypot(wrap(b.x - e.pos.x), b.y - e.pos.y, wrap(b.z - e.pos.z)) < 95) { const hp = e.hp; C._hitEnemy?.(e, e.maxHp * 0.24, 'flak', this.nobody); if (hp > 0 && !e.alive) this.J.fenceKill?.(e); } return; }
+    if (b.for === 2) { for (const e of C.enemies) if (e.alive && !e.site && !e.ship && Math.hypot(wrap(b.x - e.pos.x), b.y - e.pos.y, wrap(b.z - e.pos.z)) < 95) { const hp = e.hp; C._hitEnemy?.(e, e.maxHp * (this.strength?.(e) ?? 0.24), 'flak', this.nobody); if (hp > 0 && !e.alive) this.J.fenceKill?.(e); } return; }
     if (d < 170 && this.seen) this.rattle = Math.max(this.rattle ?? 0, 1 - d / 170);
     if (b.for !== 1 || this.side === 'ours' || P.dead || d >= LAW.near) return; void S;
     this.hits++; this.hurtT = this.t; C._hurt(LAW.bite[lv] * (1 - 0.35 * d / LAW.near) * C.level.hit * (C.up?.hit ?? 1), 'flak'); this.J.fenceHit?.(this.hits);
