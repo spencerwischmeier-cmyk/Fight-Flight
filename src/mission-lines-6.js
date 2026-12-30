@@ -12,16 +12,59 @@ export const LINES_SIX = {};
 
 // ======================================================================== 61: Black Sand (STRAND)
 Object.assign(LINES_SIX, {
-  a61Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a61Brief2: a('Look around, and come home.'),
-  a61Win: a('That\'s it for today. Come on home.'),
+  a61Brief1: a('This is Smokeholm. Everything the Charter\'s factories made got shipped out here, to a volcano.'),
+  v61Brief2: v('There\'s a battery every mile along that beach. They lock on to anything over the water.'),
+  a61Brief3: a('Our boats land on the black sand. Take out the batteries, then keep the boats dry.'),
+  a61Go: a('Morning, Ember One. That\'s Smokeholm. Yeah, it\'s on fire. It\'s always on fire.', 'quiet, dry, impressed'),
+  w61What: w('Hold on. What is that? In the smoke, behind the ridge.', 'slowing down, uneasy'),
+  a61Chart: a('That\'s not on the chart.', 'a pause, very flat'),
+  v61She: v('On their radio they call it "she." Nobody says what she is.', 'quiet, worried'),
+  a61Lock: a('Batteries on the beach, and they\'ve got you. Get down low, over the lava.', 'quick, firm'),
+  a61Low: a('Lower, Ember One. Right down over the red stuff. I know how that sounds.', 'dry, urging'),
+  w61Blind: w('It just lost you! It went right for the lava!', 'astonished, laughing'),
+  a61Why: a('They aim at heat. Low over the lava, you\'re just a little more heat.'),
+  a61Cook: a('Off the lava, Ember One! Your wings are cooking. Go cool down somewhere.', 'sharp'),
+  v61Back: v('Their concrete faces the sea. Nobody figured on company from the lava side.', 'dry, amused'),
+  e61Where: e('Where\'d he go? He was right there! All I\'ve got is lava!', 'a gunner, shouting, confused'),
+  w61Two: w('Two down, two to go. I can\'t believe that works.', 'grinning'),
+  v61Up: v('Two fighters are up from the Works. They won\'t find you in there either.'),
+  a61Boats: a('Quiet enough. The boats are going in, Ember One. Keep them dry.', 'calm, a little proud'),
+  w61Six: w('Six boats. That\'s a hundred and eighty people sitting in soup cans.', 'low, serious'),
+  v61Hide: v('Careful. Those two learned it from you. They\'re hiding over the lava.', 'quick, dry'),
+  w61Gun: w('You can\'t lock him in there. Use the gun, or wait till he comes out.', 'quick, helpful'),
+  a61Ends: a('The last two batteries just woke up, one at each end. They\'re shooting at the boats.', 'quick'),
+  a61Hit: a('A boat\'s hit. They\'re still coming.', 'tense'),
+  w61Lost: w('We lost one. Get the rest of them in.', 'quiet, hard'),
+  a61Ashore: a('First boat\'s on the sand. They\'re out, and they\'re running.', 'relieved'),
+  f61Hello: f('Visitors! Come in, come in! Mind the lava, would you? It\'s brand new.', 'big, warm, delighted, over a loudspeaker'),
+  a61Win: a('Everybody\'s ashore. And that thing behind the ridge? It just moved.', 'relieved, then very flat'),
 });
 
 // ======================================================================== 62: House Call (STRAND)
 Object.assign(LINES_SIX, {
-  a62Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a62Brief2: a('Look around, and come home.'),
-  a62Win: a('That\'s it for today. Come on home.'),
+  t62Brief1: t('Hi! I\'m Tremor. I watch the mountain. I\'ve got five thermometers and nobody to drop them.', 'fast, thrilled to have company'),
+  a62Brief2: a('Five holes in the ground, Ember One. Fly in, let go, fly out. That\'s really all it is.', 'dry, as if he doesn\'t believe it either'),
+  t62Brief3: t('The last one\'s Old Smoke. She hasn\'t coughed since Tuesday. She\'ll be fine. Probably.', 'cheerful, fast'),
+  t62Go: t('Okay, okay, okay. Start with the Thumb. It\'s big, it\'s dead, you can\'t miss it.', 'bubbling'),
+  t62Thumb: t('It\'s in! Eighty degrees. That\'s just a nice day at the beach.', 'delighted'),
+  t62Slot: t('Now the Seam. It\'s a crack. Fly along it, and get down below the edge.', 'fast, pointing'),
+  t62Slot2: t('Six hundred and forty! In a crack! That\'s so cool. It\'s not good, but it\'s so cool.', 'thrilled'),
+  t62Kettle: t('That\'s the Kettle. Go low over the top when the steam stops. Not when it doesn\'t.', 'fast, wagging a finger'),
+  t62Wait: t('Not now, not now! Let it blow off first!', 'squealing'),
+  t62Spit: t('It spit it right back out! Rude. I\'ve got more. Try again.', 'indignant, laughing'),
+  t62In3: t('It\'s in! Right in the spout! Who does that?', 'laughing out loud'),
+  w62Watch: w('I\'m just gonna watch this one from up here.', 'easy, very sure'),
+  t62Arch: t('Next one\'s under the arch, by the beach. Go straight through. It\'s wider than it looks.', 'encouraging, fast'),
+  t62In4: t('Right down the drain! I love you. I mean, good job.', 'blurting it out, then professional'),
+  v62Smoke: v('Three of theirs just came up out of the smoke. They live in there. Nobody lives in there.', 'quick, worried'),
+  c62Who: c('Well, look who\'s in our smoke. Lost something down a hole, buddy?', 'amused, lazy, a grin'),
+  c62Bye: c('Oh, he\'s good. He\'s good! Leave him. We\'ll see you in the dark.', 'laughing, breaking off'),
+  t62Old: t('Okay, now her. Down over the rim, drop it in, and get out quick. Really quick.', 'suddenly careful'),
+  t62In5: t('It\'s in! Wait. My needle\'s going nuts. Get out. Get out of there!', 'delighted, then alarmed'),
+  t62Cough: t('She coughed! She coughed at you! Oh, that\'s bad. That\'s so cool, but it\'s bad.', 'shouting, thrilled'),
+  t62Pull: t('You know what\'s weird? All five go up and down together. Every nine seconds. Mountains don\'t do that.', 'slowing down, puzzled'),
+  v62Pumps: v('No. Mountains don\'t. Pumps do.', 'very quiet'),
+  a62Win: a('Somebody\'s hooked up to that mountain, Ember One. Come on home.', 'grim, quiet'),
 });
 
 // ======================================================================== 63: The Red Burn (LAND)
@@ -85,5 +128,10 @@ Object.assign(LINES_SIX, {
 });
 
 // ======================================================================== the page at the end of the act (STRAND)
-export const CLOSING_SIX = [];
+Object.assign(LINES_SIX, {
+  t70End1: t('It\'s snowing ash up here. Really quiet. My needle isn\'t moving at all. I kind of miss it.', 'for once quiet, a little lost'),
+  v70End2: v('I read the last page of their orders, Ember One. The gun was only the loud half.', 'tired, uneasy'),
+  a70End3: a('There\'s something hanging over Halcyon. It\'s been there a week. Nobody down there looked up.', 'very quiet'),
+});
+export const CLOSING_SIX = ['t70End1', 'v70End2', 'a70End3'];
 void [a, v, w, x, d, i, e, t, f, c];
