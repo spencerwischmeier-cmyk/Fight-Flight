@@ -61,6 +61,7 @@ export class Lumps {
   glow(S, cam, now) { for (const q of this.items) if (q.alive) { const d = q.pos.distanceTo(cam), k = 0.8 + 0.2 * Math.sin(now * 7 + q.i * 2); S.add(q.pos, Math.max(q.size * 2.3, d * 0.006), 1.5 * k * q.hot, 0.42 * k * q.hot, 0.07 * k * q.hot, 0, 0, 0); } }
   clear() { for (const q of this.items) q.alive = false; if (this.mesh) { this.mesh.count = 0; this.mesh.visible = false; } }
 }
+const gone = o => { const m = o.mesh; if (!m) return; m.parent?.remove(m); m.geometry.dispose(); m.material.dispose(); o.mesh = null; };
 export const lumps = C => C.lumps ??= new Lumps(C);
 
 // ---------------------------------------------------------------- its tongue: a stream of fire that hangs back as it sweeps, like water out of a hose. One strip that turns to whoever looks, laid four times over itself
@@ -122,4 +123,5 @@ export class Flood {
   lay(at, t, hot) { const m = this.mesh; if (!m) return; m.visible = t > 0; if (!m.visible) return; this.u.uAt.value.set(at.x, at.y, at.z, 0); this.u.uHow.value.set(t, t, hot, 0); }
   hide() { if (this.mesh) this.mesh.visible = false; }
 }
+for (const c of [Lumps, Tongue, Wave, Column, Flood]) c.prototype.gone = function () { gone(this); };
 void TAU;
