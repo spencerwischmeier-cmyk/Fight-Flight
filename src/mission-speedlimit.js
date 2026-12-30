@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { Halcyon, at, p2, me, foe, clamp, smooth } from './mission-halcyon.js';
 import { RaceCourse } from './race-course.js';
 import { ROUTE } from './mission-speedlimit-route.js';
-import { raceWay } from './race-way.js';
+import { raceWay, streamers } from './race-way.js';
 import { livery } from './foe-coats.js';
 import { over as thingsOver, setLeaves } from './areas/city-works-solid.js';
 import { over as housesOver } from './areas/city-solid.js';
@@ -43,7 +43,7 @@ export const SPEEDLIMIT = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), Q = {}, N1 = {}, A = {}, B = {};
 export class SpeedLimit extends Halcyon {
   constructor(...a) {
-    super(...a); const w = this.was ?? {}; this.N = { last: this.pick({ easy: 0.86, normal: 0.93, hard: 0.985 }), grip: this.pick({ easy: 52, normal: 60, hard: 70 }), lead: this.pick({ easy: 120, normal: 190, hard: 260 }), skill: this.pick({ easy: 1.6, normal: 2.4, hard: 3.4 }), armour: this.pick({ easy: 200, normal: 250, hard: 300 }) };
+    super(...a); this.good = true; const w = this.was ?? {}; this.N = { last: this.pick({ easy: 0.86, normal: 0.93, hard: 0.985 }), grip: this.pick({ easy: 52, normal: 60, hard: 70 }), lead: this.pick({ easy: 120, normal: 190, hard: 260 }), skill: this.pick({ easy: 1.6, normal: 2.4, hard: 3.4 }), armour: this.pick({ easy: 200, normal: 250, hard: 300 }) };
     this.lap = w.lap ?? 0; this.ps = -4000; this.js = -3960; this.side = 40; this.jv = 200; this.ref = w.ref ?? 215; this.draft = 0; this.drafted = w.drafted ?? 0; this.gi = 0; this.clean = w.clean ?? 0; this.missed = w.missed ?? 0; this.tickets = w.tickets ?? 0; this.won = w.won ?? null; this.pushT = 0; this.offT = 0; this.brakes = 0; this.leaf = 0; this.pilot = (f, dt) => this._jay(f, dt); this.pack = []; this.C._friendKind?.('bk61');
   }
   get S() { return this.tell.scenery?.() ?? {}; }
@@ -107,14 +107,14 @@ export class SpeedLimit extends Halcyon {
 
   // ---- the parts
   begin(n) {
-    if (n < 2) this._her(); if (n === 0) { this.lap = 0; this.once('j75Hello', 8, 1.2, 8); this.once('j75Rules', 7, 6.5, 10); }
+    if (n < 2) this._her(); if (n === 0) { this.lap = 0; this.once('j75Hello', 8, 0.2, 8); this.once('j75Rules', 7, 5.2, 10); }
     if (n === 1) { this.lap = 1; if (this.ps < 0) { this.leaf = 1; this.S.bridges?.open?.(0, 1); setLeaves(1); this.lapped = true; this.js = -30; } this.once('j75Lap', 7, 0.4, 7); }
     if (n === 2) { this.lap = 2; if (this.won == null) this.won = true; this.sure = null; this.word = null; this._her(); if (!this.f?.set && this.f) { this.world(500, -1500, 520, this.f.pos); this.f.fwd.set(0.85, 0, -0.5).normalize(); this.f.set = true; this.jv = 240; } this.once(this.won ? 'j75Lost' : 'j75Won', 9, 0.3, 9); this.once('t75Fight', 6, 7, 9); }
-    if (n === 3) { this._drop(); this.once('j75Give', 8, 0.2, 10); this.once('j75Look', 8, 5.2, 12); }
+    if (n === 3) { this._drop(); this.once('j75Give', 8, 0.2, 10); this.once('j75Look', 8, 5.6, 14); }
   }
   step(dt, n) {
     const f = this.facts, C = this.C;
-    if (n < 2) { this._him(dt); this._bridge(dt); const all = R.gates.length; f.total = all; f.done = clamp(this.gi - (n && !this.lapped ? all : 0), 0, all); f.far = this.ps < 0 ? -this.ps : undefined; if (this.ps < 0 && this.ps > -1500) this.once('j75Three', 9, 0, 3);
+    if (n < 2) { this._him(dt); this._bridge(dt); const all = R.gates.length; f.total = all; f.done = clamp(this.gi - (n && !this.lapped ? all : 0), 0, all); f.far = this.ps < 0 ? -this.ps : undefined; if (this.ps < 0 && this.ps > -860) this.once('j75Three', 9, 0, 3);
       if (n === 1 && this.lapped && this.ps >= 0) { this.lapped = false; this.ps += R.all; this.js = this.ps + (this.js < 0 ? 60 : this.js); this.gi += all; }
       if (n === 0) f.complete = this.ps >= R.all; else { if (this.cut) { this.once('j75Short', 7, 0.6, 6); this.once('w75Short', 5, 4.5, 7); } f.complete = this.ps >= 2 * R.all; if (f.complete && this.won == null) this.won = this.js < this.ps; } return; }
     this._bridge(dt);
@@ -127,7 +127,7 @@ export class SpeedLimit extends Halcyon {
       const up = this.pack.filter(e => !e.gone).length; f.total = 2; f.done = 2 - up; f.complete = up === 0; return;
     }
     // up there: he turns his nose to it, or he has had long enough
-    this.world(-600, -2800, 2700, _v); _w.subVectors(_v, C.player.pos).normalize(); const F = C.player.fwd, on = _w.dot(F); this.seen1 = (this.seen1 ?? 0) + (on > 0.965 ? dt : 0); f.complete = this.pt > 9 && this.seen1 > 0.7 || this.pt > 24; if (on > 0.965 && this.pt > 6 || this.pt > 17) { this.once('w75Look', 6, 0, 7); this.once('v75Code', 7, 3.2, 9); if (!this.film && this.pt > 7) { this.film = true; this._film(); } }
+    this.world(-600, -2800, 2700, _v); _w.subVectors(_v, C.player.pos).normalize(); const F = C.player.fwd, on = _w.dot(F); f.complete = this.pt > 23.5; if (this.pt > 11.5) { this.once('w75Look', 7, 0.4, 9); this.once('v75Code', 8, 5.2, 12); if (!this.film && (on > 0.965 || this.pt > 14)) { this.film = true; this._film(); } }
   }
   _film() { const B1 = this.tell.boss?.(), P = this.C.player; if (!B1?.glimpse || P.dead) return; this.world(-600, -2800, 2700, _v); const e = new THREE.Vector3().copy(P.pos).addScaledVector(P.fwd, -46); e.y += 6; B1.glimpse({ s: 5.2, eye: e, at: _v.clone(), fov: 44 }); }
   _beaten(e) { if (e.her) { this.once('j75Hit', 8, 0, 6); } else this.once('j75Alone', 7, 0.4, 7); this.tell.toast(e.her ? 'Jaybird gives up' : 'Her brother goes home', 'good'); }
@@ -149,6 +149,8 @@ export class SpeedLimit extends Halcyon {
     if (this.phase >= 0 && this.phase < 2) { const s0 = this.ps, far = 1500, step = 74; if (s0 > -3600) for (let k = Math.ceil((s0 + 110) / step); k * step < s0 + far; k++) { const s = k * step; this._way(s, A); const u = (s - s0) / far, top = this.F?.speed ?? 200, need = s < 0 ? 400 : R.pace(s, 340, this.N.grip * 0.9, 0), heat = clamp((top - Math.sqrt(need * need + 2 * 30 * Math.max(0, s - s0 - top * 0.5))) / 60, 0, 1); this.world(A.x, A.z, A.y - 17, _v); W.arrow(_v, A.dx, A.dz, clamp((A.bend ?? 0) * 110, -0.6, 0.6), smooth(1, 0.55, u) * smooth(60, 200, s - s0), heat, k * 0.13); }
       for (let i = 0; i < 4; i++) { const k = this.gi + i, g = R.gates[k % R.gates.length], s = g.s + Math.floor(k / R.gates.length) * R.all; if (s - s0 > 3400) break; this.world(g.x, g.z, g.y + 4, _v); W.gate(_v, g.dx, g.dz, Math.min(g.wide, 90), 36, i ? 0.35 : 1, i ? 0 : 1); } }
     W.end(this.t);
+    // their smoke: hers blue, his orange (one sees them a mile off)
+    if (this.smokes === undefined) this.smokes = streamers(this.C.jet, [[0.10, 0.36, 1.0], [1.0, 0.34, 0.05]]); const Z = this.smokes; if (Z) { const her = this.f?.alive ? this.f : this.pack.find(e => e.her && e.alive), him = this.pack.find(e => !e.her && e.alive); if (her) Z.at(0, _w.copy(her.pos).addScaledVector(her.fwd, -9), this.t); else Z.off(0); if (him) Z.at(1, _w.copy(him.pos).addScaledVector(him.fwd, -9), this.t); else Z.off(1); Z.see(this.t); }
   }
   _way(s, out) { if (s < 0) { out.x = -1500; out.y = 88; out.z = LINE - s; out.dx = 0; out.dz = -1; out.bend = 0; return out; } return R.at(s, out); }
   update(dt, run) { super.update(dt, run); this._shows(); }
@@ -158,12 +160,14 @@ export class SpeedLimit extends Halcyon {
     if (n === 2 && !this.duel && this.f) put(this.f.pos.x, this.f.pos.y + 20, this.f.pos.z, 'Jaybird');
     if (n === 3) { const p = this.world(-600, -2800, 0, _w); put(p.x, 2700, p.z, 'Up there'); }
   }
-  glow(S, cam) { const f = this.f; if (!f) return; const d = f.pos.distanceTo(cam); if (d < 5000) { _w.copy(f.pos).addScaledVector(f.fwd, -8); S.add(_w, Math.max(1.6, d * 0.004), 9, 6, 3.4, 0, 0, 0); } }
+  // mirrors: the sun flashes on them as they roll
+  _flash(S, cam, now, f, k) { const d = f.pos.distanceTo(cam); if (d > 6000) return; _w.copy(f.pos).addScaledVector(f.fwd, -8); S.add(_w, Math.max(1.6, d * 0.004), 9, 6, 3.4, 0, 0, 0); const q = Math.max(0, Math.sin(now * 1.9 + k) * Math.sin(now * 3.7 + k * 2)) ** 7; if (q > 0.02) { _w.copy(f.pos).setY(f.pos.y + 1.4); S.add(_w, Math.max(4, d * 0.016) * (0.6 + 0.6 * q), 15 * q, 14 * q, 12 * q, 0, 0, 0); } }
+  glow(S, cam, now) { if (this.f?.alive) this._flash(S, cam, now, this.f, 0); for (const [i, e] of this.pack.entries()) if (e.alive) this._flash(S, cam, now, e, i * 2); }
   rows() { const g = this.clean + this.missed; return [...(this.won != null && this.phase > 1 ? [this.won ? ['Won the race', 'Yes', 2200] : ['Won the race', 'No', 0]] : []), ['Gates', `${this.clean} of ${Math.max(g, 1)}`, this.clean * 70], ...(this.drafted > 1 ? [['Slipstream', `${Math.round(this.drafted)} s`, Math.min(900, Math.round(this.drafted) * 25)]] : []), ...(this.pack.length ? [['Jaybird and her brother', `${this.pack.filter(e => e.gone).length} of 2`, this.pack.filter(e => e.gone).length * 700]] : []), ...(this.tickets ? [['Speeding tickets', String(this.tickets), this.tickets * 25]] : []), ...this.mercy()]; }
   mercy() { return []; }          // (the two who give up go home: that is no mercy of his)
   keep() { return { ...super.keep(), lap: this.lap, clean: this.clean, missed: this.missed, tickets: this.tickets, drafted: this.drafted, won: this.won, ref: this.ref }; }
   tellTest() { return `lap ${this.lap} him ${Math.round(this.ps)} her ${Math.round(this.js)} off ${Math.round(this.away ?? 0)} gate ${this.gi} ref ${Math.round(this.ref)} v ${Math.round(this.F?.speed ?? 0)} jv ${Math.round(this.jv)} draft ${this.draft.toFixed(2)} hot ${(this.hot ?? 0).toFixed(1)} ${this.pack.map(e => (e.gone ? '-' : Math.round(e.hp))).join('/')}`; }
-  release() { super.release(); this.over9 = true; this.wayL?.gone(); this.wayL = null; this._drop(); if (this.S.bridges?.open) this.S.bridges.open(0, 0); setLeaves(0); }
+  release() { super.release(); this.over9 = true; this.wayL?.gone(); this.wayL = null; this.smokes?.gone(); this.smokes = null; this._drop(); if (this.S.bridges?.open) this.S.bridges.open(0, 0); setLeaves(0); }
 }
 
 // her way through the Slant on lap two: from Clock Square to Cross Street, past the whole Spire
