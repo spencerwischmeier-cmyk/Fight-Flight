@@ -45,7 +45,7 @@ export const BELLOWS_LINES = {
 };
 const GUNS = ['turret', 'launcher', 'radar'], HOT = [1.0, 0.36, 0.09], RED = [1.0, 0.16, 0.05];
 const STAGE = {
-  name: NAME, line: 'Nine hundred meters high. It breathes', music: 'bellows', half: [455, 500, 455], mid: 440, tint: [1.9, 1.25, 0.95], thick: 0.7, glow: [0.05, 0.016, 0.005], shape: 'round', walls: true, nearest: 1130, swing: 2.3, guide: true, guard: true, lens: [1.0, 1.32], loop: 'bellowsLoop', horn: 'bossHorn', quiet: 9,
+  name: NAME, line: 'Nine hundred meters high. It breathes', music: 'bellows', half: [455, 500, 455], mid: 440, tint: [1.9, 1.25, 0.95], thick: 0.7, glow: [0.05, 0.016, 0.005], shape: 'round', walls: true, nearest: 1130, swing: 2.3, gaze: 36, guide: true, guard: true, lens: [1.0, 1.32], loop: 'bellowsLoop', horn: 'bossHorn', quiet: 9,
   tips: [[470, 300, 0], [-470, 300, 0], [0, 300, 470], [0, 300, -470], [335, 300, 335], [-335, 300, 335], [335, 300, -335], [-335, 300, -335], [0, 940, 0], [0, 0, 0]],
   steps: [{ kinds: GUNS, need: 5 }, { kinds: ['engine'], need: 4 }, { heart: true }], says: [['bwCapt1', 'forgemaster', BELLOWS_LINES.bwCapt1[1]], ['bwCapt2', 'forgemaster', BELLOWS_LINES.bwCapt2[1]]],
   film: [{ s: 3.0, own: 'quiet', fov: 60 }, { s: 7.4, own: 'rises', fov: 58 }, { s: 3.4, own: 'speck' }], short: [{ s: 4.6, own: 'rises', fov: 58 }], station: { bow: 162, up: 330, fills: 0.44, aim: 610 },
