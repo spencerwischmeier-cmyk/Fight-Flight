@@ -56,7 +56,7 @@ export class WakeUp extends Charterlands {
     const [a, b] = PARTS[n]; this.next = a; this.clock = this.pick([{ easy: 175, normal: 135, hard: 108 }, { easy: 230, normal: 178, hard: 142 }, { easy: 235, normal: 185, hard: 150 }][n]); void b; this.margaret = 0; this.swing = 0; this.tries = 0; this.passed = 1e9;
     for (let i = 0; i < a; i++) if (!this.rung[i]) { this.rung[i] = true; this.at7[TUNE[i]] = 9000; this.city?.wake?.(TUNE[i], 9000, 4700); }      // (taken up again: whoever is awake is down in the cellar already)
     if (n === 0) { for (let i = 0; i < 7; i++) this.city?.wake?.(i, -1, 0); const c = this.city?.city; if (c) c.awake = 1; this.after3(8, () => this.once('a88How', 7, 0, 9)); this.after3(1.5, () => { if (!this.rung[0]) this.tell.toast('Hold the burner. Go close.', 'info'); }); }
-    if (n === 1) { this.after3(15, () => this.once('c88Noise', 5, 0, 10)); this.after3(30, () => this.once('e88Who', 6, 0, 8)); if (this.level === 'hard') this.after3(34, () => { if (this.next >= PARTS[1][1]) return; this.guards = this.come(2, 'fighter', -4600, 2600, 700, { x: 0, z: -2600 }, { hold: 7, gap: 110 }); }); }
+    if (n === 1) { this.after3(21, () => this.once('c88Noise', 6, 0, 10)); this.after3(30, () => this.once('e88Who', 6, 0, 8)); if (this.level === 'hard') this.after3(34, () => { if (this.next >= PARTS[1][1]) return; this.guards = this.come(2, 'fighter', -4600, 2600, 700, { x: 0, z: -2600 }, { hold: 7, gap: 110 }); }); }
     if (n === 2) this.tell.scenery?.()?.prepareSky?.('firstgold'); if (n === 2) this.after3(9, () => this.once('x88Cellar', 5, 0, 9));
   }
   get tower() { return this.next < 7 && !(this.hide > 0) ? TUNE[this.next] : null; }      // (which of the seven is next)
@@ -93,7 +93,7 @@ export class WakeUp extends Charterlands {
     if (first) { this.margaret++; this.swing = this.pick({ easy: 48, normal: 38, hard: 29 }); this.tell.toast(this.margaret === 1 ? 'She\'s swinging: turn around, again!' : 'Higher! Once more!', 'good'); this.once('a88Twice', 8, 0.4, 8); return; }
     if (!this.tries) this.clean++; this.tries = 0; this.rung[i] = true; this.at7[k] = 0; this.next++;
     const left = PARTS[n][1] - this.next; if (i < 6) this.tell.toast(['That\'s one', 'Two', 'Three', 'Four', 'Five', 'Six. One to go'][i], 'good');
-    const say = [['v88One', 'a88Turn'], ['w88Windows'], ['v88Three'], ['w88Tune', 'v88Words'], ['v88Street'], ['v88Marg'], []][i]; say.forEach((q, j) => this.once(q, 6, 1.2 + j * 3.6, 12 + j * 4));
+    const say = [['v88One', 'a88Turn'], ['w88Windows'], ['v88Three'], ['w88Tune', 'v88Words'], ['v88Street'], ['v88Marg'], []][i]; say.forEach((q, j) => this.once(q, 6, (i === 4 ? 6 : 1.2) + j * 3.6, 12 + j * 4));
     if (last) { this.end = 0.01; this.facts.left = undefined; for (const e of this.guards ?? []) if (e.alive) this.home(e, 1, 0.4); return; }
     if (i === 2 && !this.hid) { this.hide0 = this.hide = this.pick({ easy: 9, normal: 12, hard: 15 }); this.lit = 0; this.after3(1.4, () => { this.tell.toast('They heard that. Hide: roof height', 'bad'); this.once('a88Lit', 7, 0, 7); }); }
     if (left <= 0) this.facts.complete = true;
