@@ -122,7 +122,7 @@ export class Volcano {
     for (let i = this.fountains.length - 1; i >= 0; i--) if (t > this.fountains[i].t1 + 8) { this.fountains.splice(i, 1); this.version++; }
     for (let i = this.steams.length - 1; i >= 0; i--) if (t > this.steams[i].t1 + this.steams[i].life) { this.steams.splice(i, 1); this.version++; }
     for (let i = this.curtains.length - 1; i >= 0; i--) if (this.curtains[i].over) { this.curtains.splice(i, 1); this.version++; }
-    for (let i = this.bolts.length - 1; i >= 0; i--) if (t > this.bolts[i].t0 + 1) this.bolts.splice(i, 1);
+    for (let i = this.bolts.length - 1; i >= 0; i--) if (t > this.bolts[i].t0 + 1.5) this.bolts.splice(i, 1);
   }
 }
 export const VOLCANO = new Volcano();
