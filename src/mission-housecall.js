@@ -89,12 +89,18 @@ export class HouseCall extends Holm {
     }
     if (n === 4) { this._aces(); return; }
     const m = this.map(P.pos, _q), d = Math.hypot(m.x - M.x, m.z - M.z); this.outD = d; f.left = this.gone ? undefined : Math.max(0, this.when - this.t);
-    if (!this.gone && this.t >= this.when) { this.gone = true; this.tell.boom?.(this.world(M.x, M.z, 2000, _v), 1, 'eruption'); if (d < 430 && !P.dead) { C._hurt?.(this.pick({ easy: 25, normal: 45, hard: 65 }), 'hit'); this.tell.toast('She got you', 'bad'); } else { this.clear = true; } this.once('t62Cough', 8, 1.0, 8); this.after3(6.5, () => this.once('t62Pull', 7, 0, 10)); this.after3(12, () => this.once('v62Pumps', 7, 0, 9)); }
+    if (!this.gone && this.t >= this.when) { this.gone = true; this.tell.boom?.(this.world(M.x, M.z, 2000, _v), 1, 'eruption'); if (d < 430 && !P.dead) { C._hurt?.(this.pick({ easy: 25, normal: 45, hard: 65 }), 'hit'); this.tell.toast('She got you', 'bad'); } else { this.clear = true; } this.once('t62Cough', 8, 1.0, 8); if (d >= 430 && !P.dead) this._look(); this.after3(6.5, () => this.once('t62Pull', 7, 0, 10)); this.after3(12, () => this.once('v62Pumps', 7, 0, 9)); }
+    if (this.film) { if (this.tell.boss?.()?.film !== this.film) this.film = null; else this._eye(this.t - this.when); }
     f.complete = !!this.gone && !P.dead && this.t - this.when > 16.5 && d > 1500;
   }
+  // The cough is behind him: for five seconds he sees it all the same, from before his own nose, himself in front of it. (Any press ends it; src/boss.js, `glimpse`)
+  _look() { const B = this.tell.boss?.(); if (!B?.glimpse) return; this.eyeV = new THREE.Vector3(); this.eyeA = new THREE.Vector3(); this._eye(0); if (B.glimpse({ s: 5.2, eye: this.eyeV, at: this.eyeA, fov: 58 })) this.film = B.film; }
+  _eye(t) { const p = this.C.player.pos, m = this.world(M.x, M.z, 2100, _w), dx = p.x - m.x, dz = p.z - m.z, l = Math.hypot(dx, dz) || 1, far = 46 + 9 * t; this.eyeV.set(p.x + dx / l * far - dz / l * 16, p.y + 7 - 1.5 * t, p.z + dz / l * far + dx / l * 16); this.eyeA.set(m.x, m.y + 500 + 260 * Math.min(4, t), m.z); this.film?.eye.copy(this.eyeV); }
   // The Kettle: puffs, all the while; white and quick, a dome that climbs out of its mouth
   _steam(dt) {
-    const h = this.H[2], u = this.t % (PUFF.on + PUFF.off); this.kettle = u < PUFF.on ? smooth(0, 0.5, u) * smooth(PUFF.on, PUFF.on - 0.7, u) : 0; const V = this.thing('kettle'); if (V && typeof V === 'object') { V.k = this.kettle; return; }
+    const h = this.H[2], u = this.t % (PUFF.on + PUFF.off); this.kettle = u < PUFF.on ? smooth(0, 0.5, u) * smooth(PUFF.on, PUFF.on - 0.7, u) : 0; const V = this.thing('volcano');
+    // (SMOKE's steam, a column for each puff: it stops at the mouth and what is in the air rises on and goes)
+    if (V?.steam) { if (u < PUFF.on && !this.puff && this.phase <= 3) { this._lie(h); const p = this.world(h.x, h.z, h.rim - 40, _w); this.puff = V.steam({ x: p.x, z: p.z, y: p.y, high: 380, slow: 5, r0: 74, grow: 0.30, spread: 0.2, wind: 8, hold: 9, pale: 0.95, life: 11 }); this.tell.boom?.(p, 1, 'steamPuff'); } else if (u >= PUFF.on - 0.4 && this.puff) { this.puff.end?.(); this.puff = null; } return; }
     if (this.kettle > 0.1 && this.C.player.pos.y < 4000 && (this.stT = (this.stT ?? 0) - dt) <= 0) { this.stT = 0.09; this._lie(h); const p = this.world(h.x + rnd(38), h.z + rnd(38), h.rim - 60, _w); if (p.distanceToSquared(this.C.player.pos) < 6.4e7) this.C._spawn?.('foam', p, 7 + rnd(6), 46 * this.kettle + 10 * Math.random(), -3 + rnd(6), 3.4, 18, 74); }
   }
   // Clinker: up out of the plume, all three; nobody dies of it. Hit hard enough, each goes back into the smoke, laughing; and after a while they've seen what they came for
@@ -112,13 +118,14 @@ export class HouseCall extends Holm {
   }
   points(put, n) {
     const i = HOLE[Math.max(0, n)]; if (i >= 0) { const h = this._lie(this.H[i]); if (h.in) return;
-      if (i === 3) { const m = this.map(this.C.player.pos, _q), e = Math.abs(m.x - h.x), s = m.x < h.x ? -1 : 1; if (Math.abs(m.z - h.z) > 60 + 0.32 * e || e < 260 && Math.abs(m.z - h.z) > 90) { const g = this.world(h.x + s * 1500, h.z, 0, _v); this.m.words.Line = 'LINE UP'; put(g.x, 90, g.z, 'Line'); return; } }          // (the arch is flown through from the west or the east: first out to where it stands open before him)
+      if (i === 3) { const m = this.map(this.C.player.pos, _q), e = Math.abs(m.x - h.x), s = m.x > h.x + 800 ? 1 : -1; if (Math.abs(m.z - h.z) > 60 + 0.32 * e || e < 260 && Math.abs(m.z - h.z) > 90) { const g = this.world(h.x + s * 1500, h.z, 0, _v); this.m.words.Line = 'LINE UP'; put(g.x, 90, g.z, 'Line'); return; } }          // (the arch is flown through from the west or the east: first out to where it stands open before him)
       const p = this.world(h.x, h.z, 0, _v); this.m.words[h.name] = i === 2 ? (this.kettle > 0.2 ? 'WAIT' : 'NOW') : h.word; put(p.x, h.under ? h.under * 0.5 : Math.max(h.floor + 25, h.go - 30), p.z, h.name); }
     else if (n === 6 && !this.gone) { const p = this.world(-3400, -3200, 0, _v); put(p.x, 2200, p.z, 'Out'); }
   }
+  driven(e) { if (this.aces.some(a => a.e === e)) { this.leaving.delete(e); return; } super.driven(e); }          // (Clinker's going home is counted by us)
   rows() { const k = this.H.filter(h => h.in).length; return [['Thermometers', `${k} of 5`, k * 600], ...(this.deepN ? [['Down the middle', String(this.deepN), this.deepN * 150]] : []), ...(this.clean ? [['Between two puffs', 'Yes', 300]] : []), ...(this.beat ? [['Clinker sent home', String(this.beat), this.beat * 400]] : []), ...(this.clear ? [['Out from under it', 'Yes', 700]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), done: this.H.filter(h => h.in).map(h => h.i), deepN: this.deepN, clean: this.clean }; }
   tellTest() { const n = HOLE[Math.max(0, this.phase)], h = n >= 0 ? this.H[n] : null; return `${h ? `${h.name} ${Math.round(h.d ?? 0)} m off, rim ${Math.round(h.rim ?? 0)} go ${Math.round(h.go ?? 0)} floor ${Math.round(h.floor ?? 0)}` : ''} in ${this.H.filter(h => h.in).length} kettle ${this.kettle.toFixed(1)} aces ${this.aces.filter(a => !a.gone).length}`; }
-  release() { super.release(); for (const a of this.aces) if (a.e.alive) this.C.remove?.(a.e); this.aces.length = 0; const V = this.thing('kettle'); if (V && typeof V === 'object') V.k = 0; }
+  release() { super.release(); for (const a of this.aces) if (a.e.alive) this.C.remove?.(a.e); this.aces.length = 0; this.puff?.end?.(); this.puff = null; }
 }
 void HOLM;

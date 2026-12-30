@@ -36,7 +36,7 @@ Object.assign(LINES_SIX, {
   a61Hit: a('A boat\'s hit. They\'re still coming.', 'tense'),
   w61Lost: w('We lost one. Get the rest of them in.', 'quiet, hard'),
   a61Ashore: a('First boat\'s on the sand. They\'re out, and they\'re running.', 'relieved'),
-  f61Hello: f('Visitors! Come in, come in! Mind the lava, would you? It\'s brand new.', 'big, warm, delighted, over a loudspeaker'),
+  f61Hello: f('Visitors! Come in, come in! Mind the lava, would you? It\'s brand new.', 'big, warm, delighted, on an open radio'),
   a61Win: a('Everybody\'s ashore. And that thing behind the ridge? It just moved.', 'relieved, then very flat'),
 });
 
