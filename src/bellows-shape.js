@@ -176,7 +176,7 @@ function neck(G, simple) {
   const R = ringR(RINGS - 1); G.at().as(IRON, B.ring + RINGS - 1, 0, 1); G.lathe([[R * 0.98, 32], [R + 13, 36], [R + 17, 41], [R + 17, 48], [R + 8, 52], [50, 52], [46, 47]], n); if (!simple) for (let k = 0; k < JAWS; k++) { const w = (k + 0.5) / JAWS * TAU; G.at(Math.sin(w) * (R + 12), 40, Math.cos(w) * (R + 12), w); G.block(13, 15, 13, 0.7); }
   for (let k = 0; k < JAWS; k++) {
     // (own metres of a jaw: its hinge at 0, it stands up along y, its back looks along z; as wide as an eighth of the rim)
-    const wide = u => lerp(25.5, 9, Math.pow(u, 1.25)), long = 66, deep = (u, s) => -5 * s * s - 13 * u * u, m = simple ? 2 : 6, side = simple ? 1 : 3; G.at().as(IRON, B.jaw + k, 0, 1);
+    const wide = u => lerp(29, 7.5, Math.pow(u, 0.9)) + 3 * Math.sin(u * 3.14), long = 66, deep = (u, s) => -5 * s * s - 13 * u * u, m = simple ? 2 : 6, side = simple ? 1 : 3; G.at().as(IRON, B.jaw + k, 0, 1);
     for (const [face, kind] of [[1, IRON], [-1, THROAT]]) { G.as(kind, B.jaw + k, 0, face > 0 ? 1 : 0.95); for (let j = 0; j < m; j++) for (let i = -side; i < side; i++) { const c = (a, u) => { const s = a / side, x = s * wide(u), z = deep(u, s) + (face > 0 ? 8 - 4 * u : -1) + (face > 0 && Math.abs(s) < 0.01 ? 4 : 0); return [[x, u * long, z], [s * 0.35 * face, -0.35 * u * face * -1, face], x, u * long, face > 0 ? 1 : 0.9]; }; G.quad(c(i, j / m), c(i + 1, j / m), c(i + 1, (j + 1) / m), c(i, (j + 1) / m)); } }
     G.as(IRON, B.jaw + k, 0, 1); for (const s of [-1, 1]) for (let j = 0; j < m; j++) { const c = (u, f) => [s * wide(u), u * long, deep(u, s) + (f ? 8 - 4 * u : -1)]; G.flat(c(j / m, 0), c(j / m, 1), c((j + 1) / m, 1), c((j + 1) / m, 0)); }
     // the hook at its end, and a tooth on either side of it

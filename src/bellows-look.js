@@ -52,7 +52,7 @@ const FRAG = `
       float row = floor(uv.y / 7.4), cx = uv.x / 11.8 + rnd9(vec2(row, 3.1)); vec2 cell = vec2(cx, uv.y / 7.4), id = floor(cell), q = fract(cell), e = min(q, 1.0 - q) * vec2(11.8, 7.4); float edge = min(e.x, e.y), near = 1.0 - smoothstep(0.5, 2.2, pm), one = rnd9(id);
       iron *= 0.72 + 0.62 * one; iron *= 1.0 - 0.72 * near * (1.0 - smoothstep(0.10, 0.22 + pm, edge)); iron *= 1.0 + 0.55 * near * smoothstep(0.22, 0.34, edge) * (1.0 - smoothstep(0.4, 0.62 + pm, edge));
       vec2 rv = vec2(e.x < e.y ? uv.y : uv.x, edge - 0.72); rv.x = (fract(rv.x / 1.18) - 0.5) * 1.18; float bolt = (1.0 - smoothstep(0.17, 0.26 + pm, length(rv))) * (1.0 - smoothstep(0.12, 0.42, pm)); iron *= 1.0 + 1.6 * bolt;
-      float rust = smoothstep(0.52, 0.74, d.g * 0.55 + b.r * 0.45); iron = mix(iron, vec3(0.115, 0.036, 0.014) * (0.5 + 0.9 * c.r), 0.62 * rust); iron *= 1.0 - 0.55 * smoothstep(0.48, 0.75, d.r); bare9 = 1.0; rough9 = 0.50 + 0.3 * rust;
+      float rust = smoothstep(0.52, 0.74, d.g * 0.55 + b.r * 0.45); iron = mix(iron, vec3(0.074, 0.030, 0.016) * (0.5 + 0.9 * c.r), 0.55 * rust); iron *= 1.0 - 0.55 * smoothstep(0.48, 0.75, d.r); bare9 = 1.0; rough9 = 0.50 + 0.3 * rust;
     }
     if (kind == 13) {
       // a scale: forged, a rib down its middle, its lower edge worn bright and blued by the heat behind it
@@ -72,7 +72,7 @@ const FRAG = `
     } else if (kind == 2) {
       // the skin of a lung: thin, tight, the fire moving behind it; veins that are darker
       vec4 L = uLung[int(ex + 0.5)]; float burst = step(0.0, L.z), beat = 0.5 + 0.5 * sin(now * 5.0 - uv.y * 0.035), v1 = abs(texture2D(uGrit, uv * vec2(0.0075, 0.0055) + vec2(0.0, -now * 0.006)).r - 0.5), v2 = abs(texture2D(uGrit, uv * 0.021 + 0.5).g - 0.5), vein = (1.0 - smoothstep(0.0, 0.05, v1)) * 0.75 + (1.0 - smoothstep(0.0, 0.04, v2)) * 0.4;
-      float t = mix(0.42 + 0.62 * L.y + 0.10 * L.x * beat, 0.62 * exp(-L.z * 0.03) * smoothstep(0.42, 0.66, a.g), burst); iron = vec3(0.05, 0.018, 0.012); glow9 += hot9(t * (1.0 - 0.42 * clamp(vein, 0.0, 1.0)) * (0.82 + 0.4 * a.r)); rough9 = 0.8;
+      float t = mix(0.34 + 0.40 * L.y + 0.07 * L.x * beat, 0.62 * exp(-L.z * 0.03) * smoothstep(0.42, 0.66, a.g), burst); iron = vec3(0.05, 0.018, 0.012); float rib9 = smoothstep(0.30, 0.05, abs(fract(uv.x / 104.0 + 0.25) - 0.5)); glow9 += hot9(t * (1.0 - 0.55 * clamp(vein, 0.0, 1.0)) * (0.55 + 0.85 * a.r) * (1.0 - 0.35 * rib9)) * 0.85; rough9 = 0.8;
     } else if (kind == 4) {
       // a wall with people behind it
       vec2 w = uv / vec2(3.1, 4.6), i = floor(w), q = (fract(w) - 0.5) * vec2(3.1, 4.6); float room = rnd9(i + 7.0), burns = step(0.44, room) * step(0.22, rnd9(vec2(i.y, 5.0))), dq = max(abs(q.x) - 0.72, max(-1.3 - q.y, q.y > 0.6 ? length(vec2(q.x, q.y - 0.6)) - 0.72 : -9.0)), pane = clamp(0.5 - dq / (pm + 0.02), 0.0, 1.0), far = smoothstep(0.7, 2.4, pm);
@@ -80,10 +80,11 @@ const FRAG = `
     } else if (kind == 5) {
       // slag: it runs, brightest in its middle, dark scum on it
       float y = uv.y - now * 17.0, n = texture2D(uGrit, vec2(uv.x * 0.09 + ex, y * 0.011)).r, m = texture2D(uGrit, vec2(uv.x * 0.31 + ex, y * 0.027 + 0.4)).g, side = 1.0 - smoothstep(0.55, 1.0, abs(uv.x)); if (side * (0.7 + 0.6 * m) < 0.12) discard;
-      iron = vec3(0.02); glow9 += hot9(0.45 + 0.85 * side * smoothstep(0.30, 0.62, n * 0.6 + m * 0.4)); rough9 = 0.9;
+      iron = vec3(0.02); glow9 += hot9(0.30 + 0.62 * side * smoothstep(0.36, 0.66, n * 0.6 + m * 0.4)); rough9 = 0.9;
     } else if (kind == 7) {
       // the throat: rings of iron that have been white hot a thousand times
-      float deep = 1.0 - ex, n = b.r * 0.6 + c.g * 0.4; iron = mix(vec3(0.030, 0.026, 0.025), vec3(0.10, 0.045, 0.02), n) * 1.1; float t = uHeat.y * (0.42 + 0.50 * deep) * (0.72 + 0.5 * n) + 0.9 * uGlow.y * exp(-pow((ex * 0.31 + 0.69 - uGlow.x) / 0.10, 2.0)); glow9 += hot9(t) * (0.8 + 0.3 * sin(now * 3.0 + deep * 9.0)); rough9 = 0.55;
+      float deep = 1.0 - ex, n = b.r * 0.6 + c.g * 0.4; bool jaw = vWho.x > ${(B.jaw - 0.5).toFixed(1)} && vWho.x < ${(B.crane - 0.5).toFixed(1)}; iron = mix(vec3(0.030, 0.026, 0.025), vec3(0.10, 0.045, 0.02), n) * 1.1; float t = uHeat.y * (0.42 + 0.50 * deep) * (0.72 + 0.5 * n) + 0.9 * uGlow.y * exp(-pow((ex * 0.31 + 0.69 - uGlow.x) / 0.10, 2.0)); if (jaw) { float v = uv.y / 66.0, ridge = smoothstep(0.34, 0.12, abs(fract(uv.y / 9.5) - 0.5)), mid = smoothstep(7.0, 2.0, abs(uv.x)); t = (0.30 + 0.62 * uHeat.y) * pow(1.0 - clamp(v, 0.0, 1.0), 1.5) * (0.45 + 0.75 * n) * (1.0 - 0.45 * ridge) + 0.35 * uHeat.y * mid * (1.0 - v); iron = vec3(0.036, 0.031, 0.030) * (0.5 + n) * (1.0 + 0.8 * ridge) * (0.55 + 0.45 * step(0.02, abs(fract(uv.y / 9.5) - 0.5))); bare9 = 1.0; }
+      glow9 += hot9(t) * (0.8 + 0.3 * sin(now * 3.0 + deep * 9.0)); rough9 = 0.55;
     } else if (kind == 11) {
       #ifdef PLATES
         vec4 L = uLung[int(ex + 0.5)]; glow9 += hot9((L.z < 0.0 ? 0.25 + 0.62 * L.y : 0.12) * (0.7 + 0.5 * b.r)); iron = vec3(0.03);
@@ -93,8 +94,8 @@ const FRAG = `
     } else if (kind == 12) {
       // what it was built round: a coal that has burned since before there were islands. A dark cap of crust floats on it and always turns to the air that comes in: to whoever is before it
       vec3 p = normalize(vOwn); float cap = acos(clamp(p.z, -1.0, 1.0)), ang = atan(p.y, p.x); vec4 g = texture2D(uGrit, vec2(ang * 0.32, cap * 0.35 - now * 0.012)), g2 = texture2D(uGrit, p.xy * 0.45 + now * 0.01), g3 = texture2D(uGrit, vec2(ang * 1.1, cap * 0.16 + 0.3));
-      float beat = uHeat.z, edge = 0.40 - 0.09 * beat + 0.05 * (g3.r - 0.5), lid = 1.0 - smoothstep(edge - 0.03, edge + 0.03, cap), rays = smoothstep(0.34, 0.66, g3.r * 0.65 + g.g * 0.35), t = mix(0.95 + 0.35 * beat, 1.42, smoothstep(0.35, 1.35, cap)) * (0.72 + 0.42 * mix(1.0, rays, 1.0 - smoothstep(0.5, 1.15, cap)));
-      float crack = 1.0 - smoothstep(0.0, 0.045, abs(g2.r - 0.5)); glow9 += mix(hot9(t) * (0.55 + 0.7 * beat) , hot9(0.35 + 0.75 * crack * (0.5 + 0.6 * beat)), lid) + hot9(1.25) * 0.9 * exp(-pow((cap - edge - 0.02) / 0.035, 2.0)); iron = vec3(0.0); rough9 = 1.0; if (life > 1.0) glow9 += vec3(2.5, 1.8, 1.0) * (life - 1.0);
+      float beat = uHeat.z, edge = 0.60 - 0.13 * beat + 0.06 * (g3.r - 0.5), lid = 1.0 - smoothstep(edge - 0.03, edge + 0.03, cap), rays = smoothstep(0.34, 0.66, g3.r * 0.65 + g.g * 0.35), t = mix(0.70 + 0.30 * beat, 1.20 + 0.15 * beat, smoothstep(0.62, 1.30, cap)) * (0.62 + 0.52 * mix(1.0, rays, 1.0 - smoothstep(0.75, 1.3, cap)));
+      float crack = 1.0 - smoothstep(0.0, 0.045, abs(g2.r - 0.5)); glow9 += mix(hot9(t) * (0.55 + 0.7 * beat) , hot9(0.18 + 0.62 * crack * (0.4 + 0.6 * beat)), lid) + hot9(1.25) * 0.9 * exp(-pow((cap - edge - 0.02) / 0.035, 2.0)); iron = vec3(0.0); rough9 = 1.0; if (life > 1.0) glow9 += vec3(2.5, 1.8, 1.0) * (life - 1.0);
     }
     if (kind == 8) { glow9 += vec3(1.0, 0.62, 0.28) * uLights * (2.6 + 1.6 * sin(now * 1.7 + ex * 40.0) * step(0.9, fract(ex * 7.7))); }
     if (kind == 6) { iron *= 1.4; float t = uGlow.z * (1.0 - 0.8 * ex) + uGlow.y * exp(-pow((ex - uGlow.x) / 0.085, 2.0)); glow9 += hot9(1.15 * t * (0.8 + 0.3 * b.r)); }
@@ -117,8 +118,8 @@ const FRAG = `
 // the lava it stands in lights it from below and from all round, ever less the higher; and what its own open seams throw on the iron beside them
 const LIGHT = `
   { vec3 N = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float h = max(vFarWorld.y - uFloor.x, 0.0), fl = 0.90 + 0.10 * sin(uGlow.w * 2.3 + vFarWorld.x * 0.011) * sin(uGlow.w * 1.7 + vFarWorld.z * 0.013), low = exp(-h / 330.0), under = 0.5 - 0.5 * N.y;
-    vec3 rel = vec3(vFarWorld.x - uFloor.y, 0.0, vFarWorld.z - uFloor.z); float outw = clamp(dot(N, normalize(rel + 1e-3)), 0.0, 1.0); vec3 lava = vec3(1.0, 0.255, 0.045) * uFloor.w * fl * (low * (0.22 + 1.05 * under * under + 0.55 * outw) + 0.16 * under * under);
-    totalEmissiveRadiance += diffuseColor.rgb * vLook.w * lava * 7.5;
+    vec3 rel = vec3(vFarWorld.x - uFloor.y, 0.0, vFarWorld.z - uFloor.z); float outw = clamp(dot(N, normalize(rel + 1e-3)), 0.0, 1.0); vec3 lava = vec3(1.0, 0.255, 0.045) * uFloor.w * fl * (low * (0.10 + 1.25 * under * under + 0.42 * outw * (0.35 + under)) + 0.20 * under * under);
+    totalEmissiveRadiance += diffuseColor.rgb * vLook.w * lava * 4.6;
     // (and its edges against the smoke behind: a little light that comes round it)
     float edge = 1.0 - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += vec3(0.85, 0.25, 0.07) * edge * edge * edge * 0.050 * uFloor.w * (0.35 + low) * bare9; totalEmissiveRadiance += glow9; }`;
 
