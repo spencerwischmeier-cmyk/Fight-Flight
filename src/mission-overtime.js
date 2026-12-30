@@ -23,9 +23,9 @@ export const OVERTIME = {
   start: { at: { ...G(-9300, -10300), y: 620, toward: G(-4600, -8300) } },
   calls: { win: 'a82Win' },
   phases: [
-    { goal: 'Shoot the locks off the four gates', plan: 'Shoot the locks off the four gates', mood: 'charter', objective: { type: 'job' }, start: { toast: 'Four gates, four locks' }, tips: [{ at: 26, toast: 'A new fighter comes off the Line every 90 seconds' }], done: { toast: 'Everybody\'s out' }, rest: 1 },
-    { goal: 'Through the Line: stop the clock', plan: 'Fly in at the west end and stop the clock', mood: 'boss', objective: { type: 'job' }, at: { ...G(-8300, -7900), y: 330, toward: G(W0, Z) }, start: { toast: 'In at the west end' }, done: { toast: 'The clock\'s dead' }, rest: 0 },
-    { goal: 'The spare clock, back at the west end', plan: 'Turn around: there\'s a spare', mood: 'boss', objective: { type: 'job' }, at: { ...G(900, -7850), y: 360, toward: G(E0, Z) }, start: { toast: 'Lights out, and it\'s running faster' }, done: { toast: 'It stopped' }, rest: 0 },
+    { goal: 'Shoot off the four locks', plan: 'Shoot off the four locks', mood: 'charter', objective: { type: 'job' }, start: { toast: 'Four gates, four locks' }, tips: [{ at: 26, toast: 'One new fighter every 90 seconds' }], done: { toast: 'Everybody\'s out' }, rest: 1 },
+    { goal: 'Through, to the clock', plan: 'Through the Line, to the clock', mood: 'boss', objective: { type: 'job' }, at: { ...G(-8300, -7900), y: 330, toward: G(W0, Z) }, start: { toast: 'In at the west end' }, done: { toast: 'The clock\'s dead' }, rest: 0 },
+    { goal: 'Back, to the spare clock', plan: 'Back through, to the spare clock', mood: 'boss', objective: { type: 'job' }, at: { ...G(900, -7850), y: 360, toward: G(E0, Z) }, start: { toast: 'Lights out, and it\'s running faster' }, done: { toast: 'It stopped' }, rest: 0 },
     { goal: 'Listen to that', plan: false, mood: 'home', objective: { type: 'job' }, at: { ...G(-5600, -7600), y: 300, toward: G(-7600, -7000) }, rest: 1 },
   ],
   plan: () => { const g = GATES.map(q => p2(G(q.x, q.z))), w = p2(G(W0, Z)), e = p2(G(E0, Z)); return { centre: p2(G(-3400, -7700)), span: 7600, aims: ['0.1', '1.0', '2.0'], lines: [
@@ -50,7 +50,7 @@ export class Overtime extends Charterlands {
     const go = (s, f) => this.after3(s, f), hard = this.pick({ easy: 0, normal: 1, hard: 2 }); this.inHand(); hall.still = false; hall.run = n === 2 ? this.pick({ easy: 1.0, normal: 1.18, hard: 1.4 }) : this.pick({ easy: 0.75, normal: 0.9, hard: 1.1 }); hall.help = this.pick({ easy: 0.95, normal: 0.7, hard: 0.4 }); this.dirty = 0; const L = this.L8;
     if (n > 0) for (const g of this.O8?.gates ?? []) { g.open(1); if (g.people) g.people.go = 1; } if (L) { L.lit = n === 2 ? 0.10 : 1; L.belt = n === 2 ? 15 : 7; if (n >= 2) L.clock(0, 1); if (n >= 3) L.clock(1, 1); }
     if (n === 0) {
-      this.locks = this.stand(GATES.map(g => ({ kind: 'fuel', as: 'afloat', ...G(g.x + g.dx * 2.4, g.z + g.dz * 2.4), y: Y + 1, k: { name: 'Lock', tag: 'LOCK', armour: this.pick({ easy: 45, normal: 60, hard: 80 }), score: 0, size: 1, radius: 15, aim: 6, burn: 2, blast: 0.5, chain: 0, chainHit: 0, ...SIL }, calm: true }))); for (const r of this.locks) r.e.known = true; for (const [i, g] of GATES.entries()) this.locks[i] && (this.locks[i].g = g);
+      this.locks = this.stand(GATES.map(g => ({ kind: 'fuel', as: 'afloat', ...G(g.x + g.dx * 2.4, g.z + g.dz * 2.4), y: Y + 1, k: { name: 'Lock', tag: 'LOCK', armour: this.pick({ easy: 45, normal: 60, hard: 80 }), score: 0, size: 1, radius: 15, aim: 6, burn: 2, blast: 0.5, chain: 0, chainHit: 0, shy: () => 0, ...SIL }, calm: true }))); for (const r of this.locks) r.e.known = true; for (const [i, g] of GATES.entries()) this.locks[i] && (this.locks[i].g = g);
       this.guns = this.stand([[-4390, -8300, 31], [-2350, -8060, 30], ...(hard ? [[-3090, -7180, 30]] : []), ...(hard > 1 ? [[-1800, -8560, 33]] : [])].map(([x, z, h]) => ({ kind: 'gun', ...G(x, z), y: Y + h, k: { armour: 80, gunHit: this.pick({ easy: 1.2, normal: 1.8, hard: 2.4 }), flakHit: 4, flakEvery: 3.2 } })));
       go(1.5, () => this.once('b82Go', 8, 0, 9)); go(9, () => this.once('w82Smoke', 5, 0, 7)); go(this.nextT + 2, () => this.once('a82First', 7, 0, 8)); go(31, () => this.once('c82Hello', 6, 0, 12)); go(42, () => this.once('c82Lunch', 5, 0, 12));
     }
@@ -58,7 +58,7 @@ export class Overtime extends Charterlands {
     if (n === 2) { this._clock(1); this.once('v82Spare', 9, 0.4, 8); go(6.5, () => this.once('c82Spare', 7, 0, 9)); go(14, () => this.once('a82Dark', 7, 0, 8)); }
     if (n === 3) this._quiet();
   }
-  _clock(i) { if (this.clocks.length) for (const r of this.clocks) this.hide(r); const c = CLOCKS[i], r = this.stand([{ kind: 'fuel', as: 'afloat', ...G(LINE1.x0 + c.s, Z), y: Y + c.h - 1, k: { name: 'Master clock', tag: i ? 'SPARE CLOCK' : 'CLOCK', armour: this.pick({ easy: 70, normal: 100, hard: 130 }), score: 0, size: 1, radius: 15, aim: 1, burn: 0, blast: 0.6, chain: 0, chainHit: 0, ...SIL }, calm: true }])[0]; if (!r) return; r.i = i; r.full = r.e.hp; r.e.known = true; this.clocks = [r]; }
+  _clock(i) { if (this.clocks.length) for (const r of this.clocks) this.hide(r); const c = CLOCKS[i], r = this.stand([{ kind: 'fuel', as: 'afloat', ...G(LINE1.x0 + c.s, Z), y: Y + c.h - 1, k: { name: 'Master clock', tag: i ? 'SPARE CLOCK' : 'CLOCK', armour: this.pick({ easy: 30, normal: 45, hard: 60 }), score: 0, size: 1, radius: 16, aim: 1, burn: 0, blast: 0.6, chain: 0, chainHit: 0, ...SIL }, calm: true }])[0]; if (!r) return; r.i = i; r.full = r.e.hp; r.e.known = true; this.clocks = [r]; }
   // off the end of the Line, down the strip and up: every ninety seconds as long as it runs, and never more than so many at a time
   _roll(dt, n) {
     if (n > 2 || this.quiet) { this.sure = null; return; } this.nextT -= dt; this.sure = clamp(1 - this.nextT / EVERY, 0, 1); if (this.nextT > 0) return; this.nextT = EVERY; const J = this.jets(this.tmp ??= []).length, most = this.pick({ easy: 1, normal: 2, hard: 3 }); if (J >= most) return;
@@ -73,7 +73,7 @@ export class Overtime extends Charterlands {
     if (n === 1 || n === 2) {
       const r = this.clocks[0], way = n === 1 ? 1 : -1, end = n === 1 ? W0 : E0, near = this.far(this.world(end, Z, 0, _v)); f.far = hall.inside ? undefined : near; if (!r) return;
       // (its back is steel: it stops only for whoever came through)
-      if (r.e.alive && r.e.hp < r.full && !(hall.inside && hall.way === way)) { r.e.hp = r.full; if (this.t > (this.backT ?? 0)) { this.backT = this.t + 9; this.tell.toast('Its back is solid steel. You\'ll have to go through', 'info'); } }
+      if (r.e.alive && r.e.hp < r.full && !(hall.inside && hall.way === way)) { r.e.hp = r.full; if (this.t > (this.backT ?? 0)) { this.backT = this.t + 9; this.tell.toast('Its back is steel. Fly through', 'info'); } }
       if (!r.e.alive && !r.dead) { r.dead = true; this._stops(r, n); }
       if (r.dead) { this.outT = (this.outT ?? 0) + dt; f.complete = !hall.inside && this.outT > 0.8 || this.outT > 9; }
       return;
@@ -96,7 +96,7 @@ export class Overtime extends Charterlands {
   }
   _hits(hit) {
     this.scratch++; const k = this.pick({ easy: 0.6, normal: 1, hard: 1.35 }), P = this.C.player, dmg = hit.what === 'load' ? 7 : (hit.deep > 16 ? 34 : hit.deep > 8 ? 20 : 9); this.C._hurt?.(dmg * k, 'rock'); this.tell.boom?.(P.pos.clone(), 0.9, 'hammerDown'); for (let i = 0; i < 14; i++) this.C._spawn?.('spark', _v.copy(P.pos), rnd(40), rnd(20), rnd(40), 0.8, 1, 0);
-    if (this.t - this.hitT > 2) this.tell.toast(hit.what === 'load' ? 'You clipped a load' : hit.what === 'furnace' ? 'That lane\'s shut. Follow the green frame' : 'The hammer got you', 'bad'); this.hitT = this.t; if (!P.dead && dmg > 15) this.once('w82Ouch', 6, 0.5, 5);
+    if (this.t - this.hitT > 2) this.tell.toast(hit.what === 'load' ? 'You clipped a load' : hit.what === 'furnace' ? 'Shut. Follow the green frame' : 'The hammer got you', 'bad'); this.hitT = this.t; if (!P.dead && dmg > 15) this.once('w82Ouch', 6, 0.5, 5);
   }
   _quiet() {
     this.quiet = true; hall.still = true; const O = this.O8, L = this.L8; if (O) O.awake(0); if (L) { L.belt = 0; L.lit = 0.7; } for (const e of this.jets()) this.home(e, 1, 0.4); const p = this.world(GATES.find(g => g.dz > 0).x, GATES.find(g => g.dz > 0).z + 60, Y + 6, _w).clone(); this.once('v82Quiet', 9, 1.6, 9); this.after3(5.2, () => { this.tell.boom?.(p, 1, 'pubRadio'); this.once('b82Radio', 8, 1.4, 9); }); this.after3(11.5, () => this.once('c82Out', 7, 0, 9)); this.tell.boom?.(this.C.player.pos, 0.9, 'shiftWhistle');

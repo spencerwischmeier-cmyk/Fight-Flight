@@ -10,11 +10,11 @@ export const LINE1 = { x0: -4500, x1: -2700, z: -7600, long: 1800, half: 75, hig
 export const LANES = [-49, 0, 49], WIDE = 40, THICK = 14, HEAD = 26, LOW = 8, HIGH = 46, TOP = 74;          // (a hammer: how wide, how thick along the hall, how high its head is; its underside down and up; the lowest beam under the roof)
 export const MIDS = { low: 27, high: 54 };          // where he is in the middle of the way, under one that is up and over one that is down
 // what stands in each lane of each station (from its north side to its south): a number: a hammer, and when in the beat it begins (0 to 1); 'shut': a furnace from the floor to the roof; null: nothing
-export const STATIONS = [{ s: 260, lanes: [null, 0, null] }, { s: 560, lanes: [0.5, 'shut', 0] }, { s: 860, lanes: ['shut', 0.35, 'shut'] }, { s: 1160, lanes: [0.05, 0.55, 'shut'] }, { s: 1460, lanes: ['shut', 0.8, 0.3] }];
+export const STATIONS = [{ s: 360, lanes: [null, 0, null] }, { s: 630, lanes: [0.5, 'shut', 0] }, { s: 900, lanes: ['shut', 0.35, 'shut'] }, { s: 1170, lanes: [0.05, 0.55, 'shut'] }, { s: 1440, lanes: ['shut', 0.8, 0.3] }];
 export const HAMMERS = STATIONS.flatMap((q, n) => q.lanes.map((p, i) => (typeof p === 'number' ? { n, s: q.s, lane: i, v: LANES[i], phase: p * 4.8, y: 1, on: 'up', held: 0 } : null))).filter(Boolean).map((h, i) => ({ ...h, i }));
 export const FURNACES = STATIONS.flatMap((q, n) => q.lanes.map((p, i) => (p === 'shut' ? { n, s: q.s, lane: i, v: LANES[i] } : null))).filter(Boolean);
 // cranes under the roof that carry a wing or a hull across: s, how low it hangs, how long one way takes, where it begins
-export const CRANES1 = [{ s: 410, h: 47, secs: 15, at: 0.1, what: 'wing' }, { s: 710, h: 44, secs: 17, at: 0.6, what: 'hull' }, { s: 1010, h: 49, secs: 14, at: 0.35, what: 'wing' }, { s: 1310, h: 43, secs: 18, at: 0.8, what: 'hull' }].map(c => ({ ...c, v: 0 }));
+export const CRANES1 = [{ s: 495, h: 47, secs: 15, at: 0.1, what: 'wing' }, { s: 765, h: 44, secs: 17, at: 0.6, what: 'hull' }, { s: 1035, h: 49, secs: 14, at: 0.35, what: 'wing' }, { s: 1305, h: 43, secs: 18, at: 0.8, what: 'hull' }].map(c => ({ ...c, v: 0 }));
 export const CLOCKS = [{ s: 1748, h: 48 }, { s: 52, h: 48 }];          // the master clock before the east end, and its spare before the west one
 export const BEAT = { up: 2.0, groan: 0.5, fall: 0.22, down: 1.28, lift: 0.8 }, ROUND = 4.8;
 export function beat(t, out = {}) {

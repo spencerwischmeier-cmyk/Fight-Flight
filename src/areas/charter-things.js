@@ -3,7 +3,7 @@ import { kitOf } from './charter-works-look.js';
 import { works } from './charter-works-plan.js';
 const of = (file, ...names) => names.map(n => [n, async () => (await file()).PARTS[n]]);
 export const PARTS = [
-  ...of(() => import('./charter-works.js'), 'halls', 'high', 'yards', 'shed', 'alive'), ...of(() => import('./charter-rail.js'), 'tracks', 'viaduct', 'bridges', 'carry'),
+  ...of(() => import('./charter-works.js'), 'halls', 'high', 'yards', 'clutter', 'shed', 'alive'), ...of(() => import('./charter-rail.js'), 'tracks', 'viaduct', 'bridges', 'carry'),
   ...of(() => import('./charter-country.js'), 'country', 'sails', 'mast', 'halfpenny', 'parade'), ...of(() => import('./charter-trains.js'), 'trains'),
 ];
 export function* build(kit) {
