@@ -106,7 +106,7 @@ export class CrownMeshes {
     this.all = [this.hull, this.arc, this.mid, this.simple, this.strings]; this.near = false; this.farBuilt = false;
   }
   *farAhead() { if (this.farBuilt) return; const g = yield* crownSteps(true); this.simple.geometry = g; this.farBuilt = true; yield; }
-  *ahead() { yield* this.farAhead(); if (this.near) return; const g = yield* crownSteps(false); this.marks = g.userData.marks; const like = () => { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); return o; }; this.hull.geometry = g; this.arc.geometry = like(); this.mid.geometry = like(); this.mid.geometry.setDrawRange(this.marks[SLICES], this.marks[SLICES + 1] - this.marks[SLICES]); this.near = true; yield; }
+  *ahead() { yield* this.farAhead(); if (this.near) return; const g = yield* crownSteps(false); this.marks = g.userData.marks; const like = () => { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); return o; }; this.hull.geometry = g; this.arc.geometry = like(); this.mid.geometry = like(); this.near = true; yield; }
   build(near = true) { for (const _ of near ? this.ahead() : this.farAhead()) void _; }
   hide() { for (const m of this.all) m.visible = false; }
   seen(camera, at, r = 1150) { if (!camera?.projectionMatrix) return true; _f.setFromProjectionMatrix(_fm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); _fs.center.copy(at); _fs.radius = r; return _f.intersectsSphere(_fs); }
@@ -119,7 +119,9 @@ export class CrownMeshes {
   // which of the twelve pieces round the ring the eye can see: drawn in one run, or in two where the run goes over the end of the list
   _cut(body, camera) {
     const M = this.marks, on = this.on9 ??= new Array(SLICES).fill(true); let all = !camera?.projectionMatrix, n = 0; if (!all) { _f.setFromProjectionMatrix(_fm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (let k = 0; k < SLICES; k++) { const w = sliceAt(k); _fs.center.set(Math.sin(w) * MIDR, 0, -Math.cos(w) * MIDR).applyMatrix4(body); _fs.radius = 345; on[k] = !!this.loose?.[k] || _f.intersectsSphere(_fs); if (on[k]) n++; } }
-    this.mid.visible = true; if (all || n === SLICES) { this.hull.geometry.setDrawRange(0, M[SLICES]); this.hull.visible = true; this.arc.visible = false; return; } if (!n) { this.hull.visible = this.arc.visible = false; return; }
+    // (the Needles, wherever they are, and what is in the middle)
+    { let nee = all, room = all; if (!all) { _fs.center.set(0, 90, 0).applyMatrix4(body); _fs.radius = 280; room = _f.intersectsSphere(_fs); for (let k = 0; k < NEEDLES && !nee; k++) { const h = this.head.value[k]; _fs.center.set(h.x, h.y - 125, h.z).applyMatrix4(body); _fs.radius = 150; nee = _f.intersectsSphere(_fs); } } const a = nee ? M[SLICES] : M[SLICES + 1], b = room ? M[SLICES + 2] : M[SLICES + 1]; this.mid.visible = b > a; if (b > a) this.mid.geometry.setDrawRange(a, b - a); }
+    if (all || n === SLICES) { this.hull.geometry.setDrawRange(0, M[SLICES]); this.hull.visible = true; this.arc.visible = false; return; } if (!n) { this.hull.visible = this.arc.visible = false; return; }
     // (the longest gap is left out; short ones inside the run are drawn along)
     let from = 0, most = 0; for (let k = 0; k < SLICES; k++) { if (on[k]) continue; let l = 0; while (l < SLICES && !on[(k + l) % SLICES]) l++; if (l > most) { most = l; from = k; } } const a = (from + most) % SLICES, len = SLICES - most, b = a + len; this.hull.geometry.setDrawRange(M[a], M[Math.min(b, SLICES)] - M[a]); this.hull.visible = true; this.arc.visible = b > SLICES; if (b > SLICES) this.arc.geometry.setDrawRange(0, M[b - SLICES]);
   }
