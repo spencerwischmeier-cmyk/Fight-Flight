@@ -115,7 +115,7 @@ const TOLD = new Set(['hit', 'critical', 'last', 'clear', 'wave', 'flakOpen', 'b
 // somebody talks over it. So: (1) such a line with time to spare (asked with PATIENT seconds or more) that is still waiting when its time is up, behind somebody talking, is not thrown away at the very moment
 // the radio falls silent: it has the turn after him, up to STRETCH seconds on; (2) the radio's own calls (a kill, a hit, even "missile": the cockpit says that itself, in its own voice) wait or go unsaid while a
 // story line is talking or is about to (FLOOR), instead of cutting it off; (3) nobody at all is cut off in his last ALMOST seconds: the one in a hurry waits that long.
-const PATIENT = 5, STRETCH = 5, FLOOR = 1.6, ALMOST = 1.3, story = key => restFor(key) === 0 && !ALARMS.has(key) && !/^(warn|down|six|evade|slow|engineout|start|kill|gunkill)$/.test(key) && !/^[be][A-Z]/.test(key);
+const PATIENT = 5, STRETCH = 5, FLOOR = 1.6, ALMOST = 1.3, CROWD = 8, story = key => restFor(key) === 0 && !ALARMS.has(key) && !/^(warn|down|six|evade|slow|engineout|start|kill|gunkill)$/.test(key) && !/^[be][A-Z]/.test(key);
 const PASSING = new Set(['flyby', 'pass', 'missilePass', 'flybyHeavy']);      // recordings of something going by: where in each it is loudest is found when it loads
 const SOUND = 330;                           // metres a second, for the pitch of what goes past, and for how late a far bang is
 // How long a sound takes to get here (behind). True to life beyond a mile or so (three seconds at most: nobody would still know what it
@@ -896,7 +896,10 @@ export class Sound {
     if (o.chance != null && Math.random() > o.chance) return false;
     this.cool[key] = this.clock + (o.every ?? 4);
     const ch = group.who === 'jet' ? this.cockpit : this.radio;
-    if (ch.queue.length > 3) { const w = q => q.pri + (q.story ? 100 : 0); let k = 0; for (let i = 1; i < ch.queue.length; i++) if (w(ch.queue[i]) < w(ch.queue[k])) k = i; if (ch.queue[k].story && !story(key)) return false; ch.queue.splice(k, 1); }      // (four are waiting: the least urgent goes, not whoever came first, which was sometimes the warning)
+    if (ch.queue.length > 3) {      // (four are waiting: the least urgent goes, not whoever came first, which was sometimes the warning; of equals the one whose turn would come last, not the first words of a conversation)
+      const w = q => q.pri + (q.story ? 100 : 0); let k = 0; for (let i = 1; i < ch.queue.length; i++) if (w(ch.queue[i]) < w(ch.queue[k]) || (w(ch.queue[i]) === w(ch.queue[k]) && ch.queue[i].at > ch.queue[k].at)) k = i;
+      if (!ch.queue[k].story) ch.queue.splice(k, 1); else if (!story(key)) return false; else if (ch.queue.length >= CROWD) ch.queue.splice(k, 1);      // (the story's own lines all wait, up to CROWD of them: each still has only the time it was given)
+    }
     const at = this.clock + (o.wait ?? 0);
     const item = { key, group, pri: o.pri ?? 1, at, until: at + (o.ttl ?? 2.5), story: story(key), patient: false, line: group.lines[this._take(key, group.lines.length)], file: null }; item.patient = item.story && (o.ttl ?? 2.5) >= PATIENT;
     if (!group.words) {      // which take is settled now, so that it is ready to play by the time its turn comes
