@@ -1933,7 +1933,7 @@ body.holo #db-flown{align-self:flex-end;padding:2px 9px;margin-right:-2px;backgr
 .seg{border-radius:4px}
 .seg .navfocus{border-radius:3px}
 .seg button[aria-pressed="true"]{color:var(--ink);background:rgba(255,180,94,.24);box-shadow:inset 0 -2px 0 var(--amber)}
-:is(#resume,#help-back),#mission .main,#school-ask .main{background:rgba(255,180,94,.28)}
+:is(#resume,#help-back),#mission .main,:is(#school-ask,#left-ask) .main{background:rgba(255,180,94,.28)}
 .m-row{border-radius:3px}
 :is(#sortie-card,#rise-card,#so-replay,#rise-list,#rise-fly){border-radius:4px;-webkit-backdrop-filter:none;backdrop-filter:none}
 :is(#sortie-card,#rise-card){border-width:0 0 0 3px;background:linear-gradient(90deg,rgba(74,52,28,.95),rgba(14,19,27,.93) 62%)}
@@ -2023,8 +2023,12 @@ body.holo #db-flown{align-self:flex-end;padding:2px 9px;margin-right:-2px;backgr
   #hangar .hg-swatches button{height:56px}#hangar .hg-tiles button{height:58px}#hangar .hg-weapons b{font-size:18px}
   #hangar #hg-foot{margin-top:auto}#hangar .hg-two .wide,#hangar .wide{height:50px}
 }
-:is(#help,#howto,#school-ask)>.sheet{background:rgba(10,14,21,.95);border-top:2px solid var(--amber)}
+:is(#help,#howto,#school-ask,#left-ask)>.sheet{background:rgba(10,14,21,.95);border-top:2px solid var(--amber)}
 .wayin #school-ask{background:rgba(7,10,16,.76)}.wayin #school-ask .sheet{gap:15px;padding:18px 22px 20px}.wayin #school-ask p{margin-bottom:3px}
+/* a mission the page went away in the middle of, asked about on the main menu (src/left-off.js): as flight school's question */
+#left-ask{position:fixed;inset:0;z-index:21;display:grid;place-items:center;background:rgba(7,10,16,.76);padding:var(--gt) var(--gr) var(--gb) var(--gl)}
+#left-ask .sheet{display:flex;width:min(430px,100%);gap:15px;padding:18px 22px 20px}#left-ask p{margin:0 0 3px;font-size:13.5px;line-height:1.4;color:rgba(246,236,218,.9)}
+#left-ask .main{border-color:var(--amber)}#left-ask .btns .wide{flex:1 1 150px;letter-spacing:.12em}
 #help .sheet{width:min(860px,100%)}
 #help{background:rgba(7,10,16,.985)}
 #help .top .learn{border-radius:4px;font-size:11px}

@@ -62,6 +62,23 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 
 let ui = null, saved = {}, speed = 1;
 let run = null;            // the mission being flown, or null
+// A mission that was being flown when the page went away without a word (the phone threw the page out for want of memory, the picture was lost and the page began again): it is written down where the settings
+// are, with its last checkpoint, as each checkpoint is made, and offered on the main menu the next time (src/left-off.js). However a flight ends by itself, the note goes with it.
+const LEFT = 'left-off', LEFT_OLD = 12 * 3600e3; let noted;      // (noted: the checkpoint last written down; undefined: nothing is)
+function noteLeft() { if (!run || run.over || run.checkpoint === noted) return; noted = run.checkpoint ?? null; try { game.store.set(LEFT, JSON.stringify({ id: run.mission.id, c: noted, t: Date.now() })); } catch (e) { /* no room, or something in it that can't be written: then nothing is offered */ } }
+function unLeft() { if (noted === undefined) return; noted = undefined; try { game.store.set(LEFT, ''); } catch (e) { /* private mode */ } }
+function leftOff() {      // what was left, if it can still be had: { id, name, part, c }
+  try {
+    const n = JSON.parse(game.store.get(LEFT, '') || 'null'), m = n && typeof n.id === 'string' ? byId(n.id) : null; if (!m || !(Date.now() - n.t < LEFT_OLD) || n.t > Date.now() + 6e4) return null;
+    const it = n.id === DAILY ? { unlocked: true } : rowOf(n.id) ?? { unlocked: !!(m.rival || EXTRAS.includes(m)) }; if (!it.unlocked) return null;
+    const c = n.c && typeof n.c === 'object' && n.c.id === n.id && Number.isInteger(n.c.phase) && n.c.phase >= 0 && n.c.tally && typeof n.c.tally === 'object' && (!m.phases || n.c.phase < m.phases.length) ? n.c : null;
+    return { id: n.id, name: m.name, part: c ? c.phase + 1 : 0, c };
+  } catch (e) { return null; }
+}
+function takeUp(yes) {      // his answer: back into it from where it stood, or let it be
+  const l = yes ? leftOff() : null; try { game.store.set(LEFT, ''); } catch (e) { /* private mode */ } if (!l || game.started) return false;
+  try { return start(l.id, l.c); } catch (e) { console.warn('The mission could not be taken up again:', e?.message ?? e); try { if (game.started) { quiet = true; game.end(); quiet = false; } return start(l.id); } catch (x) { quiet = false; return false; } }
+}
 let result = null;         // how the last one came out, for the debrief
 let moment = 0;            // seconds left of "Mission accomplished" (or failed) before the debrief comes up
 const EASIER = { hard: 'normal', normal: 'easy' }, lostRow = {};       // (what a lost mission offers next, and how often running each was lost)
@@ -958,6 +975,7 @@ function offerLanding() {
 function onTick(dt) {
   if (lap) return courseTick(dt);
   if (!run) return;
+  if (run.over) unLeft(); else noteLeft();
   if (run.over) {                       // the moment after the end: then back to the title scene and the debrief
     job?.after?.(dt, run);              // (the last bombs are still falling)
     if (!homing && (moment -= dt) <= 0 && !offerLanding()) game.end();
@@ -1127,6 +1145,7 @@ function prizePaint(id) { const p = game.progress; if (paintById(id)?.won && p?.
 
 // Back on the title screen, however the sortie ended: tidy up, then the debrief if the mission was seen through.
 function onEnd() {
+  unLeft();
   if (lap) {       // a proving flight: no debrief and no pay, but its own end card when it was flown to the end
     const seen = lap.over && !quiet && proved;
     if (lap.course.arms) { game.combat?.setWeapon?.('standard'); if (lent) game.combat?.setSpecial?.(lent); }       // (the jet's own weapons again)
@@ -1579,6 +1598,7 @@ export function install() {
     get next() { return nextOf(rowsOf()); },       // the first mission still to be won
     listAt(id) { side = byId(id)?.rival ? 'rivals' : 'missions'; if (!game.started) showList(id); },          // the list with that mission's row in the ring
     showActs, showAct, showEnd, shut: close, showRivals() { side = 'rivals'; came = 'acts'; showList(); }, get part() { return ui.list && !ui.list.hidden && !ui.panel.hidden && side === 'missions' ? part : null; },
+    get left() { return leftOff(); }, takeUp,      // a mission the page went away in the middle of (src/left-off.js)
     get current() { return run ? run.mission : null; },
     get run() { return run; },             // the flight in progress (score so far, phase): for tests and other parts
     get goal() { return goal; },           // what this mission's bombers are making for ({ x, z, reach }), or null
