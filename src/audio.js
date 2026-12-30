@@ -915,7 +915,8 @@ export class Sound {
     ch.queue = ch.queue.filter(q => q.until > now || (q.patient && busy && now < q.until + STRETCH));      // (a story line that has waited behind somebody talking has the turn after him)
     let best = null, due = false;
     for (const q of ch.queue) if (q.story && q.at <= now + FLOOR) { due = true; break; }
-    for (const q of ch.queue) if (q.at <= now && (!best || q.pri > best.pri || (q.pri === best.pri && q.story && !best.story)) && (ch.cur || now >= ch.free + restFor(q.key)) && (q.story || !(due || ch.cur?.story) || (q.pri >= 9 && !ch.cur?.story))) best = q;      // (the radio's own calls leave the word to the story; who was shot down is still told, when nobody of the story is talking)
+    const first = (q, b) => (!ch.cur && q.story && b.story && Math.abs(q.pri - b.pri) < 3 ? q.at < b.at - 0.01 : q.pri > b.pri || (q.pri === b.pri && q.story && !b.story));      // (with nobody talking, the story is told in the order it was asked for: who has waited longest is next, unless the other can't wait)
+    for (const q of ch.queue) if (q.at <= now && (!best || first(q, best)) && (ch.cur || now >= ch.free + restFor(q.key)) && (q.story || !(due || ch.cur?.story) || (q.pri >= 9 && !ch.cur?.story))) best = q;      // (the radio's own calls leave the word to the story; who was shot down is still told, when nobody of the story is talking)
     if (!best) return;
     if (this.filled > roomFor(best.key) + 0.05) { ch.queue.splice(ch.queue.indexOf(best), 1); return; }      // (somebody has talked since it was asked for)
     if (ch === this.radio && best.pri < 8 && ALARMS.has(this.cockpit.cur?.key)) return;          // (nobody begins to talk over the cockpit's own warning: he waits the second it takes)
