@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { game } from './game.js';
 import { BellowsMeshes } from './bellows-look.js';
-import { RINGS, SLEEP, HEARTH, FLOOR, ROOT, STEP, makeBones, pose, bend } from './bellows-shape.js';
+import { RINGS, SLEEP, HEARTH, FLOOR, ROOT, STEP, makeBones, pose, bend, solid } from './bellows-shape.js';
 
 const smooth9 = t => { t = Math.min(1, Math.max(0, (t - 0.3) / 0.5)); return t * t * (3 - 2 * t); }, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = t => t * t * (3 - 2 * t), PUFFS = 26, wrap = v => 65536 * Math.round(v / 65536);
 // one breath out of its sleep, s seconds in a round of sixty: it fills for eleven seconds, holds for three, lets go in five, and waits
@@ -51,6 +51,8 @@ export function* standBellows(kit) {
     const V = one; if (!V) return; { const t = game.combat?.now ?? 0, d9 = t - (V.now0 ?? t); V.now0 = t; if (d9 > 0 && d9 < 4) dt = Math.max(dt || 0, d9); } V.t += dt || 0; const cam = camera?.position; if (cam) footAt(cam, O.at); if (V.held) return; const L = V.L, S = V.S; if (O.hide || !cam || !L.farBuilt) { L.hide(); S.mesh.visible = false; return; }
     const g = clamp(O.gather || 0), b = O.breath = Math.max(sigh(V.t), ease(clamp(g * 1.6))), d = cam.distanceTo(O.at), w = O.wakeNow = (O.wakeNow ?? O.wake) + clamp(O.wake - (O.wakeNow ?? O.wake), -dt * 0.35, dt * 0.17), up = ease(clamp(w)), A = O.aim, kick = (O.flash || 0) * 0.10; for (let i = 0; i < RINGS; i++) { const s = SLEEP.tilt(i), T = A ? bend(i, A.t, 0.35 + 0.65 * smooth9(g)) : s * 0.12; st.h[i] = A ? SLEEP.h + Math.atan2(Math.sin(A.h - SLEEP.h), Math.cos(A.h - SLEEP.h)) * up : SLEEP.h; st.tilt[i] = s + (T - s) * up + 0.012 * Math.sin(V.t * 0.4 + i * 0.5) - kick * Math.sin(i * 0.5); } st.jaw = up * (0.05 + 0.55 * g); st.t = V.t; pose(L.bones, P, st); O.mouth.copy(P[RINGS]).add(O.at);
     for (const q of L.lung.value) q.set(0.10 + 0.62 * b, 0.12 + 0.75 * b, -1, 0); { const u = clamp((g - 0.45) / 0.55), f = O.flash || 0; L.glow.value.set(f > 0 ? 1 : u, f > 0 ? f * 1.2 : u > 0 ? 0.35 + 0.8 * u : 0, 0.20 + 0.35 * b, V.t % 1000); } L.heat.value.set(0.45 + 0.5 * b, 0.35, 0.2, 1); L.fall.value.x = -1; L.floor.value.w = 1; L.lights.value = 1; L.thin.value = 0.62;
+    // (it is iron, asleep as well: whoever flies into it has flown into it)
+    { const C = game.combat, p = C?.player; if (p && !p.dead && !(p.invuln > 0) && d < 1500 && game.started && !game.replay?.on && solid(p.pos.x - O.at.x, p.pos.y - O.at.y, p.pos.z - O.at.z, 1, P, st)) { C.emit?.('crash', Math.round(p.speed || 200), 'ship'); C._hurt?.(100, 'crash'); } }
     L.draw(O.at, 0, d < 2900 && L.near, true); S.mesh.visible = d < 26000; const u = S.u; u.uClock.value = V.t % 4000; u.uFoot.value.copy(O.at); if (w > 0.3) u.uMouth.value.set(O.mouth.x, O.mouth.y, O.mouth.z, 0); else u.uMouth.value.set(O.at.x, O.at.y + 520, O.at.z, 0); u.uSmoke.value.set(Math.max(0.16 * b, 0.8 * g, 0.5 * clamp(O.pull || 0)), 1.35 - 0.25 * clamp(O.more), 1.15 - 0.45 * clamp(O.more), 0); u.uFireOf.value.set(0.10 + 0.42 * b + 0.5 * (O.flash || 0), 0.4 * g, 0, 0);
   });
   kit.later(() => { if (one?.held) one.held.clear?.(); if (one) one.held = null; dropBellows(); });

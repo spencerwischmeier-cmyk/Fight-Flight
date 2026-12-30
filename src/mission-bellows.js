@@ -6,7 +6,7 @@ import { game, on } from './game.js';
 import { Holm, at, p2, me, foe, clamp } from './mission-holm.js';
 import { behind, wantBehind } from './behind.js';
 
-const H = at('The Hearth'), M = [5600, -6200], SEEN = 13;          // (seconds that something is not right before it gets up)
+const H = at('The Hearth'), M = [5600, -6200], SEEN = 11;          // (seconds that something is not right before it gets up)
 export const BELLOWS = {
   id: 'the-bellows', name: 'The Bellows', place: 'The Hearth', sky: 'forge', hour: 'Night, then morning', kind: 'last battle', act: 6, area: 'fire',
   blurb: 'The thing in the crater stands up.',
@@ -15,7 +15,7 @@ export const BELLOWS = {
   brief: ['a70Brief1', 'v70Brief2', 't70Brief3'],
   expect: 'Guns on its cranes first. Then its four lungs: hit them when it breathes in and the plates stand up. Then it looks at you. Shoot down its throat.',
   suits: { by: 'missiles', text: 'One that carries many missiles, and climbs well.' },
-  lives: 7, par: 390, ranks: { S: 10500, A: 8400, B: 5400, easy: { S: 8600, A: 6800, B: 4400 }, hard: { S: 12500, A: 10000, B: 6400 } },
+  lives: 7, par: 390, ranks: { S: 11300, A: 9000, B: 5800, easy: { S: 9150, A: 7200, B: 4600 }, hard: { S: 14100, A: 11400, B: 7200 } },
   hints: { down: 'Do what the words across the picture say, right away. After every big shot it\'s out of breath, and that\'s when it\'s soft.' },
   goal: { island: 'The Hearth', reach: 2600 },
   start: { at: { ...H(4700, 700), y: 620, toward: H(5250, -4350) } },
@@ -81,8 +81,8 @@ export class Sixty extends Holm {
   step(dt, n, run) {
     void run; if (!this.K) this._send(); const f = this.facts, K = this.K, P = this.C.player;
     if (n === 0) {
-      this.world(M[0], M[1], 400, _v); const d = this.far(_v); f.far = Math.max(0, d - 1500); if (this.omen == null && (d < 2700 || this.pt > 34) && this.pt > 7) this.omen = 0;
-      if (this.omen != null) { this.omen += dt; const k = Math.min(1, this.omen / SEEN); if (K) K.omen?.(k); else game.boss?.omen?.(k); if (this.omen > 1.5) this.once('t70Lean', 7, 0, 7); if (this.omen > 8.2) this.once('w70Chimney', 7, 0, 5); if (this.omen >= SEEN && !P.dead && K) { this.shown = true; this.C.spawnBellows?.({ film: true }); f.complete = true; } }
+      this.world(M[0], M[1], 400, _v); const d = this.far(_v); f.far = Math.max(0, d - 1500); if (this.omen == null && (d < 3700 || this.pt > 34) && this.pt > 6) this.omen = 0; if (d < 2500) this._thick(dt, P, 178);
+      if (this.omen != null) { this.omen += dt; const k = Math.min(1, this.omen / SEEN); if (K) K.omen?.(k); else game.boss?.omen?.(k); if (this.omen > 1.5) this.once('t70Lean', 7, 0, 7); if (this.omen > 7) this.once('w70Chimney', 7, 0, 4); if ((this.omen >= SEEN || d < 1020) && !P.dead && K) { this.shown = true; this.C.spawnBellows?.({ film: true }); f.complete = true; } }
       return;
     }
     if (!K) { f.complete = false; return; } if (!this.shown) { this.shown = true; this.C.spawnBellows?.({ film: false, gone: [...this.gone0] }); }
@@ -96,7 +96,8 @@ export class Sixty extends Holm {
     else { f.left = undefined; const t = K.phase === 'falling' ? K.fallT : 99; if (t > 12 && !this.turned) { this.turned = true; const S = this.tell.scenery?.(); try { S?.changeSky?.('forgemorning', 11); } catch (e) { S?.setSky?.('forgemorning'); } } f.complete = this.pt > 46; }
   }
   // The hot air in the crater is thick: with the throttle left alone the jet eases off to some 360 knots, so that there is time to look at it, and the way round to it again is a short one. (Boost is boost as ever)
-  _near(dt, K, P) { const F = game.flight; if (!F || P.dead || !K.busy || game.boss?.film) return; _v.subVectors(K.pos, F.pos); const d = _v.length(), off = _v.dot(F.forward) < 0.35 * d; if (d < 3400 && (F.boost ?? 0) < 0.15) { const v = Math.max(off ? 172 : 188, (F.stallSpeed ?? 90) * 1.45); if (F.speed > v) F.speed = Math.max(v, F.speed - (off ? 64 : 34) * dt); } }
+  _near(dt, K, P) { const F = game.flight; if (!F || !K.busy || game.boss?.film) return; _v.subVectors(K.pos, F.pos); const d = _v.length(); if (d < 3400) this._thick(dt, P, _v.dot(F.forward) < 0.35 * d ? 162 : 170); }
+  _thick(dt, P, to) { const F = game.flight; if (!F || P.dead || (F.boost ?? 0) > 0.15) return; const v = Math.max(to, (F.stallSpeed ?? 90) * 1.45); if (F.speed > v) F.speed = Math.max(v, F.speed - 60 * dt); }
   points(put, n) {
     const K = this.K; if (n <= 0) { const P = this.map(this.C.player.pos, {}), inside = Math.hypot(P.x - M[0], P.z - M[1]) < 1900; const [x, z, y] = inside ? [M[0], M[1], 560] : [5230, -4350, 420]; this.world(x, z, 0, _w); put(_w.x, y, _w.z, 'The Hearth'); return; }
     if (n >= 4 || !K?.busy) return; if (!game.boss?.leading && K.pos.distanceTo(this.C.player.pos) > 2700) put(K.pos.x, K.pos.y + 520, K.pos.z, 'The Bellows');
