@@ -23,7 +23,7 @@ export function* build(kit) {
   const share = [['stacks', 0.42], ['glasshouse', 0.22], ['oldwater', 0.12], ['ironside', 0.08], ['terraces', 0.06], ['suburbs', 0.10]];          // (who lights the cloud over the middle of it)
   let ticked = 0; kit.later(on('tick', dt => { ticked = 0; L.update(dt); F.update(dt); }) ?? (() => {}));
   kit.each((camera, time, dt) => {
-    if (++ticked > 3 && !game.paused) { L.update(dt); F.update(dt); } L.night = kit.lamps.value;          // (by the fight's own clock, so that a pause holds the dark where it is; in a film or on the title by the picture's)
+    if (++ticked > 3 && !game.paused) { L.update(dt); F.update(dt); } L.night = Math.min(1, kit.lamps.value / 7) * (0.16 + 0.84 * smooth(4, 9, kit.land.u?.uAmbK?.value ?? 9));          // (the game tells its lamps up to 7; and while there's day in the sky a lamp is only a sixth of what it is by night. The clock is the fight's own, so that a pause holds the dark where it is; in a film or on the title by the picture's)
     let k = 0; for (const [q, w] of share) k += w * L.of(q); k *= L.all; glow += (k - glow) * Math.min(1, 3 * dt);
     const sky = SKY[kit.lend.sky?.()], v = game.world?.cloudPass?.u?.uTownA?.value, g = sky?.cloud?.thin ? sky.cloud.glow : 0; if (v && g && !game.world.meet) v.w = 0.32 * g * glow;
     city.glow = glow; const c = camera.position; eye.x = c.x; eye.y = c.y; eye.z = c.z;
