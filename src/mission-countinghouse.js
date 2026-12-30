@@ -95,7 +95,7 @@ export class Eighty extends Charterlands {
     for (const [s, k] of [[11.5, 'v90Knew'], [17, 'f90Paid'], [22.5, 'b90Quiet']]) if (q > s && !this.heard.has(k)) { this.once(k, 7, 0, 12); break; } f.complete = q > 28;
   }
   // a door opens at the foot of it, a small light, somebody small sits down on the steps
-  _look(K) { const G = game.boss, P = this.C.player; this.eye9 = new THREE.Vector3(); this.at9 = new THREE.Vector3(); this._doorEye(K, 0); if (!G?.glimpse || P.dead) return; G.glimpse({ s: 8.6, eye: this.eye9, at: this.at9, fov: 34 }); }
+  _look(K) { const G = game.boss, P = this.C.player; this.eye9 = new THREE.Vector3(); this.at9 = new THREE.Vector3(); this._doorEye(K, 0); if (!G?.glimpse || P.dead) return; G.glimpse({ s: 8.6, eye: this.eye9, at: this.at9, fov: 24 }); }
   _doorEye(K, q) { const k = Math.min(1, q / 8.6), e = k * k * (3 - 2 * k), D = K.doorAt(_v); this.eye9.set(D.x - 40 + 21 * e, D.y + 5.5 - 2.6 * e, D.z + 11 - 7 * e); this.eye9.y = Math.max(this.eye9.y, this.land(this.eye9.x, this.eye9.z) + 1.6); this.at9.set(D.x, D.y + 2.6 - 0.9 * e, D.z - 0.5 * e); }
   // Round it the air is thick: with the throttle left alone the jet eases off, so that there is time to look. (Boost is boost as ever)
   _near(dt, K, P) { const F = game.flight; if (!F || !K.busy || game.boss?.film || P.dead || K.inn || (F.boost ?? 0) > 0.15) return; if (K.dist > 5200) return; const v = Math.max(K.phase === 'open' ? 165 : 182, (F.stallSpeed ?? 90) * 1.4); if (F.speed > v) F.speed = Math.max(v, F.speed - 55 * dt); }
