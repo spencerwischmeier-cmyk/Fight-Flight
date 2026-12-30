@@ -29,7 +29,7 @@ export const DONTWAKE = {
   phases: [
     { goal: 'Glide into the cloud', plan: 'Glide in with your engine at idle', mood: 'low', objective: { type: 'job' }, start: { toast: 'Engine at idle: you\'re a glider', say: 'a76Go' }, done: { toast: 'You\'re in. Keep it quiet' }, rest: 0 },
     { goal: 'Six looks', plan: 'Fly past six places, and don\'t wake it', mood: 'low', objective: { type: 'job' }, at: { ...H(-600 - 2300, -2800 - 1500), y: TOP + 520, toward: H(-600 - 700, -2800 + 500) }, done: { toast: 'It\'s awake: get out of there' }, rest: 0 },
-    { goal: 'Straight down and out', plan: 'Straight down through its middle', mood: 'boss', objective: { type: 'job' }, at: { ...H(-600 - 200, -2800 - 200), y: TOP + 420, toward: H(-600 + 300, -2800 + 300) }, done: { toast: 'Get down between the houses' }, rest: 0 },
+    { goal: 'Down and out', plan: 'Straight down through its middle', mood: 'boss', objective: { type: 'job' }, at: { ...H(-600 - 200, -2800 - 200), y: TOP + 420, toward: H(-600 + 300, -2800 + 300) }, done: { toast: 'Get down between the houses' }, rest: 0 },
     { goal: 'Down in the streets', plan: 'Stay under the roofs, out to the bay', mood: 'boss', objective: { type: 'job' }, at: { ...H(-1500, -2450), y: 330, toward: H(-1500, 600) }, done: { toast: 'You\'re out from under it' }, rest: 0 },
     { goal: 'Out in the open', plan: false, mood: 'city', objective: { type: 'job' }, at: { ...H(-600, -2800 + 3600), y: 1200, toward: H(-600, 5200) } },
   ],
