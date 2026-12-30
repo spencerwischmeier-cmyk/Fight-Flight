@@ -1195,7 +1195,8 @@ export class Jet {
     this._mount(model);
     // the showroom is built a moment after start-up, between frames, so the hangar's first opening does not wait for it
     // (and not in a flight, if he was quicker: it is a long frame. SMOOTH)
-    const build = () => { if (globalThis.document?.body?.classList?.contains('flying')) return wait(); try { this._stage(); } catch (e) { console.warn('The showroom could not be built:', e?.message ?? e); } }, wait = () => setTimeout(build, 2500)?.unref?.();
+    let tries = 0;          // (nor while a slow chip still builds the title's shaders: the showroom's own would stand behind them all, and the page with it. Round 43)
+    const build = () => { if (globalThis.document?.body?.classList?.contains('flying') || (tries++ < 24 && this.renderer?.info?.programs?.some(p => p.isReady && !p.isReady()))) return wait(); try { this._stage(); } catch (e) { console.warn('The showroom could not be built:', e?.message ?? e); } }, wait = () => setTimeout(build, 2500)?.unref?.();
     wait();
     this._storeKit(standInStore);
     // (the shape bots' stores arrive in their own file at the merge; until it is there, or if it fails, the stand-in
