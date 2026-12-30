@@ -61,7 +61,7 @@ void main() {
   float t = uClock - aPuff.w, life = aHow.y; vP = vec4(position.xy, aHow.z, 0.0); vLit = vec3(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); if (t < 0.0 || t > life) return;
   vec3 p = aPuff.xyz + vec3(uView2.y, 0.0, uView2.z) * t * 4.5 - vec3(0.0, 1.0, 0.0) * t * 0.8; p.xz = cameraPosition.xz + mod(p.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0; float r = aHow.x * (0.45 + 0.75 * (1.0 - exp(-t * 0.7)) + 0.030 * t);
   vec3 l = uDim; for (int i = 0; i < 4; i++) { vec3 b = uBurst[i].xyz; b.xz = p.xz + mod(b.xz - p.xz + 32768.0, 65536.0) - 32768.0; vec3 d = b - p; l += uTint[i] * uBurst[i].w / (1.0 + dot(d, d) / 48000.0); }
-  vLit = l / (1.0 + 2.2 * l); float far = distance(p, cameraPosition); vP.w = smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.35 * life, life, t)) * aHow.w * smoothstep(0.35 * r, 1.4 * r, far);
+  vLit = l / (1.0 + 3.2 * l); float far = distance(p, cameraPosition); vP.w = smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.35 * life, life, t)) * aHow.w * smoothstep(0.35 * r, 1.4 * r, far);
   vec4 mv = viewMatrix * vec4(p, 1.0); mv.xy += position.xy * r; gl_Position = projectionMatrix * mv;
 }`;
 // (what it hides of the sky goes by how much it is lit: smoke nobody lights is not seen, and it is never darker than the night behind it)
