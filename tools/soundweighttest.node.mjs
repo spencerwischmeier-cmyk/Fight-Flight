@@ -107,7 +107,7 @@ check('decoded effects, voices and stings stay under the ceiling', S.most <= CEI
 s.setScene('hangar'); check('in the hangar only the common ones stay', S.total < 24e6, MB(S.total));
 let sum = 0; for (const m of Object.values(S.ready)) for (const b of m.values()) sum += b.length * b.numberOfChannels * 4;
 check('the count is the truth', Math.abs(sum - S.total) < 10, MB(sum));
-check('the bytes held too', S.weigh().bytes < 18,      // (every country's effects are played here one after another, and nobody changes country: with act 6's they are 1.7 MB more)
+check('the bytes held too', S.weigh().bytes < 20,      // (every country's effects are played here one after another, and nobody changes country: with act 6's and act 7's they are 3 MB more)
   `${S.weigh().bytes} MB`);
 check('the common ones were never let go', KEEP.every(k => SFX[k].files.every(f => S.has('sfx', f))), `${S.dropped} others were`);
 check('music is never made ready whole', decodedLong === 0 && songs.size > 1, `${songs.size} pieces went through the audio elements`);
