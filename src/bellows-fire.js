@@ -61,6 +61,7 @@ export class Lumps {
   glow(S, cam, now) { for (const q of this.items) if (q.alive) { const d = q.pos.distanceTo(cam), k = 0.8 + 0.2 * Math.sin(now * 7 + q.i * 2); S.add(q.pos, Math.max(q.size * 2.3, d * 0.006), 1.5 * k * q.hot, 0.42 * k * q.hot, 0.07 * k * q.hot, 0, 0, 0); } }
   clear() { for (const q of this.items) q.alive = false; if (this.mesh) { this.mesh.count = 0; this.mesh.visible = false; } }
 }
+const gone = o => { const m = o.mesh; if (!m) return; m.parent?.remove(m); m.geometry.dispose(); m.material.dispose(); o.mesh = null; };
 export const lumps = C => C.lumps ??= new Lumps(C);
 
 // ---------------------------------------------------------------- its tongue: a stream of fire that hangs back as it sweeps, like water out of a hose. One strip that turns to whoever looks, laid four times over itself
@@ -84,8 +85,8 @@ export class Tongue {
 // ---------------------------------------------------------------- its breath out: a wall of fire and dust that goes out over the floor from it in a ring. One draw
 const WV = `uniform vec4 uAt, uHow; varying vec2 vR; varying float vF; void main() { float a = position.x * 6.28318, k = position.y, r = uAt.w - 130.0 * k * k + 26.0 * sin(a * 7.0 + uHow.z * 2.0) * k; vec3 p = vec3(uAt.x + sin(a) * r, uAt.y + k * uHow.y * (0.86 + 0.14 * sin(a * 11.0 + uHow.z * 3.0)), uAt.z + cos(a) * r); vR = vec2(position.x * 40.0 * max(uAt.w, 300.0) / 900.0, k); vec3 n = vec3(sin(a), 0.0, cos(a)), e = normalize(cameraPosition - p); vF = abs(dot(n, e)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
 const WF = `uniform sampler2D uGrit; uniform vec4 uHow; varying vec2 vR; varying float vF; vec3 hotR(float t) { t = max(t, 0.0); return vec3(3.0 * pow(t, 1.5), 0.95 * pow(t, 2.8), 0.30 * pow(t, 5.0)); }
-  void main() { vec4 n = texture2D(uGrit, vec2(vR.x * 0.10, vR.y * 0.55 - uHow.z * 0.55)), m = texture2D(uGrit, vec2(vR.x * 0.27 + 0.3, vR.y * 1.2 - uHow.z * 0.95)); float f = n.r * 0.6 + m.g * 0.4, up = 1.0 - vR.y, fire = smoothstep(0.36, 0.78, f + 0.62 * up * up - 0.12), dust = smoothstep(0.34, 0.66, n.g * 0.6 + m.r * 0.4 + 0.30 * up - 0.10) * smoothstep(1.0, 0.72, vR.y); float a = (0.30 + 0.70 * vF) * uHow.x * smoothstep(0.0, 0.02, vR.y);
-    vec3 c = hotR(fire * (0.42 + 0.75 * up)) * 0.75 + vec3(0.16, 0.060, 0.026) * dust * (0.4 + 0.9 * up); float o = clamp(max(fire * 0.72, dust * 0.80), 0.0, 1.0) * a; if (o < 0.004) discard; gl_FragColor = vec4(c * a, o); }`;
+  void main() { vec4 n = texture2D(uGrit, vec2(vR.x * 0.10, vR.y * 0.55 - uHow.z * 0.55)), m = texture2D(uGrit, vec2(vR.x * 0.27 + 0.3, vR.y * 1.2 - uHow.z * 0.95)); float f = n.r * 0.6 + m.g * 0.4, up = 1.0 - vR.y, fire = smoothstep(0.36, 0.78, f + 0.62 * up * up - 0.12), dust = smoothstep(0.34, 0.66, n.g * 0.6 + m.r * 0.4 + 0.30 * up - 0.10); float rag = vR.y + 0.55 * (m.r - 0.5) + 0.35 * (n.b - 0.5), a = (0.30 + 0.70 * vF) * uHow.x * smoothstep(0.0, 0.09, vR.y) * smoothstep(1.0, 0.58, rag);
+    vec3 c = hotR(fire * (0.40 + 0.46 * up * (0.45 + 1.1 * m.g))) * 0.80 + vec3(0.16, 0.060, 0.026) * dust * (0.4 + 0.9 * up); float o = clamp(max(fire * 0.72, dust * 0.80), 0.0, 1.0) * a; if (o < 0.004) discard; gl_FragColor = vec4(c * a, o); }`;
 export class Wave {
   constructor(C) {
     const far = C.jet?.far ?? game.jet?.far, scene = C.jet?.scene; if (!globalThis.document || !far || !scene?.add) return; far.uGrit ??= { value: game.world?.noise ?? null }; const g = new THREE.BufferGeometry(), P = [], I = [], n = 96; for (let i = 0; i <= n; i++) for (let k = 0; k <= 3; k++) P.push(i / n, k / 3, 0); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const a = i * 4 + k; I.push(a, a + 4, a + 1, a + 1, a + 4, a + 5); } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setIndex(I);
@@ -122,4 +123,5 @@ export class Flood {
   lay(at, t, hot) { const m = this.mesh; if (!m) return; m.visible = t > 0; if (!m.visible) return; this.u.uAt.value.set(at.x, at.y, at.z, 0); this.u.uHow.value.set(t, t, hot, 0); }
   hide() { if (this.mesh) this.mesh.visible = false; }
 }
+for (const c of [Lumps, Tongue, Wave, Column, Flood]) c.prototype.gone = function () { gone(this); };
 void TAU;
