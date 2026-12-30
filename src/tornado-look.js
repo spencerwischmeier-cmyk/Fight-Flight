@@ -93,7 +93,7 @@ export class TornadoLook {
   // list: the tornados there are; storm: { x, z, k } the cloud alone (null: it goes with the first of them)
   see(list, storm, camera, dt) {
     const n = list?.length ?? 0; while (this.ropes.length < n) this.ropes.push(this._rope()); this.ropes.forEach((q, i) => { const N = list?.[i], on = !!N && N.k > 0.01; q.rope.visible = q.foot.visible = on; q.bits.visible = on && N.k > 0.4; if (!on) return; q.u.uFoot.value.set(N.x, N.ground(), N.z, N.k); q.u.uHow.value.set(N.t, N.seed, N.thick, N.spinA); q.u.uLean.value.set(N.leanX, N.leanZ); });
-    const s = storm ?? null, k = s?.k ?? 0, S = this.wu.uStorm.value; S.w += ((k > 0 ? k : 0) - S.w) * Math.min(1, dt * 0.8); if (s && S.w < 0.02) { S.x = s.x; S.y = s.z; } if (s) { S.x += (s.x - S.x) * Math.min(1, dt * 0.5); S.y += (s.z - S.y) * Math.min(1, dt * 0.5); S.z = s.y ?? 1000; } this.wheel.visible = S.w > 0.01;
+    const s = storm ?? null, k = s?.k ?? 0, S = this.wu.uStorm.value; S.w += ((k > 0 ? k : 0) - S.w) * (s?.now ? 1 : Math.min(1, dt * 0.8)); if (s?.now) { S.x = s.x; S.y = s.z; s.now = false; } if (s && S.w < 0.02) { S.x = s.x; S.y = s.z; } if (s) { S.x += (s.x - S.x) * Math.min(1, dt * 0.5); S.y += (s.z - S.y) * Math.min(1, dt * 0.5); S.z = s.y ?? 1000; } this.wheel.visible = S.w > 0.01;
     // light going off inside it
     const B = this.wu.uBolt.value, sun = this.land.u.uSunDir.value; B.w = Math.atan2(-sun.z, -sun.x) / (Math.PI * 2); if ((this.boltT -= dt) <= 0) { this.boltT = Math.random() < 0.45 ? 0.09 + 0.12 * Math.random() : 1.5 + 4.5 * Math.random(); this.bolt = 0.5 + 0.8 * Math.random(); if (this.boltT > 1) B.x = B.w + 0.30 * (Math.random() - 0.5); this.flash?.(this.bolt); } this.bolt *= Math.exp(-dt * 9); B.y = this.bolt; B.z = this.bolt * 0.8;
   }

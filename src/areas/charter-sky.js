@@ -21,7 +21,7 @@ export const SKY = {
     water: [0.022, 0.034, 0.036], glint: 0.7, sea: [0.5, 0.05], under: [0, 0.5, 0], cloudSun: 2.8, cloudAmb: 0.75, landSun: 1.15, landAmb: 2.0, env: 2.8, caps: NONE, trails: 0, ice: 0, lamps: 0.7, gap: { dark: 1.0, light: 1.35, over: 1.0, haze: 0.4, top: 8, wide: [50, 120], pale: [1.06, 0.98, 0.86], deep: [1, 0.99, 0.98] },
     cloud: { kind: 'deck', lift: 250, dense: 1, fill: 0.34, ragged: 0.05, billow: 1, drift: 9, clear: 0.16, whole: 0.50, cover: 0.95, thick: [0.07, 0.15] } },
   // 73: October at its best: hard blue, small fast clouds, and their shadows running over the fields
-  breezy: { el: 38, az: 214, E0: 16.5, mie: 0.5, ms: 1.4, dust: 0, sat: 1.08, tint: [0.92, 0.97, 1.03], sunTint: [1.10, 1, 0.86], air: 0.8, landSun: 1.12, landAmb: 1.45, env: 2.3, caps: NONE, under: [0, 0, 0],
+  breezy: { el: 38, az: 214, E0: 16.5, mie: 0.5, ms: 1.4, dust: 0, sat: 1.08, tint: [0.92, 0.97, 1.03], sunTint: [1.10, 1, 0.86], air: 0.4, landSun: 1.12, landAmb: 1.45, env: 2.3, caps: NONE, under: [0, 0, 0],
     water: [0.006, 0.036, 0.058], glint: 0.7, sea: [0.8, 0.05], trails: 0.9, ice: 0.1, veil: [0.62, 0.88, 0.52, 0.94], veilK: 0.2, veilTint: [1, 1, 1], cloudSun: 0.95, cloudAmb: 0.9, lamps: 0, cloud: { ...HEAPS, lift: 700, drift: 26, thick: [0.03, 0.12], bare: 0.05 } },
   // 74: the storm stands in the east, green as a bruise, and the sun comes in under it from the west: gold stubble before a black-green wall. (What walks under it: src/tornado.js)
   greensky: { el: 13, az: 268, E0: 17, mie: 0.5, ms: 1.6, dust: 0.15, dustTo: [1.0, 1.08, 0.80], belt: 0, sat: 0.62, tint: [0.90, 1.02, 0.86], lift: 0.2, sunTint: [1.10, 0.80, 0.42], disc: 120, stars: 0, air: 0.5, landSun: 2.1, landAmb: 5.0, env: 2.6, caps: NONE, under: [0, 0.3, 0],
@@ -29,7 +29,7 @@ export const SKY = {
     gap: { dark: 0.13, light: 1.7, over: 0.14, haze: 0.22, top: 8, torn: 0.6, wide: [44, 100], pale: [1.40, 1.18, 0.62], deep: [0.82, 1.10, 0.92] },
     cloud: { kind: 'storm', lift: 80, dense: 1, fill: 0.5, billow: 1, ragged: 0.05, drift: 9, clear: 0.02, whole: 0.24, cover: 0.99, thick: [0.12, 0.20], towers: [0.80, 0.95], tall: 0.8 } },
   // 75: the last of a copper sun, straight along the line; every hedge has a shadow a mile long, and there is gold dust in the air
-  payday: { el: 5, az: 246, E0: 18, mie: 1.4, ms: 1.6, dust: 0.75, dustTo: [1.30, 0.93, 0.70], belt: 0.45, sat: 1.10, tint: [1.05, 0.95, 0.92], sunTint: [1.36, 0.80, 0.44], disc: 340, stars: 0, air: 1.35, landSun: 1.55, landAmb: 2.1, env: 2.7, caps: NONE, under: [0, 0, 0.7],
+  payday: { el: 4.6, az: 246, E0: 18, mie: 1.0, ms: 1.6, dust: 0.75, dustTo: [1.30, 0.93, 0.70], belt: 0.45, sat: 1.10, tint: [1.05, 0.95, 0.92], sunTint: [1.36, 0.80, 0.44], disc: 340, stars: 0, air: 0.65, landSun: 1.55, landAmb: 2.1, env: 2.7, caps: NONE, under: [0, 0, 0.7],
     water: [0.014, 0.036, 0.048], glint: 1, sea: [0.4, 0], trails: 0.9, ice: 0.2, flakes: 0.9, veil: [0.48, 0.74, 0.38, 0.84], veilK: 0.44, veilTint: [1.16, 0.88, 0.78], cloudSun: 1.4, cloudAmb: 1.0, lamps: 0.5,
     cloud: { kind: 'few', lift: 700, dense: 1, fill: 0.15, billow: 0.9, from: 0.46, to: 0.90, family: 0.8, open: [MID - 6000, MID + 6000, 8000] } },
   // 76: night, and a harvest moon as big as a barn: warm, low, bright enough to read by; silver mist over the fields
@@ -46,11 +46,11 @@ export const SKY = {
     gap: { dark: 0.94, light: 1.6, over: 0.90, haze: 0.5, top: 3.2, torn: 0.2, wide: [30, 110], pale: [2.5, 0.98, 0.42], deep: [0.98, 1.0, 1.04] },
     cloud: { kind: 'few', lift: 1100, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.70, to: 1.0, family: 0.4, open: [MID + 9000, MID - 2000, 9000] } },
   // (and the first gold on the spires: game.scenery.changeSky('firstgold', 30))
-  firstgold: { el: 5, az: 90, E0: 16, mie: 1.0, ms: 1.6, dust: 0.55, dustTo: [1.24, 0.98, 0.86], belt: 0.6, sat: 1.05, tint: [1.03, 0.98, 0.98], sunTint: [1.28, 0.92, 0.60], disc: 320, stars: 0.05, air: 1.2, landSun: 1.55, landAmb: 2.6, env: 2.6, caps: NONE, under: [0, 0, 0.3],
+  firstgold: { el: 5, az: 90, E0: 16, mie: 1.0, ms: 1.6, dust: 0.55, dustTo: [1.24, 0.98, 0.86], belt: 0.6, sat: 1.05, tint: [1.03, 0.98, 0.98], sunTint: [1.28, 0.92, 0.60], disc: 320, stars: 0.05, air: 0.75, landSun: 1.55, landAmb: 2.6, env: 2.6, caps: NONE, under: [0, 0, 0.3],
     water: [0.014, 0.042, 0.056], glint: 1, sea: [0.2, 0], trails: 0.8, ice: 0.5, flakes: 0.9, veil: [0.50, 0.76, 0.38, 0.85], veilK: 0.38, veilTint: [1.12, 0.93, 0.88], cloudSun: 1.3, cloudAmb: 1.1, lamps: 0.7,
     cloud: { kind: 'few', lift: 1100, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.70, to: 1.0, family: 0.4, open: [MID + 9000, MID - 2000, 9000] } },
   // 79: a huge afternoon: towers of white cloud with room between them for everybody, light coming down past them in beams, and the lines of three hundred aircraft
-  bigsky: { el: 27, az: 244, E0: 17.5, mie: 0.8, ms: 1.5, dust: 0.2, dustTo: [1.12, 1.0, 0.90], sat: 1.05, tint: [0.96, 0.98, 1.0], sunTint: [1.16, 0.98, 0.78], disc: 300, stars: 0, air: 1.0, landSun: 1.2, landAmb: 1.65, env: 2.4, caps: NONE, under: [0, 0, 0.6],
+  bigsky: { el: 27, az: 244, E0: 17.5, mie: 0.8, ms: 1.5, dust: 0.2, dustTo: [1.12, 1.0, 0.90], sat: 1.05, tint: [0.96, 0.98, 1.0], sunTint: [1.16, 0.98, 0.78], disc: 300, stars: 0, air: 0.5, landSun: 1.2, landAmb: 1.65, env: 2.4, caps: NONE, under: [0, 0, 0.6],
     water: [0.008, 0.038, 0.058], glint: 1, sea: [0.5, 0], trails: 1, ice: 0.4, flakes: 0.6, veil: [0.54, 0.80, 0.42, 0.88], veilK: 0.3, veilTint: [1.03, 0.99, 0.96], cloudSun: 1.25, cloudAmb: 1.0, lamps: 0,
     cloud: { kind: 'heaps', lift: 600, dense: 1, fill: 0.35, billow: 1, drift: 6, thick: [0.10, 0.42], bare: 0.05 } },
   // 80: a storm in the evening, violet, with one red strip of the day left under it
@@ -59,7 +59,7 @@ export const SKY = {
     gap: { dark: 0.20, light: 2.0, over: 0.19, haze: 0.14, top: 2.3, torn: 0.6, wide: [26, 74], pale: [2.5, 0.40, 0.12], deep: [1.02, 0.90, 1.16] },
     cloud: { kind: 'storm', lift: 300, dense: 1, fill: 0.5, billow: 1, ragged: 0.05, drift: 9, clear: 0.0, whole: 0.22, cover: 0.99, thick: [0.12, 0.19], towers: [0.82, 0.96], tall: 0.7 } },
   // (and what is left when it is over: clear, gold, leaves in the air, the first star: game.scenery.changeSky('goldenend', 40))
-  goldenend: { el: 4, az: 262, E0: 17, mie: 1.0, ms: 1.6, dust: 0.65, dustTo: [1.24, 0.95, 0.84], belt: 0.8, sat: 1.10, tint: [1.03, 0.96, 0.98], sunTint: [1.34, 0.86, 0.50], disc: 340, stars: 0.22, air: 1.05, landSun: 1.6, landAmb: 2.5, env: 2.7, caps: NONE, under: [0, 0, 0.5],
+  goldenend: { el: 4, az: 262, E0: 17, mie: 1.0, ms: 1.6, dust: 0.65, dustTo: [1.24, 0.95, 0.84], belt: 0.8, sat: 1.10, tint: [1.03, 0.96, 0.98], sunTint: [1.34, 0.86, 0.50], disc: 340, stars: 0.22, air: 0.52, landSun: 1.6, landAmb: 2.5, env: 2.7, caps: NONE, under: [0, 0, 0.5],
     water: [0.014, 0.038, 0.054], glint: 1, sea: [0.25, 0], trails: 0.9, ice: 0.3, flakes: 1, veil: [0.48, 0.74, 0.36, 0.84], veilK: 0.40, veilTint: [1.16, 0.88, 0.84], cloudSun: 1.4, cloudAmb: 1.05, lamps: 0.75,
     cloud: { kind: 'few', lift: 1500, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.62, to: 0.98, family: 0.6, open: [MID + 9000, MID - 2000, 9000] } },
 };
