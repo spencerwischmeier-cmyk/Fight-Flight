@@ -15,7 +15,7 @@ export const TORNADOWATCH = {
   brief: ['a84Brief1', 'v84Brief2', 'b84Brief3'],
   expect: 'Twelve is too many. Fly around the tornado the way it turns: keep it on your left, half a mile off. It throws you faster, and takes whoever follows too close.',
   suits: { by: 'speed', text: 'Anything. The faster ones come around quicker.' },
-  lives: 4, par: 250, ranks: { S: 7600, A: 6200, B: 4200, easy: { S: 6000, A: 5000, B: 3600 }, hard: { S: 8400, A: 6800, B: 4600 } },
+  lives: 3, par: 230, ranks: { S: 7600, A: 6200, B: 4200, easy: { S: 6000, A: 5000, B: 3600 }, hard: { S: 8400, A: 6800, B: 4600 } },
   hints: { down: 'Get to the tornado and stay by it, a few hundred meters off. Missiles go blind there.', job: 'Keep it on your left and keep turning. They\'ll cut the corner. It\'ll take them.' },
   goal: { island: 'The Flats', reach: 12000 },
   start: { at: { ...R(-12200, 15900), y: 620, toward: R(-3000, 15400) } },
