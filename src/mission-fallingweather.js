@@ -42,7 +42,8 @@ export const FALLING = {
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 export class Falling extends Holm {
-  constructor(...a) { super(...a); wantBehind('bellows')?.catch?.(() => {}); const w = this.was ?? {}; this.L = lumps(this.C); this.L.clear(); this.rocks = []; this.pool = null; this.broken = w.broken ?? 0; this.early = w.early ?? 0; this.hits = w.hits ?? 0; this.cracksN = w.cracksN ?? 0; this.big = null; this.look0 = false; const O = this.thing('bellows'); if (O) { O.more = 0.8; O.hide = false; O.wake = 0; O.aim = { h: 2.97, t: 0.72 }; } this.O = O; }
+  constructor(...a) { super(...a); wantBehind('bellows')?.catch?.(() => {}); game.smokeSun = 0.42;          // (a blood-red sun paints smoke salmon: it has less of it here)
+    const w = this.was ?? {}; this.L = lumps(this.C); this.L.clear(); this.rocks = []; this.pool = null; this.broken = w.broken ?? 0; this.early = w.early ?? 0; this.hits = w.hits ?? 0; this.cracksN = w.cracksN ?? 0; this.big = null; this.look0 = false; const O = this.thing('bellows'); if (O) { O.more = 0.8; O.hide = false; O.wake = 0; O.aim = { h: 2.97, t: 0.72 }; } this.O = O; }
   // ---- places of the fight's list lent to the rocks: { kind: a site without a picture }
   _slot() {
     if (!this.pool) { this.pool = this.stand(Array.from({ length: POOL }, (_, i) => ({ kind: 'fuel', as: 'rock', x: 60 * i, z: 0, y: 3000, even: true, k: { ...ROCK, armour: 100, radius: 40, score: 0 } }))); for (const r of this.pool) { r.use = null; this.hide(r); } } const r = this.pool.find(r => !r.use); if (!r) return null; r.dead = false; r.hid = true; const e = r.e; e.alive = false; e.wreck = false; e.sink = 0; return r;
@@ -51,7 +52,7 @@ export class Falling extends Holm {
   _ship(out, late = 0) { const c = this.tell.ship?.(); if (c?.pos) { out.copy(c.pos); if (c.vel) out.addScaledVector(c.vel, late); } else this.world(...SHIP, 0, out); out.y = 24; return out; }
   // One out of the gun: o: { flown: seconds it has been in the air already, size, hp, aside: metres it comes down beside her, high }
   _rock(o = {}) {
-    const r = this._slot(); if (!r) return null; const secs = o.secs ?? this.pick({ easy: T * 1.15, normal: T, hard: T * 0.94 }); this._ship(_v, secs - (o.flown ?? 0)); if (o.from) _w.copy(o.from); else this.world(MOUTH[0], MOUTH[2], MOUTH[1], _w); const size = o.size ?? 58, q = this.L.throw({ from: _w, to: _v, secs, size, high: o.high ?? 1150, hot: 1, fell: () => this._lands(R) }); if (!q) { this._free(r); return null; }
+    const r = this._slot(); if (!r) return null; const secs = o.secs ?? this.pick({ easy: T * 1.15, normal: T, hard: T * 0.97 }); this._ship(_v, secs - (o.flown ?? 0)); if (o.from) _w.copy(o.from); else this.world(MOUTH[0], MOUTH[2], MOUTH[1], _w); const size = o.size ?? 58, q = this.L.throw({ from: _w, to: _v, secs, size, high: o.high ?? 1150, hot: 1, fell: () => this._lands(R) }); if (!q) { this._free(r); return null; }
     q.age = o.flown ?? 0; const R = { q, r, big: true, size, t: 0, hp: 0 }; r.use = R; const e = r.e; e.hp = e.maxHp = Math.round((o.hp ?? this.pick({ easy: 95, normal: 130, hard: 165 })) ); e.k = { ...ROCK, armour: e.maxHp, radius: size * 0.95, score: 0 }; this.rocks.push(R); this.thrown = (this.thrown ?? 0) + 1; return R;
   }
   _piece(from, size, secs, to) { const r = this._slot(), q = this.L.throw({ from, to, secs, size, high: from.y * 0.10, hot: 1.25, fell: () => this._lands(R) }); if (!q || !r) return null; const R = { q, r, big: false, size, t: 0 }; r.use = R; const e = r.e; e.hp = e.maxHp = this.pick({ easy: 38, normal: 52, hard: 70 }); e.k = { ...ROCK, name: 'Piece', tag: 'PIECE', armour: e.maxHp, radius: Math.max(30, size * 1.4), score: 0 }; this.rocks.push(R); return R; }
@@ -139,6 +140,6 @@ export class Falling extends Holm {
   rows() { const out = []; if (this.broken) out.push(['Rocks broken', String(this.broken), this.broken * 350]); if (this.smashed) out.push(['Pieces stopped', String(this.smashed), this.smashed * 250]); if (this.early) out.push(['Broken far out', String(this.early), this.early * 200]); if (this.cracksN) out.push(['Cracks', String(this.cracksN), this.cracksN * 200]); if (!this.hits) out.push(['Not a scratch on the Morrow', 'Yes', 1200]); return out; }
   keep() { return { ...super.keep(), phase: this.phase, broken: this.broken, early: this.early, hits: this.hits, cracksN: this.cracksN }; }
   tellTest() { return `rocks ${this.rocks.map(R => `${R.big ? 'R' : 'p'}${Math.round(R.q.secs - R.q.age)}s ${R.r.e.hp.toFixed(0)}hp ${Math.round(R.r.e.dist)}m`).join(' ')} thrown ${this.thrown ?? 0} hits ${this.hits} cracks ${this.left5 ?? '-'}`; }
-  release() { this.L.clear(); for (const r of this.pool ?? []) { r.e.alive = false; r.e.wreck = false; r.e.sink = 0; } super.release(); const O = this.O; if (O) { O.wake = 0; O.gather = O.flash = O.climb = 0; O.aim = null; } }
+  release() { game.smokeSun = undefined; this.L.clear(); for (const r of this.pool ?? []) { r.e.alive = false; r.e.wreck = false; r.e.sink = 0; } super.release(); const O = this.O; if (O) { O.wake = 0; O.gather = O.flash = O.climb = 0; O.aim = null; } }
 }
 void UP; void clamp; void MOUTH;
