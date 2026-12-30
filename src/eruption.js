@@ -78,9 +78,10 @@ export class Volcano {
   bolt(a, b) { const s = { a: { ...a }, b: { ...b }, t0: this.t, seed: this._rnd() }; this.bolts.push(s); if (this.bolts.length > 4) this.bolts.shift(); this.tell('bolt', s); return s; }
 
   // ---- how deep in it he is
-  plumeAt(P, t0, t1, x0, y0, z0, p) {          // (0 to 1: 1 in its heart)
-    const oldest = this.t - t0, youngest = Math.max(0, this.t - t1); if (oldest <= 0) return 0; const up = p.y - y0; if (up < -40) return 0; const u = clamp(up / P.high, 0, 0.995), age = -P.slow * Math.log(1 - u); if (age > oldest + 3 || age < youngest - 1) return 0;
-    const d = driftOf(P, Math.min(age, 240)), off = Math.hypot(near(p.x - x0) - this.wind.x * d, near(p.z - z0) - this.wind.z * d), w = wideOf(P, age); return smooth(1.05, 0.7, off / w);
+  plumeAt(P, t0, t1, x0, y0, z0, p, life = 240) {          // (0 to 1: 1 in its heart. Its middle is walked along from the vent to its head: it stands up, bends, and lies on the wind)
+    const head = Math.min(life, this.t - t0), last = Math.max(0, this.t - t1); if (head <= last) return 0; const dx = near(p.x - x0), dz = near(p.z - z0), dy = p.y - y0; if (dy < -120 || dy > P.high * 1.9) return 0; const W = this.wind; let k = 0;
+    for (let i = 0; i <= 22; i++) { const u = i / 22, a = last + (head - last) * u * u, d = driftOf(P, a), w = wideOf(P, a), q = Math.hypot(dx - W.x * d, dy - riseOf(P, a), dz - W.z * d) / w; if (q < 1.05) { k = Math.max(k, smooth(1.05, 0.7, q)); if (k >= 1) break; } }
+    return k;
   }
   inside(p) {
     let k = 0; for (const B of this.blows) k = Math.max(k, this.plumeAt(B.P, B.t0, B.stop, B.x, B.y, B.z, p));
