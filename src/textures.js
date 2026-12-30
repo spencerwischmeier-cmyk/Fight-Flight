@@ -316,18 +316,21 @@ void main() { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uTurn, ve
 
 // Cloud-shaped 3D noise, drawn a slice at a time and read back into a volume texture. (Sixteen slices or more stand over each other in one picture, in the order the volume has them, and are read in one go: until round 32 each
 // was read by itself, and each reading makes the script stand still until the chip has caught up, a hundred and sixty times before the title)
-export function makeNoise3D(renderer, size, kind) {
-  const pass = new Pass(NOISE3D_FRAG, { uZ: { value: 0 }, uKind: { value: kind } }), high = Math.min(size, Math.max(1, Math.floor(2048 / size))), bytes = size * size * 4;
+// Its shader is built once for both volumes, and ordered while the sky is still being worked out (round 43: a slow chip stood still for it twice, a third of a second each).
+let noise3d = null;
+export function noiseAhead(renderer) { noise3d ??= new Pass(NOISE3D_FRAG, { uZ: { value: 0 }, uKind: { value: 0 } }); try { renderer.compile(noise3d.scene, noise3d.camera); } catch (e) { /* as it is drawn, then */ } }
+export function makeNoise3D(renderer, size, kind, last = true) {
+  const pass = noise3d ??= new Pass(NOISE3D_FRAG, { uZ: { value: 0 }, uKind: { value: kind } }), high = Math.min(size, Math.max(1, Math.floor(2048 / size))), bytes = size * size * 4;
   const rt = new THREE.WebGLRenderTarget(size, size * high, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat });
   rt.texture.minFilter = rt.texture.magFilter = THREE.NearestFilter;
-  const data = new Uint8Array(size * bytes);
+  const data = new Uint8Array(size * bytes); pass.u.uKind.value = kind;
   for (let z = 0; z < size; z += high) {
     const n = Math.min(high, size - z);
     for (let k = 0; k < n; k++) { pass.u.uZ.value = (z + k + 0.5) / size; rt.viewport.set(0, k * size, size, size); pass.render(renderer, rt); }
     renderer.readRenderTargetPixels(rt, 0, 0, size, size * n, data.subarray(z * bytes, (z + n) * bytes));
   }
   renderer.setRenderTarget(null);
-  rt.dispose(); pass.material.dispose();
+  rt.dispose(); if (last) { pass.material.dispose(); noise3d = null; }
   const tex = new THREE.Data3DTexture(data, size, size, size);
   tex.format = THREE.RGBAFormat; tex.type = THREE.UnsignedByteType;
   tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping;

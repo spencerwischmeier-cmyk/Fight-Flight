@@ -86,7 +86,7 @@ export class World {
     this.noise = noise;
     // (dusk's towers in families: what is drawn, and what cloudAt reads. The tables cov and top stay as they were made: the rainbow's and the night's clouds are cut out of them)
     this.weather.texture.image.data.set(makeSkyClouds(DUSK_CLOUD, this.weather, { data: noise.image.data, N: noise.image.width }).data);
-    const shape = makeNoise3D(renderer, opts.shapeSize ?? 128, 0);
+    const shape = makeNoise3D(renderer, opts.shapeSize ?? 128, 0, false);
     const detail = makeNoise3D(renderer, 32, 1);
     this.shapeData = shape.image.data; this.shapeN = shape.image.width;     // kept for cloudAt() below
     this._n = [0, 0, 0, 0];
