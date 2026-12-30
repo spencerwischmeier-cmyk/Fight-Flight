@@ -122,6 +122,6 @@ export function* build(kit, W) {
     const Q = me.slot; if (Q) { const w = 19.5, h = 15.5, k = Q.k ?? 1, col = Q.sure ? [0.35, 1.9, 0.75] : [0.28, 1.3, 0.62], s = Q.s - (Q.way ?? 1) * 9, K = 0.499 * k; for (const q of [-1, 1]) { put(s, Q.h + q * h, Q.v, -w, ...col, K); put(s, Q.h, Q.v + q * w, -h, ...col, 1 + K); } }
     cg.instanceCount = n; cAt.needsUpdate = cLit.needsUpdate = true;
   });
-  kit.scenery.cave ??= { ahead: (p, f) => hall.inside || wayIn(wrap(p.x - MID), p.y, wrap(p.z - MID), f) !== 0, clear: (x, y, z) => { const u = wrap(x - MID) - LINE1.x0, v = wrap(z - MID) - LINE1.z, h = y - LINE1.y; return u > 0 && u < L && abs(v) < H && h > 0 && h < TOP; }, get inside() { return hall.inside; }, get s() { return hall.s; }, get deep() { return hall.deep; }, bore: hall };
+  kit.scenery.cave ??= { ahead: (p, f) => hall.inside || !!kit.scenery.payroll?.near || wayIn(wrap(p.x - MID), p.y, wrap(p.z - MID), f) !== 0, clear: (x, y, z) => { const u = wrap(x - MID) - LINE1.x0, v = wrap(z - MID) - LINE1.z, h = y - LINE1.y; return u > 0 && u < L && abs(v) < H && h > 0 && h < TOP; }, get inside() { return hall.inside; }, get s() { return hall.s; }, get deep() { return hall.deep; }, bore: hall };
   kit.later(() => { out(); mirror(0); rest(); hall.inside = false; hall.deep = 0; heard.line = 0; }); void hypot;
 }

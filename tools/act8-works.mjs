@@ -1,7 +1,8 @@
 // The stand-in pilots of 72 and 75 (WORKS; tools/act8pilots.mjs calls them)
 import { hall, LINE1, STATIONS } from '../src/areas/charter-line-solid.js';
+import { HOPS } from '../src/areas/charter-plan.js';
 import { LINE75 } from '../src/payroll.js';
-import { LEVEL } from '../src/areas/charter-works-plan.js';
+import { LEVEL, GANTRIES } from '../src/areas/charter-works-plan.js';
 export function pilots(T) {
   const { near, jets, dog, go, hills, strafe, toward, inp, P, M, f, s1, skill, clamp, wrap, MID, pick } = T, by = {}, k = () => skill().stick, G = T.G;
   // the locks, whoever is close; then straight for an end of the hall, through it by the green frame (a slow hand brakes), and round again
@@ -21,10 +22,11 @@ export function pilots(T) {
   };
   // in behind it, and along with it: the nose on the coupling, up again before he's in the wheat; the brake when he's too close (a slow hand is slower on the stick and shoots worse)
   by['loose-change'] = how => {
+    const a0 = q => { const F = f.forward, l = Math.hypot(q.x - P.x, q.y - P.y, q.z - P.z); return Math.acos(Math.min(1, ((q.x - P.x) * F.x + (q.y - P.y) * F.y + (q.z - P.z) * F.z) / l)); };
     const J = M().job, n = M().run.phase, t = J.T; inp.boost = 0; inp.brake = 0; inp.gun = false; if (!t) return; const c = J.c && !J.c.dead ? J.c.e.pos : null, at = (s, side, up) => { const p = LINE75.at(s, side, up, {}); return J.world(p.x, p.z, p.y); };
     if (n === 4) { const p = at(t.cars[1].s + 300, -200, 160); toward(p); return; } const ps = J.ps ?? 0, b = J.behind ?? 9999, up = J.up1 ?? 999;
     if (n === 0 || b > 1000 || Math.abs(J.pv ?? 0) > 420) { const p = at(Math.max(ps + 700, t.tail() - 500), -40, 60); toward(p); hills(26); inp.boost = b > 700 ? 1 : 0; return; }
-    if (b < 60) { toward(at(ps + 600, -60, 55)); inp.brake = 1; return; } if (up < 24) s1.up = true; if (up > 58) s1.up = false; if (s1.up || !c) { toward(at(ps + 420, -14, 66)); return; }
+    const over = GANTRIES.some(g => g.s > ps - 20 && g.s < ps + 330) || HOPS.some(g => g.kind === 'bridge' && g.s > ps - 20 && g.s < ps + 330); if (over) { toward(at(ps + 260, -22, 62)); if (c && a0(c) < 0.03) inp.gun = true; return; } if (b < 60) { toward(at(ps + 600, -60, 55)); inp.brake = 1; return; } if (up < 24) s1.up = true; if (up > 52) s1.up = false; if (s1.up || !c) { toward(at(ps + 420, -24, 60)); return; }
     const a = toward({ x: c.x + (c.x - P.x) * 0, y: c.y, z: c.z }); inp.gun = Math.hypot(a.ex, a.ey) < 0.035 / k() && a.d < 900; pick(J.c.e); inp.brake = b < 110 ? 1 : 0; inp.boost = b > 420 ? 1 : 0; void how;
   };
   for (const id of Object.keys(by)) { const real = by[id], late = []; by[id] = how => { real(how); if (how !== 'thumb') return; late.push([inp.x, inp.y]); const q = late.length > 14 ? late.shift() : [0, 0], t = M().job.t; inp.x = clamp(q[0] + 0.18 * Math.sin(t * 2.1) + 0.10 * Math.sin(t * 5.3), -1, 1); inp.y = clamp(q[1] + 0.12 * Math.sin(t * 1.7 + 1) + 0.08 * Math.sin(t * 4.1), -1, 1); }; }
