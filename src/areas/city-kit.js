@@ -39,8 +39,9 @@ export function shapes(kit) {
   // a round pane standing upright across u (or v with `side`): n petals in these colours
   T.rose = (u, y, v, r, n, cols, what = 0, r0 = 0) => { for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 0.92) / n * TAU, P = (q, R) => [u, y + Math.sin(q) * R, v + Math.cos(q) * R]; T.solid(u + 9, y, v).face([P(a, r0), P(b, r0), P(b, r), P(a, r)], cols[i % cols.length], 0, [[0, 0], [0.3, 0], [2, r], [0, r]], what, SHINES + 0.2); } return T; };
   // hung up: in the city's paint (or `mat`), sorted place by place, plainer from afar
-  T.hang = function* (name, see = 14000, { mat = null, far = [0.7, 1.5, 3, 6], still = true, drop = 0.75 } = {}) {
-    T.pad(); const b = T.B; b.own = T.own; for (const k of ['pos', 'nor', 'tint', 'own']) { b[k] = new Float32Array(b[k]); yield; } T.own = b.own; mat ??= kit.land.u ? cityMaterial(kit) : undefined; const m = T.done(name, see, mat), q = kit.list.at(-1); if (!q || !m) return m; q.still = still; yield;
+  T.hang = function* (name, see = 14000, { mat = null, far = [0.7, 1.5, 3, 6], still = true, drop = 0.75, soot = 0.66 } = {}) {
+    T.pad(); const b = T.B; b.own = T.own; { const t = b.tint, w = b.own; for (let i = 0; i < t.length; i += 4) { const k = w[i + 3]; if (k >= 31 && k < 32 || k >= 37 && k < 38) continue; t[i] *= soot; t[i + 1] *= soot; t[i + 2] *= soot; if (i % 40000 === 39996) yield; } }          // (a wall is not as clean as its color; white ones were paper at noon)
+    for (const k of ['pos', 'nor', 'tint', 'own']) { b[k] = new Float32Array(b[k]); yield; } T.own = b.own; mat ??= kit.land.u ? cityMaterial(kit) : undefined; const m = T.done(name, see, mat), q = kit.list.at(-1); if (!q || !m) return m; q.still = still; yield;
     if (still && q.raw && far) { const { pos, nor, tint, idx } = q.raw; q.raw = null; const list = Array.from(idx), places = yield* tidying(pos, list, 0, list.length, { cell: Math.max(140, Math.min(600, q.r / 8)), nor, tint, rough: far, drop, clear: () => false, glows: c => { const a = tint[c * 4 + 3]; return a > 0.02 && a <= 1; } }); yield; const g = q.shade; g.setIndex(new kit.THREE.BufferAttribute(g.attributes.position.count > 65535 ? new Uint32Array(list) : new Uint16Array(list), 1)); yield; q.sight = new InSight(q.o, places); } return m;
   };
   return T;

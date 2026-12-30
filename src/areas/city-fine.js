@@ -13,7 +13,7 @@ void main() {
   vec2 o = nearest(aFrom.xz); vec3 p = vec3(o.x, aFrom.y, o.y) - cameraPosition, q = p + vec3(aTo.x - aFrom.x, aTo.y - aFrom.y, aTo.z - aFrom.z), at = mix(p, q, position.x), way = normalize(q - p); float dist = length(at), wide = aFrom.w, least = dist * uPixel * 0.62; float w = max(wide, least);
   vec3 s = cross(way, at / dist); s = length(s) < 1e-3 ? vec3(0.0) : normalize(s); vec3 pos = at + s * position.y * w * 1.25; vAcross = position.y; vec3 left = airLeft(uHazeB * airShare(cameraPosition.y, max(at.y + cameraPosition.y, 0.0)) * dist, dist);
   vec3 sun1 = lightOf(at, 0.30 + 0.45 * sqrt(max(0.0, 1.0 - pow(dot(way, uSunDir), 2.0)))); float share = min(1.0, wide / least); share *= smoothstep(aTo.w, aTo.w * 0.55, dist);
-  vCol = vec4(mix(airColor(skyLow(at.xz, 0.004), uAmbSky, dist, uSunDir.y), aHue * sun1, left), share); gl_Position = share < 0.02 ? vec4(0.0, 0.0, 2.0, 1.0) : projectionMatrix * vec4(mat3(viewMatrix) * pos, 1.0);
+  vCol = vec4(mix(airColor(skyLow(at.xz, 0.004), uAmbSky, dist, uSunDir.y), aHue * 0.55 * sun1, left), share); gl_Position = share < 0.02 ? vec4(0.0, 0.0, 2.0, 1.0) : projectionMatrix * vec4(mat3(viewMatrix) * pos, 1.0);
 }`;
 const ROPE_FRAG = /* glsl */`precision highp float; varying vec4 vCol; varying float vAcross; void main() { float a = vCol.a * clamp((1.0 - abs(vAcross)) * 2.6, 0.0, 1.0); if (a < 0.01) discard; gl_FragColor = vec4(vCol.rgb * (0.72 + 0.4 * (1.0 - vAcross * vAcross)) * a, a); }`;
 const LAMP_VERT = /* glsl */`
@@ -23,9 +23,9 @@ ${LIT_GLSL}
 void main() {
   vec3 lamp = vec3(nearest(aAt.xz), aAt.y).xzy - cameraPosition; float dist = length(lamp), left = exp(-uHazeB * airShare(cameraPosition.y, aAt.y) * dist); vAt = position.xy; vSort = aMore.z > -90.0 ? 0.0 : 1.0; vOwn = fract(aAt.x * 0.137 + aAt.z * 0.071); vDist = dist; vec3 p; float bright = aLit.a * left * smoothstep(0.02, 2.5, uLamps) * (aMore.x < -0.5 ? 1.0 : cityLit(mod(aAt.xz, 65536.0) - 32768.0));
   if (aMore.x > 0.0) bright *= smoothstep(0.42, 0.5, fract(uTime / aMore.x + aMore.y));
-  if (vSort > 0.5) { float s = max(aAt.w * 1.5, dist * 0.0024 * (1.0 + 0.5 * aAt.w)); vec3 f = lamp / dist, r = normalize(vec3(-f.z, 0.0, f.x) + 1e-5), u = cross(r, f); p = (lamp + r * position.x * s + u * position.y * s) * (1.0 - min(0.10, 1.5 * aAt.w / dist)); bright *= min(1.0, 300.0 / dist + 0.22); }
-  else { float up = max(cameraPosition.y - aMore.z, 0.3), hang = max(aAt.y - aMore.z, 0.2); vec3 deep = vec3(lamp.x, -up - hang, lamp.z); float far = length(deep), high = max(hang * 0.80 + aAt.w * 0.5, far * 0.004), wide = max(aAt.w * 0.30 + 0.020 * hang, far * 0.0010); vec3 r = normalize(vec3(-lamp.z, 0.0, lamp.x) + 1e-5);
-    vec3 d = deep + r * position.x * wide + vec3(0.0, position.y * high, 0.0); d.y = min(d.y, -0.004 * far); p = d * (up / -d.y) * 0.994; float low = up / far; bright *= 0.70 * smoothstep(0.85, 0.10, low) * min(1.0, 900.0 / far); }
+  if (vSort > 0.5) { float s = max(aAt.w * 1.7, dist * 0.0032 * (0.8 + 0.5 * aAt.w)); vec3 f = lamp / dist, r = normalize(vec3(-f.z, 0.0, f.x) + 1e-5), u = cross(r, f); p = (lamp + r * position.x * s + u * position.y * s) * (1.0 - min(0.10, 1.5 * aAt.w / dist)); bright *= 1.5 * min(1.0, 700.0 / dist + 0.34); }
+  else { float up = max(cameraPosition.y - aMore.z, 0.3), hang = max(aAt.y - aMore.z, 0.2); vec3 deep = vec3(lamp.x, -up - hang, lamp.z); float far = length(deep), high = max(hang * 0.80 + aAt.w * 0.5, far * 0.004), wide = max(aAt.w * 0.45 + 0.035 * hang, far * 0.0016); vec3 r = normalize(vec3(-lamp.z, 0.0, lamp.x) + 1e-5);
+    vec3 d = deep + r * position.x * wide + vec3(0.0, position.y * high, 0.0); d.y = min(d.y, -0.004 * far); p = d * (up / -d.y) * 0.994; float low = up / far; bright *= 0.30 * smoothstep(0.85, 0.10, low) * min(1.0, 900.0 / far); }
   vLit = vec4(aLit.rgb, bright); gl_Position = bright < 0.004 ? vec4(0.0, 0.0, 2.0, 1.0) : projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
 }`;
 const LAMP_FRAG = /* glsl */`
