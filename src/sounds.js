@@ -6556,6 +6556,981 @@ export const VOICE = {
   a80End3: { who: 'awacs', lines: [
     ["It's their front door. Get some sleep. Then we're gonna go knock.", "a80end3-1a"],
   ] },
+  a81Brief1: { who: 'awacs', lines: [
+    ["This is it, Ember One. Their country. The address is at the far end of it.", "a81brief1-1a"],
+  ] },
+  v81Brief2: { who: 'evensong', lines: [
+    ["Three belts of flak around the capital. We called them the Fences. I sent people around.", "v81brief2-1a"],
+  ] },
+  a81Brief3: { who: 'awacs', lines: [
+    ["You're not going around. You're going in by the front door.", "a81brief3-1a"],
+  ] },
+  a81Address: { who: 'awacs', lines: [
+    ["That's the address. The one with the sun on it.", "a81address-1a"],
+  ] },
+  w81Wow: { who: 'wing', lines: [
+    ["It's pretty. Nobody told me it'd be pretty.", "w81wow-1a"],
+  ] },
+  v81Geese: { who: 'evensong', lines: [
+    ["Geese. Give them room. They were here first.", "v81geese-1a"],
+  ] },
+  a81Open: { who: 'awacs', lines: [
+    ["Flak! That's the First Fence waking up. Turn south, and don't fly level!", "a81open-1a"],
+  ] },
+  v81Law: { who: 'evensong', lines: [
+    ["They shoot at the height you had three seconds ago. So don't be there anymore.", "v81law-1a"],
+  ] },
+  w81Flight: { who: 'wing', lines: [
+    ["Up, down, up. My flight instructor would cry.", "w81flight-1a"],
+  ] },
+  v81Low: { who: 'evensong', lines: [
+    ["Or get down on the treetops. Their barrels don't go that low.", "v81low-1a"],
+  ] },
+  a81Snow: { who: 'awacs', lines: [
+    ["I'm losing your display. They're jamming us. You'll have to use your eyes.", "a81snow-1a"],
+  ] },
+  w81Arrow: { who: 'wing', lines: [
+    ["Uh. There's an arrow down there. Somebody mowed that.", "w81arrow-1a"],
+  ] },
+  a81Mowed: { who: 'awacs', lines: [
+    ["Somebody mowed that? Okay. Do what the lawn says.", "a81mowed-1a"],
+  ] },
+  x81Night: { who: 'wing3', lines: [
+    ["That's four hundred meters long. That took somebody all night.", "x81night-1a"],
+  ] },
+  v81Ride: { who: 'evensong', lines: [
+    ["There's a road through the woods. Stay in it, and stay low.", "v81ride-1a"],
+  ] },
+  w81Sheets: { who: 'wing', lines: [
+    ["Bed sheets! Who does laundry in a war?", "w81sheets-1a"],
+  ] },
+  a81Finder: { who: 'awacs', lines: [
+    ["See the towers with the turning beam? Those are the Fence's eyes. Put them out.", "a81finder-1a"],
+  ] },
+  v81Eyes: { who: 'evensong', lines: [
+    ["Two eyes to a stretch. Without them, forty guns are just furniture.", "v81eyes-1a"],
+  ] },
+  a81Blind: { who: 'awacs', lines: [
+    ["That stretch is blind. Keep going, right down the line.", "a81blind-1a"],
+  ] },
+  e81Corn: { who: 'enemy', lines: [
+    ["Fence One, we've got nothing! Where is he? Is he in the corn?", "e81corn-1a"],
+  ] },
+  x81Jets: { who: 'wing3', lines: [
+    ["Fighters from the east. I don't think they like your route.", "x81jets-1a"],
+  ] },
+  a81Last: { who: 'awacs', lines: [
+    ["One more stretch, and the whole First Fence is guessing.", "a81last-1a"],
+  ] },
+  v81Quiet: { who: 'evensong', lines: [
+    ["Listen. I've never heard it quiet here.", "v81quiet-1a"],
+  ] },
+  a81In: { who: 'awacs', lines: [
+    ["First Fence is down, end to end. So who's been doing the gardening?", "a81in-1a"],
+  ] },
+  b81Crops: { who: 'barley', lines: [
+    ["Hey! You the fella about the crops?", "b81crops-1a"],
+  ] },
+  b81Mat: { who: 'barley', lines: [
+    ["We put the mat out for you! That's every sheet in the village!", "b81mat-1a"],
+  ] },
+  b81Barley: { who: 'barley', lines: [
+    ["Name's Barley. I've got a tractor, a radio, and no patience. Wipe your feet!", "b81barley-1a"],
+  ] },
+  a81Win: { who: 'awacs', lines: [
+    ["You're in, Ember One. There's a field for you at Halfpenny. Go land.", "a81win-1a"],
+  ] },
+  a83Brief1: { who: 'awacs', lines: [
+    ["No bombs today, Ember One. You're delivering the mail.", "a83brief1-1a"],
+  ] },
+  v83Brief2: { who: 'evensong', lines: [
+    ["It's one page. I wrote it. Where the money went, and who signed for it.", "v83brief2-1a"],
+  ] },
+  a83Brief3: { who: 'awacs', lines: [
+    ["Four towns and an air base. The wind does half the flying, so watch the ring.", "a83brief3-1a"],
+  ] },
+  b83Hello: { who: 'barley', lines: [
+    ["That's Little Debt! My sister lives there! Don't hit the pond!", "b83hello-1a"],
+  ] },
+  a83Ring: { who: 'awacs', lines: [
+    ["See the ring on the ground? That's where your paper lands. Put it on the town.", "a83ring-1a"],
+  ] },
+  w83Upwind: { who: 'wing', lines: [
+    ["So I let go way over here, and it lands way over there. Got it.", "w83upwind-1a"],
+  ] },
+  v83First: { who: 'evensong', lines: [
+    ["There it goes. Nine years of news, all at once.", "v83first-1a"],
+  ] },
+  b83Read: { who: 'barley', lines: [
+    ["They're running out! They've got their arms up! Martha's reading it out loud!", "b83read-1a"],
+  ] },
+  b83Pond: { who: 'barley', lines: [
+    ["That's the pond! Well, now the ducks know everything!", "b83pond-1a"],
+  ] },
+  a83Again: { who: 'awacs', lines: [
+    ["Missed. You've got spare cans. Go around and try it again.", "a83again-1a"],
+  ] },
+  b83Upper: { who: 'barley', lines: [
+    ["Upper Debt's next! Bigger roofs, smaller brains! I've got cousins there!", "b83upper-1a"],
+  ] },
+  v83Bells: { who: 'evensong', lines: [
+    ["They're ringing the church bell. I haven't heard that one in nine years.", "v83bells-1a"],
+  ] },
+  x83Jets: { who: 'wing3', lines: [
+    ["Two fighters, coming down on you. They'll go for the cans.", "x83jets-1a"],
+  ] },
+  w83Cans: { who: 'wing', lines: [
+    ["They're shooting at paper. It must be really good paper.", "w83cans-1a"],
+  ] },
+  a83Clear: { who: 'awacs', lines: [
+    ["Sky's clear. Back to the mail.", "a83clear-1a"],
+  ] },
+  a83Gust: { who: 'awacs', lines: [
+    ["Wind's turning. All of it. Now everything lands on the other side.", "a83gust-1a"],
+  ] },
+  b83Hat: { who: 'barley', lines: [
+    ["There goes my hat! Wind's gone right around!", "b83hat-1a"],
+  ] },
+  b83Lower: { who: 'barley', lines: [
+    ["Lower Debt! They still owe me a wheelbarrow!", "b83lower-1a"],
+  ] },
+  b83Tuppence: { who: 'barley', lines: [
+    ["That's Tuppence! Three hundred houses and one good bakery! On the square, please!", "b83tuppence-1a"],
+  ] },
+  v83Quiet: { who: 'evensong', lines: [
+    ["It's gone quiet down there. They're all reading.", "v83quiet-1a"],
+  ] },
+  a83Parade: { who: 'awacs', lines: [
+    ["Last can. Parade Field. Let's see if their mechanics can read.", "a83parade-1a"],
+  ] },
+  w83Nuts: { who: 'wing', lines: [
+    ["We're throwing mail at an air base. With flak. Okay.", "w83nuts-1a"],
+  ] },
+  a83Flak: { who: 'awacs', lines: [
+    ["Third Fence is awake. Go up and down, or stay under the barrels.", "a83flak-1a"],
+  ] },
+  e83Pay: { who: 'enemy', lines: [
+    ["Chief? It says here where our pay went. All of it.", "e83pay-1a"],
+  ] },
+  a83Start: { who: 'awacs', lines: [
+    ["They're scrambling. Six jets on the line, and four of them won't start.", "a83start-1a"],
+  ] },
+  v83Mechanics: { who: 'evensong', lines: [
+    ["Mechanics read faster than anybody.", "v83mechanics-1a"],
+  ] },
+  b83Bye: { who: 'barley', lines: [
+    ["Best mail we've had in years! Same time tomorrow?", "b83bye-1a"],
+  ] },
+  a83Win: { who: 'awacs', lines: [
+    ["Four towns and an air base. Nicely delivered, Ember One.", "a83win-1a"],
+  ] },
+  a88Brief1: { who: 'awacs', lines: [
+    ["There's a fight over that city tomorrow. Four hundred thousand people need to be in their cellars.", "a88brief1-1a"],
+  ] },
+  v88Brief2: { who: 'evensong', lines: [
+    ["The Charter locked the bells nine years ago. But you don't need a rope to ring a bell.", "v88brief2-1a"],
+  ] },
+  a88Brief3: { who: 'awacs', lines: [
+    ["Go past each tower close, and faster than sound. The noise does the rest.", "a88brief3-1a"],
+  ] },
+  v88Home: { who: 'evensong', lines: [
+    ["That's my city. I haven't been home in nine years.", "v88home-1a"],
+  ] },
+  a88How: { who: 'awacs', lines: [
+    ["First tower, dead ahead. A hundred yards off the wall, burner all the way in.", "a88how-1a"],
+  ] },
+  v88One: { who: 'evensong', lines: [
+    ["That's the First. My mother set her clock by that one.", "v88one-1a"],
+  ] },
+  a88Turn: { who: 'awacs', lines: [
+    ["Now ease off and turn. They don't go in a row. Follow the mark.", "a88turn-1a"],
+  ] },
+  w88Windows: { who: 'wing', lines: [
+    ["Look at the windows. They're waking up!", "w88windows-1a"],
+  ] },
+  v88Light: { who: 'evensong', lines: [
+    ["Searchlights on the Middle Wall. Stay down by the roofs and they can't see you.", "v88light-1a"],
+  ] },
+  a88Lit: { who: 'awacs', lines: [
+    ["They've got you in the light. Get down, right over the slates.", "a88lit-1a"],
+  ] },
+  e88Who: { who: 'enemy', lines: [
+    ["Who's ringing? Who's got the keys? Nobody's got the keys!", "e88who-1a"],
+  ] },
+  c88Noise: { who: 'comptroller', lines: [
+    ["Hi, Ember One. We're getting noise complaints. We haven't had one in nine years.", "c88noise-1a"],
+  ] },
+  v88Three: { who: 'evensong', lines: [
+    ["Do you hear it? It isn't just bells. It's a tune.", "v88three-1a"],
+  ] },
+  w88Tune: { who: 'wing', lines: [
+    ["Do you know the words, Evensong?", "w88tune-1a"],
+  ] },
+  v88Words: { who: 'evensong', lines: [
+    ["Every one of them. Not today, though.", "v88words-1a"],
+  ] },
+  v88Street: { who: 'evensong', lines: [
+    ["That one's at the end of my street. The house with the crooked chimney.", "v88street-1a"],
+  ] },
+  v88Two: { who: 'evensong', lines: [
+    ["Two left. The Sixth, over the river, and then Big Margaret.", "v88two-1a"],
+  ] },
+  x88Cellar: { who: 'wing3', lines: [
+    ["I can see lamps going down the stairs. Whole streets of them.", "x88cellar-1a"],
+  ] },
+  v88Marg: { who: 'evensong', lines: [
+    ["Big Margaret. Eleven tons. She never got up for the first knock.", "v88marg-1a"],
+  ] },
+  a88Twice: { who: 'awacs', lines: [
+    ["She's swinging! Turn around and go past her again, before she stops.", "a88twice-1a"],
+  ] },
+  a88Stop: { who: 'awacs', lines: [
+    ["She's gone back to sleep. Once more, then turn right around.", "a88stop-1a"],
+  ] },
+  a88Slow: { who: 'awacs', lines: [
+    ["That was close enough. You were too slow. She's only humming.", "a88slow-1a"],
+  ] },
+  a88Wide: { who: 'awacs', lines: [
+    ["Fast enough, but too far out. Shave it closer.", "a88wide-1a"],
+  ] },
+  a88Wrong: { who: 'awacs', lines: [
+    ["Wrong one. That's a sour note. Look for the mark.", "a88wrong-1a"],
+  ] },
+  w88All: { who: 'wing', lines: [
+    ["Who's ringing those? Nobody's ringing those!", "w88all-1a"],
+  ] },
+  v88AllAnswer: { who: 'evensong', lines: [
+    ["All of them. They're doing it by themselves.", "v88allanswer-1a"],
+  ] },
+  v88Win: { who: 'evensong', lines: [
+    ["Look. Empty streets. Good morning, everybody. Now stay down there.", "v88win-1a"],
+  ] },
+  a88Late: { who: 'awacs', lines: [
+    ["Sun's up, and half of them are still in bed. We'll do it again.", "a88late-1a"],
+  ] },
+  a89Brief1: { who: 'awacs', lines: [
+    ["This is it, Ember One. The whole Charter air force, over that city, this afternoon.", "a89brief1-1a"],
+  ] },
+  v89Brief2: { who: 'evensong', lines: [
+    ["Nobody's upstairs down there. You saw to that. So nobody gets hurt today.", "v89brief2-1a"],
+  ] },
+  a89Brief3: { who: 'awacs', lines: [
+    ["It's you and two wingmen. I did make a few calls, though.", "a89brief3-1a"],
+  ] },
+  w89Go: { who: 'wing', lines: [
+    ["There's no end to them. It's wall to wall up here!", "w89go-1a"],
+  ] },
+  a89Many: { who: 'awacs', lines: [
+    ["Don't count them. Take whoever's in front of you, and keep moving.", "a89many-1a"],
+  ] },
+  c89Hello: { who: 'comptroller', lines: [
+    ["Hi, Ember One. Everybody's in the office today. I mean everybody.", "c89hello-1a"],
+  ] },
+  m89Here: { who: 'tamarisk', lines: [
+    ["Tamarisk's here. Sorry we're late. You wouldn't believe the traffic.", "m89here-1a"],
+  ] },
+  a89Past: { who: 'awacs', lines: [
+    ["Fly past them! Whoever you fly past sticks with you and does their thing.", "a89past-1a"],
+  ] },
+  m89With: { who: 'tamarisk', lines: [
+    ["Right behind you, kid. Whoever gets on your tail is ours.", "m89with-1a"],
+  ] },
+  t89Hub: { who: 'dispatch', lines: [
+    ["Dispatch here. I'm running traffic today, hon. Call in one at a time.", "t89hub-1a"],
+  ] },
+  d89Here: { who: 'drover', lines: [
+    ["Drover and Stilt, down on the lake. Come by if something's falling off.", "d89here-1a"],
+  ] },
+  s89Boats: { who: 'stilt', lines: [
+    ["We brought the boats. All of 'em. They wouldn't stay home.", "s89boats-1a"],
+  ] },
+  q89Wow: { who: 'tremor', lines: [
+    ["It's Tremor! I can see all of it! On six instruments!", "q89wow-1a"],
+  ] },
+  b89Crops: { who: 'barley', lines: [
+    ["That's four hundred airplanes over my cabbages, fella!", "b89crops-1a"],
+  ] },
+  h89Ship: { who: 'whistler', lines: [
+    ["Whistler here! There's something in that cloud, and it's big. Here it comes!", "h89ship-1a"],
+  ] },
+  a89Ship1: { who: 'awacs', lines: [
+    ["Gunship. She's nothing but missiles. I know somebody who likes missiles.", "a89ship1-1a"],
+  ] },
+  j89Here: { who: 'jaybird', lines: [
+    ["Did somebody say missiles? Hi, Ember One! Come get me!", "j89here-1a"],
+  ] },
+  j89With: { who: 'jaybird', lines: [
+    ["Okay. Now fly at her and let her shoot. Watch this.", "j89with-1a"],
+  ] },
+  j89Once: { who: 'jaybird', lines: [
+    ["One! Look at them go!", "j89once-1a"],
+  ] },
+  j89Twice: { who: 'jaybird', lines: [
+    ["Twice. That's it. That's all I do.", "j89twice-1a"],
+  ] },
+  w89Own: { who: 'wing', lines: [
+    ["She just got hit by her own missiles. Every one of them.", "w89own-1a"],
+  ] },
+  a89Ship2: { who: 'awacs', lines: [
+    ["Here's the second one. Armor from end to end. Nothing we've got goes in.", "a89ship2-1a"],
+  ] },
+  f89Here: { who: 'fence', lines: [
+    ["Fence Three. I've got four hundred guns and no supper. Show me where she is.", "f89here-1a"],
+  ] },
+  f89How: { who: 'fence', lines: [
+    ["You know the rule. I shoot where you just were. Fly level, right at her height.", "f89how-1a"],
+  ] },
+  f89Fire: { who: 'fence', lines: [
+    ["There she is. Hold that height. Hold it.", "f89fire-1a"],
+  ] },
+  f89Done: { who: 'fence', lines: [
+    ["That's one gunship. Put it on my back pay.", "f89done-1a"],
+  ] },
+  a89Ship3: { who: 'awacs', lines: [
+    ["Last one, and she's all guns. Don't go in there by yourself.", "a89ship3-1a"],
+  ] },
+  r89Here: { who: 'rime', lines: [
+    ["Rime. Clinker's with me. We used to fly for her.", "r89here-1a"],
+  ] },
+  k89Here: { who: 'clinker', lines: [
+    ["Six engines, and she turns like a cow. Come pick us up.", "k89here-1a"],
+  ] },
+  r89With: { who: 'rime', lines: [
+    ["Her guns are on us now. Go.", "r89with-1a"],
+  ] },
+  a89Done3: { who: 'awacs', lines: [
+    ["That's all three! Look at that, half of them are going home!", "a89done3-1a"],
+  ] },
+  c89Door: { who: 'comptroller', lines: [
+    ["That's disappointing. We'll just keep the gate closed, then.", "c89door-1a"],
+  ] },
+  n89Time: { who: 'boxnine', lines: [
+    ["Box Nine here. Ember One, what time is it?", "n89time-1a"],
+  ] },
+  a89Time: { who: 'awacs', lines: [
+    ["Ten past four, Box Nine.", "a89time-1a"],
+  ] },
+  n89OnTime: { who: 'boxnine', lines: [
+    ["Then I'm on time. Keep them off my track, please. There's nobody aboard.", "n89ontime-1a"],
+  ] },
+  e89Train: { who: 'enemy', lines: [
+    ["There's a train! There's a train coming at the gate!", "e89train-1a"],
+  ] },
+  v89Open: { who: 'evensong', lines: [
+    ["It's open. Nine years, and all it took was a train.", "v89open-1a"],
+  ] },
+  a89Win: { who: 'awacs', lines: [
+    ["Look around, Ember One. That's everybody. Get some sleep. One more tomorrow.", "a89win-1a"],
+  ] },
+  a82Brief1: { who: 'awacs', lines: [
+    ["That's Overtime. Everything they've ever shot at you was built in there.", "a82brief1-1a"],
+  ] },
+  b82Brief2: { who: 'barley', lines: [
+    ["My sister's girl works there. Thirty hours straight! Doors are locked. Locked!", "b82brief2-1a"],
+  ] },
+  v82Brief3: { who: 'evensong', lines: [
+    ["The Line runs by itself. Somebody has to fly in and stop its clock.", "v82brief3-1a"],
+  ] },
+  b82Go: { who: 'barley', lines: [
+    ["Four gates, son. Big padlock on each. You ever shot a padlock?", "b82go-1a"],
+  ] },
+  w82Smoke: { who: 'wing', lines: [
+    ["Smells like my uncle's garage down here.", "w82smoke-1a"],
+  ] },
+  a82First: { who: 'awacs', lines: [
+    ["New fighter just rolled off the Line. Still got plastic on the seat.", "a82first-1a"],
+  ] },
+  c82Hello: { who: 'comptroller', lines: [
+    ["Hi, Ember One. Quick note: you're blocking a loading zone.", "c82hello-1a"],
+  ] },
+  c82Lunch: { who: 'comptroller', lines: [
+    ["Those gates are locked for safety. The form's very clear about that.", "c82lunch-1a"],
+  ] },
+  b82Gate1: { who: 'barley', lines: [
+    ["That's one open! Look at 'em run! Straight for the pub!", "b82gate1-1a"],
+  ] },
+  w82Gate2: { who: 'wing', lines: [
+    ["Two open. I've never seen people leave work that fast.", "w82gate2-1a"],
+  ] },
+  b82Gate3: { who: 'barley', lines: [
+    ["Three! Tell 'em the first round's on Barley!", "b82gate3-1a"],
+  ] },
+  v82Gate4: { who: 'evensong', lines: [
+    ["That's everyone. Nobody's left in there now. Just the machines.", "v82gate4-1a"],
+  ] },
+  w82Another: { who: 'wing', lines: [
+    ["Another one. They don't even wait for the paint to dry.", "w82another-1a"],
+  ] },
+  v82Runs: { who: 'evensong', lines: [
+    ["Listen. It's still running. It only stops for the master clock.", "v82runs-1a"],
+  ] },
+  a82Frame: { who: 'awacs', lines: [
+    ["The green frame's your way through. Under the hammer, or over it.", "a82frame-1a"],
+  ] },
+  w82Crazy: { who: 'wing', lines: [
+    ["You're really going in there. Okay. I'll watch the outside.", "w82crazy-1a"],
+  ] },
+  b82In: { who: 'barley', lines: [
+    ["He's inside! He flew into the building! I gotta sit down.", "b82in-1a"],
+  ] },
+  w82Got1: { who: 'wing', lines: [
+    ["Clock's down! Keep going, get out the other end!", "w82got1-1a"],
+  ] },
+  w82Ouch: { who: 'wing', lines: [
+    ["That was a hammer! Slow down, use your brakes!", "w82ouch-1a"],
+  ] },
+  a82Again: { who: 'awacs', lines: [
+    ["It's still ticking. Come around and go through again.", "a82again-1a"],
+  ] },
+  v82Spare: { who: 'evensong', lines: [
+    ["It hasn't stopped. There's a spare clock, back at the other end.", "v82spare-1a"],
+  ] },
+  c82Spare: { who: 'comptroller', lines: [
+    ["We always keep a spare. That's just good planning.", "c82spare-1a"],
+  ] },
+  a82Dark: { who: 'awacs', lines: [
+    ["They've lost the lights. Go by the green frame, and the beat.", "a82dark-1a"],
+  ] },
+  w82Got2: { who: 'wing', lines: [
+    ["That's the last one. It's stopping. Everything's stopping.", "w82got2-1a"],
+  ] },
+  v82Quiet: { who: 'evensong', lines: [
+    ["Hear that? That's nine years of overtime, stopping.", "v82quiet-1a"],
+  ] },
+  b82Radio: { who: 'barley', lines: [
+    ["Somebody turned a radio on. Well, would you listen to that.", "b82radio-1a"],
+  ] },
+  c82Out: { who: 'comptroller', lines: [
+    ["I'll need a reason for the stoppage. There's a box for it.", "c82out-1a"],
+  ] },
+  a82Win: { who: 'awacs', lines: [
+    ["Shift's over, Ember One. Clock out and come home.", "a82win-1a"],
+  ] },
+  a85Brief1: { who: 'awacs', lines: [
+    ["The Payroll's leaving tonight. Thirty cars, and everything nine years took.", "a85brief1-1a"],
+  ] },
+  v85Brief2: { who: 'evensong', lines: [
+    ["The great seal's in the car behind the engine. No seal, no signature.", "v85brief2-1a"],
+  ] },
+  b85Brief3: { who: 'barley', lines: [
+    ["Shoot the couplings, son! From the back! We'll bring buckets!", "b85brief3-1a"],
+  ] },
+  a85Go: { who: 'awacs', lines: [
+    ["There it goes. Two hundred fifty miles an hour, dead straight.", "a85go-1a"],
+  ] },
+  w85Low: { who: 'wing', lines: [
+    ["Get in behind it, nice and low. It'll pull you right along.", "w85low-1a"],
+  ] },
+  w85Glow: { who: 'wing', lines: [
+    ["See the one that's glowing? That's the coupling. Guns.", "w85glow-1a"],
+  ] },
+  b85One: { who: 'barley', lines: [
+    ["There's some loose! It's raining money, Edna!", "b85one-1a"],
+  ] },
+  w85Two: { who: 'wing', lines: [
+    ["It's all over the field. I've never shot money before.", "w85two-1a"],
+  ] },
+  v85Nine: { who: 'evensong', lines: [
+    ["That's nine years of everybody's wages, lying in the grass.", "v85nine-1a"],
+  ] },
+  a85Gun: { who: 'awacs', lines: [
+    ["Gun car on that one. It turns slowly, so switch sides.", "a85gun-1a"],
+  ] },
+  c85Hello: { who: 'comptroller', lines: [
+    ["Ember One, that's company property you're dropping.", "c85hello-1a"],
+  ] },
+  c85Count: { who: 'comptroller', lines: [
+    ["I'm going to need every one of those coins back.", "c85count-1a"],
+  ] },
+  b85Buckets: { who: 'barley', lines: [
+    ["Little Debt's out with buckets! Upper Debt brought a wheelbarrow!", "b85buckets-1a"],
+  ] },
+  a85Bridge: { who: 'awacs', lines: [
+    ["Bridge ahead. Hop it.", "a85bridge-1a"],
+  ] },
+  a85Cut: { who: 'awacs', lines: [
+    ["Cutting ahead. There's no room beside it, so stay above.", "a85cut-1a"],
+  ] },
+  a85Jets: { who: 'awacs', lines: [
+    ["Two fighters down the line, coming right at you.", "a85jets-1a"],
+  ] },
+  a85Jets2: { who: 'awacs', lines: [
+    ["Two more. Don't let 'em pull you off the train.", "a85jets2-1a"],
+  ] },
+  w85Half: { who: 'wing', lines: [
+    ["Half of it's gone. Look behind you. That's a gold road.", "w85half-1a"],
+  ] },
+  a85Slot: { who: 'awacs', lines: [
+    ["The Slot's five miles out. After that it's inside a hill.", "a85slot-1a"],
+  ] },
+  v85Seal: { who: 'evensong', lines: [
+    ["Only the seal's car left. Last coupling, Ember One.", "v85seal-1a"],
+  ] },
+  a85Hurry: { who: 'awacs', lines: [
+    ["Two miles to the Slot. Now would be good.", "a85hurry-1a"],
+  ] },
+  a85Front: { who: 'awacs', lines: [
+    ["You're out in front of it. Brake, and let it come back.", "a85front-1a"],
+  ] },
+  w85SealOff: { who: 'wing', lines: [
+    ["That's it! It's off! It's rolling out!", "w85sealoff-1a"],
+  ] },
+  b85Catch: { who: 'barley', lines: [
+    ["I got it! I got it! Okay, it's got me. It's fine.", "b85catch-1a"],
+  ] },
+  c85Out: { who: 'comptroller', lines: [
+    ["That seal's an antique. Please be careful with it.", "c85out-1a"],
+  ] },
+  v85Look: { who: 'evensong', lines: [
+    ["I used to stamp things with that. It's heavier than it looks.", "v85look-1a"],
+  ] },
+  a85Win: { who: 'awacs', lines: [
+    ["Train's empty. Come on home, and check your pockets.", "a85win-1a"],
+  ] },
+  a86Brief1: { who: 'awacs', lines: [
+    ["The Comptroller went through her files. Five old friends want a word with you.", "a86brief1-1a"],
+  ] },
+  v86Brief2: { who: 'evensong', lines: [
+    ["She's paying them double. I don't think any of them came for the money.", "v86brief2-1a"],
+  ] },
+  b86Brief3: { who: 'barley', lines: [
+    ["Moon's up, mist's down. Prettiest night all year. Try not to break it.", "b86brief3-1a"],
+  ] },
+  a86Go: { who: 'awacs', lines: [
+    ["Five of them, one at a time. They're being very polite about it.", "a86go-1a"],
+  ] },
+  c86File: { who: 'comptroller', lines: [
+    ["I looked you up, Ember One. You leave a lot of loose ends. Here they are.", "c86file-1a"],
+  ] },
+  g86In: { who: 'magpie', lines: [
+    ["Zero seven! Still flying? I've still got that gap next to my canopy.", "g86in-1a"],
+  ] },
+  g86Run: { who: 'magpie', lines: [
+    ["Ha! Had to try. Bye!", "g86run-1a"],
+  ] },
+  a86Magpie: { who: 'awacs', lines: [
+    ["He always shoots early, then he runs. When he runs, go get him.", "a86magpie-1a"],
+  ] },
+  g86Down: { who: 'magpie', lines: [
+    ["That's two jets you owe me! Getting out!", "g86down-1a"],
+  ] },
+  y86In: { who: 'wren', lines: [
+    ["No walls tonight, Ember One. That's all right. I brought mist.", "y86in-1a"],
+  ] },
+  a86Wren: { who: 'awacs', lines: [
+    ["Nothing locks in that mist. Wait till she comes up, or go down with the gun.", "a86wren-1a"],
+  ] },
+  y86Hide: { who: 'wren', lines: [
+    ["You can't lock what you can't see.", "y86hide-1a"],
+  ] },
+  y86Down: { who: 'wren', lines: [
+    ["Nicely flown. I think I'll go sit in a field for a while.", "y86down-1a"],
+  ] },
+  l86In: { who: 'lamplighter', lines: [
+    ["I left the lamp on for you. Take your time. I always do.", "l86in-1a"],
+  ] },
+  a86Lamp: { who: 'awacs', lines: [
+    ["He's slow, and he turns inside everybody. Don't turn with him. Go past, come back.", "a86lamp-1a"],
+  ] },
+  l86Down: { who: 'lamplighter', lines: [
+    ["Well. That was worth staying up for. Good night, Ember One.", "l86down-1a"],
+  ] },
+  w86Easy: { who: 'wing', lines: [
+    ["Three down. You okay, One? You went real quiet.", "w86easy-1a"],
+  ] },
+  r86In: { who: 'rime', lines: [
+    ["You remember me. White jet. I was the quiet one.", "r86in-1a"],
+  ] },
+  k86In: { who: 'clinker', lines: [
+    ["And I was the loud one! There used to be three of us. They got jobs.", "k86in-1a"],
+  ] },
+  a86Two: { who: 'awacs', lines: [
+    ["Rime climbs and drops on you. Clinker never quits turning left. Both at once.", "a86two-1a"],
+  ] },
+  r86Up: { who: 'rime', lines: [
+    ["Up here the moon's behind me. Try it.", "r86up-1a"],
+  ] },
+  k86Turn: { who: 'clinker', lines: [
+    ["Round and round! I never get dizzy. Do you get dizzy?", "k86turn-1a"],
+  ] },
+  r86Stop: { who: 'rime', lines: [
+    ["That's enough. I'm done.", "r86stop-1a"],
+  ] },
+  k86Stop: { who: 'clinker', lines: [
+    ["Okay, okay! I give. Whew.", "k86stop-1a"],
+  ] },
+  a86Stop: { who: 'awacs', lines: [
+    ["They've both stopped. Leave your guns alone and look left and right.", "a86stop-1a"],
+  ] },
+  k86Why: { who: 'clinker', lines: [
+    ["Hey, Ember One. What are they paying you?", "k86why-1a"],
+  ] },
+  w86Same: { who: 'wing', lines: [
+    ["Same as you, buddy. Nothing.", "w86same-1a"],
+  ] },
+  k86Nothing: { who: 'clinker', lines: [
+    ["...Huh. Nine years. I never did the math.", "k86nothing-1a"],
+  ] },
+  r86City: { who: 'rime', lines: [
+    ["You can see the whole city from up here. There are people in it.", "r86city-1a"],
+  ] },
+  k86Later: { who: 'clinker', lines: [
+    ["Save us a spot up there. We'll be late. We're always late.", "k86later-1a"],
+  ] },
+  v86Count: { who: 'evensong', lines: [
+    ["She sent five of them to collect. I don't think that's in her column.", "v86count-1a"],
+  ] },
+  a86Win: { who: 'awacs', lines: [
+    ["That's the whole class, Ember One. Come on home.", "a86win-1a"],
+  ] },
+  a90Brief1: { who: 'awacs', lines: [
+    ["That's the Plinth. Four gun towers, one front door, and she's home.", "a90brief1-1a"],
+  ] },
+  v90Brief2: { who: 'evensong', lines: [
+    ["I worked under that square for nine years. I never saw the plans.", "v90brief2-1a"],
+  ] },
+  b90Brief3: { who: 'barley', lines: [
+    ["City's empty. Everybody's down in the cellars. So go on, knock.", "b90brief3-1a"],
+  ] },
+  a90Go: { who: 'awacs', lines: [
+    ["Every light in that place is on. Go say hello, Ember One.", "a90go-1a"],
+  ] },
+  c90Hi: { who: 'comptroller', lines: [
+    ["Good evening, Ember One. You're just in time. We close at six.", "c90hi-1a"],
+  ] },
+  b90Lamps: { who: 'barley', lines: [
+    ["See all them lamps out there? That's us. We ain't going anywhere.", "b90lamps-1a"],
+  ] },
+  f90Empty: { who: 'fence', lines: [
+    ["Fence Three. Nobody's left in those streets. I checked twice.", "f90empty-1a"],
+  ] },
+  w90Two: { who: 'wing', lines: [
+    ["Two's here. I brought missiles and some very bad feelings.", "w90two-1a"],
+  ] },
+  c90Cost: { who: 'comptroller', lines: [
+    ["Do you know what one jet costs? I do. To the penny.", "c90cost-1a"],
+  ] },
+  a90Jets: { who: 'awacs', lines: [
+    ["Her last two pilots, coming in from the southwest.", "a90jets-1a"],
+  ] },
+  v90Pipes: { who: 'evensong', lines: [
+    ["I used to hear it at night, under the floor. I thought it was the pipes.", "v90pipes-1a"],
+  ] },
+  d90Hill: { who: 'drover', lines: [
+    ["I've lived beside hills all my life. They mostly stay put.", "d90hill-1a"],
+  ] },
+  c90Penny: { who: 'comptroller', lines: [
+    ["Eleven cities, and I'm still off by one. It's always one.", "c90penny-1a"],
+  ] },
+  a90Gun: { who: 'awacs', lines: [
+    ["One gun's still on you. Don't shoot. Just... don't.", "a90gun-1a"],
+  ] },
+  a90Had: { who: 'awacs', lines: [
+    ["You didn't have to do that.", "a90had-1a"],
+  ] },
+  c90Never: { who: 'comptroller', lines: [
+    ["I never got to the end of it. ...The counting, I mean.", "c90never-1a"],
+  ] },
+  v90Knew: { who: 'evensong', lines: [
+    ["She's just sitting there. She looks like my aunt.", "v90knew-1a"],
+  ] },
+  f90Paid: { who: 'fence', lines: [
+    ["Fence Three, all guns down. Did anybody hear anything about August?", "f90paid-1a"],
+  ] },
+  b90Quiet: { who: 'barley', lines: [
+    ["Listen to that. Nine years, and it's quit ticking.", "b90quiet-1a"],
+  ] },
+  a90Win: { who: 'awacs', lines: [
+    ["That was the last one, Ember One. Come on home.", "a90win-1a"],
+  ] },
+  v90End1: { who: 'evensong', lines: [
+    ["Nine years. I went by my old house this morning. Somebody's painted the door.", "v90end1-1a"],
+  ] },
+  b90End2: { who: 'barley', lines: [
+    ["You left tire marks in my field, fella! I'm keeping 'em!", "b90end2-1a"],
+  ] },
+  a90End3: { who: 'awacs', lines: [
+    ["No more fronts, Ember One. Nothing on the board at all. Go outside.", "a90end3-1a"],
+  ] },
+  ctSalvo: { who: 'awacs', lines: [
+    ["All four towers are coming around on you! Get out of that line!", "ctsalvo-1a"],
+  ] },
+  ctTotal: { who: 'awacs', lines: [
+    ["It stopped. That's a countdown! Climb, or get behind a leg!", "cttotal-1a"],
+  ] },
+  ctHit1: { who: 'comptroller', lines: [
+    ["There. That one goes under losses.", "cthit1-1a"],
+  ] },
+  ctMiss1: { who: 'comptroller', lines: [
+    ["Hm. I had that down as a hit.", "ctmiss1-1a"],
+  ] },
+  ctHit2: { who: 'comptroller', lines: [
+    ["And that's the subtotal.", "cthit2-1a"],
+  ] },
+  ctMiss2: { who: 'comptroller', lines: [
+    ["You never do add up, Ember One.", "ctmiss2-1a"],
+  ] },
+  ctTower1: { who: 'wing', lines: [
+    ["One tower down! Three to go!", "cttower1-1a"],
+  ] },
+  ctTower3: { who: 'awacs', lines: [
+    ["One gun tower left. Finish it.", "cttower3-1a"],
+  ] },
+  ctStands0: { who: 'wing', lines: [
+    ["Its windows are going out. Left to right. Like somebody's reading it.", "ctstands0-1a"],
+  ] },
+  ctStands1: { who: 'awacs', lines: [
+    ["Ember One... it's getting up. The whole thing's getting up.", "ctstands1-1a"],
+  ] },
+  ctFile: { who: 'comptroller', lines: [
+    ["I've kept your file since day one, Ember One. Every flight. Every crash.", "ctfile-1a"],
+  ] },
+  ctCareful: { who: 'comptroller', lines: [
+    ["Careful, please. Those houses are assets.", "ctcareful-1a"],
+  ] },
+  ctKnee1: { who: 'awacs', lines: [
+    ["That knee's gone! It's limping. Keep going!", "ctknee1-1a"],
+  ] },
+  ctKnee3: { who: 'wing', lines: [
+    ["That's three! How is it still walking?", "ctknee3-1a"],
+  ] },
+  ctKnee5: { who: 'awacs', lines: [
+    ["One good knee left. Hit it while that leg's up.", "ctknee5-1a"],
+  ] },
+  ctLimps: { who: 'awacs', lines: [
+    ["It's done for. Let it get out of town first.", "ctlimps-1a"],
+  ] },
+  ctKneels: { who: 'awacs', lines: [
+    ["It's going down! Get clear of it!", "ctkneels-1a"],
+  ] },
+  ctBooks: { who: 'comptroller', lines: [
+    ["Fine. Come on in. Check my books. You'll find they balance.", "ctbooks-1a"],
+  ] },
+  ctInside: { who: 'evensong', lines: [
+    ["You're inside. Straight on, Ember One. Watch the beads, they keep time.", "ctinside-1a"],
+  ] },
+  ctPin1: { who: 'evensong', lines: [
+    ["That's one pin. Come around again. Take your time.", "ctpin1-1a"],
+  ] },
+  ctPin2: { who: 'evensong', lines: [
+    ["One left. That's all that's holding any of this up.", "ctpin2-1a"],
+  ] },
+  ctFalls: { who: 'comptroller', lines: [
+    ["No, wait. Wait, I'm not finished.", "ctfalls-1a"],
+  ] },
+  a84Brief1: { who: 'awacs', lines: [
+    ["We need a look at the Flats. Nobody lives there. There's nothing to hide behind, either.", "a84brief1-1a"],
+  ] },
+  v84Brief2: { who: 'evensong', lines: [
+    ["The Comptroller counted your aircraft this morning. One. She's sending twelve. She likes to be sure.", "v84brief2-1a"],
+  ] },
+  b84Brief3: { who: 'barley', lines: [
+    ["Son, the sky's the wrong color out there! Cows won't go out! Well, one did!", "b84brief3-1a"],
+  ] },
+  a84Twelve: { who: 'awacs', lines: [
+    ["Twelve of them, dead ahead. That's too many. Do not stop and fight.", "a84twelve-1a"],
+  ] },
+  w84What: { who: 'wing', lines: [
+    ["Uh. What is that? What's the sky doing?", "w84what-1a"],
+  ] },
+  b84Weather: { who: 'barley', lines: [
+    ["That's not weather, son! That's a TORNADO! Get over there!", "b84weather-1a"],
+  ] },
+  x84Close: { who: 'wing3', lines: [
+    ["He's right. Nobody sane follows you in there. A few hundred meters off, no closer.", "x84close-1a"],
+  ] },
+  b84Left: { who: 'barley', lines: [
+    ["Keep it on your LEFT! It turns that way! It'll sling you like a rock!", "b84left-1a"],
+  ] },
+  x84Sling: { who: 'wing3', lines: [
+    ["Look at your speed! It's slinging you! Stay with it!", "x84sling-1a"],
+  ] },
+  v84Missile: { who: 'evensong', lines: [
+    ["Their missiles are losing you. They don't know which way is up near that thing.", "v84missile-1a"],
+  ] },
+  e84Taken: { who: 'enemy', lines: [
+    ["It's got me! It's got my wing! It's got my...", "e84taken-1a"],
+  ] },
+  w84Gone: { who: 'wing', lines: [
+    ["It just ate his airplane! ...There's his chute. He's okay. Wow.", "w84gone-1a"],
+  ] },
+  b84Cow: { who: 'barley', lines: [
+    ["You see a cow in there? Black spots? That's Doris!", "b84cow-1a"],
+  ] },
+  b84Bill: { who: 'barley', lines: [
+    ["Ha! I oughta send that thing a thank-you card!", "b84bill-1a"],
+  ] },
+  w84Thrown: { who: 'wing', lines: [
+    ["You okay? One! It spat you out!", "w84thrown-1a"],
+  ] },
+  b84Two: { who: 'barley', lines: [
+    ["Aw, no. It's two of them now! And that one's headed for my barn!", "b84two-1a"],
+  ] },
+  v84Stove: { who: 'evensong', lines: [
+    ["It lives on heat. That's the Charter's five burners, flaring leftover fuel day and night.", "v84stove-1a"],
+  ] },
+  b84Barn: { who: 'barley', lines: [
+    ["Barn's empty! But I just PAINTED it! Go put that stove out!", "b84barn-1a"],
+  ] },
+  b84One: { who: 'barley', lines: [
+    ["That's one! It felt that! Keep going!", "b84one-1a"],
+  ] },
+  v84Thin: { who: 'evensong', lines: [
+    ["It's getting thinner. Two more.", "v84thin-1a"],
+  ] },
+  b84Hurry: { who: 'barley', lines: [
+    ["Any time now, son! It's crossing my fence!", "b84hurry-1a"],
+  ] },
+  b84Barn2: { who: 'barley', lines: [
+    ["...There goes the barn. That was forty gallons of red.", "b84barn2-1a"],
+  ] },
+  b84Starve: { who: 'barley', lines: [
+    ["Look at that. It's starving. Skinny as my brother-in-law.", "b84starve-1a"],
+  ] },
+  b84Fine: { who: 'barley', lines: [
+    ["Hey! The cow's in the pond! She's fine! She's FINE!", "b84fine-1a"],
+  ] },
+  a84Win: { who: 'awacs', lines: [
+    ["Hardly anybody left up there. The cow is fine. I repeat: the cow is fine.", "a84win-1a"],
+  ] },
+  a87Brief1: { who: 'awacs', lines: [
+    ["Third Fence. Four hundred guns, and the lady who runs them wants one good reason.", "a87brief1-1a"],
+  ] },
+  v87Brief2: { who: 'evensong', lines: [
+    ["I read her mail. Nobody's paid her since August. She's done with them. Can't say it.", "v87brief2-1a"],
+  ] },
+  f87Brief3: { who: 'fence', lines: [
+    ["Slow, level, wheels down, lights on. Right through the middle. Touch that trigger, I'll know.", "f87brief3-1a"],
+  ] },
+  f87Slow: { who: 'fence', lines: [
+    ["That's him? Huh. Okay. Nice and slow, pal. Keep it coming.", "f87slow-1a"],
+  ] },
+  a87Hands: { who: 'awacs', lines: [
+    ["Hands off that trigger, Ember One. Don't even look at it.", "a87hands-1a"],
+  ] },
+  f87One: { who: 'fence', lines: [
+    ["That's one mile. Everybody's looking at you. Don't make it weird.", "f87one-1a"],
+  ] },
+  f87Walter: { who: 'fence', lines: [
+    ["WHO WAS THAT?! ...That was Walter. Walter's sorry.", "f87walter-1a"],
+  ] },
+  f87Two: { who: 'fence', lines: [
+    ["Two miles. Still here. Huh.", "f87two-1a"],
+  ] },
+  w87Shot: { who: 'wing', lines: [
+    ["They're shooting at you! One! Those aren't hers, they're the Comptroller's!", "w87shot-1a"],
+  ] },
+  c87Hi: { who: 'comptroller', lines: [
+    ["Hi, Ember One. Feel free to shoot back. Nobody would blame you.", "c87hi-1a"],
+  ] },
+  f87Three: { who: 'fence', lines: [
+    ["Three. Don't you do it. Don't you do it.", "f87three-1a"],
+  ] },
+  e87Come: { who: 'enemy', lines: [
+    ["Come on, hero. I'm right here. Take the shot!", "e87come-1a"],
+  ] },
+  f87Four: { who: 'fence', lines: [
+    ["Four. Okay. Okay, okay, okay.", "f87four-1a"],
+  ] },
+  c87Order: { who: 'comptroller', lines: [
+    ["Fence Three, please shoot him now. Per my last message.", "c87order-1a"],
+  ] },
+  f87August: { who: 'fence', lines: [
+    ["Yeah? Per MY last message: where's my money for September?", "f87august-1a"],
+  ] },
+  f87Five: { who: 'fence', lines: [
+    ["Five. ...He did it. Son of a gun, he really did it.", "f87five-1a"],
+  ] },
+  f87Fast: { who: 'fence', lines: [
+    ["Too fast! Slow it down, or I swear.", "f87fast-1a"],
+  ] },
+  f87High: { who: 'fence', lines: [
+    ["Keep it level. Like you're carrying soup.", "f87high-1a"],
+  ] },
+  f87Away: { who: 'fence', lines: [
+    ["Hey. Hey! Where are you going? Straight on!", "f87away-1a"],
+  ] },
+  f87Trig: { who: 'fence', lines: [
+    ["He fired! HOLD it! Everybody hold it. ...Last chance, pal.", "f87trig-1a"],
+  ] },
+  f87Lost: { who: 'fence', lines: [
+    ["That's it. I tried. Open up.", "f87lost-1a"],
+  ] },
+  f87Up: { who: 'fence', lines: [
+    ["All guns: barrels up. Now turn around. No, Walter. The OTHER way around.", "f87up-1a"],
+  ] },
+  f87Bomb: { who: 'fence', lines: [
+    ["Bombers, coming for my guns! Get level with them. We shoot at whatever height you fly.", "f87bomb-1a"],
+  ] },
+  a87Same: { who: 'awacs', lines: [
+    ["You're the rangefinder now, Ember One. Match their height, right over the guns.", "a87same-1a"],
+  ] },
+  f87Black: { who: 'fence', lines: [
+    ["Ha! Look at that! Three seconds late and right on time!", "f87black-1a"],
+  ] },
+  f87Other: { who: 'fence', lines: [
+    ["Next bunch is at a different height. Take my guns with you.", "f87other-1a"],
+  ] },
+  f87Coffee: { who: 'fence', lines: [
+    ["That was my coffee machine! Oh, now it's personal.", "f87coffee-1a"],
+  ] },
+  v87Guard: { who: 'evensong', lines: [
+    ["That's her own guard. They'll follow you anywhere. So go somewhere bad.", "v87guard-1a"],
+  ] },
+  f87Follow: { who: 'fence', lines: [
+    ["Drag them up and down through my flak! Just don't park in it!", "f87follow-1a"],
+  ] },
+  f87Mine: { who: 'fence', lines: [
+    ["That's MY flak you're sitting in! Move!", "f87mine-1a"],
+  ] },
+  w87Flak: { who: 'wing', lines: [
+    ["They're flying right into it! They think it's on their side!", "w87flak-1a"],
+  ] },
+  c87File: { who: 'comptroller', lines: [
+    ["Fence Three, I'm going to have to put this in your file.", "c87file-1a"],
+  ] },
+  f87File: { who: 'fence', lines: [
+    ["Put it next to August.", "f87file-1a"],
+  ] },
+  e87Ours: { who: 'enemy', lines: [
+    ["That's our own flak! Why is that our own flak?!", "e87ours-1a"],
+  ] },
+  a87Win: { who: 'awacs', lines: [
+    ["Four hundred guns, and not one of them's looking at you anymore. Nice breathing, Ember One.", "a87win-1a"],
+  ] },
+  a91Witness: { who: 'awacs', lines: [
+    ["They've all signed. There's one line left. It says witness. That's you.", "a91witness-1a"],
+  ] },
+  b91Handwriting: { who: 'barley', lines: [
+    ["Use your good handwriting!", "b91handwriting-1a"],
+  ] },
+  v91Night1: { who: 'evensong', lines: [
+    ["This is Evensong, on every frequency. Theirs, ours, and the farmers'.", "v91night1-1a"],
+  ] },
+  v91Night2: { who: 'evensong', lines: [
+    ["It's over. Whatever you're holding, you can put it down now.", "v91night2-1a"],
+  ] },
+  v91Night3: { who: 'evensong', lines: [
+    ["For nine years I told every one of you: turn for home, I'll find you one.", "v91night3-1a"],
+  ] },
+  v91Night4: { who: 'evensong', lines: [
+    ["I never had one. I said it because you needed somewhere to turn.", "v91night4-1a"],
+  ] },
+  v91Night5: { who: 'evensong', lines: [
+    ["Tonight there is one. There's one for everybody. I checked the list twice.", "v91night5-1a"],
+  ] },
+  v91Night6: { who: 'evensong', lines: [
+    ["The lamps are on, the runways are open, and nobody's asking whose side you were on.", "v91night6-1a"],
+  ] },
+  v91Night7: { who: 'evensong', lines: [
+    ["So turn for home. Fly slow. Mind the geese.", "v91night7-1a"],
+  ] },
+  v91Night8: { who: 'evensong', lines: [
+    ["I'll stay up until the last of you is down.", "v91night8-1a"],
+  ] },
+  v91Night9: { who: 'evensong', lines: [
+    ["Good night, Ember One. Good night, everybody. Evensong, signing off.", "v91night9-1a"],
+  ] },
 };
 
 // music, in audio/music/: each track and the level that evens out its loudness. title and fight are the title
