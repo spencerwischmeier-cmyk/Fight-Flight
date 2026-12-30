@@ -97,7 +97,7 @@ export class Countinghouse extends Fortress {
   shift(v) { super.shift(v); this.base.add(v); this.spot.add(v); for (const q of this.away.salvo) q.from.add(v); if (this.hulk && !this.busy) { this.pos.add(v); this._place(); } }
   // ---------------------------------------------------------------- onto the stage. film: true: it has only its towers left to lose, and it stands up
   show(film = false) {
-    this.S.stage = this.STAGE ?? STAGE; const G = game.boss; if (film) { this.S.stage.tips = STAND; this._stirs(); } G?.raise?.({ id: 'count', F: this, film, name: this.mode === 'sits' ? 'The Plinth' : NAME }); if (film && G?.film && G.film.all < 9) this.riseT = 9.2; if (film && !G?.film) { this.riseT = Math.max(this.riseT, 3.5); this._handed(); } return this;
+    this.S.stage = this.STAGE ?? STAGE; const G = game.boss; if (film) { this.S.stage.tips = STAND; this._stirs(); } G?.raise?.({ id: this.mode === 'sits' ? 'plinth' : 'count', F: this, film, name: this.mode === 'sits' ? 'The Plinth' : NAME }); if (film && G?.film && G.film.all < 9) this.riseT = 9.2; if (film && !G?.film) { this.riseT = Math.max(this.riseT, 3.5); this._handed(); } return this;
   }
   _handed() { const G = game.boss; if (!G || !game.flight || G.film) return; G.film = { eye: new THREE.Vector3(), shots: [], spot: null }; try { G._stand(game.flight); } catch (e) { /* no flight: a test */ } finally { G.film = null; } }
   omen(k) { game.boss?.omen?.(k, 'bossGroan'); if (k > 0.05) warmAll(0); }

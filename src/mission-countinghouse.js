@@ -68,11 +68,11 @@ export class Eighty extends Charterlands {
   }
   step(dt, n, run) {
     if (!this.K) this._send(); this.K?.more?.(); const f = this.facts, K = this.K, P = this.C.player;
-    if (n === 0) {
-      this.world(M[0], M[1], 300, _v); const d = this.far(_v); f.far = Math.max(0, d - NEAR); if (this.omen == null && d < NEAR + 2600) this.omen = 0; if (this.omen != null) { this.omen += dt; const k = Math.min(1, this.omen / 11); K ? K.omen?.(k * 0.75) : game.boss?.omen?.(k * 0.75); }
+    if (n === 0 && !run?.resumed) {
+      if (this.shown) { f.complete = true; return; } this.world(M[0], M[1], 300, _v); const d = this.far(_v); f.far = Math.max(0, d - NEAR); if (this.omen == null && d < NEAR + 2600) this.omen = 0; if (this.omen != null) { this.omen += dt; const k = Math.min(1, this.omen / 11); K ? K.omen?.(k * 0.75) : game.boss?.omen?.(k * 0.75); }
       if (!P.dead && K && (d < NEAR || this.pt > 34)) { this.shown = true; this.C.spawnCount?.({ part: 1 }); f.complete = true; } return;
     }
-    if (!K) { f.complete = false; return; } if (!this.shown) {          // (taken up again: it is found as that part needs it. For its first two seconds such a flight is still in the part before: src/mission-logic.js)
+    if (!K) { f.complete = false; return; } if (n === 0 && this.shown) { f.complete = true; return; } if (!this.shown) {          // (taken up again: it is found as that part needs it. For its first two seconds such a flight is still in the part before: src/mission-logic.js)
       const to = run?.resumed ? Math.max(n, run.checkpoint?.phase ?? n) : n; this.shown = true; if (to > 1) for (let i = 0; i < 4; i++) this.gone0.add(i); if (to > 2) for (let i = 4; i < 10; i++) this.gone0.add(i); if (to >= 4) { this.down1 = true; this._gold(); } this.C.spawnCount?.({ part: Math.min(3, to), gone: [...this.gone0] }); if (to >= 4) this._sat(); this.upT = to >= 2 ? 0 : null; }
     for (let i = 0; i < K.slots.length; i++) if (K.left[i] === false && !this.gone0.has(i)) { this.gone0.add(i); if (!this.theirs.has(i)) { this.parts++; this.pay += K.slots[i].k?.score ?? 300; } }
     const S1 = game.boss?.b, was = this.blowOn; this.blowOn = S1 ?? null; if (was && !S1 && P.damage <= (this.dmg0 ?? 0) + 12) this.dodged++; if (S1 && !was) this.dmg0 = P.damage;
@@ -100,7 +100,7 @@ export class Eighty extends Charterlands {
   // Round it the air is thick: with the throttle left alone the jet eases off, so that there is time to look. (Boost is boost as ever)
   _near(dt, K, P) { const F = game.flight; if (!F || !K.busy || game.boss?.film || P.dead || K.inn || (F.boost ?? 0) > 0.15) return; if (K.dist > 5200) return; const v = Math.max(K.phase === 'open' ? 165 : 182, (F.stallSpeed ?? 90) * 1.4); if (F.speed > v) F.speed = Math.max(v, F.speed - 55 * dt); }
   points(put, n) {
-    const K = this.K; if (n <= 0) { this.world(M[0], M[1], 0, _w); put(_w.x, 420, _w.z, 'The Plinth'); return; } if (n >= 4) { if (this.gunOn && this.held == null && K) { K.gunAt(_w); put(_w.x, _w.y, _w.z, 'One gun'); } return; } if (!K?.busy) return; if (n === 3 && !K.inn && K.phase === 'open') { K.world([0, 116, -740], _w); put(_w.x, _w.y, _w.z, 'The Countinghouse'); return; } if (!game.boss?.leading && K.pos.distanceTo(this.C.player.pos) > 4200) put(K.pos.x, K.pos.y + 100, K.pos.z, 'The Countinghouse');
+    const K = this.K; if (n <= 0) { this.world(M[0], M[1], 0, _w); put(_w.x, 420, _w.z, 'The Plinth'); return; } if (n >= 4) { if (this.gunOn && this.held == null && K) { K.gunAt(_w); put(_w.x, _w.y, _w.z, 'One gun'); } return; } if (!K?.busy) return; if (n === 3 && !K.inn && K.phase === 'open') { K.world([0, 116, -740], _w); put(_w.x, _w.y, _w.z, 'The Countinghouse'); return; } if (!game.boss?.leading && K.pos.distanceTo(this.C.player.pos) > 6000) put(K.pos.x, K.pos.y + 100, K.pos.z, n === 1 ? 'The Plinth' : 'The Countinghouse');
   }
   again() { const n = this.phase, K = this.K; if (n < 1) return false; if (n === 1) { this.world(5200, -1900, 0, _w); this.world(M[0], M[1], 0, _v); } else if (n >= 3) { this.world(500, -1050, 0, _w); this.world(...FIELD, 0, _v); } else { this.world(M[0], M[1], 0, _v); if (K?.busy) _v.copy(K.pos); _w.set(_v.x - 2600, 0, _v.z + 1500); } this.tell.setOff(_w.x, n === 3 ? 260 : 700, _w.z, _v.x - _w.x, _v.z - _w.z); return true; }
   rows() { const out = []; if (this.parts) out.push(['Towers and knees', String(this.parts), this.pay]); if (this.dodged) out.push(['Out of its great blows', String(this.dodged), Math.min(8, this.dodged) * 250]); if (this.held) out.push(['Held your fire', 'yes', 1500]); return [...out, ...(this.mercy?.() ?? [])]; }
