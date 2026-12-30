@@ -117,9 +117,33 @@ Object.assign(LINES_SEVEN, {
 
 // ======================================================================== 74: The Extension Cord (LAND)
 Object.assign(LINES_SEVEN, {
-  a74Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a74Brief2: a('Look around, and come home.'),
-  a74Win: a('That\'s it for today. Come on home.'),
+  a74Brief1: a('The Broker just turned off Mercy Hill. It\'s a hospital. Four hundred beds.'),
+  t74Brief2: t('They\'ve got batteries for five minutes. I\'ve got a power barge and a lot of cable.'),
+  a74Brief3: a('So we need somebody to pull it across town. Low, and gently. Yes, really.'),
+  a74Barge: a('There\'s the barge, Ember One. The hook\'s on the reel. Low over it, and you\'ve got it.'),
+  w74Kidding: w('You\'re kidding. An extension cord?', 'laughing in disbelief'),
+  t74Low: t('Lower, hon. It\'s a hook, not a magnet.'),
+  t74Hook: t('You\'re hooked. No boost, or it slips right off. Follow the masts.'),
+  t74Fast: t('Easy, easy! You\'re pulling it off the hook!', 'quick, sharp'),
+  t74Snag: t('It\'s dragging on the roofs. Somebody just lost a chimney. Come up a little.'),
+  t74Slipped: t('It slipped off. Go back to the last mast. The end\'s hanging right there.'),
+  t74Lights: t('Look at that. Oldwater. Row by row. You can hear them cheering from here.', 'quiet, warm'),
+  t74Second: t('Next reel\'s up on the cathedral. Hook it there. North, to the water tower.'),
+  b74Hello: b('It\'s only a quiet evening, Ember One. People pay good money for that.'),
+  t74Hook2: t('Got it. Four masts. And don\'t hang it on my tram wires.'),
+  w74Saws: w('Little drones, dead ahead. Are those... saws? They brought saws!'),
+  t74Sawing: t('One\'s sitting on the cable. I can hear it sawing. Get it off there.'),
+  t74Sawn: t('And that\'s one less handyman.'),
+  w74Mine: w('That one\'s mine. You just keep pulling.'),
+  t74Lights2: t('The whole north side\'s back on. Porch lights, everything. One more to go.'),
+  a74Third: a('Last one, Ember One. Up around the hill, and onto the hospital roof.'),
+  t74Hook3: t('That\'s the last reel. It\'s uphill from here. Keep it off the roofs.'),
+  v74Beds: v('The hospital is counting out loud on an open channel. They\'re down to one floor.'),
+  t74Half: t('Half the battery\'s gone. No rush. Well. A little rush.'),
+  t74Last: t('Less than a minute left up there. Come on, hon. Come on.', 'low, tense'),
+  t74Lights3: t('Mercy General\'s lit. Top to bottom. Four hundred beds, and nobody even noticed.', 'relieved, hiding it'),
+  a74Dark: a('The batteries are out. We\'re too late, Ember One. Break off.', 'quiet'),
+  a74Win: a('Lights are on at Mercy. Best thing anybody\'s towed all year. Come on home.'),
 });
 
 // ======================================================================== 75: Speed Limit (WORKS)
