@@ -104,7 +104,10 @@ export class Cord extends Halcyon {
   _tow(dt, P, m, K) {
     this.towT += dt; const F = this.C.flight, v = P.speed, q = K[this.next], held = F?.boost ?? 0, turn = F ? Math.max(0, Math.abs(F.g ?? 1) - 6.2) * 0.10 : 0;
     // it drags: he's slowed to some 350 knots by himself, and only a boost gets him over it
-    const to = Math.max(168, (F?.stallSpeed ?? 90) * 1.4); if (F && held < 0.15 && F.speed > to) F.speed = Math.max(to, F.speed - 75 * dt); if (this.towT < 2) return;
+    const to = Math.max(168, (F?.stallSpeed ?? 90) * 1.4); if (F && held < 0.15 && F.speed > to) F.speed = Math.max(to, F.speed - 75 * dt);
+    // (whoever dives on the hook has little room under him: the cable holds his tail down, and that lifts his nose before the roofs)
+    if (F?._turnWorld && F.forward.y < -0.04 && F.flat > 0.05 && P.pos.y - this.rope.ground(m.x, m.z) + F.forward.y * v * 2.8 < 90) { F._turnWorld(F._level, Math.min(0.6 * dt, -F.pitch)); F._read(); }
+    if (this.towT < 2) return;
     const ok = this.pick({ easy: 236, normal: 218, hard: 208 }), most = ok + 55, want = clamp((v - ok) / (most - ok), 0, 1.3) + turn; this.pull += (want - this.pull) * Math.min(1, dt * 1.6); if (this.pull > 0.5 && !this.toldFast) { this.toldFast = true; this.tell.toast('Easy: it\'s slipping', 'warn'); this.once('t74Fast', 7, 0, 5); } if (this.pull > 0.98) { this._slip(true); return; }
     // too low: it lies on the roofs, catches on chimneys, and that costs him speed until he climbs
     const over = P.pos.y - this.rope.ground(m.x, m.z), low = over < this.pick({ easy: 48, normal: 56, hard: 64 }); this.snag = clamp(this.snag + (low ? dt / 1.6 : -dt / 0.9), 0, 1); if (this.snag > 0.45 && !this.toldLow) { this.toldLow = true; this.tell.toast('Too low: it\'s catching on the roofs', 'warn'); this.once('t74Snag', 7, 0, 5); } if (this.snag >= 1) { if (F) F.speed = Math.max(to * 0.72, F.speed - 60 * dt); if ((this.jerkT = (this.jerkT ?? 0) - dt) <= 0) { this.jerkT = 1.1; this.tell.boom?.(P.pos, 0.5, 'wallScrape'); this.C.shake?.(0.25); } }
