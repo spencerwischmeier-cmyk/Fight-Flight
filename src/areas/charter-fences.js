@@ -5,8 +5,9 @@
 import { game } from '../game.js';
 import { FENCES } from './charter-plan.js';
 import { SOFT_PARS, softMesh } from './charter-soft.js';
+import { stands } from './charter-solid.js';
 const MID = 32768, near = d => d - 65536 * Math.round(d / 65536), TAU = Math.PI * 2;
-const CON = [0.33, 0.315, 0.285], DARK = [0.055, 0.055, 0.058], STEEL = [0.105, 0.110, 0.108], BAG = [0.30, 0.255, 0.17], RED = [0.42, 0.055, 0.035], WHITE = [0.60, 0.59, 0.55], BRASS = [0.55, 0.36, 0.10];
+const CON = [0.33, 0.315, 0.285], DARK = [0.055, 0.055, 0.058], STEEL = [0.105, 0.110, 0.108], BAG = [0.20, 0.165, 0.10], RED = [0.42, 0.055, 0.035], WHITE = [0.60, 0.59, 0.55], BRASS = [0.55, 0.36, 0.10];
 // ---- shapes: boxes and tubes with a number at each corner that says what of it moves: 0 stands, 1 turns, 2 turns and lifts, 3 a flash at the barrel's end, 4 the rangefinder's beam
 class Shape {
   constructor() { this.pos = []; this.nor = []; this.col = []; this.idx = []; this.part = 0; this.kind = 0; }
@@ -78,11 +79,15 @@ void main() { float s = position.y, t = uTime * (0.10 + 0.07 * aAt.w) + aAt.w * 
 export const RAY_FRAG = 'precision highp float; varying vec2 vUv; varying float vK; void main() { float v = 1.0 - abs(vUv.x), a = v * v * (1.0 - vUv.y) * (0.35 + 0.65 * exp(-vUv.y * 5.0)); gl_FragColor = vec4(vec3(0.80, 0.90, 1.0) * a * vK * 0.34, 0.0); }';
 export const SHADERS = [['the Fences', FENCE_VERT, FENCE_FRAG], ['searchlights', RAY_VERT, RAY_FRAG]];
 
+// what of it is solid, for whoever asks without a page as well (tools): solids((x, z) => the ground there)
+export const solids = G => FENCES.flatMap(f => [...f.towers.flatMap(([x, z]) => { const y = G(x, z); return [{ x, z, y: y - 6, h: 42, w: 28, d: 28 }, { x, z, y: y + 30.5, h: 6, w: 33, d: 33 }, { x, z, y: y + 36, h: 7, w: 16, d: 16 }]; }), ...f.finders.flatMap(([x, z]) => { const y = G(x, z); return [{ x, z, y: y - 6, h: 39, w: 12, d: 12 }, { x, z, y: y + 31, h: 4, w: 15, d: 15 }, { x, z, y: y + 35, h: 12, r: 5 }]; })]);
 export function* build(kit) {
   if (!kit.land.u) return; const T = kit.THREE, u = { ...kit.uniforms, ...kit.land.u, uAim: { value: new T.Vector3(0, 900, 0) }, uNow: { value: 0 }, uWind: { value: new T.Vector4() } }, S = kit.scenery; u.uFill ??= { value: 0 };
   const mat = new T.ShaderMaterial({ name: 'the Fences', uniforms: u, vertexShader: FENCE_VERT, fragmentShader: FENCE_FRAG, side: T.DoubleSide }); kit.later(() => mat.dispose());
   const G = (x, z) => Math.max(0, kit.heightAt(x, z)), all = { tower: [], finder: [], pit: [] }, lights = [];
   for (const f of FENCES) { for (const [k, list] of [['tower', f.towers], ['finder', f.finders], ['pit', f.pits]]) list.forEach(([x, z], i) => all[k].push({ x, z, y: G(x, z), id: f.id, i, seed: ((x * 0.137 + z * 0.311) % 1 + 1) % 1, lit: 1, open: 1 })); for (const [x, z] of f.lights) lights.push({ x, z, y: G(x, z) }); if (f.id % 8 === 7) yield; }
+  // (what stands is hit where it is seen; pits are flat)
+  stands('the Fences', solids(G));
   const M = {}, make = (name, shape, n, high) => { const g = shape.geo(T, n), m = new T.Mesh(g, mat); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; kit.group.add(m); kit.later(() => g.dispose()); return M[name] = { m, g, a: g.attributes.aAt, h: g.attributes.aHow, n, high }; };
   make('flak towers', tower(), 14, UP); yield; make('flak towers, far', towerFar(), 235, UP); make('rangefinders', finder(), 40, 46); yield; make('guns in pits', pit(), 60, 2.9); yield;
   const at = new Float32Array(lights.length * 4); lights.forEach((l, i) => at.set([l.x, l.y + 3, l.z, ((l.x * 0.071 + l.z * 0.093) % 1 + 1) % 1], i * 4)); const ru = { ...u, uLamp: { value: 0 }, uSeek: { value: 0 } };
