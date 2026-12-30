@@ -11,7 +11,7 @@ import { CrownMeshes } from './crown-look.js';
 import { Halo, Dome, Beam, Threads, Hush, Fallen, Cones } from './crown-light.js';
 import { HOME, HALO, BARE, SPIRES, NEEDLES, BONES, pose, makeBones, solid } from './crown-shape.js';
 
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), wrap = v => 65536 * Math.round(v / 65536), NEAR = 3300;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), wrap = v => 65536 * Math.round(v / 65536), NEAR = 2700;
 // (hidden for one picture only: the land asks its group whether it is up before it does anything, so it is shown again before the next)
 let hid = null; const unhide = () => { if (hid) { hid.visible = true; hid = null; } }; on('tick', unhide); on('camera', unhide);
 let one = null;
