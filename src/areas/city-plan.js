@@ -184,7 +184,9 @@ const MAKE = {
     return out; },
   * suburbs() { lanes.suburbs = []; return []; },      // (the small houses out there are no list: `suburb` says where they stand, `parishTurn` how)
 };
-const making = {}, work = id => making[id] ??= MAKE[id](), kept1 = (id, L) => { made[id] = L; making[id] = null; made[id].forEach((l, n) => { l.n = n; if (l.a === 0) { l.x0 = l.x - l.w; l.x1 = l.x + l.w; l.z0 = l.z - l.d; l.z1 = l.z + l.d; } }); };
+/** four corners in the Stacks where the Charter has put a gun on the roof (61, Rush Hour): the house there is 110 to 150 m high whatever else grows around it (`fixed` on its lot: high as it says) */
+export const ROOFS = [[225, -1612, 128], [-112, -3225, 142], [-3225, -2888, 118], [-1262, -4612, 136]];
+const making = {}, work = id => making[id] ??= MAKE[id](), kept1 = (id, L) => { made[id] = L; making[id] = null; made[id].forEach((l, n) => { l.n = n; if (l.a === 0) { l.x0 = l.x - l.w; l.x1 = l.x + l.w; l.z0 = l.z - l.d; l.z1 = l.z + l.d; } }); if (id === 'stacks') for (const [x, z, h] of ROOFS) { let b = null, m = 1e9; for (const l of L) { const d = Math.hypot(Math.max(l.x0 - x, 0, x - l.x1), Math.max(l.z0 - z, 0, z - l.z1)); if (d < m) { m = d; b = l; } } b.kind = 'mid'; b.high = h; b.fixed = true; } };
 const lots = id => { if (!made[id]) { const it = work(id); let r; do r = it.next(); while (!r.done); if (!made[id]) kept1(id, r.value); } return made[id]; };
 /** the same in small steps, for who makes a picture meanwhile: yield* prepare() before the first BLOCKS */
 export function* prepare() { for (const q of QUARTERS) while (!made[q.id]) { const r = work(q.id).next(); if (r.done) { if (!made[q.id]) kept1(q.id, r.value); } else yield; } }
