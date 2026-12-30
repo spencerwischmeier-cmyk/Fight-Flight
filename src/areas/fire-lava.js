@@ -10,7 +10,7 @@ export const uniforms = { uFire: { value: null }, uFireAt: { value: [X0, Z0, 1 /
 // ---- in GLSL. fireOf(t): the colour of what is so hot (0 black, 0.35 dark red, 0.6 orange, 1 yellow, 1.3 nearly white)
 export const LAVA_PARS = /* glsl */`
 uniform sampler2D uFire; uniform vec4 uFireAt; uniform float uFireK; vec3 fire9 = vec3(0.0); float lava9 = 0.0, near9 = 0.0;
-vec3 fireOf(float t) { t = max(t, 0.0); float a = t * t; return vec3(1.55 * smoothstep(0.08, 0.72, t) + 0.9 * a * a * 0.5, 0.40 * a * t + 0.46 * a * a * a * 0.6, 0.012 * a + 0.20 * a * a * a * a * 0.35); }
+vec3 fireOf(float t) { t = max(t, 0.0); float a = t * t; float r = smoothstep(0.05, 0.80, t); return vec3(1.15 * r + 0.55 * a * a, 0.24 * a * r + 0.34 * a * a * a, 0.010 * a + 0.045 * a * a * a); }
 `;
 export const LAVA_GROUND = /* glsl */`
   { vec2 at9 = (land - uFireAt.xy) * uFireAt.zw; if (at9.x > 0.0 && at9.y > 0.0 && at9.x < 1.0 && at9.y < 1.0) { vec4 f9 = textureLod(uFire, at9, 0.0); if (f9.r > 0.004) {
@@ -21,9 +21,9 @@ export const LAVA_GROUND = /* glsl */`
       vec2 q1 = (p + wob9 - way9 * (a9 - 0.5)) / 96.0, q2 = (p + wob9 - way9 * (b9 - 0.5)) / 96.0 + 0.37; vec2 gx9 = goX / 96.0, gy9 = goY / 96.0; vec2 c9 = mix(textureGrad(uRills, q1, gx9, gy9).rg, textureGrad(uRills, q2, gx9, gy9).rg, k9), e9 = vec2(0.0, 0.5);
       if (metres < 1.2) e9 = mix(textureGrad(uRills, q1 * 4.3, gx9 * 4.3, gy9 * 4.3).rg, textureGrad(uRills, q2 * 4.3, gx9 * 4.3, gy9 * 4.3).rg, k9) * smoothstep(1.2, 0.4, metres); vec2 m9 = textureGrad(uRills, (p - way9 * 0.0) / 410.0 - uTime * go9 * 0.0004, goX / 410.0, goY / 410.0).ra;
       float fall9 = smoothstep(0.10, 0.34, 1.0 - flat1.y), core9 = smoothstep(2.0, 30.0, d9) * (0.65 + 0.7 * smoothstep(0.35, 0.65, m9.y));
-      float crack9 = max(c9.r, 0.62 * e9.r), heat9 = crack9 * (0.55 + 0.75 * hot9) + 0.30 * hot9 * core9 + 0.10 * hot9 - 0.22 * (1.0 - core9) + 0.25 * (c9.g - 0.5);
+      float crack9 = max(c9.r, 0.62 * e9.r), heat9 = max(crack9, 0.85 * m9.x * smoothstep(45.0, 90.0, d9)) * (0.50 + 0.72 * hot9) + (0.20 * hot9 * hot9 * core9 + 0.05 * hot9 - 0.26 * (1.0 - core9)) + 0.22 * (c9.g - 0.5);
       // (from far off no crack is seen, only what all of them give together)
-      heat9 = mix(heat9, 0.30 + 0.42 * hot9 * core9 + 0.20 * hot9, smoothstep(2.5, 11.0, metres));
+      heat9 = mix(heat9, 0.12 + 0.36 * hot9 * core9 + 0.16 * hot9 + 0.45 * m9.x * smoothstep(20.0, 60.0, d9), smoothstep(2.5, 11.0, metres));
       if (fall9 > 0.01) { float across9 = dot(p, vec2(-go9.y, go9.x) / max(length(go9), 0.1)), g1 = textureLod(uNoise, vec2(across9 / 31.0, vWorld.y / 210.0 + uTime * 0.16), max(0.0, log2(metres * 128.0 / 31.0))).r, g2 = textureLod(uNoise, vec2(across9 / 9.0 + 0.4, vWorld.y / 90.0 + uTime * 0.33), max(0.0, log2(metres * 128.0 / 9.0))).g; heat9 = mix(heat9, 0.62 + 0.62 * g1 + 0.55 * (g2 - 0.5) + 0.12 * core9, fall9); }
       heat9 *= smoothstep(0.0, 0.5, hot9 + 0.25); vec3 crust9 = vec3(0.020, 0.018, 0.018) * (0.7 + 0.9 * c9.g + 0.5 * (e9.g - 0.5));
       alb = mix(alb, crust9, in9); fire9 += fireOf(heat9) * in9; N = normalize(mix(N, normalize(vec3(0.5 * (c9.g - 0.5), 1.0, 0.5 * (e9.g - 0.5))), in9)); gloss = mix(gloss, 0.25, in9); rocky *= 1.0 - in9; lava9 = in9; }
@@ -36,7 +36,7 @@ export const LAVA_LIGHT = /* glsl */`
   if (near9 > 0.004 && lava9 < 1.0) col += (max(alb, vec3(0.020)) * vec3(1.0, 0.30, 0.07)) * (near9 * near9 * 5.0 * (1.0 - lava9) * uFireK);
   { vec2 h9 = land - vec2(${HEARTH.x.toFixed(1)}, ${HEARTH.z.toFixed(1)}); float r9h = length(h9); if (r9h < 2100.0 && vWorld.y < 900.0) { float in9h = smoothstep(2050.0, 1750.0, r9h), up9h = clamp((vWorld.y - 50.0) / 700.0, 0.0, 1.0), face9 = 0.35 + 0.65 * max(dot(N.xz, -h9 / max(r9h, 1.0)), 0.0); col += max(alb, vec3(0.03)) * vec3(1.0, 0.27, 0.06) * (1.7 * uFireK * in9h * (1.0 - 0.75 * up9h) * face9 * (1.0 - lava9)); }
     vec2 s9 = land - vec2(${SMOKE.x.toFixed(1)}, ${SMOKE.z.toFixed(1)}); float r9s = length(s9); if (r9s < 420.0) { float in9s = smoothstep(420.0, 340.0, r9s); col += max(alb, vec3(0.03)) * vec3(1.0, 0.27, 0.06) * (3.0 * uFireK * in9s * (1.0 - 0.7 * clamp((vWorld.y - 1840.0) / 260.0, 0.0, 1.0)) * (0.4 + 0.6 * max(dot(N.xz, -s9 / max(r9s, 1.0)), 0.0)) * (1.0 - lava9)); } }
-  col += fire9 * uFireK * 3.2;
+  col += fire9 * uFireK * 2.0;
 `;
 
 // ---- the picture
