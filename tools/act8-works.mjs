@@ -1,5 +1,6 @@
 // The stand-in pilots of 72 and 75 (WORKS; tools/act8pilots.mjs calls them)
 import { hall, LINE1, STATIONS } from '../src/areas/charter-line-solid.js';
+import { LINE75 } from '../src/payroll.js';
 import { LEVEL } from '../src/areas/charter-works-plan.js';
 export function pilots(T) {
   const { near, jets, dog, go, hills, strafe, toward, inp, P, M, f, s1, skill, clamp, wrap, MID, pick } = T, by = {}, k = () => skill().stick, G = T.G;
@@ -17,6 +18,14 @@ export function pilots(T) {
     const left = (mouth - x) * way, side = z - LINE1.z; if (left > 700 && Math.abs(side) < 260 + left * 0.05 || left > 90 && Math.abs(side) < 40 + left * 0.12 && f.forward.x * way > 0.8) { toward({ x: MID + mouth + way * 40, y: LEVEL + (left > 1500 ? 60 + left * 0.06 : 38), z: MID + LINE1.z }); inp.brake = left < 1600 && f.speed > top ? 1 : 0; return; }
     // (round again: out to a place well before the end, then in)
     const out = { x: MID + mouth - way * 2400, z: MID + LINE1.z + (side > 0 ? 500 : -500) }; go({ x: P.x + wrap(out.x - P.x), z: P.z + wrap(out.z - P.z) }, 260); inp.boost = 0; hills(120); void s1; void clamp; void G;
+  };
+  // in behind it, and along with it: the nose on the coupling, up again before he's in the wheat; the brake when he's too close (a slow hand is slower on the stick and shoots worse)
+  by['loose-change'] = how => {
+    const J = M().job, n = M().run.phase, t = J.T; inp.boost = 0; inp.brake = 0; inp.gun = false; if (!t) return; const c = J.c && !J.c.dead ? J.c.e.pos : null, at = (s, side, up) => { const p = LINE75.at(s, side, up, {}); return J.world(p.x, p.z, p.y); };
+    if (n === 4) { const p = at(t.cars[1].s + 300, -200, 160); toward(p); return; } const ps = J.ps ?? 0, b = J.behind ?? 9999, up = J.up1 ?? 999;
+    if (n === 0 || b > 1000 || Math.abs(J.pv ?? 0) > 420) { const p = at(Math.max(ps + 700, t.tail() - 500), -40, 60); toward(p); hills(26); inp.boost = b > 700 ? 1 : 0; return; }
+    if (b < 60) { toward(at(ps + 600, -60, 55)); inp.brake = 1; return; } if (up < 24) s1.up = true; if (up > 58) s1.up = false; if (s1.up || !c) { toward(at(ps + 420, -14, 66)); return; }
+    const a = toward({ x: c.x + (c.x - P.x) * 0, y: c.y, z: c.z }); inp.gun = Math.hypot(a.ex, a.ey) < 0.035 / k() && a.d < 900; pick(J.c.e); inp.brake = b < 110 ? 1 : 0; inp.boost = b > 420 ? 1 : 0; void how;
   };
   for (const id of Object.keys(by)) { const real = by[id], late = []; by[id] = how => { real(how); if (how !== 'thumb') return; late.push([inp.x, inp.y]); const q = late.length > 14 ? late.shift() : [0, 0], t = M().job.t; inp.x = clamp(q[0] + 0.18 * Math.sin(t * 2.1) + 0.10 * Math.sin(t * 5.3), -1, 1); inp.y = clamp(q[1] + 0.12 * Math.sin(t * 1.7 + 1) + 0.08 * Math.sin(t * 4.1), -1, 1); }; }
   return by;

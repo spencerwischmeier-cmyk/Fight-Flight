@@ -1,0 +1,125 @@
+// "Loose Change", the seventy-fifth: late copper sun, shadows a mile long. The Payroll leaves the capital: thirty cars, two hundred fifty miles an hour, dead straight for the Slot, with everything nine years took, and in the last car behind the engine the Charter's great
+// seal: no seal, no signature. He flies along with it, low over the wheat: near it he keeps its speed with the throttle let go (`flight.pace`), boost brings him up on it, the brake lets it go ahead. The coupling that glows is the one that's loose enough for the gun: from
+// the back, one after another. What's cut off rolls out, sways, goes over the bank and bursts: coins over eight miles of country, and out of every village come people with buckets. Guns on flat cars that turn slowly, bridges to hop, cuttings where there's no room beside
+// it, two pairs of fighters down the line; and the Slot is the clock: a line that gets shorter. The seal's car last; and Barley catches it with a tractor, more or less.
+// `LooseChange` runs it. The train as numbers: src/payroll.js; its picture and the coins: src/payroll-look.js (`game.scenery.payroll`). No page in it: it runs in Node.
+import * as THREE from 'three';
+import { Charterlands, at, p2, me, foe, clamp, rnd } from './mission-charterlands.js';
+import { Payroll, LINE75, SIDE } from './payroll.js';
+import { HOPS } from './areas/charter-plan.js';
+import { treesAt } from './areas/charter-shape.js';
+import { hold as houses } from './areas/charter-solid.js';
+import './areas/charter-works-plan.js';          // (the bridges over the line are solid in Node, too)
+
+const K = LINE75, HOME = 'Little Debt', G = at(HOME), on = (s, side = 0, up = 0) => K.at(s, side, up, {}), spot = (s, side, up) => { const p = on(s, side); return { ...G(p.x, p.z), y: p.y + up }; };
+const S0 = K.from - 250, HALF = K.from + 10200, LAST = K.from + 20200;
+export const LOOSECHANGE = {
+  id: 'loose-change', name: 'Loose Change', place: 'The Payroll Line', sky: 'payday', hour: 'Late copper sun', kind: 'strike', act: 8, area: 'charter',
+  blurb: 'Thirty cars, two hundred fifty miles an hour, and nine years of everybody\'s money.',
+  medal: { name: 'Loose Change', text: 'Take the Payroll apart, and keep the seal out of the Slot.' },
+  checkpoints: true, bar: 'To the Slot', barOnly: true,
+  brief: ['a85Brief1', 'v85Brief2', 'b85Brief3'],
+  expect: 'Get in low behind the train. Close to it you keep its speed by yourself. Shoot the coupling that glows, with the gun: boost to come up on it, brake to drop back. From the back, one after another, before it gets to the Slot.',
+  suits: { by: 'gun', text: 'One with a good gun. Missiles can\'t lock on a coupling.' },
+  lives: 5, par: 250, ranks: { S: 9500, A: 8000, B: 5600, easy: { S: 7600, A: 6400, B: 4500 }, hard: { S: 11000, A: 9200, B: 6400 } },
+  hints: { down: 'Stay behind the gun cars, or switch sides: they turn slowly. And don\'t fly in front of it.' },
+  goal: { island: HOME, reach: 16000 },
+  start: { at: { ...spot(K.from - 1500, -2300, 420), toward: spot(K.from + 1700, -100, 0) } },
+  calls: { win: 'a85Win' },
+  phases: [
+    { goal: 'Catch the Payroll', plan: 'Get in low behind the Payroll', mood: 'payroll', objective: { type: 'job' }, start: { toast: 'There it goes. Get in behind it' }, done: { toast: 'You\'ve got its speed' }, rest: 0 },
+    { goal: 'Cut the cars loose', plan: 'Shoot the couplings, from the back', mood: 'payroll', objective: { type: 'job' }, at: { ...spot(K.from + 200, -160, 120), toward: spot(K.from + 1400, 0, 0) }, start: { toast: 'Shoot the coupling that glows' }, done: { toast: 'Halfway there' }, rest: 0 },
+    { goal: 'Cut the rest of them', plan: 'All of them, before the Slot', mood: 'payroll', objective: { type: 'job' }, at: { ...spot(HALF - 1300, -160, 130), toward: spot(HALF, 0, 0) }, done: { toast: 'Only the seal\'s car left' }, rest: 0 },
+    { goal: 'The seal\'s car', plan: 'The seal\'s car, last of all', mood: 'boss', objective: { type: 'job' }, at: { ...spot(LAST - 900, -160, 120), toward: spot(LAST, 0, 0) }, start: { toast: 'One coupling. That\'s the seal' }, done: { toast: 'It\'s off!' }, rest: 0 },
+    { goal: 'Watch it roll out', plan: false, mood: 'home', objective: { type: 'job' }, at: { ...spot(LAST, -300, 260), toward: spot(LAST + 1500, 0, 0) }, rest: 1 },
+  ],
+  plan: () => { const w = [0, 0.2, 0.4, 0.6, 0.8, 1].map(t => p2(spot(K.from + (K.to - K.from) * t, 0, 0))), m = w[2]; return { centre: [(w[0][0] + w[5][0]) / 2, (w[0][1] + w[5][1]) / 2], span: 30000, aims: ['0.1', '1.0', '2.0', '1.0'], lines: [
+    [{ t: 0, ...foe('cargo', 3, 'The Payroll', w[0], w[2], 0), path: w, h: 40, draws: 6, look: { at: w[1], d: 0.9, yaw: 30, pitch: 26 } }, { t: 0.45, side: 'goal', ring: { at: w[5], r: 700, name: 'The Slot' } }],
+    [{ t: 0.05, ...foe('cargo', 1, 'The seal', w[1], w[3], 0), look: { at: m, d: 0.8, yaw: -20, pitch: 30 } }],
+    [{ t: 0.05, ...me([w[0], w[1], w[2], w[3], w[4]], 160), look: { at: w[3], d: 1.2, yaw: 24, pitch: 34 } }],
+  ] }; },
+};
+
+const near9 = v => { const d = v - 32768; return d - 65536 * Math.round(d / 65536); };
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), Q = {}, A = [], SIL = { gunRange: 0, flakRange: 0, mslRange: 0 };
+export class LooseChange extends Charterlands {
+  constructor(...a) { super(...a); const w = this.was ?? {}; this.gone = w.gone ?? 0; this.s0 = w.s ?? null; this.pts = w.pts ?? 0; this.quick = w.quick ?? 0; this.low = w.low ?? 0; this.T = null; this.c = null; this.guns = []; this.age = 0; this.fl = this.C.flight; this.wasWet = this.fl?.wet; this.hop = 0; this.near = false; this.ahead = 0; this.jets9 = []; }
+  get look() { return this.thing('payroll'); }
+  get want() { const f = this.fl; return Math.max(this.pick({ easy: 96, normal: 106, hard: 113 }), (f?.stallSpeed ?? 90) + 12); }
+  _train(n) {
+    const g = Math.max(this.gone, [0, 0, 4, 9, 9][n]), s = this.s0 ?? [S0, K.from + 1150, HALF, LAST, LAST + 600][n]; this.s0 = null; this.gone = g; this.T = new Payroll({ s, v: n ? this.want : 78, want: this.want, gone: g }, (what, c) => this._told(what, c)); this.look?.show(this.T); this.rails?.own(true);
+    // its four guns: numbers of the fight that ride along
+    const cars = this.T.cars.filter(c => c.kind === 'gun'); this.guns = this.stand(cars.map(c => ({ kind: 'gun', as: 'afloat', ...G(c.x, c.z), y: c.y + 2, k: { name: 'Gun car', tag: 'GUNS', armour: 90, score: 250, radius: 13, aim: 1.5, burn: 3, blast: 0.9, chain: 0, chainHit: 0, gunRange: 1000, gunEvery: 0.16, gunHit: this.pick({ easy: 0.9, normal: 1.5, hard: 2.1 }), gunSpread: 0.03, flakRange: 0, mslRange: 0 } }))).map((r, i) => { r.car = cars[i]; r.i = 3 - i; r.a = null; return r; });
+    for (const r of this.guns) { if (r.car.gone) { r.dead = true; this.C.remove?.(r.e); } else this.sleep(r); }
+  }
+  get rails() { return this.thing('rails'); }
+  // the coupling that hangs on last: a target of its own, soft enough for a second or two of the gun
+  _pin() {
+    const g = this.T.last; if (g > 10 || this.c && !this.c.dead || this.T.s < K.from - 100 || this.t < (this.wait ?? 0)) return; const p = this.T.pin(Q), late = this._late(), base = this.pick({ easy: 44, normal: 70, hard: 96 }) * (g === 10 ? 1.7 : 1) * (late > 0 ? Math.max(0.4, 1 - late * 0.3) : 1);
+    const r = this.stand([{ kind: 'fuel', as: 'afloat', ...G(p.x, p.z), y: p.y, k: { name: g === 10 ? 'The seal\'s coupling' : 'Coupling', tag: 'COUPLING', armour: Math.round(base), score: 0, size: 1, radius: 11, aim: 0.6, burn: 0, blast: 0.35, chain: 0, chainHit: 0, shy: () => 0, ...SIL }, even: true, calm: true }])[0]; if (!r) return; r.e.known = true; r.g = g; r.t = 0; this.c = r;
+  }
+  // how far behind he is, in couplings: whoever has a slow hand finds the next ones softer
+  _late() { const u = clamp((this.T.s - K.from) / (K.to - K.from - 1200), 0, 1); return u * 11 - (this.T.last - 1) - 0.8; }
+  _told(what, c) {
+    const C = this.C, L = this.look, P = C.player; if (what === 'loose') { return; } const p = this.world(c?.x ?? 0, c?.z ?? 0, (c?.y ?? 0) + 2, _w);
+    if (what === 'off') { for (let i = 0; i < 6; i++) C._spawn?.(i & 1 ? 'dust' : 'spark', _v.set(p.x + rnd(6), p.y, p.z + rnd(6)), K.dx * c.v * 0.5 + rnd(12), 7 * Math.random(), K.dz * c.v * 0.5 + rnd(12), 1.6, 3, 15); return; }
+    if (what === 'burst') { L?.coins.burst(c.x, c.y + 1, c.z, K.dx * c.v * 0.55, K.dz * c.v * 0.55, 74, 17, 11); L?.folk(c.s); for (let i = 0; i < 9; i++) C._spawn?.('dust', _v.set(p.x + rnd(8), p.y - 1, p.z + rnd(8)), K.dx * c.v * 0.3 + rnd(9), 8 * Math.random(), K.dz * c.v * 0.3 + rnd(9), 3.2, 4, 26); if (this.t > (this.jingle ?? -9) + 0.9) { this.jingle = this.t; this.tell.boom?.(p.clone(), 1, 'coinBurst'); } return; }
+    if (what === 'seal') { this.sealAt = this.t; this.tell.boom?.(p.clone(), 1, 'sealDown'); L?.tractor(c.x + K.dx * 13, c.z + K.dz * 13, Math.atan2(-K.dz, -K.dx)); }
+    if (what === 'slot' && this.T.last <= 10 && this.phase < 4) this.facts.failed = 'The seal made it into the Slot'; void P;
+  }
+
+  begin(n) {
+    const go = (s, f) => this.after3(s, f); if (!this.T) this._train(n);
+    if (n === 0) { this.once('a85Go', 8, 0.5, 8); go(7, () => this.once('w85Low', 7, 0, 8)); }
+    if (n === 1) { this._pin(); this.once('w85Glow', 8, 0.4, 7); }
+    if (n === 3) { this.once('v85Seal', 9, 0.6, 7); }
+    if (n === 4) { this.once('w85SealOff', 9, 0.2, 6); for (const e of this.jets()) this.home(e, 1, 0.3); if (this.T.last <= 10) { this.T.cut(); } }
+  }
+  // ---- beside it: its speed, and a floor low over the wheat
+  _pace(n, dt) {
+    const f = this.fl, P = this.C.player; if (!f) return; const m = this.map(P.pos, Q); K.along(m.x, m.z, A); this.ps = A[0]; this.pv = A[1]; const c = this.T.last <= 10 ? this.T.pin(_w).x !== undefined && this.T.first(this.T.last) : null, cs = c ? c.s + c.long / 2 : this.T.s, behind = cs - this.ps, up = P.pos.y - on(clamp(this.ps, K.from - 900, K.to)).y; this.behind = behind; this.up1 = up;
+    const F = f.forward, along = F.x * K.dx + F.z * K.dz, close = n < 4 && !P.dead && along > 0.72 && Math.abs(this.pv) < 420 && up < 300 && behind > -260 && behind < 1500; this.near = close; const k = this.pick({ easy: 0.13, normal: 0.11, hard: 0.09 }); if (close) { const b = behind - 215, v = this.T.v + (b > 0 ? Math.min(150, Math.sqrt(b * 58 + 1) - 1) * Math.min(1, b / 60) : clamp(b * k, -13, 0)); f.pace = f.pace == null ? v : f.pace + clamp(v - f.pace, -90 * dt, 60 * dt); } else f.pace = null; this.beside = Math.abs(this.pv) < 300 && up < 200;
+    f.ski = this.beside ? 11 : 0; if (this.beside && f.agl < 60) this.low += dt; if (behind < -320 && behind > -1500 && Math.abs(this.pv) < 500 && n > 0 && n < 4) { this.ahead += dt; if (this.ahead > 2.5) this.once('a85Front', 6, 0, 5); }
+  }
+// (the land's own walls take him for somebody who flies into a hillside as soon as he's under forty meters; here he may be at eleven: only what somebody built holds him off)
+  _wet(on) {
+    const f = this.fl; if (!f) return; if (on && !this.wet9) { const old = f.wet, walls = f.walls; this.wet9 = (x, z) => !!this.beside && !(treesAt(near9(x), near9(z)) > 2) || !!old?.(x, z); this.walls9 = q => { if (!this.beside || q.agl > 48) return walls?.(q) ?? false; const h = houses(q); if (q.rub) { q.rub.soft = false; q.rub.easy = true; } return h; }; this.old9 = old; this.old8 = walls; f.wet = this.wet9; f.walls = this.walls9; }
+    else if (!on && this.wet9) { if (f.wet === this.wet9) f.wet = this.old9; if (f.walls === this.walls9) f.walls = this.old8; this.wet9 = null; f.pace = null; f.ski = 0; }
+  }
+
+  step(dt, n) {
+    const f = this.facts, C = this.C, P = C.player, T = this.T, L = this.look; if (L && !L.on) L.show(T); this.age += dt; { const b = this.behind ?? 999; T.want = this.want + (n > 0 && n < 4 && b < 165 && b > -2600 && Math.abs(this.pv ?? 0) < 900 ? Math.min(46, (165 - b) * 0.17) : 0); } T.update(dt); this._wet(true); this._pace(n, dt); this.sure = clamp((K.to - T.s) / (K.to - K.from), 0, 1);
+    // the targets ride along
+    const c = this.c, vx = K.dx * T.v, vz = K.dz * T.v; if (c && !c.dead) { c.t += dt; T.pin(Q, c.g); const p = this.world(Q.x, Q.z, Q.y, _w), e = c.e; if (e.alive) { e.base = Q.y; e.pos.set(p.x, Q.y + 0.6, p.z); e.vel?.set?.(vx, 0, vz); } else { c.dead = true; this._cut(c); } }
+    for (const r of this.guns) { if (r.dead) continue; const e = r.e, q = r.car; if (!e.alive || q.free) { if (e.alive) C.remove?.(e); r.dead = true; continue; } const p = this.world(q.x, q.z, q.y + 2, _w); e.base = q.y + 1; e.pos.set(p.x, q.y + 3, p.z); e.vel?.set?.(vx, 0, vz); const wake = q.g <= T.last + 1 && n > 0 && n < 4; this.hide(r, !wake); if (!wake) continue;
+      // (it turns after him, slowly: whoever goes over to the other side has a few seconds)
+      const to = Math.atan2(P.pos.z - p.z, P.pos.x - p.x); r.a ??= to; const d = Math.atan2(Math.sin(to - r.a), Math.cos(to - r.a)), w = this.pick({ easy: 0.35, normal: 0.5, hard: 0.75 }) * dt; r.a += clamp(d, -w, w); L?.gun(r.i, r.a); this.sleep(r, Math.abs(d) > 0.22 || P.dead); }
+    if (n === 0) { const d = Math.hypot(this.behind, this.pv); f.far = Math.max(0, this.behind); f.complete = this.near && this.behind < 760 && Math.abs(this.pv) < 200 && this.up1 < 190 && this.T.s > K.from + 350 || this.pt > 40 && d < 2500; if (this.pt > 26) this.once('w85Low', 7, 0, 6); return; }
+    // what comes down the line, and what's in the way
+    if (T.s > K.from + 5600) this._pair(0, 'a85Jets'); if (T.s > K.from + 14300) this._pair(1, 'a85Jets2'); if (n < 4) this._hops(); for (const q of this.jets9) if (q.t < this.t) { for (const e of q.list) if (e.alive && !this.leaving.has(e)) this.home(e, -1, 0.4); q.t = 1e9; }
+    if (n === 1 || n === 2) { this._pin(); f.total = 28; f.done = 28 - T.left; f.complete = T.last > (n === 1 ? 4 : 9); if (n === 1 && this.pt > 14) this.once('c85Hello', 5, 0, 9); if (T.s > K.to - 8050) this.once('a85Slot', 8, 0, 8); if (T.s > K.to - 3200) this.once('a85Hurry', 9, 0, 7); return; }
+    if (n === 3) { this._pin(); f.far = Math.max(0, K.to - T.s); f.complete = T.last > 10; if (T.s > K.to - 3200) this.once('a85Hurry', 9, 0, 7); return; }
+    // it rolls out; a film of it, with a tractor in it
+    const S = T.cars[1]; if (S.v < 34 && !this.b9) { this.b9 = true; this.once('b85Catch', 9, 1.2, 8); } if (S.rest && !this.film) { this.film = 1; const B = this.tell.boss?.(); if (B?.glimpse && !P.dead) { const e = this.world(S.x + K.dx * 34 - K.dz * 26, S.z + K.dz * 34 + K.dx * 26, S.y + 6, new THREE.Vector3()), t = this.world(S.x + K.dx * 4, S.z + K.dz * 4, S.y + 2, new THREE.Vector3()); B.glimpse({ s: 6.2, eye: e, at: t, fov: 44 }); } this.once('v85Look', 8, 2.4, 9); this.after3(8, () => this.once('c85Out', 7, 0, 9)); }
+    f.complete = S.rest && this.t > (this.sealAt ?? 1e9) + 12.5;
+  }
+  _cut(c) {
+    const T = this.T, g = T.cut(); this.gone = g; const n = T.cars.filter(q => q.g === g).length, p = c.e.pos; this.tell.boom?.(p.clone(), 1, 'couplingShot'); for (let i = 0; i < 16; i++) this.C._spawn?.('spark', _v.copy(p), K.dx * T.v * 0.6 + rnd(24), 14 * Math.random(), K.dz * T.v * 0.6 + rnd(24), 0.9, 1.1, 0); this.pts += n * 130; if (c.t < 11) { this.quick++; } this.c = null;
+    if (g < 10) this.tell.toast(T.left ? `${n} loose, ${T.left} to go` : 'That\'s all the money', 'good'); const say = { 1: 'b85One', 2: 'w85Two', 3: 'v85Nine', 4: 'b85Buckets', 5: 'c85Count', 6: 'w85Half' }[g]; if (say) this.once(say, 7, 2.6, 7); if (T.cars.some(q => q.kind === 'gun' && q.g === T.last)) this.once('a85Gun', 7, 0.8, 6); this.wait = this.t + (g === 9 ? 2 : g === 4 ? this.pick({ easy: 12, normal: 11, hard: 9 }) : this.pick({ easy: 9.5, normal: 9, hard: 7.5 })) * (this._late() > 0.5 ? 0.45 : 1);
+  }
+  _pair(i, key) { if (this.jets9[i]) return; const p = on(Math.min(K.to, this.T.s + 5200), 500), g = G(p.x, p.z), q = on(this.T.s + 1200), list = this.come(this.pick({ easy: 1, normal: 2, hard: 2 }), 'fighter', g.x, g.z, 620, G(q.x, q.z), { hold: this.pick({ easy: 8, normal: 6, hard: 5 }) }); this.jets9[i] = { list, t: this.t + this.pick({ easy: 26, normal: 34, hard: 46 }) }; this.once(key, 8, 0.2, 7); }
+  _hops() { const s = this.ps ?? 0; for (const h of HOPS) { if (h.kind === 'slot' || h.told || s < h.s - 1500 || s > h.s - 250) continue; (this.seenHops ??= new Set()); if (this.seenHops.has(h.s)) continue; this.seenHops.add(h.s); if (h.kind === 'bridge') { if (!this.once('a85Bridge', 8, 0, 4)) this.tell.toast('Bridge: hop it', 'info'); } else if (!this.once('a85Cut', 8, 0, 5)) this.tell.toast('Cutting: stay above it', 'info'); } }
+
+  // set down again behind it, in its lane, with its speed
+  again() { if (!this.T) return false; const s = this.T.tail() - 750, p = on(s, -120), w = this.world(p.x, p.z, 0, _v); this.tell.setOff(w.x, p.y + 150, w.z, K.dx, K.dz); return true; }
+  points(put, n) {
+    const T = this.T; if (!T) return; if (n === 0) { const q = on(T.tail(), SIDE), p = this.world(q.x, q.z, q.y + 9, _w); put(p.x, p.y, p.z, 'Payroll'); return; }
+    if (n < 4 && this.c && !this.c.dead) { const e = this.c.e.pos; put(e.x, e.y + 5, e.z, 'Coupling'); } else if (n === 4) { const c = T.cars[1], p = this.world(c.x, c.z, c.y + 8, _w); put(p.x, p.y, p.z, 'Seal'); }
+  }
+  mark(marks, pool, phase) { const r = super.mark(marks, pool, phase); for (const k of marks) k.word = { Payroll: 'PAYROLL', Coupling: 'COUPLING', Seal: 'THE SEAL' }[k.name] ?? null; return r; }
+  // the coupling glows: red hot, and brighter the nearer it is to going
+  glow(S, cam, now) { const c = this.c; if (!c || c.dead || !c.e.alive) return; const p = c.e.pos, d = p.distanceTo(cam); if (d > 5000) return; const k = 0.62 + 0.38 * Math.sin(now * 8), hurt = 1 - c.e.hp / c.e.maxHp; S.add(_w.copy(p), Math.max(2.4, d * 0.006), (9 + 14 * hurt) * k, (3.4 + 6 * hurt) * k, 0.7 * k, 0, 0, 0); S.add(_w, Math.max(7, d * 0.013), 2.4 * k, 0.8 * k, 0.14 * k, 0, 0, 0); }
+  rows() { const T = this.T, n = T ? 28 - T.left : 0; return [...(n ? [['Cars full of money', `${n} of 28`, this.pts]] : []), ...(this.phase >= 4 ? [['The great seal', 'Caught by a tractor', 1500]] : []), ...(this.quick ? [['Couplings gone in no time', String(this.quick), this.quick * 160]] : []), ...(this.low > 20 ? [['Low over the wheat', `${Math.round(this.low)} s`, Math.min(800, Math.round(this.low) * 8)]] : []), ...this.mercy()]; }
+  keep() { return { ...super.keep(), gone: this.T ? Math.min(9, this.T.last - 1) : this.gone, pts: this.pts, quick: this.quick, low: this.low }; }
+  release() { super.release(); this._wet(false); const L = this.look; L?.show(null); this.rails?.own(false); }
+}
