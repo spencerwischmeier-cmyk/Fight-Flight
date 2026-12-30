@@ -1,7 +1,7 @@
 // The shape of the Charterlands (act 8): plains that roll a little, the hills of the Margin with their forest, the Overheads, the Quill between its meadows; level where the capital, the factory town, the yard and the airfields lie; berms and cuttings for the railways.
 // The trees of a closed wood are part of the height, as in the delta: what he sees is what he hits. So is the water: in a river the height is its surface (`water` says where). Plain numbers: no page, no three.js. Metres from the country's middle.
 // Where everything lies says charter-plan.js.
-import { SIZE, HALF, LEVEL, lie, outOf, river, still, BLOTTER, PONDS, waterLevel, railD, roadD, fieldAt, VIADUCT, SLOT, VILLAGES, OVERTIME, CARRY, PARADE, BASE, PLINTH, MAST, FENCES, margin, seg } from './charter-plan.js';
+import { SIZE, HALF, LEVEL, lie, outOf, river, still, BLOTTER, PONDS, waterLevel, railD, roadD, fieldAt, VIADUCT, SLOT, VILLAGES, OVERTIME, CARRY, PARADE, BASE, PLINTH, MAST, FENCES, margin, seg, cleared } from './charter-plan.js';
 import { noise } from './desert-shape.js';
 export { SIZE, HALF };
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -9,7 +9,7 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { co
 // (the names missions, the map and the table know)
 export const PLACES = [['The Plinth', 9000, -2000, 1100, 'castle', 570], ['Signet', 9000, -2000, 6000, 'city', 120], ['The Great Gate', 4850, -1500, 260, 'gate', 105], ['Treasury Station', 6600, -5000, 260, 'house', 65], ['Overtime', -2450, -7600, 2700, 'works', 220], ['The Line', -3600, -7600, 950, 'works', 115], ['Carry', 2450, -6700, 1600, 'works', 45],
   ['The Long Division', -9000, -3300, 700, 'bridge', 72], ['The Slot', SLOT.x, SLOT.z, 400, 'hills', 200], ['Little Debt', -6800, 3200, 420, 'town', 70], ['Upper Debt', -3200, 6600, 450, 'town', 70], ['Lower Debt', -600, 9800, 460, 'town', 70], ['Tuppence', 4200, 10800, 850, 'town', 90], ['Halfpenny', -9400, 6600, 330, 'town', 70],
-  ['Halfpenny Field', BASE.x, BASE.z, 1700, 'field', 40], ['Parade Field', PARADE.x, PARADE.z, 1500, 'field', 50], ['The Blotter', BLOTTER.x, BLOTTER.z, 1750, 'lake', 14], ['The Margin', -14500, 0, 5500, 'hills', 330], ['The Columns', -2500, 4500, 5500, 'plain', 60], ['The Flats', -2750, 15250, 4800, 'plain', 60], ['The Overheads', 0, -16500, 5500, 'mountains', 900], ['The Mast', MAST.x, MAST.z, 300, 'light', 1200],
+  ['Halfpenny Field', BASE.x, BASE.z, 1700, 'field', 40], ['Parade Field', PARADE.x, PARADE.z, 1500, 'field', 50], ['The Blotter', BLOTTER.x, BLOTTER.z, 1750, 'lake', 14], ['The Margin', -15000, 1000, 5500, 'hills', 330], ['The Columns', -2500, 4500, 5500, 'plain', 60], ['The Flats', -2750, 15250, 4800, 'plain', 60], ['The Overheads', 0, -16500, 5500, 'mountains', 900], ['The Mast', MAST.x, MAST.z, 300, 'light', 1200], ['The First Fence', -9400, -2600, 1800, 'plain', 60], ['The Second Fence', -3900, -2600, 1800, 'plain', 60], ['The Third Fence', 1100, -2600, 1500, 'plain', 60], ['Big Margaret', 8800, 1600, 200, 'church', 227],
 ].map(([name, x, z, radius, kind, peak]) => ({ name, x, z, radius, kind, peak }));
 
 const POND = PONDS.map(p => ({ x: p[0], z: p[1], r: p[2], y: lie(p[0], p[1]) - 1.8 }));
@@ -43,7 +43,7 @@ function solve(x, z) {
   const d = G.rail = railD(x, z); if (d < 260 && s < -6 && out > 5200) { const y = railD.y, u = Math.max(0, d - 17), up = y - 1.1 + u * 0.62, down = y - 6.6 - u * 0.30; if (h > up) h = up; else if (h < down) { const over = seg(x, z, VIADUCT.from[0], VIADUCT.from[1], VIADUCT.to[0], VIADUCT.to[1]); if (over > 60) { const near = s > -160 ? smooth(-12, -160, s) : 1; h = mix(h, down, near * smooth(60, 200, over)); } } }
   G.road = out > 5200 ? roadD(x, z) : 400;
   // woods
-  if (!built && s < -9 && q < -9 && flat < 0.9) { const f = fieldAt(x + 62 * noise(x / 170, z / 170 + 3) + 30 * noise(x / 61 + 5, z / 61), z + 62 * noise(x / 170 + 9, z / 170) + 30 * noise(x / 61, z / 61 + 7)); if (f.kind === 9) {      /* (torn: a wood does not end where the ruler does) */ let k = smooth(15, 34, d) * smooth(9, 24, G.road) * smooth(9, 26, -s) * smooth(9, 24, -q); if (k > 0) k *= bare(x, z); if (k > 0) { const t = (12 + 5 * noise(x / 95, z / 95) + 5 * noise(x / 37, z / 37)) * k; G.wood = k; G.trees = t; h += t; } } }
+  if (!built && s < -9 && q < -9 && flat < 0.9) { const f = fieldAt(x + 62 * noise(x / 170, z / 170 + 3) + 30 * noise(x / 61 + 5, z / 61), z + 62 * noise(x / 170 + 9, z / 170) + 30 * noise(x / 61, z / 61 + 7)); if (f.kind === 9) {      /* (torn: a wood does not end where the ruler does) */ let k = smooth(15, 34, d) * smooth(9, 24, G.road) * smooth(9, 26, -s) * smooth(9, 24, -q); if (k > 0) k *= bare(x, z) * (1 - cleared(x, z)); if (k > 0) { const t = (12 + 5 * noise(x / 95, z / 95) + 5 * noise(x / 37, z / 37)) * k; G.wood = k; G.trees = t; h += t; } } }
   G.city = out; G.built = built; G.h = h; return G;
 }
 export const height = (x, z) => solve(x, z).h;

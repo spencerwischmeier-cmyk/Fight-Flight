@@ -43,9 +43,9 @@ void main() {
   // (which tree: stands of beech, of maple, of birch, dark firs in families, as the painted roof has its colours)
   float n1 = textureLod(uNoise, at / 610.0 + 0.23, 0.0).g, n2 = textureLod(uNoise, at / 230.0 + 0.61, 0.0).r; ground = landAt(at);
 #if HOW == 0
-  float fir8 = 0.20 + 0.66 * smoothstep(0.52, 0.66, n1 + 0.20 * (n2 - 0.5)); make1 = pick1 < fir8 ? 4 : 0; if (make1 == 0) { float q = fract(own.z * 13.7 + 0.8 * (n2 - 0.5)); make1 = q < 0.36 ? 0 : q < 0.47 ? 1 : q < 0.76 ? 2 : q < 0.86 ? 6 : 3; } high = mix(13.0, 26.0, own.y * own.y) * (make1 == 4 ? 1.25 : 1.0) * smoothstep(1.0, 0.86, length(at - uEye.xz) / uReachOut); sink = 0.42 + 0.16 * own.x;
+  float fir8 = 0.20 + 0.66 * smoothstep(0.52, 0.66, n1 + 0.20 * (n2 - 0.5)); make1 = pick1 < fir8 ? 4 : 0; if (make1 == 0) { float q = fract(own.z * 13.7 + 0.8 * (n2 - 0.5)); make1 = q < 0.36 ? 0 : q < 0.47 ? 1 : q < 0.76 ? 2 : q < 0.86 ? 6 : 3; } high = mix(13.0, 26.0, own.y * own.y) * (make1 == 4 ? 1.25 : 1.0) * smoothstep(1.0, 0.86, length(at - uEye.xz) / uReachOut); sink = 0.28 + 0.16 * own.x;
 #else
-  make1 = pick1 < 0.80 ? 4 : pick1 < 0.88 ? 2 : pick1 < 0.94 ? 0 : 3; high = mix(24.0, 36.0, own.y) * (make1 == 4 ? 1.0 : 0.84) * smoothstep(1.0, 0.90, length(at - uEye.xz) / uReachOut); sink = 0.40 + 0.10 * own.x;
+  make1 = pick1 < 0.80 ? 4 : pick1 < 0.88 ? 2 : pick1 < 0.94 ? 0 : 3; high = mix(24.0, 36.0, own.y) * (make1 == 4 ? 1.0 : 0.84) * smoothstep(1.0, 0.90, length(at - uEye.xz) / uReachOut); sink = 0.34 + 0.10 * own.x;
 #endif
 #endif
 #endif
@@ -66,7 +66,7 @@ export const treeFrag = VEILS => /* glsl */`
 precision highp float; uniform sampler2D uCloudTex, uPics; uniform vec3 uSunDir; uniform vec2 uVeilRes; uniform float uCloudLow, uAmbK;${VEILS}
 varying vec3 vFrom, vLit, vAmb, vLeft, vAir, vSun, vTop; varying vec4 vPic; varying vec2 vUv; varying vec3 vTint;
 #if HOW < 2
-#define HANG -0.55
+#define HANG -0.50
 #else
 #define HANG -1.3
 #endif
