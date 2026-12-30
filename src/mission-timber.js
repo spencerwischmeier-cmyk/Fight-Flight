@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Halcyon, at, p2, me, foe, clamp, rnd, smooth } from './mission-halcyon.js';
 import { CHARTER } from './areas/city-houses.js';
 import { riverX } from './areas/city-plan.js';
+import { coldBursts } from './cold-burst.js';
 
 const A = at('One Charter Place'), H = CHARTER.w / 2, CUT = 101;          // (CUT: how high the hinge is, metres over the sea)
 // its four corners; s: 1 on the bay side
@@ -43,7 +44,7 @@ export const TIMBER = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = {};
 export class Timber extends Halcyon {
   constructor(...a) {
-    super(...a); const w = this.was ?? {}; this.K = CORNERS.map((c, i) => ({ ...c, i, panel: null, column: null, out: false })); this.L = { x: 0, z: 0 }; this.wind = 0; this.wrong = w.wrong ?? 0; this.clean = w.clean ?? 0; this.near = w.near ?? 0; this.fall = null; this.wave = null; this.guns = [];
+    super(...a); this.warm = coldBursts(this); const w = this.was ?? {}; this.K = CORNERS.map((c, i) => ({ ...c, i, panel: null, column: null, out: false })); this.L = { x: 0, z: 0 }; this.wind = 0; this.wrong = w.wrong ?? 0; this.clean = w.clean ?? 0; this.near = w.near ?? 0; this.fall = null; this.wave = null; this.guns = [];
     if (w.notch) { for (const c of this.K) if (c.bay) c.out = true; this.L.z = 0.8; } if (w.down) { for (const c of this.K) c.out = true; this.L.z = 1; }
     this.lean(); const O = this.thing('crown'); if (O && this.phase < 0) { O.show = 'bare'; O.y = 1700; }
     if (globalThis.document?.body && !globalThis.process?.versions?.node) import('./tower-timber.js').then(m => { if (!this.released) this.show = m.timber(this); }).catch(e => console.warn('Nothing to see of the cut:', e));
@@ -135,6 +136,6 @@ export class Timber extends Halcyon {
   rows() { const g = this.guns.filter(r => r.dead).length, c = this.K.filter(c => c.out).length; return [...(g ? [['Ledge guns', `${g} of 4`, g * 250]] : []), ['Columns', `${c} of 4`, c * 550], ...(this.clean ? [['Read the plumb line', 'Yes', 900]] : []), ...(this.fall ? [['Down in the bay', 'Yes', 1500]] : []), ...(this.wave && !this.caught ? [['Dry feet', 'Yes', 800]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), wrong: this.wrong, clean: this.clean, near: this.near, notch: this.phase >= 2, down: this.phase >= 3 }; }
   tellTest() { return `lean ${this.L.x.toFixed(2)} ${this.L.z.toFixed(2)} water ${this.water().toFixed(1)} out ${this.K.filter(c => c.out).map(c => c.name).join(',')} twist ${(this.twist ?? 0).toFixed(0)} fall ${this.fall ? this.fall.a.toFixed(2) : '-'} wave ${this.wave ? Math.round(this.wave.behind) : '-'}`; }
-  release() { this.released = true; super.release(); const h = this.thing('heard'); if (h) h.dustWall = 0; this.show?.gone?.(); this.show = null; }
+  release() { this.released = true; this.warm?.(); super.release(); const h = this.thing('heard'); if (h) h.dustWall = 0; this.show?.gone?.(); this.show = null; }
 }
 void foe;
