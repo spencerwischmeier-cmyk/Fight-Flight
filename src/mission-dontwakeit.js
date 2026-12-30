@@ -19,15 +19,15 @@ export const DONTWAKE = {
   checkpoints: true, brief: ['v76Brief1', 'a76Brief2', 't76Brief3'],
   expect: 'Your engine\'s at idle: nose down for speed, nose up for height. The throttle, your gun and its lamps wake it. Six marks, then out through the bottom and into the streets.',
   suits: { by: 'turn', text: 'A light one that turns tight and is slow to fall out of the sky.' },
-  lives: 4, par: 190, ranks: { S: 8600, A: 7200, B: 5000, easy: { S: 7400, A: 6100, B: 4200 }, hard: { S: 9800, A: 8200, B: 5800 } }, worth: {},
+  lives: 4, par: 190, ranks: { S: 5700, A: 5100, B: 4300, easy: { S: 4700, A: 4250, B: 3500 }, hard: { S: 7000, A: 6200, B: 5200 } }, worth: {},
   whys: { woken: 'It woke up with you inside' }, hints: { woken: 'Dive to get your speed back, not the throttle. Go around its lamps.', down: 'Stay a little farther from the iron. When it wakes, go straight down and don\'t stop.' },
   bar: 'Noise', barOnly: true, words: { Gallery: 'LOOK', Spires: 'LOOK', Needle: 'LOOK', Eye: 'LOOK', Mouth: 'LOOK', Middle: 'LOOK INSIDE', Down: 'DOWN', 'The avenue': 'IN HERE', 'The bay': 'OUT' },
   goal: { island: 'The Halo', reach: 6000 },
-  start: { at: { ...H(-600 - 4700, -2800 - 2000), y: TOP + 830, toward: H(-600 - 930, -2800 + 130) } },
+  start: { at: { ...H(-600 - 4700, -2800 - 2000), y: TOP + 640, toward: H(-600 - 930, -2800 + 130) } },
   calls: { win: 'a76Win' },
   phases: [
     { goal: 'Glide into the cloud', plan: 'Glide in with your engine at idle', mood: 'low', objective: { type: 'job' }, start: { toast: 'Engine at idle: you\'re a glider', say: 'a76Go' }, done: { toast: 'You\'re in. Keep it quiet' }, rest: 0 },
-    { goal: 'Six looks', plan: 'Fly past six places, and don\'t wake it', mood: 'low', objective: { type: 'job' }, at: { ...H(-600 - 2300, -2800 - 1500), y: TOP + 640, toward: H(-600 - 700, -2800 + 500) }, done: { toast: 'It\'s awake: get out of there' }, rest: 0 },
+    { goal: 'Six looks', plan: 'Fly past six places, and don\'t wake it', mood: 'low', objective: { type: 'job' }, at: { ...H(-600 - 2300, -2800 - 1500), y: TOP + 520, toward: H(-600 - 700, -2800 + 500) }, done: { toast: 'It\'s awake: get out of there' }, rest: 0 },
     { goal: 'Straight down and out', plan: 'Straight down through its middle', mood: 'boss', objective: { type: 'job' }, at: { ...H(-600 - 200, -2800 - 200), y: TOP + 420, toward: H(-600 + 300, -2800 + 300) }, done: { toast: 'Get down between the houses' }, rest: 0 },
     { goal: 'Down in the streets', plan: 'Stay under the roofs, out to the bay', mood: 'boss', objective: { type: 'job' }, at: { ...H(-1500, -2450), y: 330, toward: H(-1500, 600) }, done: { toast: 'You\'re out from under it' }, rest: 0 },
     { goal: 'Out in the open', plan: false, mood: 'city', objective: { type: 'job' }, at: { ...H(-600, -2800 + 3600), y: 1200, toward: H(-600, 5200) } },
@@ -47,6 +47,7 @@ export class Wake extends Halcyon {
     this.lamps = LAMPS.map(L => ({ L, p: new THREE.Vector3(), d: new THREE.Vector3(), long: 1050, wide: 84, k: 1.6 })); this.hush.off = true; this._sky(); }
   _sky() { const O = this.thing('crown'); if (!O) return; const up = this.awake; O.auto = false; O.show = 'cloud'; O.spin = 0; O.turn = 0; O.beam = 0; O.fold = 0; O.open = 0.62; O.tear = up ? 1 : 0; O.thick = 1; O.cold = 0.75; O.full = 0.12; O.y = up ? 1700 : TOP; this.hy = O.y; }
   begin(n) {
+    if (n < 2 && game.flight) game.flight.speed = Math.min(game.flight.speed, 172);
     if (n === 0) { this.after3(8, () => this.once('w76Pretty', 5, 0, 8)); this.after3(14, () => this.once('v76Dive', 7, 0, 9)); }
     if (n === 1) { this.once('w76Spire', 6, 4.5, 8); }
     if (n === 2) { if (this.wakeT < 0) this.wakeT = 0; this.once('a76Down', 9, 0.2, 5); this.after3(8, () => this.once('a76Out', 8, 0, 6)); }
@@ -70,7 +71,7 @@ export class Wake extends Halcyon {
     if (this.noise >= 1) { this.stirs++; this.noise = 0.25; this.calmT = 6; this.tell.boom?.(P.pos, 1, 'hullGroan'); game.haptics?.pulse?.(0.7, 0.3, 900); game.rig?.knock?.(0.008); if (this.stirs > 2) { this.facts.failed = 'woken'; return; } this.tell.toast(this.stirs === 1 ? 'It stirs. Hold still' : 'Once more and it\'s awake', 'bad'); if (this.stirs === 1) this.once('a76Stirs', 9, 0.4, 7); else this.once('a76Again', 9, 0.4, 7); }
   }
   // a glider: what his turns cost him is halved, or he'd pay for every look twice
-  _glides(on) { const F = game.flight; if (!F) return; if (!on) { if (F.glide != null) F.glide = null; if (this.swung) { this.swung = false; F.swing = 1; } return; } const pull = Math.min(1, Math.hypot(F.stickX ?? 0, F.stickY ?? 0)), v = F.speed / 260; F.glide = this.pick({ easy: 1.0, normal: 1.3, hard: 1.6 }) - 16 * pull * pull * v * v; F.swing = this.pick({ easy: 1.6, normal: 1.45, hard: 1.3 }); this.swung = true; }
+  _glides(on) { const F = game.flight; if (!F) return; if (!on) { if (F.glide != null) F.glide = null; if (this.swung) { this.swung = false; F.swing = 1; } return; } const pull = Math.min(1, Math.hypot(F.stickX ?? 0, F.stickY ?? 0)), v = F.speed / 260; F.glide = this.pick({ easy: 0.7, normal: 1.0, hard: 1.3 }) - 16 * pull * pull * v * v; F.swing = this.pick({ easy: 1.6, normal: 1.45, hard: 1.3 }); this.swung = true; }
   // how it is drawn: the mist closes round him as he goes in, and tears off when it wakes
   _air(dt) {
     const O = this.thing('crown'); if (!O) return; const P = this.C.player.pos, d = Math.hypot(P.x - O.at.x, P.y - O.at.y, P.z - O.at.z); O.lens = this.awake ? 0.9 * smooth(0, 2.5, this.wakeT) : 0.02 + 0.10 * this.lampK * (this.calmT > 0 ? 3 : 1);
@@ -101,7 +102,7 @@ export class Wake extends Halcyon {
   // down there four million people look up: five seconds from the Rond, the thing bare over the roofs
   _look() { const G = game.boss; if (!G?.glimpse) return; const e = this.eye9 ??= new THREE.Vector3(), a = this.at9 ??= new THREE.Vector3(); this.world(-1420, -2560, 26, e); this.world(-900, -2800, 1150, a); try { G.glimpse({ s: 5.5, eye: e, at: a, fov: 70 }); } catch (x) { /* no page */ } }
   points(put, n) { if (n < 2) { const q = LOOKS[this.i]; if (q) { this.at0(q[0], q[1], q[2], _w); put(_w.x, _w.y, _w.z, q[4]); } return; } if (n === 2) { if (!this.through) { this.at0(-260, -560, 260, _w); put(_w.x, Math.max(700, _w.y), _w.z, 'Down');          /* (beside its middle: its own light comes down there) */ } else { this.world(-1500, -2000, 260, _w); put(_w.x, _w.y, _w.z, 'The avenue'); } } else if (n === 3) { const p = this.map(this.C.player.pos, {}), in9 = Math.abs(p.x + 1500) < 230 || p.z > -700; if (in9) this.world(-1500, 500, 150, _w); else this.world(-1500, Math.min(-600, p.z + 900), 200, _w); put(_w.x, _w.y, _w.z, in9 ? 'The bay' : 'The avenue'); } }
-  again() { const n = this.phase; if (n < 1) return false; if (n === 1) { this.noise = 0; this.i = Math.min(this.i, 6); this.world(M[0] - 2300, M[1] - 1500, 0, _w); this.world(M[0] - 700, M[1] + 500, 0, _d); this.tell.setOff(_w.x, TOP + 640, _w.z, _d.x - _w.x, _d.z - _w.z); } else if (n === 2) { this.wakeT = Math.min(this.wakeT, 1); this.through = false; this.world(M[0] - 200, M[1] - 200, 0, _w); this.world(M[0] + 300, M[1] + 300, 0, _d); this.tell.setOff(_w.x, TOP + 420, _w.z, _d.x - _w.x, _d.z - _w.z); } else if (n === 3) { this.world(-1500, -2450, 0, _w); this.tell.setOff(_w.x, 330, _w.z, 0, 1); } else { this.world(M[0], M[1] + 3600, 0, _w); this.tell.setOff(_w.x, 1200, _w.z, 0, 1); } return true; }
+  again() { const n = this.phase; if (n < 1) return false; if (n === 1) { this.noise = 0; this.i = Math.min(this.i, 6); this.world(M[0] - 2300, M[1] - 1500, 0, _w); this.world(M[0] - 700, M[1] + 500, 0, _d); this.tell.setOff(_w.x, TOP + 520, _w.z, _d.x - _w.x, _d.z - _w.z); } else if (n === 2) { this.wakeT = Math.min(this.wakeT, 1); this.through = false; this.world(M[0] - 200, M[1] - 200, 0, _w); this.world(M[0] + 300, M[1] + 300, 0, _d); this.tell.setOff(_w.x, TOP + 420, _w.z, _d.x - _w.x, _d.z - _w.z); } else if (n === 3) { this.world(-1500, -2450, 0, _w); this.tell.setOff(_w.x, 330, _w.z, 0, 1); } else { this.world(M[0], M[1] + 3600, 0, _w); this.tell.setOff(_w.x, 1200, _w.z, 0, 1); } return true; }
   rows() { const out = [['Places seen', String(Math.min(6, this.i)), Math.min(6, this.i) * 250]]; if (this.clean) out.push(['Without a sound', String(this.clean), this.clean * 200]); if (this.stirs) out.push(['Times it stirred', String(this.stirs), -300 * this.stirs]); return [...out, ...(this.mercy?.() ?? [])]; }
   keep() { return { ...super.keep(), phase: this.phase, i: this.i, stirs: this.stirs, clean: this.clean }; }
   tellTest() { return `look ${this.i} noise ${this.noise.toFixed(2)} stirred ${this.stirs} lit ${!!this.inLight} v ${game.flight?.speed?.toFixed(0)} up ${(this.C.player.pos.y - this.hy).toFixed(0)} off ${this.far(this.at0(0, 0, 0, _v)).toFixed(0)} wake ${this.wakeT.toFixed(0)}`; }

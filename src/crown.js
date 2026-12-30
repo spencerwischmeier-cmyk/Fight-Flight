@@ -35,9 +35,9 @@ const OPEN = [[-3000, -1500], [-1500, -1500], [0, -1500], [-3000, -3000], [-1130
 export const LOOKS = 6, FALLS = 25, JARS_GO = 1.9, HUSH_V = 330, HUSHED = 4.0, BEAM = { r: 60, secs: 6.5, reach: 1450 }, FALL_R = 120;          // (how many lenses have to go; seconds; seconds after the end begins till the first jar goes; metres a second; seconds without anything; the beam's half width, how long, how far from under the middle; how far from a spire's foot it takes him)
 const part = (k, id, o) => ({ ...BIG[k], id: 'crown-' + id, worth: 0, gunRange: 0, flakRange: 0, mslRange: 0, mslMin: 0, ...o });
 export const KINDS = {
-  launcher: part('launcher', 'needle', { name: 'Needle', many: 'Needles', tag: 'NEEDLE', armour: 190, score: 500, radius: 38, blast: 2.2 }),
+  launcher: part('launcher', 'needle', { name: 'Needle', many: 'Needles', tag: 'NEEDLE', armour: 165, score: 500, radius: 38, blast: 2.2 }),
   engine: part('engine', 'lens', { name: 'Lens', many: 'lenses', tag: 'LENS', armour: 125, score: 450, radius: 34, blast: 3 }),
-  core: part('core', 'lids', { name: 'Counting Room', many: 'rooms', tag: 'THE LIDS', armour: 980, score: 3000, radius: 84, blast: 2 }),
+  core: part('core', 'lids', { name: 'Counting Room', many: 'rooms', tag: 'THE LIDS', armour: 880, score: 3000, radius: 84, blast: 2 }),
 };
 const SHUT = { launcher: { ...KINDS.launcher, tag: 'NEEDLE, COMING DOWN' }, engine: { ...KINDS.engine, tag: 'LENS, DARK' }, core: { ...KINDS.core, tag: 'IT\'S SHUT' } };
 // what is said about it and by it: [who, the words, how] (tools/crownlines.mjs writes them out for the voices)
@@ -70,7 +70,7 @@ export const CROWN = {
   name: NAME, news: 'crown', stage: null, scale: 1, loop: 'crownLoop', parts: PARTS, core: CORE, kinds: KINDS, lines: CROWN_LINES, solid, opens: 1e9, guns: { easy: 0, normal: 0, hard: 0 }, pay: 2400, reach: 1130, muzzle: [42, 4.2], falls: FALLS,
   say: { found: `${NAME}: take it apart`, open: 'The Counting Room is open', falls: 'Everything\'s gone dark', down: `${NAME} is gone`, bare: 'SHOOT THE LIDS OFF' }, make: (far, many, C) => new Look(far, C), rows: null, beams: null,
 };
-const LENS = { easy: { held: 1.6, on: 3, secs: 6.5, turn: 0.12, dmg: 0.7 }, normal: { held: 2.2, on: 4, secs: 6.5, turn: 0.16, dmg: 1.0 }, hard: { held: 3.0, on: 5, secs: 6.0, turn: 0.24, dmg: 2.1 } }, WARM = 1.5;          // (how many shine at once, for how long, how quick they turn after him, what they take every quarter of a second, after how many seconds on him one blinks; seconds from the first glimmer till they hurt)
+const LENS = { easy: { held: 1.6, on: 3, secs: 6.5, turn: 0.12, dmg: 0.7 }, normal: { held: 2.2, on: 4, secs: 6.5, turn: 0.16, dmg: 0.9 }, hard: { held: 2.6, on: 4, secs: 6.0, turn: 0.20, dmg: 1.5 } }, WARM = 1.5;          // (how many shine at once, for how long, how quick they turn after him, what they take every quarter of a second, after how many seconds on him one blinks; seconds from the first glimmer till they hurt)
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _1 = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0), COLD = [0.55, 0.78, 1.1], SEEK = [0.72, 0.88, 1.1], NEEDLE_L = [0, -NEEDLE.joint, 0], VIAL = [0, -126, 0];
 
 // (what src/fortress.js asks of a ship's look; the meshes themselves are shared with what hangs over the city: src/crown-far.js)
@@ -82,7 +82,7 @@ class Look {
 
 export class Crown extends Fortress {
   constructor(combat) {
-    const slots = combat.enemies.slice(-PARTS.length), was = slots.map(e => ({ fort: e.fort, own: e.own, fortI: e.fortI, box: e.box, plain: e.plain })), S = { ...CROWN }; super(combat, combat.jet?.far, (s, n) => combat._many?.(s, n), slots, S); this.fierce = 1.3; this.farOff = 30; this.lastsFor = 16; this.ownShade = true;
+    const slots = combat.enemies.slice(-PARTS.length), was = slots.map(e => ({ fort: e.fort, own: e.own, fortI: e.fortI, box: e.box, plain: e.plain })), S = { ...CROWN }; super(combat, combat.jet?.far, (s, n) => combat._many?.(s, n), slots, S); this.fierce = 1.0; this.farOff = 30; this.lastsFor = 16; this.ownShade = true;
     slots.forEach((e, i) => Object.assign(e, was[i])); this.was = was; this.base = new THREE.Vector3(); this.bones = makeBones(); this.inverse = makeBones(); this.left = PARTS.map(() => true);
     this.N = Array.from({ length: NEEDLES }, () => ({ go: 0, u: 0, t: 0, drunk: 0, wob: 0, at: new THREE.Vector3(), tip: new THREE.Vector3(0, -1, 0), on: null })); this.E = Array.from({ length: LENSES }, () => ({ on: 0, t: -1, held: 0, to: new THREE.Vector3(0, -1, 0) })); this.J = Array.from({ length: JARS }, () => ({ k: 1, off: -1 }));
     this.S9 = Array.from({ length: 3 }, () => ({ i: -1, t: -1, x: 0, z: 0, y: 0, m: new THREE.Matrix4(), from: new THREE.Vector3(), q0: new THREE.Quaternion(), stuck: false, hit: false }));
@@ -252,7 +252,7 @@ export class Crown extends Fortress {
       if (u >= 1) { s.stuck = true; _c.setY(s.y + 6); cry('bombHit', 'bigBoom', _c, 1.2, 5000); game.rig?.knock?.(0.02 * clamp(1.6 - P.pos.distanceTo(_c) / 1500)); for (let i = 0; i < 18; i++) this.C._spawn('dust', _c, rnd(110), 30 + 70 * Math.random(), rnd(110), 4, 40, 190); if (s.y <= 0.5) for (let i = 0; i < 14; i++) this.C._spawn('puff', _c, rnd(30), 70 + 90 * Math.random(), rnd(30), 3, 30, 130); if (!s.hit && !P.dead && Math.hypot(P.pos.x - _c.x, P.pos.z - _c.z) < FALL_R && P.pos.y < s.y + 260) { s.hit = true; this._strikes(44); } }
     }
   }
-  _strikes(k) { const G = game.boss, P = this.C.player; if (P.dead || P.invuln > 0) return; if (G?.F === this && G.b) { G._hit(k); return; } this.C._hurt(Math.min(k * ({ easy: 0.8, normal: 1, hard: 1.3 }[this.C.level?.id] ?? 1), Math.max(1, 94 - P.damage)), 'hit'); game.rig?.hit?.(0.05); }
+  _strikes(k) { const G = game.boss, P = this.C.player; if (P.dead || P.invuln > 0) return; if (G?.F === this && G.b) { G._hit(k); return; } this.C._hurt(Math.min(k * ({ easy: 0.8, normal: 1, hard: 1.1 }[this.C.level?.id] ?? 1), Math.max(1, 94 - P.damage)), 'hit'); game.rig?.hit?.(0.05); }
   // the Hush has him: no lamp, no display, no engine
   _black(on) {
     if (on) { this.blackT = HUSHED; this.C.emit('crown:caught', this); cry('lightsOut', 'engineCough', null, 1, 3000); this._say('cnCaught', 1.2, 8); game.haptics?.pulse?.(1, 0.2, 500); } else if (this.blackT !== 0 || this.blind) { this.blackT = 0; if (game.flight) game.flight.choke = 1; }
