@@ -21,7 +21,7 @@ export const JUNKMAIL = {
   brief: ['a83Brief1', 'v83Brief2', 'a83Brief3'],
   expect: 'The ring on the ground shows where your paper comes down. Fly so that it slides over the town. When it turns green, press the missile button. Lower means less wind. You\'ve got a few cans to spare.',
   suits: { by: 'turn', text: 'Anything. The wind does half the work.' },
-  lives: 4, par: 280, ranks: { S: 9000, A: 7600, B: 5400, easy: { S: 7600, A: 6300, B: 4500 }, hard: { S: 10400, A: 8800, B: 6400 } },
+  lives: 4, par: 280, ranks: { S: 9000, A: 7600, B: 5400, easy: { S: 7600, A: 6300, B: 4500 }, hard: { S: 11400, A: 9400, B: 6800 } },
   hints: { down: 'Take care of the fighters first. Then the mail.', fail: 'Wait for the ring to turn green. Then let go.' },
   goal: { island: HERE, reach: 14000 },
   start: { at: LEG(0, -14300, 6300, 460) },
