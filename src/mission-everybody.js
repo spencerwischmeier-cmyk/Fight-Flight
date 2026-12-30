@@ -189,10 +189,10 @@ export class Everybody extends Charterlands {
 
   // ---- ten past four. The engine runs the last two kilometers of the Gate Spur by itself; whoever dives at her has to go; then the gate
   _engine() {
-    const R = rail('spur'); let to = 0, b = 1e9; R.line.forEach((p, i) => { const d = Math.hypot(p[0] - (GATE.x - 6), p[1] + 1540); if (d < b) { b = d; to = R.at[i]; } }); const run = 2350, v = 41, T = this.train = { R, s: to - run, to, v, x: 0, y: 0, z: 0, dx: 1, dz: 0, there: false, t: 0, wave: 0 }; const H = this.tell.scenery?.()?.ironhorse; if (H?.run) { T.H = H; H.run({ from: T.s, to, speed: v }); if (H.e) H.e.v = v; } this._rolls(0);
+    const R = rail('spur'); let to = 0, b = 1e9; R.line.forEach((p, i) => { const d = Math.hypot(p[0] - (GATE.x - 6), p[1] + 1540); if (d < b) { b = d; to = R.at[i]; } }); const run = 2350, v = 41, T = this.train = { R, s: to - run, to, v, x: 0, y: 0, z: 0, dx: 1, dz: 0, there: false, t: 0, wave: 0 }; const H = this.tell.scenery?.()?.ironhorse; if (H?.run) { T.H = H; H.run({ from: T.s, to: to + 900, speed: v }); if (H.e) H.e.v = v; } this._rolls(0);
     this.tell.boom?.(this.world(T.x, T.z, T.y, _v), 1, 'ironHorse');
   }
-  _rolls(dt) { const T = this.train; T.s = Math.min(T.to, T.s + T.v * dt); if (T.H?.e?.on) { T.H.e.s = Math.min(T.s, T.to - 0.6); T.H.e.v = T.v; } onRail(T.R, T.s, _o); T.x = _o.x; T.y = _o.y; T.z = _o.z; T.dx = _o.dx; T.dz = _o.dz; if (T.s >= T.to - 0.5) T.there = true; const p = this.world(T.x, T.z, T.y + 4, this.prey.pos); void p; this.prey.vel.set(T.dx * T.v, 0, T.dz * T.v); }
+  _rolls(dt) { const T = this.train; T.s = Math.min(T.to + (this.gate9 ? 800 : 0), T.s + T.v * dt); if (T.H?.e?.on) { T.H.e.s = T.s; T.H.e.v = T.v; } onRail(T.R, T.s, _o); T.x = _o.x; T.y = _o.y; T.z = _o.z; T.dx = _o.dx; T.dz = _o.dz;  const p = this.world(T.x, T.z, T.y + 4, this.prey.pos); void p; this.prey.vel.set(T.dx * T.v, 0, T.dz * T.v); }
   get prey() { return this._prey ??= { alive: true, pos: new THREE.Vector3(), vel: new THREE.Vector3(), name: 'the engine', friend: true, hurt: () => {} }; }
   _track(dt, m) {
     const f = this.facts, T = this.train, C = this.C, P = C.player; if (this.gate9) { this._gate(dt); return; } if (!T) return; T.t += dt; this._rolls(dt); const left = T.to - T.s; f.far = left; void m;
@@ -200,16 +200,19 @@ export class Everybody extends Charterlands {
     const waves = this.pick({ easy: 2, normal: 3, hard: 3 }); if (T.wave < waves && T.t > 1 + T.wave * 15) { const k = T.wave++, a = [-2.3, 2.2, -0.9][k], n = 2; for (const e of this.come(n, 'fighter', T.x + Math.cos(a) * 3300 - CHARTER['The Great Gate'][0], T.z + Math.sin(a) * 3300 - CHARTER['The Great Gate'][1], 900, A(T.x + 400, T.z), { hold: 30, gap: 170 })) { (T.divers ??= []).push({ e, t: 0, done: false }); e.maxHp *= 0.7; e.hp = Math.min(e.hp, e.maxHp); } this.tell.toast('Two diving at the engine', 'bad'); }
     for (const q of T.divers ?? []) { if (q.done) continue; const e = q.e; q.t += dt; if (!e.alive || this.leaving.has(e)) { q.done = true; continue; } const d = e.pos.distanceTo(this.prey.pos); e.prey = this.prey; e.preyT = 1; if (d < 420 || q.t > 22) { q.done = true; if (d < 1300) { this.hits++; const p = this.prey.pos; for (let i = 0; i < 4; i++) C.explode?.(_v.set(p.x + rnd(30), T.y + 2, p.z + rnd(30)).clone(), 1.2, 0.4); this.tell.toast(this.hits < this.pick({ easy: 9, normal: 5, hard: 4 }) ? 'They hit her. She\'s still rolling' : 'She\'s off the track', 'bad'); } this._off9(e, e.fwd.x, e.fwd.z); } }
     if (this.hits >= this.pick({ easy: 9, normal: 5, hard: 4 })) { f.failed = 'train'; return; }
-    if (T.there && !P.dead) this._crash();
+    if (T.to - T.s < 62 && !P.dead) this._crash();
   }
-  // four seconds that take their time: the engine, ninety meters of bronze, and what's behind it
+  // four seconds that take their time: the engine goes by the lens, ninety meters of bronze let go of each other, and she's through, with nobody on her
   _crash() {
-    this.gate9 = 0.001; const B = this.tell.boss?.(), T = this.train; for (const e of this.jets()) this._off9(e, rnd(1), -1); this.tell.boom?.(this.world(GATE.x, GATE.z, 40, _v), 1, 'gateBursts'); this.share = 0.25; this.facts.far = undefined; T.H?.stop?.();
-    const eye = this.world(GATE.x - 235, GATE.z - 95, LEVEL.city + 30, new THREE.Vector3()), to = this.world(GATE.x, GATE.z - 14, LEVEL.city + 42, new THREE.Vector3()); if (!this.C.player.dead) this.film = B?.glimpse?.({ s: 6.4, eye, at: to, fov: 58 }) ? B.film : null; this.show?.bursts?.(); for (let i = 0; i < 12; i++) this.C.explode?.(this.world(GATE.x + rnd(6), GATE.z - 38 + rnd(30), LEVEL.city + 8 + 60 * Math.random(), _v).clone(), 2.4, 0.5);
+    this.gate9 = 0.001; this.hitT = -1; const B = this.tell.boss?.(); for (const e of this.jets()) this._off9(e, rnd(1), -1); this.share = 0.25; this.facts.far = undefined; this.tell.boom?.(this.world(GATE.x - 40, -1540, 20, _v), 1, 'ironHorse');
+    const eye = this.world(GATE.x - 118, -1529, LEVEL.city + 9, new THREE.Vector3()), to = this.world(GATE.x, -1530, LEVEL.city + 27, new THREE.Vector3()); if (!this.C.player.dead) this.film = B?.glimpse?.({ s: 7.2, eye, at: to, fov: 62 }) ? B.film : null;
   }
   _gate(dt) {
-    const was = this.gate9, g = this.gate9 += dt, f = this.facts, at1 = s => was < s && g >= s, B = this.tell.boss?.(); f.total = 0; if (B && g < 1.1) B.slowT = 0; const c = this.tell.scenery?.()?.charter, k = clamp(g / 2.4, 0, 1); c?.gate?.(1 - (1 - k) ** 2.2); if (this.film?.eye) { this.film.eye.x += dt * 16; this.film.eye.y += dt * 2; }
-    if (at1(2.6)) this.once('v89Open', 8, 0, 9); if (at1(3.2)) { this.tell.toast('The gate\'s open', 'good'); this.tell.boom?.(this.C.player.pos, 0.8, 'villageCheer'); } if (g > 11 && !this.C.player.dead) f.complete = true;
+    const was = this.gate9, g = this.gate9 += dt, f = this.facts, T = this.train, at1 = s => was < s && g >= s, B = this.tell.boss?.(); f.total = 0; this._rolls(dt); const c = this.tell.scenery?.()?.charter;
+    if (this.hitT < 0 && T.s >= T.to - 9) { this.hitT = 0; this.tell.boom?.(this.world(GATE.x, GATE.z, 40, _v), 1, 'gateBursts'); this.show?.bursts?.(); game.shake?.(0.8); game.haptics?.pulse?.(1, 0.8, 700); for (let i = 0; i < 34; i++) this.C._spawn?.('glint', this.world(GATE.x - 4, -1540 + rnd(22), LEVEL.city + 3 + 40 * Math.random() ** 2, _v), -8 + rnd(16), 6 + 14 * Math.random(), rnd(18), 1.6 + Math.random(), 0.9, 0.3); for (let i = 0; i < 9; i++) this.C._spawn?.('soot', this.world(GATE.x + rnd(6), -1530 + rnd(40), LEVEL.city + 2 + 8 * Math.random(), _v), 4 + rnd(5), 4, rnd(5), 3.4, 6, 20); }
+    if (this.hitT >= 0) { this.hitT += dt; if (B && this.hitT < 0.42) B.slowT = 0; const k = clamp(this.hitT / 2.1, 0, 1); c?.gate?.(1 - (1 - k) ** 2.4); }
+    if (this.film?.eye) { this.film.eye.x += dt * 7; this.film.eye.y += dt * 1.1; }
+    if (at1(4.2)) this.once('v89Open', 8, 0, 9); if (at1(4.8)) { this.tell.toast('The gate\'s open', 'good'); this.tell.boom?.(this.C.player.pos, 0.8, 'villageCheer'); } if (g > 12 && !this.C.player.dead) { f.complete = true; T.H?.stop?.(); }
   }
   points(put, n) {
     if (n < 0) return; const S = this.ship, p = this.pal; if (p?.state === 'waits') { const f = p.list.find(q => q.alive); if (f) put(f.pos.x, f.pos.y, f.pos.z, p.W.name); return; } const on1 = S && S.state !== 'falls' && S.state !== 'down';

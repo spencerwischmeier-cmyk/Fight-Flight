@@ -21,7 +21,7 @@ const PLACE = `vec3 own9, face9; vWho = aWho; vLook = aLook;
     own9 = vec3(dot(uBone[i], p), dot(uBone[i + 1], p), dot(uBone[i + 2], p)); face9 = vec3(dot(uBone[i].xyz, normal), dot(uBone[i + 1].xyz, normal), dot(uBone[i + 2].xyz, normal)); }
   objectNormal = face9;`;
 // uLit: [how many of its windows are lit (0 to 1), how far it has been read (its windows go out one after another, row under row, each row 1,500 m: 0 the top left, 36,000 the last; under 0: not at all), how long the dark run is, the time]; uWake: [light out of its joints and its paving, how hot its governors are, the light inside it, everything (0: dead)]
-const FLOOD = 1.1, FRAG = `
+const FLOOD = 0.78, FRAG = `
   if (uIn > 1.5 && vOwn.y > 234.0) discard;          // (seen from outside, through its door: what stands higher than its roof is left out)
   vec3 glow9 = vec3(0.0); float rough9 = 0.86, metal9 = 0.0, room9 = 0.0;
   { int kind = int(vLook.x + 0.5), tag = int(vWho.y + 0.5); vec2 uv = vLook.yz; float pm = max(length(dFdx(vOwn)), length(dFdy(vOwn))) + 1e-4, now = uLit.w, ex = vWho.z, sh = vLook.w, all9 = uWake.w;
@@ -47,7 +47,7 @@ const FLOOD = 1.1, FRAG = `
       // (joints too straight to be joints: from its foot to its head and on across the square)
       { float j9 = min(abs(fract(uv.x / 110.0 + 0.5) - 0.5) * 110.0, uv.y < 240.0 ? abs(fract(uv.y / 60.0 + 0.5) - 0.5) * 60.0 : 9.0); col *= 1.0 - 0.62 * (1.0 - smoothstep(0.25, 0.55 + pm * 0.8, j9)) * min(1.0, 1.4 / (0.5 + pm)); }
       // (lamps at its foot, all round: they light its stone from below, the palace from the square)
-      { float up9 = vOwn.y - (uv.y > 240.0 ? 240.0 : 0.0), flood = pal ? 0.34 + 0.66 * exp(-max(0.0, up9) / 210.0) : 0.30 + 0.70 * exp(-max(0.0, up9) / 95.0); glow9 += col * mix(vec3(1.0, 0.70, 0.40), vec3(1.0, 0.86, 0.68), pal ? 0.7 : 0.2) * flood * lit9 * ${FLOOD.toFixed(2)} * (0.8 + 0.4 * a.g); }
+      { float up9 = vOwn.y - (uv.y > 240.0 ? 240.0 : 0.0), flood = pal ? 0.24 + 0.86 * exp(-max(0.0, up9) / 170.0) : 0.16 + 0.90 * exp(-max(0.0, up9) / 80.0); glow9 += col * mix(vec3(1.0, 0.70, 0.40), vec3(1.0, 0.86, 0.68), pal ? 0.7 : 0.2) * flood * lit9 * ${FLOOD.toFixed(2)} * (0.8 + 0.4 * a.g); }
       // (light out of its joints as it stirs)
       glow9 += vec3(1.0, 0.60, 0.22) * uWake.x * 1.6 * min(1.0, 1.0 / (0.4 + pm)) * (1.0 - smoothstep(0.2, 0.7 + pm * 0.7, abs(fract(uv.x / 110.0 + 0.5) - 0.5) * 110.0)) * (0.5 + b.r) * step(vWho.x, 2.5);
     } else if (kind == 2) { vec2 g = uv / vec2(2.2, 3.4); g.x += 0.5 * mod(floor(g.y), 2.0); float id = rnd9(floor(g)), e = min(fract(g.y) * 3.4, (0.5 - abs(fract(g.x) - 0.5)) * 2.2); col = vec3(0.050, 0.062, 0.078) * (0.7 + 0.7 * mix(0.5, id, fine)) * (0.7 + 0.6 * a.r) * mix(1.0, smoothstep(0.0, 0.35, e), fine * 0.7) * sh; col = mix(col, vec3(0.075, 0.105, 0.080), 0.5 * smoothstep(0.55, 0.75, b.g)); rough9 = 0.42 + 0.2 * id; metal9 = 0.1;
