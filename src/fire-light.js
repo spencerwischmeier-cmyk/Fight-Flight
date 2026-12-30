@@ -66,6 +66,7 @@ export class FireLight {
       if (p.kind === 'flare') { const t = p.age / p.life, k = 220 * (1 - t * t); this.add(p.pos.x, p.pos.y, p.pos.z, 9, k, k * 0.84, k * 0.58); }
       else if (p.kind === 'wreck') this.burn(p.pos.x, p.pos.y, p.pos.z, 1100, 60);
     }
+    for (const f of C.torches ?? []) if (f.r > 1) this.burn(f.x, f.y, f.z, f.r, f.soft);          // (vents and fountains of fire: src/areas/fire-air.js)
     for (let i = 0, E = C.enemies; i < E.length; i++) { const e = E[i]; if (!e.alive && e.fall > 0 && !e.ship) this.burn(e.pos.x, e.pos.y, e.pos.z, 900 * (e.size ?? 1), 40); }
     for (let i = 0, M = C.missiles; i < M.length; i++) {
       const m = M[i]; if (!m.alive || !m.lit || m.bomb) continue;

@@ -1,5 +1,7 @@
-// The air of Smokeholm (SMOKE, round 43): the mountain that can blow (src/eruption.js, src/eruption-look.js), steam where the lava meets the sea, ash that comes down. The country calls build(kit) as it builds its things.
-import { VOLCANO, SMOKE, MID } from '../eruption.js';
+// The air of Smokeholm (SMOKE, round 43): the mountain that can blow (src/eruption.js, src/eruption-look.js), steam where the lava meets the sea, ash one can fly into (src/ash.js), and what of it he hears and feels.
+// The country calls build(kit) as it builds its things.
+import { VOLCANO, MID, SOUND, near } from '../eruption.js';
+import { Ashes } from '../ash.js';
 import { game, on } from '../game.js';
 
 // Steam and smoke that always stand there: [x, z, metres over the ground, what differs from a middling one]. Hissing Bay, the two Sisters
@@ -7,10 +9,34 @@ export const STAND = [
   [2600, 2050, 0, { high: 620, slow: 24, r0: 150, pale: 0.88, life: 85, k: 1 }], [2950, 2350, 0, { high: 430, slow: 20, r0: 95, pale: 0.90, life: 60, k: 1 }],
   [3000, -17200, 0, { high: 420, slow: 26, r0: 55, pale: 0.70, life: 75, k: 1 }], [6200, -17900, 0, { high: 340, slow: 26, r0: 45, pale: 0.62, life: 70, k: 1 }],
 ];
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export function* build(kit) {
   const V = VOLCANO; V.heightAt = (x, z) => Math.max(0, kit.heightAt(x - MID, z - MID)); V.steams.length = 0; V.reset(); for (const [x, z, y, o] of STAND) V.steam({ x: x + MID, z: z + MID, y: Math.max(0, kit.heightAt(x, z)) + y, stays: true, ...o });
-  kit.scenery.volcano = V; void SMOKE; const u = kit.land.u; if (!u) return; const far = game.combat?.jet?.far ?? game.jet?.far; if (!far) return;
+  const A = V.ashes ??= new Ashes(V); kit.scenery.volcano = V; kit.scenery.ashes = A; kit.scenery.ash = (x, y, z) => A.at(x, y, z);
+  const u = kit.land.u; if (!u) return; const far = game.combat?.jet?.far ?? game.jet?.far; if (!far) return;
   let look = null; yield import('../eruption-look.js').then(m => { look = new m.EruptionLook({ T: kit.THREE, far, group: kit.group, own: t => kit.use(t), volcano: V, sunDir: u.uSunDir }); }); yield;
-  kit.later(on('begin', () => V.reset()) ?? (() => {}));
-  kit.each((camera, time, dt) => { V.update(dt); look.see(camera, time); });
+  const again = () => { V.reset(); A.reset(game.flight, game.combat); waves.length = 0; }; const waves = [];          // (waves: sound and shock on their way to him)
+  kit.later(on('begin', again) ?? (() => {})); kit.later(on('end', () => A.reset(game.flight, game.combat)) ?? (() => {})); kit.later(() => { A.reset(game.flight, game.combat); if (game.combat) game.combat.torches = null; const S = game.scenery?.storm; if (S) S.ash = 0; });
+  const play = (name, o) => game.sound?.play?.(name, o), eye = { x: 0, y: 0, z: 0 }, away = p => Math.hypot(near(p.x - eye.x), (p.y ?? 0) - eye.y, near(p.z - eye.z)), knock = k => { if (k > 0.001) game.rig?.knock?.(k); };
+  kit.later(V.on((what, b) => {
+    if (what === 'rumble') play('rumbleUp', { gain: smooth(16000, 3000, away(b)) * 0.8 + 0.2 });
+    else if (what === 'blow') waves.push({ x: b.x, y: b.y, z: b.z, t: V.t + Math.min(4.5, away(b) / SOUND / 2.4), k: b.k });          // (twice as fast as sound is, and more: he has to know that this was it)
+    else if (what === 'jet') { play('seaJet', { gain: smooth(9000, 800, away(b)) }); knock(0.02 * smooth(2500, 400, away(b))); }
+    else if (what === 'near') play('bombFall', { gain: 0.9 });
+    else if (what === 'land') { const d = Math.hypot(near(b.x1 - eye.x), b.y1 - eye.y, near(b.z1 - eye.z)); if (d < 7000) play('bombHit', { gain: 0.15 + 0.85 * smooth(6000, 500, d) }); knock(0.03 * smooth(1800, 250, d)); }
+    else if (what === 'bolt') { const d = away(b.a); if (d < 5000) play('dryBolt', { gain: 0.15 + 0.85 * smooth(5000, 700, d) }); }
+  }));
+  const torches = [], burns = Array.from({ length: 5 }, () => ({ x: 0, y: 0, z: 0, r: 0, soft: 1 })); let shaken = 0;
+  kit.each((camera, time, dt) => {
+    const c = camera.position, t = V.t; eye.x = c.x; eye.y = c.y; eye.z = c.z; V.update(dt); const S = game.scenery?.storm;
+    for (let i = waves.length - 1; i >= 0; i--) if (V.t >= waves[i].t) { const w = waves[i], d = away(w); waves.splice(i, 1); play(d < 8500 ? 'eruption' : 'eruptionFar', { gain: d < 8500 ? 0.55 + 0.45 * smooth(8500, 2500, d) : 0.8 }); if (d < 9000) { shaken = Math.max(shaken, w.k * smooth(9500, 1800, d)); game.rig?.hit?.(0.05 * w.k * smooth(9000, 1500, d)); } V.tell('shock', w); }
+    // the ground shakes before it, and goes on after it
+    let k = 0; for (const b of V.blows) { const q = V.t - b.t0; if (q > -b.wait && q < 0) k = Math.max(k, 0.4 * (1 + q / b.wait) * smooth(9000, 1500, away(b))); } shaken *= Math.exp(-dt / 2.2); if (dt > 0 && Math.max(k, shaken) > 0.02) knock(0.006 * Math.max(k, shaken));
+    if (game.started && game.flight) { const q = A.fly(dt, game.flight, game.combat, what => { if (what === 'cough') { game.toast?.('Ash in the engine. Get out of it', 'bad'); play('engineCough'); } else game.toast?.('Engine\'s clean again', 'good'); }); void q; }
+    if (S) S.ash = A.thick * 0.85; if (S && look.flash > 0.01) S.lent = look.flash; else if (S) S.lent = 0;
+    // what lights the smoke, his wings, the sea and the land after dark
+    let n = 0; const give = (x, y, z, r, soft) => { if (n < burns.length) { const b = burns[n++]; b.x = c.x + near(x - c.x); b.y = y; b.z = c.z + near(z - c.z); b.r = r; b.soft = soft; } };
+    if (V.hot > 0.01) give(V.vent.x, V.vent.y + 420, V.vent.z, 5.5e6 * V.hot * (0.85 + 0.15 * Math.sin(time * 9) * Math.sin(time * 5.3)), 4e5); for (const f of V.fountains) if (V.t < f.t1) give(f.x, f.y + f.high * 0.4, f.z, 900 * f.high * f.k * (0.85 + 0.15 * Math.sin(time * 11 + f.seed * 40)), f.high * f.high * 0.3);
+    torches.length = 0; for (let i = 0; i < n; i++) torches.push(burns[i]); if (game.combat) game.combat.torches = torches; look.see(camera, time); void t;
+  });
 }

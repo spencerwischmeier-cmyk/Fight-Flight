@@ -225,7 +225,7 @@ void main() {
 }`;
 
 const BOLT = 104, STEM = 40;     // pieces of a bolt in all, and of the stroke itself; the rest are its branches (round 26: seven of them and their own, thin as hairs; it was two arms on a stick)
-const BOLT_VERT = /* glsl */`
+export const BOLT_VERT = /* glsl */`
 attribute vec3 aA, aB;           // the two ends of this piece, from the strike's own spot
 attribute float aW;
 uniform vec3 uAt;
@@ -243,7 +243,7 @@ void main() {
   p.xy += side * vec2(1.0 / aspect, 1.0) * position.x * w * p.w;
   gl_Position = p;
 }`;
-const BOLT_FRAG = /* glsl */`
+export const BOLT_FRAG = /* glsl */`
 uniform sampler2D uCloudTex;
 uniform vec2 uVeilRes;
 uniform float uGlow, uLow;
@@ -271,6 +271,7 @@ function fromSeat(camera) {
   const e = camera.matrixWorld.elements; return Math.min(1, Math.max(0, (-(e[8] * F.x + e[9] * F.y + e[10] * F.z) - 0.90) * 14));
 }
 
+const FLAKE = [0.62, 0.55, 0.48], _ashen = [0, 0, 0.9, 0.6, FLAKE], ASHEN = k => { _ashen[0] = k; return _ashen; };          // (ash that he flies into: act 6)
 export class Storm {
   constructor({ scene, shared, world, heightAt, tell, thunder }) {
     this.world = world; this.heightAt = heightAt; this.tell = tell; this.thunder = thunder;
@@ -362,10 +363,11 @@ export class Storm {
     this.world.setMurk?.(0); this.world.setFlash?.(0, 0, 0, 0);
   }
 
-  // Once a frame, just before the picture is drawn.
+  // Once a frame, just before the picture is drawn. (this.ash, 0 to 1: how thick the ash is that he is in, src/ash.js: it falls and closes the air in as snow does)
   update(camera, time) {
+    if (this.ash > 0.02 && !this.snows) this.u.uFlake.value.fromArray(FLAKE);
     this.lights?.update(camera.position, time, this.lamps); this.shreds?.update(camera.position, time); this.caps?.update(camera.position, time);
-    const F = this.snows, cold = F ? (this.on ? soft(F[1] - 260, F[1] + 260, camera.position.y) : 1) : this.on || this.grey ? coldAt(camera.position.x, camera.position.z) : 0;
+    const F = this.snows && !(this.ash > this.snows[0]) ? this.snows : this.ash > 0.02 ? ASHEN(this.ash) : this.snows, cold = F ? (this.on ? soft(F[1] - 260, F[1] + 260, camera.position.y) : 1) : this.on || this.grey ? coldAt(camera.position.x, camera.position.z) : 0;
     this._closeIn(camera.position, time, cold);
     if (!this.on && cold < 0.003 && this.snow < 0.01) {
       if (this.snow) { this.snow = 0; this.u.uSnow.value = 0; this.curtains.visible = false; }
@@ -424,7 +426,7 @@ export class Storm {
   // Falling snow closes the air in, to a mile or so in a squall; from above the clouds it is not seen
   _closeIn(c, time, cold) {
     const dt = this.last < 0 || time < this.last ? 9 : time - this.last, to = this.snows ? this.snows[2] * (this.on ? cold : 1) : cold < 0.003 ? 0 : cold * (this.on ? this._here(c.x, c.z) : 1) * squallAt(c.x, c.z, time) ** 1.5;
-    this.murk += (to * (this.close ?? 1) - this.murk) * Math.min(1, dt * 0.7); if (this.murk < 0.002 && !to) this.murk = 0;
+    if (this.ash > 0.02) this.murk += (Math.max(to, this.ash) - this.murk) * Math.min(1, dt * 1.8); else this.murk += (to * (this.close ?? 1) - this.murk) * Math.min(1, dt * 0.7); if (this.murk < 0.002 && !to) this.murk = 0;
     this.world.setMurk?.(this.snows ? this.murk * Math.exp(Math.min(c.y, 3600) / 1300) : this.murk, c.y);      // (haze thins on the way up, src/air.js: high in the mountains as much more of it, or it snowed there in clear air)
   }
 
