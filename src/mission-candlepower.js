@@ -19,7 +19,7 @@ export const CANDLEPOWER = {
   whys: { quiet: 'Dispatch went off the air' },
   goal: { island: 'The Rond', reach: 9000 },
   start: { at: { ...R(-1500, 4600), y: 820, toward: R(-1500, -3000) } },
-  dark: { reach: { easy: 1600, normal: 1250, hard: 950 }, cost: { easy: 0.7, normal: 1.05, hard: 1.6 }, tough: { easy: 1.0, normal: 1.3, hard: 1.8 }, many: { easy: 2, normal: 3, hard: 3 } },
+  dark: { reach: { easy: 1600, normal: 1250, hard: 950 }, cost: { easy: 0.7, normal: 1.0, hard: 1.15 }, tough: { easy: 1.0, normal: 1.3, hard: 1.8 }, many: { easy: 2, normal: 3, hard: 3 } },
   calls: { win: 'a78Win' },
   phases: [
     {
@@ -80,8 +80,8 @@ export class Candlepower extends Halcyon {
     const a = i * 2.4 + 0.6, g = this.mid, d = 3600, x = SPIRE.x + Math.cos(a) * d, z = SPIRE.z + Math.sin(a) * d, e = this.come(1, hunts ? 'ace' : 'fighter', x - g[0], z - g[1], 760, { x: SPIRE.x - g[0], z: SPIRE.z - g[1] }, { hold: hunts ? 6 : 99 })[0]; if (!e) return null; e.tint = COAT; e.pos.y = 780 + 25 * (i % 3);
     const r = { e, i, hunts, dead: false, state: 'in', t: 0, side: i % 2 ? 1 : -1, up: rnd(40) }; if (!hunts) { e.k = { ...e.k, own: this.fly, name: 'Raider', tag: 'RAIDER' }; e.hp = e.maxHp = Math.round(e.maxHp * this.pick(this.K.tough)); } this.men.push(r); return r;
   }
-  // (who hunts him must not lose him in the dark: from too far off he comes straight back)
-  _hunter(r) { const e = r.e; if (r.home) return; if (e.dist > 2300 && !r.back) { r.back = true; r.k0 = e.k; e.k = { ...e.k, own: this.back9 ??= (C, q, dt) => { const P = C.player; q.dist = q.pos.distanceTo(P.pos); C._fly(q, _w.set(P.pos.x + P.vel.x, Math.max(560, P.pos.y + 40), P.pos.z + P.vel.z), q.turn, 265, dt); C._wear(q); } }; } else if (r.back && e.dist < 1300) { r.back = false; e.k = r.k0; e.state = 'attack'; } }
+  // (who hunts him must not lose him in the dark, nor climb out of the light: from too far off or too high he comes straight back)
+  _hunter(r) { const e = r.e; if (r.home) return; if ((e.dist > 2300 || e.pos.y > 1180) && !r.back) { r.back = true; r.k0 = e.k; e.k = { ...e.k, own: this.back9 ??= (C, q, dt) => { const P = C.player; q.dist = q.pos.distanceTo(P.pos); C._fly(q, _w.set(P.pos.x + P.vel.x, clamp(P.pos.y + 40, 560, 860), P.pos.z + P.vel.z), q.turn, 265, dt); C._wear(q); } }; } else if (r.back && e.dist < 1700 && e.pos.y < 980) { r.back = false; e.k = r.k0; e.state = 'attack'; } }
   _raid(e, dt) {
     const r = this.men.find(x => x.e === e && !x.dead), C = this.C, P = C.player; if (!r) return; e.dist = e.pos.distanceTo(P.pos); r.t += dt; e.low = 60; const q = this.world(SPIRE.x, SPIRE.z, SPIRE.y + r.up, _w), d = Math.hypot(q.x - e.pos.x, q.z - e.pos.z), lit = e.shone ?? 0, blind = this.phase === 3 && lit > 0.8;
     if (r.home) { q.set(e.pos.x + r.hx * 4000, 1500, e.pos.z + r.hz * 4000); C._fly(e, q, e.turn, 260, dt); C._wear(e); return; }
