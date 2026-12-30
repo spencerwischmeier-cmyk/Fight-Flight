@@ -36,6 +36,24 @@ void main() {
   else { float n = textureLod(uNoise, vec2(vOwn * 9.0 + vAt.x * 0.05, vAt.y * 0.55 + uTime * 0.09), 1.0).r, m = textureLod(uNoise, vec2(vOwn * 5.0, vAt.y * 1.7 - uTime * 0.21), 1.0).g, x = abs(vAt.x + (n - 0.5) * 1.3); a = smoothstep(0.85, 0.05, x) * smoothstep(1.0, 0.1, abs(vAt.y)) * (0.35 + 1.1 * smoothstep(0.38, 0.62, mix(m, 0.55, smoothstep(700.0, 2500.0, vDist)))); }
   a *= vLit.a; if (a < 0.003) discard; gl_FragColor = vec4(vLit.rgb * a, 0.0);
 }`;
+// Only what is in the picture: the list lies place by place (2 km), and the chip gets the places before the lens. It's written again only when a place comes in or has gone well out of it (a few times a turn), into the same arrays.
+const CELL = 2048;
+class Places {
+  constructor(g, n, at) {          // at: the attribute whose x and z say where; all of g's instanced ones are put in order
+    const list = Object.values(g.attributes).filter(a => a.isInstancedBufferAttribute), P = at.array, S = at.itemSize, by = new Map(); for (let i = 0; i < n; i++) { const k = Math.floor(P[i * S] / CELL) * 4096 + Math.floor(P[i * S + 2] / CELL); let c = by.get(k); if (!c) by.set(k, c = []); c.push(i); }
+    this.g = g; this.list = list; this.cells = []; const all = list.map(a => a.array.slice()); let from = 0;
+    for (const c of by.values()) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const i of c) { const x = P[i * S], z = P[i * S + 2]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      const parts = list.map((a, k) => { const q = new Float32Array(c.length * a.itemSize); for (let j = 0; j < c.length; j++) for (let m = 0; m < a.itemSize; m++) q[j * a.itemSize + m] = all[k][c[j] * a.itemSize + m]; return q; }); this.cells.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 420, n: c.length, on: false, parts }); from += c.length; }
+    for (const a of list) a.setUsage(35048); g.instanceCount = 0;
+  }
+  see(camera) {
+    const e = camera.matrixWorld.elements, fx = -e[8], fy = -e[9], fz = -e[10], px = e[12], py = e[13], pz = e[14], h = Math.tan(camera.fov * Math.PI / 360) / (camera.zoom || 1), half = Math.atan(h * Math.hypot(1, camera.aspect || 2)); let news = false;
+    for (const c of this.cells) { let dx = c.x - px, dz = c.z - pz; dx -= 65536 * Math.round(dx / 65536); dz -= 65536 * Math.round(dz / 65536); const d = Math.hypot(dx, py, dz), a = d < c.r * 1.05 ? 0 : Math.acos(Math.max(-1, Math.min(1, (dx * fx - py * fy + dz * fz) / d))) - Math.asin(Math.min(1, c.r / d)), on = a < half + (c.on ? 0.45 : 0.10); if (on !== c.on) { c.on = on; news = true; } }
+    if (!news) return this.g.instanceCount; let n = 0;
+    for (const c of this.cells) if (c.on) { for (let k = 0; k < this.list.length; k++) this.list[k].array.set(c.parts[k], n * this.list[k].itemSize); n += c.n; }
+    for (const a of this.list) { a.clearUpdateRanges?.(); a.addUpdateRange?.(0, n * a.itemSize); a.needsUpdate = true; } return this.g.instanceCount = n;
+  }
+}
 export class Fine {
   constructor(kit) { this.kit = kit; this.ropes = []; this.lamps = []; this.pixel = { value: 0.0016 }; }
   rope(p, q, r = 0.1, col = [0.10, 0.10, 0.105], see = 9000) { this.ropes.push(p[0] + MID, p[1], p[2] + MID, r, q[0] + MID, q[1], q[2] + MID, see, col[0], col[1], col[2]); return this; }
@@ -45,9 +63,9 @@ export class Fine {
   }
   *done() {
     const kit = this.kit, T = kit.THREE; if (!kit.land.u) return; const U = kit.scenery.city.lights.uniforms;
-    if (this.ropes.length) { const g = this._quad(this.ropes.length / 11, [['aFrom', 4], ['aTo', 4], ['aHue', 3]], this.ropes, 11); yield; g.setAttribute('position', new T.BufferAttribute(Float32Array.of(0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0), 3)); g.setIndex(new T.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1)); const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'ropes of the city', vertexShader: ROPE_VERT.replace('uniform sampler2D uSkyLut;', 'uniform float uPixel; uniform sampler2D uSkyLut;'), fragmentShader: ROPE_FRAG, uniforms: { ...lightFor(kit), uPixel: this.pixel }, ...over(T) }))); m.name = 'ropes of the city'; m.frustumCulled = false; m.renderOrder = 4; m.matrixAutoUpdate = false; kit.group.add(m); this.ropes = []; yield; }
+    if (this.ropes.length) { const g = this._quad(this.ropes.length / 11, [['aFrom', 4], ['aTo', 4], ['aHue', 3]], this.ropes, 11); yield; g.setAttribute('position', new T.BufferAttribute(Float32Array.of(0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0), 3)); g.setIndex(new T.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1)); const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'ropes of the city', vertexShader: ROPE_VERT.replace('uniform sampler2D uSkyLut;', 'uniform float uPixel; uniform sampler2D uSkyLut;'), fragmentShader: ROPE_FRAG, uniforms: { ...lightFor(kit), uPixel: this.pixel }, ...over(T) }))); m.name = 'ropes of the city'; m.frustumCulled = false; m.renderOrder = 4; m.matrixAutoUpdate = false; kit.group.add(m); const near = new Places(g, this.ropes.length / 11, g.attributes.aFrom); kit.each(camera => { m.visible = near.see(camera) > 0; }); this.ropes = []; yield; }
     kit.each(camera => { this.pixel.value = 2 * Math.tan(camera.fov * Math.PI / 360) / (camera.zoom || 1) / Math.max(300, (globalThis.innerHeight || 400) * Math.min(2, globalThis.devicePixelRatio || 1)); });
-    if (this.lamps.length) { const L = this.lamps, m = this._lampMesh(this._quad(L.length, [['aAt', 4], ['aLit', 4], ['aMore', 3]], L.flat(), 11), 'lamps of the city'); this.lit = m; kit.each(() => { m.visible = kit.lamps.value > 0.02; }); this.lamps = []; yield; } void U;
+    if (this.lamps.length) { const L = this.lamps, m = this._lampMesh(this._quad(L.length, [['aAt', 4], ['aLit', 4], ['aMore', 3]], L.flat(), 11), 'lamps of the city'); this.lit = m; yield; const near = new Places(m.geometry, L.length, m.geometry.attributes.aAt); kit.each(camera => { m.visible = kit.lamps.value > 0.02 && near.see(camera) > 0; }); this.lamps = []; yield; } void U;
   }
   _lampMesh(g, name) { const kit = this.kit, T = kit.THREE; g.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex(new T.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1)); const m = new T.Mesh(g, this.mat ??= kit.use(new T.ShaderMaterial({ name: 'lamps of the city', vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, uniforms: { ...lightFor(kit), uLamps: kit.lamps, uHers: (kit.cityNow ??= cityNow(kit)).uHers, ...kit.scenery.city.lights.uniforms }, ...over(T) }))); m.name = name; m.frustumCulled = false; m.renderOrder = 21; m.matrixAutoUpdate = false; kit.group.add(m); return m; }
   moving(n, streak = true) {
