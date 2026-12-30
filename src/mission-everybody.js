@@ -17,9 +17,9 @@ export const SHIPS = [
   { name: 'The Invoice', x: -700, z: 700, r: 1650, y: 1350, v: 92, a: -0.6 }, { name: 'The Overdraft', x: 900, z: -500, r: 1350, y: 1250, v: 80, a: 1.2 }, { name: 'The Fine Print', x: -500, z: 500, r: 1700, y: 1150, v: 96, a: -1.4 },
 ];
 // the third one's engines, in her own metres: forward, up, to the right
-export const ENGINES = [[-16, -9, -42], [-16, -9, 42], [-22, -8, -74], [-22, -8, 74], [-28, -7, -106], [-28, -7, 106]], ALL = 6;
+export const ENGINES = [[-16, -9, -42], [-16, -9, 42], [-22, -8, -74], [-22, -8, 74], [-28, -7, -106], [-28, -7, 106]], BIG = 1.6;      // (BIG: so many times as large as she's drawn: four hundred meters from tip to tip)
 const ENGINE = { id: 'engine', name: 'Engine', many: 'engines', tag: 'ENGINE', site: true, ship: true, armour: 105, score: 150, size: 2, radius: 24, aim: 0, burn: 0, blast: 1.4, gunRange: 0, gunEvery: 0.13, gunHit: 2.4, gunSpeed: 820, gunSpread: 0.03, flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0, mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false };
-const HULL = { ...ENGINE, id: 'hull', name: 'Gunship', many: 'gunships', tag: 'GUNSHIP', armour: 1e6, score: 0, radius: 46, shy: () => 0 };
+const HULL = { ...ENGINE, id: 'hull', name: 'Gunship', many: 'gunships', tag: 'GUNSHIP', armour: 1e6, score: 0, radius: 74, shy: () => 0 };
 const PAST = 340;          // metres that are near enough to fly past somebody
 export const WHO = {
   tamarisk: { name: 'Tamarisk', n: 3, aircraft: 'tamarisk', here: 'm89Here', with: 'm89With', toast: 'Tamarisk\'s with you' },
@@ -120,40 +120,40 @@ export class Everybody extends Charterlands {
   // ---- the great ships. One at a time: she comes down out of the cloud, goes round over the fields, and at the end she goes down there
   _ship(i) {
     const K = SHIPS[i], S = this.ship = { i, K, t: 0, a: K.a, x: 0, y: 3200, z: 0, h: 0, bank: 0, dive: 0, hp: 1, struck: 0, out: 0, state: 'in', over: false, parts: [], salvo: this.pick({ easy: 16, normal: 12, hard: 9 }), next: 9, fallT: 0 }; this._where(S);
-    const list = i === 2 ? ENGINES.map(([u, w, v], k) => ({ kind: 'gun', as: 'light', ...A(S.x, S.z), y: S.y, even: true, at: [u, w, v], k: { ...ENGINE, armour: this.pick({ easy: 80, normal: 110, hard: 150 }), radius: this.pick({ easy: 30, normal: 25, hard: 22 }), gunRange: 0, tag: 'ENGINE' }, n: k })) : [{ kind: 'gun', as: 'light', ...A(S.x, S.z), y: S.y, even: true, at: [0, 0, 0], k: HULL }];
+    const list = i === 2 ? ENGINES.map(([u, w, v], k) => ({ kind: 'gun', as: 'light', ...A(S.x, S.z), y: S.y, even: true, at: [u, w, v], k: { ...ENGINE, armour: this.pick({ easy: 80, normal: 110, hard: 150 }), radius: this.pick({ easy: 40, normal: 33, hard: 28 }), gunRange: 0, tag: 'ENGINE' }, n: k })) : [{ kind: 'gun', as: 'light', ...A(S.x, S.z), y: S.y, even: true, at: [0, 0, 0], k: HULL }];
     S.parts = this.stand(list); S.parts.forEach((r, k) => { r.at = list[k].at; if (i < 2) { r.e.shut = true; } }); this._carry(S); this.tell.boom?.(this.world(S.x, S.z, S.y, _v), 0.9, 'crownDescends');
   }
   _where(S) { const K = S.K; S.x = K.x + Math.cos(S.a) * K.r; S.z = K.z + Math.sin(S.a) * K.r; const k = smooth(0, 17, S.t); S.y = 3100 + (K.y - 3100) * k; S.h = S.a + Math.PI / 2; S.bank = 0.16 * k; S.dive = 0.10 * (1 - k); }
   // her parts go with her: u forward, w up, v to the right, in the world
-  _carry(S) { const c = Math.cos(S.h), s = Math.sin(S.h), cb = Math.cos(S.bank), sb = Math.sin(S.bank); for (const r of S.parts) { const e = r.e, [u, w, v] = r.at, y = w * cb - v * sb, r1 = v * cb + w * sb, p = this.world(S.x + c * u - s * r1, S.z + s * u + c * r1, 0, _v); e.pos.set(p.x, S.y + y - u * S.dive, p.z); e.base = e.pos.y; e.vel?.set?.(c * S.K.v, 0, s * S.K.v); } }
+  _carry(S) { const c = Math.cos(S.h), s = Math.sin(S.h), cb = Math.cos(S.bank), sb = Math.sin(S.bank); for (const r of S.parts) { const e = r.e, u = r.at[0] * BIG, w = r.at[1] * BIG, v = r.at[2] * BIG, y = w * cb - v * sb, r1 = v * cb + w * sb, p = this.world(S.x + c * u - s * r1, S.z + s * u + c * r1, 0, _v); e.pos.set(p.x, S.y + y - u * S.dive, p.z); e.base = e.pos.y; e.vel?.set?.(c * S.K.v, 0, s * S.K.v); } }
   _sails(S, dt) {
     S.t += dt; if (S.state === 'in' && S.t > 14) S.state = 'fight';
     if (S.state === 'falls') { S.fallT += dt; const k = Math.min(1, S.fallT / 9); S.vy = (S.vy ?? 0) + 11 * dt; S.x += Math.cos(S.h) * S.K.v * (1 - 0.4 * k) * dt; S.z += Math.sin(S.h) * S.K.v * (1 - 0.4 * k) * dt; S.y -= S.vy * dt; S.dive = 0.10 + 0.42 * k; S.bank += (S.roll ?? 0.05) * dt; const g = this.land(this.world(S.x, S.z, 0, _v).x, _v.z);
-      if ((S.puffT = (S.puffT ?? 0) - dt) <= 0) { S.puffT = 0.07; const p = this.world(S.x + rnd(70), S.z + rnd(70), S.y + rnd(12), _w); this.smoke(p, 5, 14); if (Math.random() < 0.12) this.C.explode?.(p.clone(), 2.2, 0.6); }
-      if (S.y < g + 14) { S.y = g + 8; S.state = 'down'; const p = this.world(S.x, S.z, g + 12, _w).clone(); for (let i = 0; i < 7; i++) this.C.explode?.(_v.copy(p).add(_w.set(rnd(120), 10 + 20 * Math.random(), rnd(120))).clone(), 4.5, 1); this.tell.boom?.(p, 1, 'bigBoom'); this.tell.shake?.(0.6); this.C.scars?.columns?.add?.(p, 1, 1400, this.C.now); game.shake?.(0.6); S.over = true; this.ships++; this.share *= 0.9; }
+      if ((S.puffT = (S.puffT ?? 0) - dt) <= 0) { S.puffT = 0.07; const p = this.world(S.x + rnd(120), S.z + rnd(120), S.y + rnd(16), _w); this.smoke(p, 4.4, 14); if (Math.random() < 0.12) this.C.explode?.(p.clone(), 2.2, 0.6); }
+      if (S.y < g + 22) { S.y = g + 14; S.state = 'down'; const p = this.world(S.x, S.z, g + 12, _w).clone(); for (let i = 0; i < 7; i++) this.C.explode?.(_v.copy(p).add(_w.set(rnd(120), 10 + 20 * Math.random(), rnd(120))).clone(), 4.5, 1); this.tell.boom?.(p, 1, 'bigBoom'); this.tell.shake?.(0.6); this.C.scars?.columns?.add?.(p, 1, 1400, this.C.now); game.shake?.(0.6); S.over = true; this.ships++; this.share *= 0.9; }
       return; }
     if (S.state === 'down') return; S.a += S.K.v / S.K.r * dt; this._where(S); this._carry(S);
   }
-  _falls(S) { if (S.state === 'falls' || S.state === 'down') return; S.state = 'falls'; S.fallT = 0; S.roll = rnd(0.07) + 0.03; for (const r of S.parts) { r.dead = true; r.e.wreck = false; r.e.sink = 0; if (r.e.alive) this.C.remove?.(r.e); } const p = this.world(S.x, S.z, S.y, _w).clone(); for (let i = 0; i < 5; i++) this.C.explode?.(p.clone().add(_v.set(rnd(80), rnd(14), rnd(80))), 3.6, 1); this.tell.boom?.(p, 1, 'bigBoom'); this.tell.toast(['That\'s one gunship', 'That\'s two', 'That\'s all three'][S.i], 'good'); const B = this.tell.boss?.(); if (B) B.slowT = 0; }
+  _falls(S) { if (S.state === 'falls' || S.state === 'down') return; S.state = 'falls'; S.fallT = 0; S.roll = rnd(0.07) + 0.03; for (const r of S.parts) { r.dead = true; r.e.wreck = false; r.e.sink = 0; if (r.e.alive) this.C.remove?.(r.e); } const p = this.world(S.x, S.z, S.y, _w).clone(); for (let i = 0; i < 5; i++) this.C.explode?.(p.clone().add(_v.set(rnd(140), rnd(20), rnd(140))), 4.2, 0.8); this.tell.boom?.(p, 1, 'bigBoom'); this.tell.toast(['That\'s one gunship', 'That\'s two', 'That\'s all three'][S.i], 'good'); const B = this.tell.boss?.(); if (B) B.slowT = 0; }
   // ---- the first: missiles, and Jaybird, who likes them
   _missiles(dt, m) {
     const S = this.ship, C = this.C, P = C.player, J = this.pal; if (!S || S.state === 'falls' || S.state === 'down') return; const d = Math.hypot(m.x - S.x, m.z - S.z, P.pos.y - S.y), withJ = J?.id === 'jaybird' && J.state === 'with'; S.d = d;
-    if (S.stolen) { const L = S.stolen; L.t += dt; const pos = S.parts[0].e.pos; let any = false; for (const q of L.m) if (q.alive) { any = true; if (q.pos.distanceTo(pos) < 60) C._end?.(q); } if (!any || L.t > 5.5) { for (const q of L.m) if (q.alive) C._end?.(q); S.stolen = null; this._struck(S); } return; }
+    if (S.stolen) { const L = S.stolen; L.t += dt; const pos = S.parts[0].e.pos; let any = false; for (const q of L.m) if (q.alive) { any = true; if (q.pos.distanceTo(pos) < 95) C._end?.(q); } if (!any || L.t > 5.5) { for (const q of L.m) if (q.alive) C._end?.(q); S.stolen = null; this._struck(S); } return; }
     if ((S.next -= dt) > 0 || P.dead || S.state !== 'fight' && !withJ) return; if (d > 5200) { S.next = 0.5; return; }
     // a salvo: a few that come for him; with Jaybird beside him all she has
-    S.next = withJ ? 7 : S.salvo; const n = withJ ? 6 : this.pick({ easy: 1, normal: 2, hard: 2 }), out = [], c = Math.cos(S.h), s = Math.sin(S.h); for (let i = 0; i < n; i++) { const v = (i - (n - 1) / 2) * 26, p = this.world(S.x - s * v, S.z + c * v, S.y + 14, _v).clone(); _w.set(rnd(0.5), 0.9, rnd(0.5)).addScaledVector(_q9.subVectors(P.pos, p).normalize(), 0.9).normalize(); const q = C._launch?.(p, _w.clone(), 150, C.playerTarget, false); if (q) out.push(q); }
+    S.next = withJ ? 7 : S.salvo; const n = withJ ? 6 : this.pick({ easy: 1, normal: 2, hard: 2 }), out = [], c = Math.cos(S.h), s = Math.sin(S.h); for (let i = 0; i < n; i++) { const v = (i - (n - 1) / 2) * 34, p = this.world(S.x - s * v, S.z + c * v, S.y + 22, _v).clone(); _w.set(rnd(0.5), 0.9, rnd(0.5)).addScaledVector(_q9.subVectors(P.pos, p).normalize(), 0.9).normalize(); const q = C._launch?.(p, _w.clone(), 150, C.playerTarget, false); if (q) out.push(q); }
     this.tell.boom?.(this.world(S.x, S.z, S.y, _v), 0.9, 'countSalvo'); if (withJ) { this.tell.toast('There they come. Hold still', 'bad'); this.after3(1.15, () => this._steals(S, out)); }
   }
   _steals(S, out) {
     const C = this.C, f = this.pal?.list[0], e = S.parts[0].e; if (!f || S.state === 'falls') return; for (const q of out) if (q.alive) { q.target = e; q.mine = true; q.by = f; q.armAt = -1; q.due = 0; q.seek = -2; q.turn *= 3.2; q.max = Math.max(q.max ?? 0, 620); q.life = 9; q.spoof = false; } C.threat = null; S.stolen = { m: out, t: 0 }; this.tell.toast('Jaybird\'s got them. All of them', 'good'); this.tell.beep?.(880, 0.12, 0.12); const B = this.tell.boss?.(); if (B) B.slowT = 0;
   }
-  _struck(S) { S.struck++; const p = this.world(S.x, S.z, S.y, _w).clone(); for (let i = 0; i < 6; i++) this.after3(i * 0.12, () => this.C.explode?.(p.clone().add(_v.set(rnd(75), rnd(12), rnd(75))), 3, 0.8)); this.tell.boom?.(p, 1, 'bigBoom'); S.hp = 1 - S.struck / 2; if (S.struck === 1) { this.once('j89Once', 8, 0.3, 6); S.next = 5; } else { this._falls(S); this.once('j89Twice', 8, 0.6, 8); this.after3(6, () => this.once('w89Own', 6, 0, 9)); } }
+  _struck(S) { S.struck++; const p = this.world(S.x, S.z, S.y, _w).clone(); for (let i = 0; i < 6; i++) this.after3(i * 0.12, () => this.C.explode?.(p.clone().add(_v.set(rnd(130), rnd(18), rnd(130))), 3.4, 0.6)); this.tell.boom?.(p, 1, 'bigBoom'); S.hp = 1 - S.struck / 2; if (S.struck === 1) { this.once('j89Once', 8, 0.3, 6); S.next = 5; } else { this._falls(S); this.once('j89Twice', 8, 0.6, 8); this.after3(6, () => this.once('w89Own', 6, 0, 9)); } }
   // ---- the second: armor, and the Fence. It shoots where he was three seconds ago: at her height, if he flies level with her
   _level(dt, m) {
     const S = this.ship, P = this.C.player, F = this.fence; if (!S || S.state === 'falls' || S.state === 'down') return; const d = Math.hypot(m.x - S.x, m.z - S.z), up = P.pos.y - S.y, W = this.pick({ easy: 150, normal: 115, hard: 90 }); S.d = d; const near = d < 4600, right = near && Math.abs((F.their ?? P.pos.y) - S.y) < W && Math.abs(up) < W * 1.3; this.say9 = !near ? 'Closer' : up > W * 0.7 ? 'Lower' : up < -W * 0.7 ? 'Higher' : 'Hold';
     if (this.armed && near && !P.dead) {      // (they fire all the time; whether they hit her is up to him)
-      if ((this.fireT = (this.fireT ?? 0) - dt) <= 0) { this.fireT = 0.10; const y = F.their ?? P.pos.y, c = this.world(S.x + rnd(150), S.z + rnd(150), 0, _v); F.burst(c.x, right ? S.y + rnd(26) : y + rnd(50), c.z, 1.15, 6, 0.3 * Math.random(), right); if (right && Math.random() < 0.25) this.C._spawn?.('glint', _w.set(c.x, S.y + rnd(20), c.z), rnd(30), 10, rnd(30), 3, 0.8, 0.5); }
-      if (right) { S.hp -= dt / this.pick({ easy: 9, normal: 12, hard: 15 }); if (!S.lit) { S.lit = true; this.tell.toast('They\'re hitting her: hold it', 'good'); this.once('f89Fire', 8, 0.2, 7); } if ((S.boomT = (S.boomT ?? 0) - dt) <= 0) { S.boomT = 1.1; const p = this.world(S.x + rnd(80), S.z + rnd(80), S.y + rnd(12), _w).clone(); this.C.explode?.(p, 2.2, 0.5); this.tell.boom?.(p, 0.8, 'flakBattery'); } } else S.lit = false;
+      if ((this.fireT = (this.fireT ?? 0) - dt) <= 0) { this.fireT = 0.10; const y = F.their ?? P.pos.y, c = this.world(S.x + rnd(260), S.z + rnd(260), 0, _v); F.burst(c.x, right ? S.y + rnd(44) : y + rnd(50), c.z, 0.9, 4, 0.3 * Math.random(), right); if (right && Math.random() < 0.25) this.C._spawn?.('glint', _w.set(c.x, S.y + rnd(20), c.z), rnd(30), 10, rnd(30), 3, 0.8, 0.5); }
+      if (right) { S.hp -= dt / this.pick({ easy: 9, normal: 12, hard: 15 }); if (!S.lit) { S.lit = true; this.tell.toast('They\'re hitting her: hold it', 'good'); this.once('f89Fire', 8, 0.2, 7); } if ((S.boomT = (S.boomT ?? 0) - dt) <= 0) { S.boomT = 1.1; const p = this.world(S.x + rnd(150), S.z + rnd(150), S.y + rnd(16), _w).clone(); this.C.explode?.(p, 1.3, 0.18); this.tell.boom?.(p, 0.8, 'flakBattery'); } } else S.lit = false;
     }
     if (S.hp <= 0) { S.hp = 0; this._falls(S); this.once('f89Done', 8, 1, 9); this.fence.drop('all'); this.armed = false; }
   }
@@ -167,7 +167,7 @@ export class Everybody extends Charterlands {
     if (S.dead?.length && (S.smT = (S.smT ?? 0) - dt) <= 0) { S.smT = 0.1; for (const n of S.dead) this.smoke(this._part(S, ENGINES[n], _w), 2.4, 7); }
     if (S.out >= 4) { this._falls(S); this.once('a89Done3', 8, 1.2, 10); this.after3(6.5, () => this.once('c89Door', 7, 0, 10)); void P; }
   }
-  _part(S, [u, w, v], out) { const c = Math.cos(S.h), s = Math.sin(S.h), cb = Math.cos(S.bank), sb = Math.sin(S.bank), r1 = v * cb + w * sb; return this.world(S.x + c * u - s * r1, S.z + s * u + c * r1, S.y + w * cb - v * sb - u * S.dive, out); }
+  _part(S, at9, out) { const u = at9[0] * BIG, w = at9[1] * BIG, v = at9[2] * BIG, c = Math.cos(S.h), s = Math.sin(S.h), cb = Math.cos(S.bank), sb = Math.sin(S.bank), r1 = v * cb + w * sb; return this.world(S.x + c * u - s * r1, S.z + s * u + c * r1, S.y + w * cb - v * sb - u * S.dive, out); }
 
   // ---- ten past four. The engine runs the last two kilometers of the Gate Spur by itself; whoever dives at her has to go; then the gate
   _engine() {
@@ -195,7 +195,7 @@ export class Everybody extends Charterlands {
   }
   points(put, n) {
     if (n < 0) return; const S = this.ship, p = this.pal; if (p?.state === 'waits') { const f = p.list.find(q => q.alive); if (f) put(f.pos.x, f.pos.y, f.pos.z, p.W.name); return; } const on1 = S && S.state !== 'falls' && S.state !== 'down';
-    if (n === 1 && on1) { const q = this.world(S.x, S.z, S.y + 34, _v); put(q.x, q.y, q.z, p?.id === 'jaybird' && p.state === 'with' ? 'Shoot' : 'Gunship'); } else if (n === 2 && on1) { const q = this.world(S.x, S.z, S.y + 34, _v); put(q.x, q.y, q.z, this.armed ? this.say9 ?? 'Closer' : 'Gunship'); }
+    if (n === 1 && on1) { const q = this.world(S.x, S.z, S.y + 62, _v); put(q.x, q.y, q.z, p?.id === 'jaybird' && p.state === 'with' ? 'Shoot' : 'Gunship'); } else if (n === 2 && on1) { const q = this.world(S.x, S.z, S.y + 62, _v); put(q.x, q.y, q.z, this.armed ? this.say9 ?? 'Closer' : 'Gunship'); }
     else if (n === 3 && on1) { let b = null, bd = 1e9; for (const r of S.parts) if (!r.dead) { const d = r.e.pos.distanceTo(this.C.player.pos); if (d < bd) { bd = d; b = r; } } if (b) put(b.e.pos.x, b.e.pos.y, b.e.pos.z, 'Engine'); } else if (n === 4 && !this.gate9 && this.train) put(this.prey.pos.x, this.prey.pos.y + 26, this.prey.pos.z, 'Box Nine'); else if (n === 4 && this.gate9) { const q = this.world(GATE.x, GATE.z, LEVEL.city + 60, _v); put(q.x, q.y, q.z, 'Gate'); }
   }
   rows() { return [...super.rows(), ['Gunships', `${this.ships} of 3`, this.ships * 900], ...(this.gate9 ? [['Box Nine, on time', this.hits ? `${this.hits} hits` : 'Not a scratch', Math.max(300, 1200 - this.hits * 300)]] : [])]; }
