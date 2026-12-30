@@ -656,6 +656,7 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 @media (max-width:520px){#order{width:44px;height:44px}}
 /* the one thing this aircraft can do that no other can (src/traits.js): over Flare, where the thumb is, with a ring that fills as it comes back. Swap goes to the free corner while it is there */
 .has-trait .pads{grid-template-areas:"swp ord trt" "sp tgt flr" "brk bst msl"}
+@media (orientation:landscape){.has-trait.flying:not(.film) #radio{top:calc(var(--gt) + 159px)}.big-hud.has-trait.flying:not(.film) #radio{top:calc(var(--gt) + 170px)}}      /* (an aircraft with a trait has one row more on its instruments: what is said on the radio stands under it) */
 #trait{--f:1;grid-area:trt;width:54px;height:54px;position:relative;color:#b7f0d6;border-color:rgba(140,226,190,.55)}.pads #trait{font-size:12px;letter-spacing:.02em;line-height:1.05}
 #trait span,#trait b{display:block;pointer-events:none}#trait b{font-size:11px;font-weight:600;letter-spacing:.03em;color:var(--ink);font-variant-numeric:tabular-nums}
 #trait::before{content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none;background:conic-gradient(#8ce2be calc(var(--f)*360deg),rgba(140,226,190,.14) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}
