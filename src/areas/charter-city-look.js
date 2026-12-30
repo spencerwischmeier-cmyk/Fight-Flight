@@ -119,6 +119,7 @@ void main() {
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb); if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vP + vec3(32768.0, 0.0, 32768.0), N) * 0.3183;
   if (shiny > 0.01) { vec3 r = reflect(rd, N); float fr = 0.04 + 0.5 * pow(1.0 - clamp(-dot(rd, N), 0.0, 1.0), 4.0); vec3 env = skyLow9(r.xz, asin(clamp(r.y, 0.02, 1.0))); col += (env * (0.35 + 1.4 * uWetRoof) * open + sunE * sun * (pow(max(dot(r, uSunDir), 0.0), 26.0) * 0.30 + pow(max(dot(r, uSunDir), 0.0), 300.0) * 1.6 * uWetRoof)) * fr * shiny; }
   if (night > 0.001) { col *= 1.0 - 0.80 * smoothstep(2.0, 5.5, uLamps); col += alb * vec3(1.0, 0.60, 0.28) * (uLamps * 0.030 * exp(-max(vP.y - vMid.y, 0.0) / 8.0) * (1.0 - 0.7 * up)); }
+  if (vWake.z > 0.5 && vWake.x > 0.0 && vWake.x < 160.0) col += (vec3(0.42, 0.52, 0.66) * (0.35 + 0.9 * up) + vec3(0.30, 0.22, 0.12) * (1.0 - up)) * exp(-abs(vWake.x - 24.0) / 26.0) * 0.16;      // (the ring runs over the roofs: slates shiver, dust and dew jump off them)
   col += glowing * (uLamps * 0.34); col = mix(vHaze, col, airLeft(vAir.x * dist, thinAir(dist, cameraPosition.y)));
   gl_FragColor = vec4(col, 1.0);
 }`.replace('void main() {', `vec3 skyLow9(vec2 d, float e) { float u = acos(clamp(dot(d * inversesqrt(max(dot(d, d), 1e-8)), uSunAz), -1.0, 1.0)) * 0.31830989; return textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb; }

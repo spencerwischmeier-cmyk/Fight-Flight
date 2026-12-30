@@ -9,19 +9,16 @@ import { LINES_EIGHT, CLOSING_EIGHT } from './mission-lines-8.js';
 import { stub, Stub } from './mission-stub-8.js';
 
 // ---- 71 Front Door: LAND
-const FRONTDOOR = stub('front-door', 'Front Door', 81, { island: 'The Margin', sky: 'frontdoor', hour: 'Dawn, mist', kind: 'low run', blurb: 'That\'s the address. The way to it goes through eighteen kilometers of flak.', from: [-18500, -5000] });
-const FrontDoor = Stub;
+import { FRONTDOOR, FrontDoor } from './mission-frontdoor.js';
 
 // ---- 72 Overtime: WORKS
 import { OVERTIME, Overtime } from './mission-overtime.js';
 
 // ---- 73 Junk Mail: LAND
-const JUNKMAIL = stub('junk-mail', 'Junk Mail', 83, { island: 'Upper Debt', place: 'The Columns', sky: 'breezy', hour: 'A windy afternoon', kind: 'low run', blurb: 'One page, four towns, and a lot of wind.' });
-const JunkMail = Stub;
+import { JUNKMAIL, JunkMail } from './mission-junkmail.js';
 
 // ---- 74 Tornado Watch: SKIES
-const TORNADOWATCH = stub('tornado-watch', 'Tornado Watch', 84, { island: 'The Flats', sky: 'greensky', hour: 'Afternoon, green sky', kind: 'dogfight', blurb: 'Twelve of them, one of you, and some weather.' });
-const TornadoWatch = Stub;
+import { TORNADOWATCH, TornadoWatch } from './mission-tornadowatch.js';
 
 // ---- 75 Loose Change: WORKS
 import { LOOSECHANGE, LooseChange } from './mission-loosechange.js';
@@ -31,20 +28,17 @@ const CLASSREUNION = stub('class-reunion', 'Class Reunion', 86, { island: 'Halfp
 const ClassReunion = Stub;
 
 // ---- 77 Hold Your Fire: SKIES
-const HOLDFIRE = stub('hold-your-fire', 'Hold Your Fire', 87, { island: 'Carry', place: 'The Third Fence', sky: 'firstfrost', hour: 'Morning, first frost', kind: 'low run', blurb: 'Four hundred guns, five miles, wheels down. Don\'t touch the trigger.' });
-const HoldFire = Stub;
+import { HOLDFIRE, HoldFire } from './mission-holdyourfire.js';
 
 // ---- 78 Wake-Up Call: SIGNET
-const WAKEUP = stub('wake-up-call', 'Wake-Up Call', 88, { island: 'Signet', sky: 'curfew', hour: 'Before sunrise', kind: 'low run', blurb: 'Seven bells, no ropes. You\'ll have to do it with the noise.', from: [1500, -9000] });
-const WakeUp = Stub;
+import { WAKEUP, WakeUp } from './mission-wakeupcall.js';
 
 // ---- 79 Everybody: SIGNET
 const EVERYBODY = stub('everybody', 'Everybody', 89, { island: 'Signet', place: 'The Great Gate', sky: 'bigsky', hour: 'A huge afternoon', kind: 'dogfight', blurb: 'Their whole air force shows up. So does everybody you know.', from: [-3000, 5000], high: 2000 });
 const Everybody = Stub;
 
 // ---- 80 The Countinghouse: COUNT
-const COUNTINGHOUSE = stub('the-countinghouse', 'The Countinghouse', 90, { island: 'The Plinth', place: 'Ledger Square', sky: 'laststorm', hour: 'Dusk, a storm', kind: 'last battle', blurb: 'She\'d like to go over the numbers with you. In person.', from: [-2000, 3500], high: 1400 });
-const Countinghouse = Stub;
+import { COUNTINGHOUSE, Eighty as Countinghouse } from './mission-countinghouse.js';
 
 export const ACT_EIGHT = [FRONTDOOR, OVERTIME, JUNKMAIL, TORNADOWATCH, LOOSECHANGE, CLASSREUNION, HOLDFIRE, WAKEUP, EVERYBODY, COUNTINGHOUSE];
 export const JOBS_EIGHT = {

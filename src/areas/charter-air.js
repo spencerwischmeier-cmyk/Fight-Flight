@@ -33,9 +33,9 @@ void main() {
   vUv = position.xy; vCol = vec3(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); if (aLeaf.w > uLeaf.x) return;
   float t = uWind.w, b = uLeaf.z; vec3 run = vec3(uWind.x, 0.0, uWind.y) * (1.1 + aLeaf.w * 1.1) + vec3(0.0, -0.9 - 0.8 * aHue, 0.0);
   vec3 at = aLeaf.xyz * b + run * t + vec3(sin(t * 1.9 + aLeaf.w * 40.0), 1.3 * sin(t * 2.6 + aHue * 30.0), cos(t * 1.6 + aLeaf.w * 70.0)) * 1.2, from = mod(at - vec3(uEye.x, cameraPosition.y, uEye.z) + 0.5 * b, b) - 0.5 * b; float far = length(from); if (far < 2.0) return;
-  float turn = t * (3.0 + 5.0 * aLeaf.w) + aHue * 20.0, size = 0.13 + 0.12 * aHue; vec3 v = mat3(viewMatrix) * from, along = mat3(viewMatrix) * (uRun - run) * uLeaf.y; vec2 way = along.xy - v.xy * along.z / min(v.z, -1.0); float pull = min(length(way), 5.0); vec2 u = pull > 0.02 ? way / max(length(way), 1e-3) : vec2(cos(turn), sin(turn)); vec2 w = vec2(-u.y, u.x);
+  float turn = t * (3.0 + 5.0 * aLeaf.w) + aHue * 20.0, size = (0.13 + 0.12 * aHue) * (1.0 + 2.2 * uLeaf.w * aLeaf.w); vec3 v = mat3(viewMatrix) * from, along = mat3(viewMatrix) * (uRun - run) * uLeaf.y; vec2 way = along.xy - v.xy * along.z / min(v.z, -1.0); float pull = min(length(way), 5.0); vec2 u = pull > 0.02 ? way / max(length(way), 1e-3) : vec2(cos(turn), sin(turn)); vec2 w = vec2(-u.y, u.x);
   v.xy += u * position.x * (size + 0.5 * pull) + w * position.y * size * (0.35 + 0.65 * abs(sin(turn)));
-  vec3 hue = mix(mix(vec3(0.62, 0.30, 0.05), vec3(0.44, 0.10, 0.03), smoothstep(0.35, 0.6, aHue)), vec3(0.70, 0.50, 0.12), smoothstep(0.72, 0.9, aHue)); vCol = hue * (sunWhite() * 0.30 + skyWhite() * 0.22) * (0.6 + 0.6 * abs(cos(turn)));
+  vec3 hue = mix(mix(vec3(0.62, 0.30, 0.05), vec3(0.44, 0.10, 0.03), smoothstep(0.35, 0.6, aHue)), vec3(0.70, 0.50, 0.12), smoothstep(0.72, 0.9, aHue)); hue = mix(hue, vec3(0.62, 0.44, 0.16), uLeaf.w * 0.9); vCol = hue * (sunWhite() * 0.30 + skyWhite() * 0.22) * (0.6 + 0.6 * abs(cos(turn)));
   float thin = min(1.0, size / (size + 0.4 * pull)) ; vCol = mix(vCol, vCol, thin); vUv.x *= 1.0; if (v.z > -1.5) return; gl_Position = projectionMatrix * vec4(v, 1.0);
 }`;
 export const LEAF_FRAG = 'precision highp float; varying vec2 vUv; varying vec3 vCol; void main() { float r = vUv.x * vUv.x + vUv.y * vUv.y * (1.0 + 1.2 * abs(vUv.x)); if (r > 1.0) discard; float a = smoothstep(1.0, 0.6, r); gl_FragColor = vec4(vCol * a, a * 0.92); }';
@@ -55,6 +55,18 @@ void main() {
   float glow = 0.20 * exp(-max(r - 1.0, 0.0) * 3.2) * smoothstep(2.6, 1.4, r); gl_FragColor = vec4((hue * shade * uMoon.y * mix(0.66, 1.0, foot) + vAir * 0.25) * disc + vec3(1.0, 0.62, 0.30) * glow * uMoon.y * (1.0 - disc), disc); }`;
 export const SHADERS = [['the harvest moon', MOON_VERT, MOON_FRAG], ['beams', BEAM_VERT, BEAM_FRAG], ['leaves', LEAF_VERT, LEAF_FRAG]];
 
+// ---- He flies round it with the picture turned toward it: the chase camera goes round his jet to the side the funnel is on (as far as it takes to have it in the picture, seventy degrees at the most), and stands upright, whatever his bank
+// is: so he sees what he's flying round, and who it takes. Only the picture; from the seat, in a film, with his own look: not at all. Asked right after the camera is set ('camera', main.js).
+function gazer(T, W1) {
+  const q0 = new T.Quaternion(), M = new T.Matrix4(), at = new T.Vector3(), to = new T.Vector3(), up = new T.Vector3(), UP = new T.Vector3(0, 1, 0), p1 = new T.Vector3(); let g = 0, gv = 0, k = 0; const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
+  return (camera, dt) => {
+    const f = game.flight, P = game.combat?.player, rig = game.rig; let N = null; for (const n of W1.list) if (n.touch && n.k > 0.3 && (!N || n.d < N.d)) N = n; const y0 = f.pos.y - (N?.ground() ?? 0), on = N && game.started && !P?.dead && rig?.mode === 'chase' && !(rig.lookIn > 0.02) && !game.takeoff?.on && !game.boss?.film && N.d < 2100 && y0 < 1500 && (f.forward?.y ?? 0) < 0.8 && (f.forward?.y ?? 0) > -0.7; let want = 0;
+    if (on) { const a = N.at(Math.min(900, Math.max(80, y0)), {}), dx = near(a.x + MID - f.pos.x), dz = near(a.z + MID - f.pos.z), rel = turn(Math.atan2(-dx, -dz) - Math.atan2(-(f.path ?? f.forward).x, -(f.path ?? f.forward).z)), m = Math.abs(rel); if (m > 0.35 && m < 2.5) want = Math.sign(rel) * clamp(m - 0.50, 0, 1.22) * smooth(2100, 1500, N.d); }
+    gv += clamp((want - g) * 2.4 - gv, -4 * dt, 4 * dt); g += clamp(gv, -1.4, 1.4) * dt; k += clamp((on && Math.abs(want) > 0.05 ? 1 : 0) - k, -dt * 0.8, dt * 0.8); if (k < 0.004) { if (!on) g = gv = 0; return; }
+    const e = smooth(0, 1, k), h = Math.atan2(-(f.path ?? f.forward).x, -(f.path ?? f.forward).z) + g, pitch = clamp(Math.asin(clamp(f.forward.y, -1, 1)) * 0.55, -0.4, 0.4), d = Math.max(20, camera.position.distanceTo(f.pos)); to.set(-Math.sin(h) * Math.cos(pitch), Math.sin(pitch), -Math.cos(h) * Math.cos(pitch)); p1.copy(f.pos).addScaledVector(to, -d); p1.y += 0.24 * d;
+    up.set(0, 1, 0).applyQuaternion(camera.quaternion).lerp(UP, 0.86).normalize(); camera.position.lerp(p1, e); at.copy(p1).addScaledVector(to, 60); M.lookAt(p1, at, up); q0.setFromRotationMatrix(M); camera.quaternion.slerp(q0, e); camera.updateMatrixWorld();
+  };
+}
 export function* build(kit) {
   if (!kit.land.u) return; const T = kit.THREE, u = kit.land.u, S = kit.scenery, own = t => { kit.later(() => t.dispose()); return t; }, hang = q => { own(q.geo); own(q.mesh.material); kit.group.add(q.mesh); return q; };
   WIND.uWind.value = Object.assign(new T.Vector4(), { x: WIND.x, y: WIND.z, z: WIND.gust, w: WIND.t }); S.wind = WIND;
@@ -66,8 +78,10 @@ export function* build(kit) {
   const leaves = hang(softMesh({ T, u: lu, name: 'leaves', vert: LEAF_VERT, frag: LEAF_FRAG, count: LEAVES, attrs: { aLeaf: [leaf, 4], aHue: [hue, 1] }, order: 9 })); yield;
   const flak = new BurstLook({ T, land: kit.land, group: kit.group, own, wind: WIND.uWind }); S.beams = { k: null, now: 0 }; S.leaves = { k: null, high: 130, now: 0 }; yield;
   // the tornado (src/tornado.js): whoever makes one puts it into game.scenery.twister.list; the cloud it hangs from: .storm = { x, z, k, y } (metres from the middle). Its picture is fetched with the first
-  const W1 = S.twister = { list: [], storm: null, flash: null }; let twist = null, askedT = false; kit.later(on('end', () => { W1.list.length = 0; W1.storm = null; }) ?? (() => {}));
+  const W1 = S.twister = { list: [], storm: null, barn: null, flash: null }; let twist = null, askedT = false; kit.later(on('camera', gazer(T, W1)) ?? (() => {})); kit.later(on('end', () => { W1.list.length = 0; W1.storm = W1.barn = null; }) ?? (() => {}));
   const booms = []; let F0 = null, roar = 0, skyWas = null; const hear = (b, d) => { if (d < 5200) { roar = Math.min(1, roar + 0.10 * (1 - d / 5200)); if (d < 420 || (d < 1500 && Math.random() < 0.35)) booms.push({ at: b.at + Math.min(3, d / 640), x: b.x, y: b.y, z: b.z, d }); } };
+  // (the towers and the guns: LAND's list may call them as well; they stand there once)
+  { let f = null; yield import('./charter-fences.js').then(m => { f = m; }, e => console.warn('The Fences did not come:', e.message)); if (f) yield* f.build(kit); }
   import('../fence-show.js').catch(e => console.warn('The Fences\' display did not come:', e.message));
   kit.later(on('end', () => { booms.length = 0; roar = 0; S.leaves.k = S.beams.k = null; }) ?? (() => {}));
   kit.each((camera, time, dt) => {
@@ -79,8 +93,10 @@ export function* build(kit) {
     const x = near(c.x - MID), z = near(c.z - MID), h = c.y - Math.max(0, kit.heightAt(x, z)), wood = smooth(-8200, -10500, x), L = S.leaves, want = (L.k ?? (0.22 + 0.70 * wood) * (name === 'firstfrost' ? 0.15 : name === 'breezy' || name === 'greensky' ? 1.3 : 1)) * smooth(L.high, L.high * 0.35, h); L.now += (want - L.now) * Math.min(1, 3 * dt);
     leaves.mesh.visible = L.now > 0.01; if (leaves.mesh.visible) { lu.uLeaf.value.x = Math.min(1, L.now); const f = game.flight, v = game.started && !game.takeoff?.on ? f?.speed ?? 0 : 0; lu.uRun.value.set((f?.path?.x ?? f?.forward?.x ?? 0) * v, (f?.path?.y ?? 0) * v, (f?.path?.z ?? f?.forward?.z ?? 0) * v); }
     // the tornado
-    if (!askedT && (W1.list.length || W1.storm)) { askedT = true; import('../tornado-look.js').then(m => { if (kit.land.u) { twist = new m.TornadoLook({ T, land: kit.land, group: kit.group, own, wind: WIND.uWind }); twist.flash = k => { if (k > 0.8) game.sound?.play?.('thunderFar', { gain: 0.35 * k }); }; } }).catch(e => console.warn('The tornado did not come:', e)); }
-    twist?.see(W1.list, W1.storm, camera, dt);
+    if (!askedT && (W1.list.length || W1.storm || W1.barn)) { askedT = true; import('../tornado-look.js').then(m => { if (kit.land.u) { twist = new m.TornadoLook({ T, land: kit.land, group: kit.group, own, wind: WIND.uWind }); twist.flash = k => { if (k > 0.8) game.sound?.play?.('thunderFar', { gain: 0.35 * k }); }; } }).catch(e => console.warn('The tornado did not come:', e)); }
+    twist?.see(W1.list, W1.storm, camera, dt, W1.barn);
+    // (hay and straw instead of leaves in its wind)
+    { let wild = 0; for (const N of W1.list) wild = Math.max(wild, N.near ?? 0); lu.uLeaf.value.w += (wild - lu.uLeaf.value.w) * Math.min(1, 2 * dt); if (wild > 0.02) { L.now = Math.max(L.now, Math.min(1, wild * 1.6)); leaves.mesh.visible = true; lu.uLeaf.value.x = Math.min(1, L.now); } }
     // the Fences
     flak.see(F); if (F !== F0) { F0 = F; booms.length = 0; } if (F && F.ear !== hear) F.ear = hear;
     for (let i = booms.length - 1; i >= 0; i--) if (F && F.t >= booms[i].at) { const b = booms[i]; booms.splice(i, 1); game.sound?.play?.(b.d < 420 ? 'flakNear' : 'flakOff', { pos: b, gain: b.d < 420 ? 0.55 + 0.45 * (1 - b.d / 420) : 0.35 * (1 - b.d / 1700), ref: 700 }); }
