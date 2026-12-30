@@ -102,7 +102,7 @@ export class Timber extends Halcyon {
   _goes() {
     const C = this.C, P = C.player, fl = C.flight, l = Math.hypot(this.L.x, this.L.z) || 1; const dx = clamp(this.L.x / l, -0.3, 0.3); this.L.x = dx; this.L.z = Math.sqrt(1 - dx * dx); this.fall = { t: 0, a: 0.05, w: 0.055, hit: 0 }; this.C.landBetween && 0;
     for (const e of C.enemies) if (e.alive && !e.site && !e.ship && !this.leaving.has(e)) this.home(e, 1, 1);
-    if (fl && !P.dead) { const p = this.here(...Object.values(A(1600, 1240)), 0, _v), h = 0.16; fl.pos.set(p.x, 150, p.z); fl.heading = h; fl.pitch = 0.02; fl.bank = 0; fl.speed = Math.max(205, (fl.stallSpeed ?? 90) * 1.7); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); }
+    if (fl && !P.dead) { const p = this.here(...Object.values(A(1700, 1240)), 0, _v), h = 0.21; fl.pos.set(p.x, 84, p.z); fl.heading = h; fl.pitch = 0.02; fl.bank = 0; fl.speed = Math.max(205, (fl.stallSpeed ?? 90) * 1.7); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); }
     this.tell.boom?.(this.here(0, 0, 300, _v), 1, 'towerFalls'); this.once('t77Down', 9, 0.6, 6);
     const M = this.tell.boss?.(); if (M?.glimpse) { this.eyeV = new THREE.Vector3(); this.eyeA = new THREE.Vector3(); this._eye(0); if (M.glimpse({ s: 10.2, eye: this.eyeV, at: this.eyeA, fov: 62 })) this.film = M.film; }
   }
