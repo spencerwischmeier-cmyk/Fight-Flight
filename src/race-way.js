@@ -10,16 +10,16 @@ const FRAG = /* glsl */`
 precision highp float; varying vec2 vAt; varying vec4 vHow; varying vec3 vSize; uniform float uClock;
 void main() {
   float a; vec3 c;
-  if (vHow.x < 0.5) { float y = vAt.y + abs(vAt.x) * 0.95 - 0.35, w = fwidth(y); a = smoothstep(0.26 + w, 0.20, abs(y)) * smoothstep(1.0, 0.90, abs(vAt.x)); a = a * 0.85 + 0.20 * smoothstep(0.75, 0.0, abs(y)) * smoothstep(1.0, 0.5, abs(vAt.x)); c = vHow.z < 0.5 ? mix(vec3(0.10, 0.62, 1.0), vec3(1.0, 0.62, 0.10), vHow.z * 2.0) : mix(vec3(1.0, 0.62, 0.10), vec3(1.0, 0.10, 0.05), vHow.z * 2.0 - 1.0); a *= 0.75 + 0.5 * smoothstep(0.80, 1.0, fract(vHow.w - uClock * 1.6)); }
+  if (vHow.x < 0.5) { float y = vAt.y + abs(vAt.x) * 0.95 - 0.35, w = fwidth(y); a = smoothstep(0.26 + w, 0.20, abs(y)) * smoothstep(1.0, 0.90, abs(vAt.x)); a = a * 0.85 + 0.20 * smoothstep(0.75, 0.0, abs(y)) * smoothstep(1.0, 0.5, abs(vAt.x)); c = vHow.z < 0.5 ? mix(vec3(0.02, 0.50, 1.0), vec3(1.0, 0.55, 0.05), vHow.z * 2.0) : mix(vec3(1.0, 0.55, 0.05), vec3(1.0, 0.05, 0.03), vHow.z * 2.0 - 1.0); a *= 0.75 + 0.5 * smoothstep(0.80, 1.0, fract(vHow.w - uClock * 1.6)); }
   else { vec2 q = (1.0 - abs(vAt)) * vSize.xy, w = max(fwidth(vAt) * vSize.xy, vec2(0.01)); float edge = min(q.x, q.y), line = 1.1 + 0.0009 * vSize.z, corner = step(q.x, vSize.x * 0.55) * step(q.y, vSize.y * 0.70);      // (only its corners are drawn: whole it was a wall to be afraid of)
     a = smoothstep(line + max(w.x, w.y), line * 0.6, edge) * min(1.0, corner) + 0.30 * exp(-edge / 5.0) * min(1.0, corner); c = mix(vec3(0.25, 0.62, 1.0), vec3(1.0, 0.70, 0.16), vHow.z); }
-  a *= vHow.y; if (a < 0.004) discard; gl_FragColor = vec4(c * a * 1.7, 1.0);
+  a = min(1.0, a * vHow.y); if (a < 0.004) discard; gl_FragColor = vec4(c * a * 1.5, a * 0.85);          // (laid over what is there and shining a little: only added, blue arrows were nothing on a bright bay)
 }`;
 export const SHADERS = [['race way', VERT, FRAG]];
 const MOST = 44;
 export function raceWay(jet) {
   if (!jet?.scene?.add) return null; const g = new THREE.InstancedBufferGeometry(), many = n => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MOST * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; }, at = many(4), way = many(4), how = many(4); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex(new THREE.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1)); g.setAttribute('iAt', at); g.setAttribute('iWay', way); g.setAttribute('iHow', how); g.instanceCount = 0;
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'race way', vertexShader: VERT, fragmentShader: FRAG, uniforms: { uClock: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.name = 'race way'; m.frustumCulled = false; m.visible = false; m.renderOrder = 40; jet.scene.add(m); let k = 0;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'race way', vertexShader: VERT, fragmentShader: FRAG, uniforms: { uClock: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide })); m.name = 'race way'; m.frustumCulled = false; m.visible = false; m.renderOrder = 40; jet.scene.add(m); let k = 0;
   return {
     start() { k = 0; },
     arrow(p, dx, dz, lean, strong, heat, own) { if (k >= MOST) return; at.setXYZW(k, p.x, p.y, p.z, 9); way.setXYZW(k, dx, dz, 0, lean); how.setXYZW(k++, 0, strong, heat, own); },

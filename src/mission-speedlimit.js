@@ -11,7 +11,7 @@ import { livery } from './foe-coats.js';
 import { over as thingsOver, setLeaves } from './areas/city-works-solid.js';
 import { over as housesOver } from './areas/city-solid.js';
 
-const G = at('The Rond'), START = [-1500, 3300], LINE = -700, MIRROR = [0.80, 0.84, 0.90], CRES = [3400, -3300, 1100];
+const G = at('The Rond'), START = [-1500, 3300], LINE = -700, MIRROR = () => [2.5, 2.3, 2.05], CRES = [3400, -3300, 1100];
 const g2 = ([x, z]) => G(x, z), R = new RaceCourse(ROUTE), gate = n => R.gates.find(g => g.name === n);
 export const COURSE = R;
 
@@ -51,7 +51,7 @@ export class SpeedLimit extends Halcyon {
 
   // ---- her, while it is a race: a friend by the fight's rules (no lock, no box to shoot at), flown along the course
   _her() {
-    if (this.f?.alive) return this.f; const f = this.C.spawnFriends?.(1, { aircraft: 'bk61', bearing: 20, distance: 200, hold: 999, quiet: true })?.[0]; if (!f) return null; this.f = f; this.fwas = { name: f.name, tag: f.tag, tint: f.tint }; f.pilot = this.pilot; f.name = 'Jaybird'; f.tag = 'JAYBIRD'; f.tagHit = null; f.tint = livery('Jaybird', MIRROR); f.after = 'none'; f.hp = f.maxHp = 9999; return f;
+    if (this.f?.alive) return this.f; const f = this.C.spawnFriends?.(1, { aircraft: 'bk61', bearing: 20, distance: 200, hold: 999, quiet: true })?.[0]; if (!f) return null; this.f = f; this.fwas = { name: f.name, tag: f.tag, tint: f.tint }; f.pilot = this.pilot; f.name = 'Jaybird'; f.tag = 'JAYBIRD'; f.tagHit = null; f.tint = livery('Jaybird', MIRROR()); f.after = 'none'; f.hp = f.maxHp = 9999; return f;
   }
   _drop() { const f = this.f; if (!f) return; f.pilot = null; f.name = this.fwas.name; f.tag = this.fwas.tag; f.tint = this.fwas.tint ?? null; if (this.C._clearFriend) this.C._clearFriend(f); else f.alive = false; this.f = null; }
   // where she is s metres along; before the line she comes in beside him over the water; on lap two she takes the Slant
@@ -122,6 +122,7 @@ export class SpeedLimit extends Halcyon {
       if (!this.duel) { const h = this.f ? this.map(this.f.pos, B) : null, there = h ? Math.hypot(h.x - CRES[0], h.z - CRES[1]) < 1000 : true; if ((there || this.pt > 24) && (this.f ? this.f.dist < 2600 : true) || this.pt > 32) this._cheat(); return; }
       for (const e of this.pack) if (e.alive && !e.gone && e.hp < e.maxHp * 0.28) { e.gone = true; const m = this.map(e.pos, Q); this.home(e, m.x - 3400 || 1, m.z + 3300 || 1); if (C.target === e) { C.target = null; C.lock = 0; C.locked = false; } this._beaten(e); }
       for (const e of this.pack) if (e.alive && !e.gone && e.pos.y > 760) { e.fwd.y -= 0.9 * dt * smooth(760, 1300, e.pos.y) + 0.15 * dt; e.fwd.normalize(); }          // (it's a fight between towers, not over them)
+      if (this.pt > this.dueT + 55) for (const e of this.pack) if (e.alive && !e.gone) e.hp -= e.maxHp * 0.007 * dt;          // (nobody is kept here all evening)
       for (const e of this.pack) if (!e.alive && !e.gone) { e.gone = true; this._beaten(e); }
       const up = this.pack.filter(e => !e.gone).length; f.total = 2; f.done = 2 - up; f.complete = up === 0; return;
     }
@@ -132,8 +133,8 @@ export class SpeedLimit extends Halcyon {
   _beaten(e) { if (e.her) { this.once('j75Hit', 8, 0, 6); } else this.once('j75Alone', 7, 0.4, 7); this.tell.toast(e.her ? 'Jaybird gives up' : 'Her brother goes home', 'good'); }
   // she turns round with everything on; he comes out from behind a tower
   _cheat() {
-    const C = this.C, f = this.f, p = f ? f.pos.clone() : this.world(CRES[0], CRES[1], 460, new THREE.Vector3()), P = C.player; this.duel = true; this._drop(); this.once('j75Cheat', 8, 0, 6); this.once('e75Brother', 7, 5.5, 9);
-    const one = (name, tag, q, hold, trick, k) => { const dx = q.x - P.pos.x, dz = q.z - P.pos.z, F = P.fwd, e = C.spawnAce?.({ name, tag, aircraft: 'bk61', paint: '#d8dee6', trick, last: trick === 'over' ? 'curtain' : 'headon', skill: this.N.skill, armour: Math.round(this.N.armour * k), flares: 5, hold, height: Math.max(q.y, 420), bearing: Math.atan2(dx * -F.z + dz * F.x, dx * F.x + dz * F.z) * 180 / Math.PI, distance: Math.max(700, Math.hypot(dx, dz)) }); if (e) { e.tint = livery(name, MIRROR); e.known = true; } return e; };
+    const C = this.C, f = this.f, p = f ? f.pos.clone() : this.world(CRES[0], CRES[1], 460, new THREE.Vector3()), P = C.player; this.duel = true; this.dueT = this.pt; this._drop(); this.once('j75Cheat', 8, 0, 6); this.once('e75Brother', 7, 5.5, 9);
+    const one = (name, tag, q, hold, trick, k) => { const dx = q.x - P.pos.x, dz = q.z - P.pos.z, F = P.fwd, e = C.spawnAce?.({ name, tag, aircraft: 'bk61', paint: '#d8dee6', trick, last: trick === 'over' ? 'curtain' : 'headon', skill: this.N.skill, armour: Math.round(this.N.armour * k), flares: 5, hold, height: Math.max(q.y, 420), bearing: Math.atan2(dx * -F.z + dz * F.x, dx * F.x + dz * F.z) * 180 / Math.PI, distance: Math.max(700, Math.hypot(dx, dz)) }); if (e) { e.tint = livery(name, MIRROR()); e.known = true; } return e; };
     const a = one('Jaybird', 'JAYBIRD', p, 7, 'over', 1.1), o = this.world(CRES[0] + 900, CRES[1] - 1500, 640, _v), b = one('Her brother', 'BROTHER', o, 11, 'cut', 0.8); if (a) { a.her = true; this.pack.push(a); } if (b) this.pack.push(b); for (const e of this.pack) e.street = true; C._flares?.(p, _w.set(0, -20, 0), 6); if (!this.pack.length) this.pack = this.come(2, 'ace', CRES[0] + 1500, 0, 600, null, { hold: 8 });
   }
 
