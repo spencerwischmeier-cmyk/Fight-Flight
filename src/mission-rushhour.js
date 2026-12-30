@@ -30,8 +30,8 @@ export const RUSHHOUR = {
   words: {}, calls: { win: 'a71Win' },
   phases: [
     { goal: 'Fly in under the bridge', plan: 'In under the Long One', objective: { type: 'job' }, start: { say: 'a71Bridge' }, rest: 0.1, mood: 'low' },
-    { goal: 'Stay in the streets. Hit the four roofs', plan: 'Down the avenues, four roofs from below', objective: { type: 'job' }, at: { ...B(-1500, 1300, 220), toward: O(-1500, -3000) }, start: { toast: 'Get down in the streets', say: 'a71Guns' }, rest: 0.6, mood: 'low' },
-    { goal: 'Lead them out over the bay', plan: 'Then take their jets out over the bay', objective: { type: 'job' }, at: { ...B(-1500, -900, 420), toward: O(-1500, 3000) }, start: { toast: 'Eight jets over the avenues', say: 'v71Eight' }, rest: 0.6, mood: 'fight' },
+    { goal: 'Hit the four roof guns', plan: 'Down the avenues, four roofs from below', objective: { type: 'job' }, at: { ...B(-1500, 1300, 220), toward: O(-1500, -3000) }, start: { toast: 'Get down in the streets', say: 'a71Guns' }, rest: 0.6, mood: 'low' },
+    { goal: 'Lead them over the bay', plan: 'Then take their jets out over the bay', objective: { type: 'job' }, at: { ...B(-1500, -900, 420), toward: O(-1500, 3000) }, start: { toast: 'Eight jets over the avenues', say: 'v71Eight' }, rest: 0.6, mood: 'fight' },
     { goal: 'Listen to that', plan: false, objective: { type: 'job' }, rest: 1.5, mood: 'low' },
   ],
   plan: () => ({ centre: M([-1200, -400]), span: 15500, aims: ['1.0', '1.1', '1.2'], lines: [
