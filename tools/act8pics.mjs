@@ -35,7 +35,7 @@ const L = {
 };
 export const chosen = only => (!only || only === 'all' ? Object.keys(L) : only.split(',')).flatMap(k => L[k] ?? []);
 // which of the frames of each is the picture (without a word: the first)
-const BEST = { 'front-door': 'front-door-c', overtime: 'overtime-f', 'junk-mail': 'junk-mail-b', 'tornado-watch': 'tornado-watch-e', 'loose-change': 'loose-change-e', 'class-reunion': 'class-reunion-b', 'hold-your-fire': 'hold-your-fire-c', 'wake-up-call': 'wake-up-call-c', everybody: 'everybody-b', 'the-countinghouse': 'the-countinghouse-c' }, LIGHT = { overtime: ['-gamma', '1.32', '-modulate', '104,112'] };          // (LIGHT: the hall is a dark place)
+const BEST = { 'front-door': 'front-door-c', overtime: 'overtime-f', 'junk-mail': 'junk-mail-b', 'tornado-watch': 'tornado-watch-e', 'loose-change': 'loose-change-e', 'class-reunion': 'class-reunion-b', 'hold-your-fire': 'hold-your-fire-c', 'wake-up-call': 'wake-up-call-d', everybody: 'everybody-b', 'the-countinghouse': 'the-countinghouse-c' }, LIGHT = { overtime: ['-gamma', '1.32', '-modulate', '104,112'] };          // (LIGHT: the hall is a dark place)
 if (globalThis.process?.argv?.[1]?.endsWith('act8pics.mjs') && process.argv[2] === 'save') {
   const { spawnSync } = await import('node:child_process'), fs = await import('node:fs');
   for (const id of (process.argv[3] ?? Object.keys(L).join()).split(',')) { const f = `shots/${process.env.TAG ?? 'pp'}-${BEST[id] ?? `${id}-a`}.jpg`, name = `${id}${process.env.NEW ?? '-2'}`; if (!fs.existsSync(f)) { console.log('no', f); continue; }
