@@ -636,7 +636,7 @@ export class Combat {
     _b.copy(P.pos).addScaledVector(_a, opts.distance ?? 8200);
     _b.y = opts.height ?? (k.low ? k.low + 80 : clamp(P.pos.y + rnd(700), 1500, 5200));          // (a gunship comes in low)
     _c.crossVectors(_a, UP);
-    const G = this.ground;
+    const G = this.tops ?? this.ground;
     let last = null, buddy = null;
     const box = k.brain === 'bomber' && n > 1 ? [] : null;
     for (let i = 0; i < n; i++) {
@@ -700,7 +700,7 @@ export class Combat {
   spawnFriends(n = 1, opts = {}) {
     const P = this.player, out = [], F = this._friendKind(opts.aircraft ?? this.frame?.id ?? FIRST_JET);
     if (!F) return out;
-    const dist = opts.distance ?? 180, near = dist < 1500, G = this.ground;
+    const dist = opts.distance ?? 180, near = dist < 1500, G = this.tops ?? this.ground;
     // (spread: metres between the aircraft of a pair or a flight. It was 70, and two marks far off lay on each other.)
     const spread = clamp(+(opts.spread ?? 160) || 160, 40, 800);
     _a.set(P.fwd.x, 0, P.fwd.z);
@@ -1004,7 +1004,7 @@ export class Combat {
   // little wide in a hard turn; a turn it cannot follow carries it out past FORM.far, and it flies itself back.
   _form(f, place, dt) {
     if (this.ground) {          // (a hill, a wall of the fjord or an iceberg between him and his place: over it. Looked for seven times a second)
-      const G = this.ground, v = f.vel;
+      const G = this.tops ?? this.ground, v = f.vel;
       if (this.now >= f.landAt || f.landAt > this.now + 0.2) { f.landAt = this.now + 0.14; f.landOn = f.pos.y > 4200 ? 0 : Math.max(0, G(f.pos.x + v.x * 0.7, f.pos.z + v.z * 0.7), G(f.pos.x + v.x * 1.5, f.pos.z + v.z * 1.5), G(f.pos.x + v.x * 2.6, f.pos.z + v.z * 2.6)); }
       if (place.y < f.landOn + 62) place.y = f.landOn + 62;
     }
@@ -1255,7 +1255,7 @@ export class Combat {
   // first, and clamp(), ease() and steer() called from here were most of the garbage the fight made: 950 bytes a jet a frame.
   // The land ahead is looked up ten times a second, not every frame: it is five seconds off.)
   _fly(e, goal, rate, want, dt) {
-    const k = e.k, G = this.ground, pos = e.pos, vel = e.vel, fwd = e.fwd;
+    const k = e.k, G = e.street ? this.ground : this.tops ?? this.ground, pos = e.pos, vel = e.vel, fwd = e.fwd;
     let land = 0;
     if (G) {
       land = G(pos.x, pos.z);

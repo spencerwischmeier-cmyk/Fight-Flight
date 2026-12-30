@@ -63,7 +63,7 @@ export function fly(it, flight, S9) {
   const low = flight.ground, walls = flight.walls, walled = S9.walled;
   // (over a roof the roof is the ground: he is lifted over its edge no faster than a metre a step)
   flight.ground = (x, z) => { const g = low(x, z), y = flight.pos.y, t = topAt(wrap(x - MID), wrap(z - MID)); return t > g && y > t - EDGE ? Math.max(g, Math.min(t, y - (flight.floor ?? 40) + 0.9)) : g; };
-  flight.walls = f => hold(f) || (walls ? walls(f) : false);
+  flight.walls = f => { const h = hold(f); if (f.rub) f.rub.easy = h; return h || (walls ? walls(f) : false); };
   S9.walled = p => among(wrap(p.x - MID), p.y, wrap(p.z - MID)) || !!walled?.(p);
   // (tops: the ground with the roofs on it, for whoever flies there and must not fly into a house: combat.js; src/scrape.js asks it as well)
   S9.tops = (x, z) => Math.max(it.heightAt(x, z), topAt(wrap(x - MID), wrap(z - MID)));
