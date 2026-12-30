@@ -522,7 +522,7 @@ export class World {
     this.lastTime = time;
     if (this.meet) this._meeting(time);
     else {
-      const o = blown(this.cloudDrift, time, this._blown);
+      const o = this.blows?.(this._blown, time) ?? blown(this.cloudDrift, time, this._blown);          // (blows: a country whose wind turns: areas/charter-air.js)
       this.field.uDrift.value.set(o.x, o.z, this.cloudBillow); this.field.uWind.value.set(o.u + this.windFrom[0], 0, o.v + this.windFrom[1]);
     }
     if (this.wall) this._walled();
