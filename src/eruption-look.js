@@ -31,7 +31,7 @@ void main() {
   /* (it bends in one plane, the wind's. What stands square to that plane, on the eye's side of it, is square to every piece of it: from there the half that is turned to the eye is found, and it can never flip over from one ring to the next. Found from the eye alone it did, whenever the smoke came toward him: torn shells) */
   vec3 to = cameraPosition - p; float d0 = length(to); to /= d0; float f = length(cross(along, to)), endOn = 1.0 - smoothstep(0.30, 0.80, f);
   vec3 b0 = normalize(vec3(-aBlow.y, 0.0, aBlow.x + 1e-4)); if (dot(cameraPosition - aFoot.xyz, b0) < 0.0) b0 = -b0; vec3 n0 = cross(along, b0); float turn0 = atan(dot(to, n0), max(dot(to, b0), 1e-4)) * smoothstep(0.10, 0.45, f);
-  vec3 face = b0 * cos(turn0) + n0 * sin(turn0), side = n0 * cos(turn0) - b0 * sin(turn0); float th = position.x * mix(1.80, 3.14159, endOn);      /* (looked at along its length all of the round is seen, not half of it) */
+  vec3 face = b0 * cos(turn0) + n0 * sin(turn0), side = n0 * cos(turn0) - b0 * sin(turn0); vec2 down1 = normalize(cameraPosition.xz - aFoot.xz + 1e-3), wind1 = normalize(aBlow.xy + 1e-4); float lee = smoothstep(0.50, 0.88, dot(down1, wind1)) * step(0.5, aLook.x) * smoothstep(0.0, 1.0, (length(cameraPosition.xz - aFoot.xz) - 200.0) / 400.0), th = position.x * mix(1.80, 3.14159, max(endOn, lee));      /* (steam that comes toward him he looks into, as into a trumpet: the bend behind must have its back wall too, or the sky stood in the ring) */      /* (looked at along its length all of the round is seen, not half of it) */
   vec3 N = face * cos(th) + side * sin(th), T = side * cos(th) - face * sin(th);
   // the picture lies still on the smoke while the eye goes round it
   float az = atan(to.z, to.x) - aAge.w; az = aAge.w + az - 6.2831853 * floor(az / 6.2831853 + 0.5); float turn = dot(side, vec3(-to.z, 0.0, to.x)) > 0.0 ? 1.0 : -1.0;
@@ -40,7 +40,7 @@ void main() {
   float k = exp2(-L), h = textureLod(uBoil, vAt.xy * k + vec2(0.37, 0.61) * L + vAt.w, 4.0).a, h2 = textureLod(uBoil, vAt.xy * k * 0.5 + vec2(0.37, 0.61) * (L + 1.0) + vAt.w, 4.0).a; h = mix(h, h2, fr);
   float foot1 = smoothstep(0.0, 1.2, run / aFoot.w); p += N * w * (1.0 + (h - 0.44) * mix(0.95, 0.40, aLook.w) * foot1);
   vWide = w; vDist = length(cameraPosition - p); vec3 eye = (cameraPosition - p) / vDist; float old = max(smoothstep(0.22, 1.0, age / aAge.z), 0.92 * (1.0 - min(aLook.z, 1.0)));
-  vHow = vec4(dot(N, eye) + 0.55 * endOn, old, aLook.x, aLook.z * smoothstep(40.0 + 80.0 * aLook.w * step(0.5, aLook.x), mix(240.0 + 0.10 * w, 1100.0, min(aLook.w, 1.0) * step(0.5, aLook.x)), vDist) * (aAge.y > 0.0 ? smoothstep(-6.0, 14.0, age - B) : 1.0));
+  float x1 = dot(N, eye); N = normalize(N - 2.0 * min(x1, 0.0) * lee * eye); vHow = vec4(mix(x1, abs(x1), lee) + 0.55 * endOn, old, aLook.x, aLook.z * smoothstep(40.0 + 80.0 * aLook.w * step(0.5, aLook.x), mix(240.0 + 0.10 * w, 1100.0, min(aLook.w, 1.0) * step(0.5, aLook.x)), vDist) * (aAge.y > 0.0 ? smoothstep(-6.0, 14.0, age - B) : 1.0));
   vEnd = vec4(run / (aFoot.w * 3.4), aLook.y, aLook.w, risen / (0.4 * aFoot.w));
   vSun = vec3(dot(uSunDir, T), dot(uSunDir, along), dot(uSunDir, N)); vUp = vec3(T.y, along.y, N.y);
   float thin1 = mix(0.42, 1.0, clamp(aLook.w * 1.6, 0.0, 1.0)); vLeft = airLeft(uHazeB * vDist * thin1 * airShare(cameraPosition.y, p.y), thinAir(vDist, cameraPosition.y) * thin1);      // (the great column stands black before the haze, as something so thick does)
@@ -132,7 +132,7 @@ vec3 hotAs(float k, float fireK) { return mix(vec3(1.6, 0.10, 0.015), vec3(11.0,
 const PATH_GLSL = /* glsl */`
 uniform vec4 uPath[${PATH}]; uniform vec2 uGap[${GAPS}]; uniform vec4 uWall;      // x, y, z of its points and metres along; the gaps (metres along, half the width); how high, how it stands (0 to 1), how long, seed
 vec3 along1(float s, out vec2 dir) { int i = 1; for (int k = 1; k < ${PATH - 1}; k++) if (s > uPath[k].w) i = k + 1; vec4 a = uPath[i - 1], b = uPath[i]; dir = normalize(b.xz - a.xz + 1e-4); return mix(a.xyz, b.xyz, clamp((s - a.w) / max(b.w - a.w, 1.0), 0.0, 1.0)); }
-float wallAt(float s) { float h = uWall.y; for (int k = 0; k < ${GAPS}; k++) if (uGap[k].y > 0.0) h *= smoothstep(uGap[k].y * 0.82, uGap[k].y * 1.12, abs(s - uGap[k].x)); return h * smoothstep(0.0, 60.0, s) * smoothstep(0.0, 60.0, uWall.z - s); }`;
+float wallAt(float s) { float h = uWall.y; for (int k = 0; k < ${GAPS}; k++) if (uGap[k].y > 0.0) h *= smoothstep(uGap[k].y * 0.80, uGap[k].y * 1.24, abs(s - uGap[k].x)); return h * smoothstep(0.0, 60.0, s) * smoothstep(0.0, 60.0, uWall.z - s); }`;
 const CLOT_VERT = /* glsl */`
 attribute vec4 aSeed; uniform float uNow, uHazeB; uniform vec4 uFount[${FOUNT}], uHow[${FOUNT}]; uniform vec2 uShare;      // a fountain's place and height; its breadth, strength, when it began, when it ends; how many lumps fly on fountains, how many fountains
 varying vec2 vAt; varying float vHot, vDist, vFade; varying vec3 vLeft;
@@ -171,10 +171,10 @@ const WALL_FRAG = /* glsl */`
 uniform sampler2D uBoil; uniform vec3 uHaze; uniform float uFireK, uNow; varying vec4 vAt; varying float vDist, vLay; varying vec3 vLeft;
 ${FAR_PARS}${HOT_GLSL}
 void main() {
-  if (vAt.z < 0.03) discard; float up = vAt.y * vAt.w, y = max(vAt.y - 0.28, 0.0) / 0.72, near8 = smoothstep(1500.0, 500.0, vDist);      // (three sheets, one behind the other. The lowest quarter of it stands down in the crack, where nobody sees it: what looks over the edge is still its foot, whole and white; the tongues begin above that)
+  if (vAt.z < 0.01) discard; float up = vAt.y * vAt.w, y = max(vAt.y - 0.28, 0.0) / 0.72, near8 = smoothstep(1500.0, 500.0, vDist);      // (three sheets, one behind the other. The lowest quarter of it stands down in the crack, where nobody sees it: what looks over the edge is still its foot, whole and white; the tongues begin above that)
   vec4 a1 = texture2D(uBoil, vec2(vAt.x / 230.0 + vLay * 0.37, up / 520.0 - uNow * 0.17)), b1 = texture2D(uBoil, vec2(vAt.x / 88.0 + 0.4 + vLay * 0.61 + (a1.b - 0.5) * 0.30, up / 215.0 - uNow * 0.40)), c1 = near8 > 0.0 ? texture2D(uBoil, vec2(vAt.x / 31.0 + vLay * 0.23 + (b1.b - 0.5) * 0.35, up / 83.0 - uNow * 0.85)) : vec4(0.5);
-  float n = a1.a * 0.50 + b1.a * 0.50, tall = texture2D(uBoil, vec2(vAt.x / 1700.0 + 0.2 + vLay * 0.09, uNow * 0.006)).a, top = (0.42 + 0.80 * n) * (0.74 + 0.70 * tall) * (1.0 - 0.26 * abs(vLay)), q = y / max(top, 0.05), foot = 1.0 - smoothstep(0.05, 0.60, q);
-  float k = clamp((1.0 - q) * 0.92 + ((b1.b - 0.5) * 1.15 + (n - 0.5) * 0.70 + near8 * (c1.b - 0.5) * 0.85) * (1.0 - 0.50 * foot) + 0.08 * foot, 0.0, 1.0), a = smoothstep(top, top - 0.45, y) * smoothstep(0.03, 0.25, vAt.z); a *= mix(smoothstep(0.02, 0.42, k), 1.0, 0.85 * foot); if (a < 0.01) discard;
+  float n = a1.a * 0.50 + b1.a * 0.50, tall = texture2D(uBoil, vec2(vAt.x / 1700.0 + 0.2 + vLay * 0.09, uNow * 0.006)).a, top = (0.42 + 0.80 * n) * (0.74 + 0.70 * tall) * (1.0 - 0.26 * abs(vLay)) * mix(0.30, 1.0, smoothstep(0.10, 0.95, vAt.z + 0.7 * (b1.b - 0.5))), q = y / max(top, 0.05), foot = 1.0 - smoothstep(0.05, 0.60, q);
+  float k = clamp((1.0 - q) * 0.92 + ((b1.b - 0.5) * 1.15 + (n - 0.5) * 0.70 + near8 * (c1.b - 0.5) * 0.85) * (1.0 - 0.50 * foot) + 0.08 * foot, 0.0, 1.0), a = smoothstep(top, top - 0.45, y) * smoothstep(0.05, 0.30, vAt.z + 0.55 * (b1.b - 0.5) + 0.35 * (a1.b - 0.5));      /* (beside a gap the tongues are low and ragged: it isn't cut out with a knife) */  a *= mix(smoothstep(0.02, 0.42, k), 1.0, 0.85 * foot); if (a < 0.01) discard;
   vec3 c = hotAs(0.22 + 0.80 * k * k, uFireK) * (0.60 + 0.75 * k); gl_FragColor = vec4((c * vLeft + uHaze * (1.0 - vLeft)) * a, a * 0.90) * (1.0 - cloudInFront(vDist));
 }`;
 

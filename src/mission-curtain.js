@@ -24,7 +24,7 @@ export const CURTAIN = {
   expect: 'Gaps open in the wall for a few seconds. The fire sinks and flickers first, and your display counts them down. Nobody can lock through the fire: not you, not them.',
   suits: { by: 'turn', text: 'A quick one that turns well: a gap stays open about eight seconds.' },
   words: { 'Gap 1': 'OPEN', 'Gap 2': 'OPEN', 'Gap 3': 'OPEN', Truck: 'ROCKETS' },
-  lives: 4, par: 300, ranks: { S: 8300, A: 7300, B: 5400, easy: { S: 7400, A: 6200, B: 4500 }, hard: { S: 10000, A: 8400, B: 6000 } },
+  lives: 4, par: 300, ranks: { S: 8050, A: 7300, B: 5400, easy: { S: 7000, A: 6200, B: 4500 }, hard: { S: 10000, A: 8400, B: 6000 } },
   hints: { down: 'Line up while the fire is still flickering: by the time you\'re there, the gap is open. If you\'re late, pull up and take the next one.' },
   goal: { island: 'The Seam', reach: 9000 },
   start: { at: { ...S(-9800, 3600), y: 520, toward: S(-8300, -2600) } },

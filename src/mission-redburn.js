@@ -17,7 +17,7 @@ export const REDBURN = {
   expect: 'Steel gates hold the lava back. Shoot one open and the lava runs down to the foundry behind it. Watch which gate you hit: one way leads to the huts.',
   suits: { by: 'strike', text: 'One that hits hard on the ground, and turns tight in a valley.' },
   words: { 'Gate three': 'GATE', 'Gate two': 'THIS GATE', 'Wrong way': 'NOT THIS', 'Loose rock': 'ROCK', Winch: 'WINCH', Lava: 'LAVA', 'The Rows': 'THE ROWS', Lifter: 'LIFTER' },
-  lives: 4, par: 285, ranks: { S: 9200, A: 7700, B: 5600, easy: { S: 6700, A: 5900, B: 4400 }, hard: { S: 11000, A: 9200, B: 6600 } },
+  lives: 4, par: 285, ranks: { S: 9200, A: 7700, B: 5600, easy: { S: 6400, A: 5800, B: 4400 }, hard: { S: 11000, A: 9200, B: 6600 } },
   hints: { rows: 'The lava runs to the huts for most of a minute. Shoot the big loose rock that hangs over the channel: it falls in and shuts it.', shut: 'The lifters carry a block. Get them before they hover over the gate.' },
   whys: { rows: 'The lava got to the Rows' },
   goal: { island: 'Second Fork', reach: 9000 },
