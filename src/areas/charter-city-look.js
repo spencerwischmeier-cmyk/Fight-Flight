@@ -112,6 +112,7 @@ void main() {
       if (vWake.y > 0.5) glowing += vec3(1.0, 0.50, 0.18) * 0.9 * step(0.0, down - 700.0) * step(vWall.y, 2.6) * step(1.4, vWall.y) * step(abs(g.x - 0.5), 0.2);      // (the cellars' small windows)
     }
   }
+  { float far9 = smoothstep(2000.0, 5600.0, dist); if (far9 > 0.0 && h < 60.0 && N.y < 0.98) alb = mix(alb, vec3(0.108, 0.100, 0.092), (N.y < 0.3 ? 0.80 : 0.45) * far9); }      // (from far off pale walls between dark roofs were salt and pepper)
   // ---- the light: sun past the other houses and the clouds, sky, what the ground gives back
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(vP.y / 1400.0, 0.0, 1.0)) * uSunK; float up = max(N.y, 0.0), low = uDayK.w; if (low > 0.0) sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.42 * low);
   float sun = sh.x * vAir.y, open = mix(0.45, 1.0, sh.y); if (uBigAt.w > 0.0) { vec2 b1 = bigShade(vP + vec3(32768.0, 0.0, 32768.0), uSunDir); sun *= b1.x; open *= b1.y; }
