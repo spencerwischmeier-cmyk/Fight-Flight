@@ -86,9 +86,9 @@ export const SKY = {
     water: [0.008, 0.038, 0.058], glint: 1, sea: [0.5, 0], trails: 1, ice: 0.4, flakes: 0.6, veil: [0.54, 0.80, 0.42, 0.88], veilK: 0.3, veilTint: [1.03, 0.99, 0.96], cloudSun: 1.25, cloudAmb: 1.0, lamps: 0,
     cloud: { kind: 'heaps', lay: layTowers, lift: 500, dense: 1, fill: 0.25, billow: 1, drift: 5, cover: 0.97, thick: [0.10, 0.42] } },
   // 80: a storm in the evening, violet, with one red strip of the day left under it
-  laststorm: { el: 9, az: 266, E0: 9.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.16, tint: [0.99, 0.98, 0.98], lift: 0.2, sunTint: [0.72, 0.40, 0.27], disc: 0, stars: 0, air: 0.6, landSun: 2.6, landAmb: 6.6, env: 2.5, caps: NONE, under: [0.4, 0, 0], damp: 0.3,
+  laststorm: { el: 9, az: 266, E0: 9.5, mie: 0.3, ms: 1.6, dust: 0, sat: 0.16, tint: [0.88, 1.0, 1.06], lift: 0.2, sunTint: [0.78, 0.36, 0.22], disc: 0, stars: 0, air: 0.10, landSun: 3.0, landAmb: 2.9, env: 2.5, caps: NONE, under: [0.4, 0, 0], damp: 0.1,
     water: [0.018, 0.018, 0.030], glint: 0.8, sea: [0.7, 0.1], trails: 0, ice: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.95, veilTint: [0.27, 0.27, 0.30], cloudSun: 0.42, cloudAmb: 0.98, lamps: 0.95,
-    gap: { dark: 0.36, light: 2.0, over: 0.36, haze: 0.14, top: 2.3, torn: 0.6, wide: [26, 74], pale: [2.5, 0.40, 0.12], deep: [0.99, 0.96, 1.05] },
+    gap: { dark: 0.36, light: 2.7, over: 0.36, haze: 0.06, top: 1.7, torn: 0.6, wide: [26, 74], pale: [2.5, 0.40, 0.12], deep: [0.94, 1.0, 1.06] },
     cloud: { kind: 'storm', lift: 300, dense: 1, fill: 0.5, billow: 1, ragged: 0.05, drift: 9, clear: 0.0, whole: 0.22, cover: 0.99, thick: [0.12, 0.19], towers: [0.82, 0.96], tall: 0.7 } },
   // (and what is left when it is over: clear, gold, leaves in the air, the first star: game.scenery.changeSky('goldenend', 40))
   goldenend: { el: 4, az: 262, E0: 17, mie: 1.0, ms: 1.6, dust: 0.65, dustTo: [1.24, 0.95, 0.84], belt: 0.35, sat: 1.10, tint: [1.05, 0.97, 0.92], sunTint: [1.34, 0.86, 0.50], disc: 340, stars: 0.22, air: 0.52, landSun: 1.6, landAmb: 2.5, env: 2.7, caps: NONE, under: [0, 0, 0.5],
@@ -105,5 +105,5 @@ const G = (of, more) => ({ ...GRADES[of], ...more });
 Object.assign(GRADES, {
   breezy: G('noon', { exposure: 0.72, sat: 1.06, black: 0.10 }), bigsky: G('noon', { exposure: 0.76, sat: 1.0 }), frontdoor: G('dawn', { exposure: 0.86, meter: 0.20, black: 0.040, power: 0.90, sat: 1.04, others: 0.95 }), grindstone: G('overcast', { exposure: 0.78, meter: 0.24, black: 0.060, power: 0.94, sat: 1.10 }), greensky: G('dusk', { exposure: 0.80, meter: 0.11, black: 0.035, power: 0.90, sat: 1.06 }),
   payday: G('dusk', { exposure: 0.82, meter: 0.18, black: 0.042, power: 0.90, sat: 1.03 }), harvestmoon: G('night', { exposure: 0.92, black: 0.010, power: 0.80, sat: 0.86, dull: 0.18, others: 1.2 }), firstfrost: G('dawn', { exposure: 0.66, meter: 0.32, black: 0.050, power: 0.96, sat: 0.92 }),
-  curfew: G('night', { exposure: 0.88, black: 0.012, power: 0.82, sat: 0.98, dull: 0.12, others: 1.15 }), firstgold: G('dawn', { exposure: 0.82, meter: 0.21, black: 0.045, power: 0.91, sat: 1.02 }), laststorm: G('dusk', { exposure: 0.92, meter: 0.13, black: 0.016, power: 0.78, sat: 1.04 }), goldenend: G('dusk', { exposure: 0.84, meter: 0.18, black: 0.042, power: 0.90, sat: 1.04 }),
+  curfew: G('night', { exposure: 0.88, black: 0.012, power: 0.82, sat: 0.98, dull: 0.12, others: 1.15 }), firstgold: G('dawn', { exposure: 0.82, meter: 0.21, black: 0.045, power: 0.91, sat: 1.02 }), laststorm: G('dusk', { exposure: 0.90, meter: 0.11, black: 0.034, power: 0.92, sat: 1.04 }), goldenend: G('dusk', { exposure: 0.84, meter: 0.18, black: 0.042, power: 0.90, sat: 1.04 }),
 });

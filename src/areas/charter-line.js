@@ -21,7 +21,7 @@ vec3 onIt(vec3 p, vec3 n, vec3 r, out vec3 back) {
 // the air in there: dust, steam, the bars of day, and more and more light toward the ends
 vec3 air(vec3 c, vec3 p, float d) {
   vec3 w = (p - uEyeL) / max(d, 0.1); float s1 = bars(uEyeL + w * min(d, 46.0)) + 0.8 * bars(uEyeL + w * min(d, 120.0)) + 0.6 * bars(uEyeL + w * min(d, 250.0)); vec3 haze = uRow.rgb * uLit * 0.045 + uDayIn * (0.050 + 0.060 * s1 * smoothstep(20.0, 160.0, d));
-  float e = min(max(p.x, 0.0), max(${LINE1.long}.0 - p.x, 0.0)); haze += uDayIn * 0.75 * (exp(-e / 120.0) + 0.25 * exp(-e / 420.0)); haze *= 1.35; return mix(haze, c, exp(-d / 620.0)); }
+  float e = min(max(p.x, 0.0), max(${LINE1.long}.0 - p.x, 0.0)); float io = smoothstep(-160.0, 20.0, uEyeL.x) * smoothstep(-160.0, 20.0, ${LINE1.long}.0 - uEyeL.x); haze += uDayIn * 0.75 * mix(0.16, 1.0, io) * (exp(-e / 120.0) + 0.25 * exp(-e / 420.0)); haze *= 1.35; haze += vec3(0.95, 0.36, 0.09) * (1.0 - io) * (0.10 + 0.22 * exp(-abs(p.x - ${LINE1.long / 2}.0) / 700.0));  return mix(haze, c, exp(-d / 620.0)); }
 `;
 const VERT = /* glsl */`
 precision highp float; attribute vec4 aHue; attribute vec4 aAb; varying vec3 vP, vN; varying vec4 vHue, vAb; varying float vD; uniform vec4 uGo[20]; uniform vec3 uO;      // position: the hall's own metres (along, up, across); aAb: metres on its face, a number, who moves it
