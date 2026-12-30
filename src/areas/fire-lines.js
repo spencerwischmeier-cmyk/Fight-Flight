@@ -38,7 +38,7 @@ export const VEINS = [[0.98, 372, 1900, 9], [0.62, 380, 1150, 7], [1.62, 372, 15
   const line = []; for (let r = r0; r < r1; r += 60) { const t = a + 0.055 * Math.sin(r / 190 + i * 2.1) + 0.035 * Math.sin(r / 83 + i), k = (r - r0) / (r1 - r0); line.push([SMOKE.x + Math.cos(t) * r, SMOKE.z + Math.sin(t) * r, w * (1 - 0.35 * k), null]); } return { name: 'vein' + (i + 1), open: 1, hot: 0.95 - 0.1 * (i % 3), run: 12, line, vein: true }; });
 // ---- the crack over the Cinders: [x, z], from the west; it is dark until mission 57 opens it (`lava.set('seam', k)`)
 export const SEAM = [[-10600, -4300], [-10180, -4060], [-9850, -3790], [-9300, -3500], [-8800, -3130], [-8250, -2800], [-7900, -2490], [-7430, -2260], [-7000, -2000], [-6540, -1640], [-5900, -1300]];
-export const SEAM_LAVA = { name: 'seam', open: 0, hot: 1, run: 0, line: SEAM.map(p => [p[0], p[1], 11, null]) };
+export const SEAM_LAVA = { name: 'seam', open: 0, hot: 1, run: 0, line: SEAM.map(p => [p[0], p[1], 40, null]) };
 // ---- the Newborn: how much of it there is (0 the bank under pale water, 1 the whole island). `newborn.set(k)` on game.scenery; the land's shader and whoever asks for a height take the same sum
 export const BORN = { value: { x: NEWBORN.x, y: NEWBORN.z, z: NEWBORN.far, w: 0 } };      // (a uniform as it stands: place, how far, k)
 export const newborn = { get k() { return BORN.value.w; }, set(k) { BORN.value.w = Math.min(1, Math.max(0, k)); }, x: NEWBORN.x, z: NEWBORN.z, r: NEWBORN.r, top: NEWBORN.top, bank: NEWBORN.bank };
@@ -67,3 +67,10 @@ export const PLACES = [
   { name: 'Lamb Holm', x: -12500, z: 11500, radius: 2700, kind: 'island', peak: 312 }, { name: 'Greyling', x: -12100, z: 12900, radius: 600, kind: 'town', peak: 60 }, { name: 'Kiln', x: 14500, z: -3500, radius: 1700, kind: 'crater', peak: 645 }, { name: 'The Basins', x: -14500, z: -12000, radius: 1600, kind: 'springs', peak: 95 },
   { name: 'The Sisters', x: 3000, z: -17200, radius: 1300, kind: 'volcano', peak: 385 }, { name: 'The Shallows', x: 11500, z: 10800, radius: 1600, kind: 'sea', peak: 0 },
 ];
+// ---- so many metres down a river: { x, z, y (its bed), a (which way it runs, a builder's turn: along (cos a, sin a)), w (half its width) }
+export const longOf = name => { const P = ALL.find(L => L.name === name).line; let s = 0; for (let i = 1; i < P.length; i++) s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return s; };
+export function spotOn(name, s) { const P = ALL.find(L => L.name === name).line; let i = 1; for (; i < P.length - 1; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (s < l) break; s -= l; } const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = s / l; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, y: (a[3] ?? 0) + ((b[3] ?? 0) - (a[3] ?? 0)) * t, a: Math.atan2(b[1] - a[1], b[0] - a[0]), w: a[2] + (b[2] - a[2]) * t }; }
+// ---- mission 53: a steel gate a little way down each side channel (what presses against it glows), the bank of slag that keeps the river from the Rows, and over each of the two ways to the Rows a loose crag that would shut it if it fell
+export const GATES = ['one', 'two', 'three'].map((ch, i) => ({ i, ch, s: 120, ...spotOn(ch, 120) })), BANKS = ['rows1', 'rows2'].map((ch, i) => ({ i, ch, s: 62, ...spotOn(ch, 62) }));
+export const CRAGS = [['rows1', 470, 1], ['rows2', 520, 1]].map(([ch, s, side], i) => { const p = spotOn(ch, s), off = p.w + 30; return { i, ch, s, side, bx: p.x, bz: p.z, y: p.y, a: p.a, x: p.x - Math.sin(p.a) * side * off, z: p.z + Math.cos(p.a) * side * off, high: 58 }; });
+for (const g of [...GATES, ...BANKS]) { const L = LAVA.find(l => l.name === g.ch); L.open = (g.s - 9) / (longOf(g.ch) + 40); }          // (as the act begins the fire stands against them)

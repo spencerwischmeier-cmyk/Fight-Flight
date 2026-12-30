@@ -10,11 +10,11 @@ import { layRiver } from '../river-run.js';
 // The country as the radar and the big map show it: one small picture of all of it, lit from the north-west, clear where there is water
 export function chartOf(it, land = null, n = 384) {
   if (typeof document === 'undefined') return null; const H = it.heights, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext?.('2d'); if (!g?.createImageData) return null;
-  const img = g.createImageData(n, n), d = img.data, s = 2 * H.half / n, k = H.n / n, at = (i, j) => H.lo + H.step * H.near[Math.min(H.n - 1, Math.max(0, Math.round(j * k))) * H.n + Math.min(H.n - 1, Math.max(0, Math.round(i * k)))];
+  const img = g.createImageData(n, n), d = img.data, s = 2 * H.half / n, k = H.n / n, A = it.area, at = (i, j) => H.lo + H.step * H.near[Math.min(H.n - 1, Math.max(0, Math.round(j * k))) * H.n + Math.min(H.n - 1, Math.max(0, Math.round(i * k)))];
   for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++, o += 4) {
-    const h = at(i + 0.5, j + 0.5); if (h < 1 || land?.wetAt?.((i + 0.5) * s - H.half, (j + 0.5) * s - H.half)) continue;      // (rivers as well)
+    let h = at(i + 0.5, j + 0.5); if (A.grown) h = A.grown((i + 0.5) * s - H.half, (j + 0.5) * s - H.half, h); if (h < 1 || land?.wetAt?.((i + 0.5) * s - H.half, (j + 0.5) * s - H.half)) continue;      // (rivers as well)
     const l = Math.min(1.5, Math.max(0.35, 1 + ((h - at(i - 0.5, j + 0.5)) + (h - at(i + 0.5, j - 0.5))) / s * 1.6)), up = Math.min(1, h / 700);
-    d[o] = (150 + 50 * up) * l; d[o + 1] = (148 + 34 * up) * l; d[o + 2] = (112 + 40 * up) * l; d[o + 3] = 150 + 60 * up;
+    d[o] = (150 + 50 * up) * l; d[o + 1] = (148 + 34 * up) * l; d[o + 2] = (112 + 40 * up) * l; d[o + 3] = 150 + 60 * up; if (A.charts) A.charts((i + 0.5) * s - H.half, (j + 0.5) * s - H.half, h, l, d, o);      // (a country may have colors of its own there: black ground, a river of fire)
   }
   g.putImageData(img, 0, 0); return { x: MID, z: MID, radius: H.half, map: c };
 }

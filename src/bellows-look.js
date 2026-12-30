@@ -76,14 +76,14 @@ const FRAG = `
     } else if (kind == 4) {
       // a wall with people behind it
       vec2 w = uv / vec2(3.1, 4.6), i = floor(w), q = (fract(w) - 0.5) * vec2(3.1, 4.6); float room = rnd9(i + 7.0), burns = step(0.44, room) * step(0.22, rnd9(vec2(i.y, 5.0))), dq = max(abs(q.x) - 0.72, max(-1.3 - q.y, q.y > 0.6 ? length(vec2(q.x, q.y - 0.6)) - 0.72 : -9.0)), pane = clamp(0.5 - dq / (pm + 0.02), 0.0, 1.0), far = smoothstep(0.7, 2.4, pm);
-      iron *= 1.2; glow9 += mix(vec3(1.0, 0.46, 0.14), vec3(1.0, 0.72, 0.40), fract(room * 9.0)) * mix(pane * burns * (0.5 + 1.3 * fract(room * 31.0)), 0.13, far) * uLights * 2.0; iron = mix(iron, vec3(0.008), pane * (1.0 - far)); bare9 = 1.0;
+      iron *= 1.2; glow9 += mix(vec3(1.0, 0.46, 0.14), vec3(1.0, 0.72, 0.40), fract(room * 9.0)) * mix(pane * burns * (0.5 + 1.3 * fract(room * 31.0)), 0.045, far) * uLights * 1.6; iron = mix(iron, vec3(0.008), pane * (1.0 - far)); bare9 = 1.0;
     } else if (kind == 5) {
       // slag: it runs, brightest in its middle, dark scum on it
       float y = uv.y - now * 17.0, n = texture2D(uGrit, vec2(uv.x * 0.09 + ex, y * 0.011)).r, m = texture2D(uGrit, vec2(uv.x * 0.31 + ex, y * 0.027 + 0.4)).g, side = 1.0 - smoothstep(0.55, 1.0, abs(uv.x)); if (side * (0.7 + 0.6 * m) < 0.12) discard;
       iron = vec3(0.02); glow9 += hot9(0.30 + 0.62 * side * smoothstep(0.36, 0.66, n * 0.6 + m * 0.4)); rough9 = 0.9;
     } else if (kind == 7) {
       // the throat: rings of iron that have been white hot a thousand times
-      float deep = 1.0 - ex, n = b.r * 0.6 + c.g * 0.4; bool jaw = vWho.x > ${(B.jaw - 0.5).toFixed(1)} && vWho.x < ${(B.crane - 0.5).toFixed(1)}; iron = mix(vec3(0.030, 0.026, 0.025), vec3(0.10, 0.045, 0.02), n) * 1.1; float rib7 = smoothstep(0.42, 0.10, abs(fract((vOwn.y + 4.0) / 20.0) - 0.68)); float t = uHeat.y * (0.24 + 0.52 * deep) * (0.40 + 0.95 * n) * (1.0 - 0.5 * rib7) + 0.9 * uGlow.y * exp(-pow((ex * 0.31 + 0.69 - uGlow.x) / 0.10, 2.0)); if (jaw) { float v = uv.y / 66.0, ridge = smoothstep(0.34, 0.12, abs(fract(uv.y / 9.5) - 0.5)), mid = smoothstep(7.0, 2.0, abs(uv.x)); t = (0.22 + 0.55 * uHeat.y) * pow(1.0 - clamp(v, 0.0, 1.0), 2.2) * (0.25 + 1.05 * n) * (1.0 - 0.55 * ridge) + 0.16 * uHeat.y * mid * (1.0 - v); iron = vec3(0.036, 0.031, 0.030) * (0.5 + n) * (1.0 + 0.8 * ridge) * (0.55 + 0.45 * step(0.02, abs(fract(uv.y / 9.5) - 0.5))); bare9 = 1.0; }
+      float deep = 1.0 - ex, n = b.r * 0.6 + c.g * 0.4; bool jaw = vWho.x > ${(B.jaw - 0.5).toFixed(1)} && vWho.x < ${(B.crane - 0.5).toFixed(1)}; iron = mix(vec3(0.030, 0.026, 0.025), vec3(0.10, 0.045, 0.02), n) * 1.1; float rib7 = smoothstep(0.42, 0.10, abs(fract((vOwn.y + 4.0) / 20.0) - 0.68)); float t = uHeat.y * (0.24 + 0.52 * deep) * (0.40 + 0.95 * n) * (1.0 - 0.5 * rib7) + 0.9 * uGlow.y * exp(-pow((ex * 0.31 + 0.69 - uGlow.x) / 0.10, 2.0)); if (jaw) { float v = uv.y / 84.0, ridge = smoothstep(0.34, 0.12, abs(fract(uv.y / 9.5) - 0.5)), mid = smoothstep(7.0, 2.0, abs(uv.x)); t = (0.22 + 0.55 * uHeat.y) * pow(1.0 - clamp(v, 0.0, 1.0), 2.2) * (0.25 + 1.05 * n) * (1.0 - 0.55 * ridge) + 0.16 * uHeat.y * mid * (1.0 - v); iron = vec3(0.036, 0.031, 0.030) * (0.5 + n) * (1.0 + 0.8 * ridge) * (0.55 + 0.45 * step(0.02, abs(fract(uv.y / 9.5) - 0.5))); bare9 = 1.0; }
       glow9 += hot9(t) * (0.8 + 0.3 * sin(now * 3.0 + deep * 9.0)); rough9 = 0.55;
     } else if (kind == 11) {
       #ifdef PLATES
@@ -97,7 +97,7 @@ const FRAG = `
       float beat = uHeat.z, edge = 0.60 - 0.13 * beat + 0.06 * (g3.r - 0.5), lid = 1.0 - smoothstep(edge - 0.03, edge + 0.03, cap), rays = smoothstep(0.34, 0.66, g3.r * 0.65 + g.g * 0.35), t = mix(0.70 + 0.30 * beat, 1.20 + 0.15 * beat, smoothstep(0.62, 1.30, cap)) * (0.62 + 0.52 * mix(1.0, rays, 1.0 - smoothstep(0.75, 1.3, cap)));
       float crack = 1.0 - smoothstep(0.0, 0.045, abs(g2.r - 0.5)); glow9 += mix(hot9(t) * (0.55 + 0.7 * beat) , hot9(0.18 + 0.62 * crack * (0.4 + 0.6 * beat)), lid) + hot9(1.25) * 0.9 * exp(-pow((cap - edge - 0.02) / 0.035, 2.0)); iron = vec3(0.0); rough9 = 1.0; if (life > 1.0) glow9 += vec3(2.5, 1.8, 1.0) * (life - 1.0);
     }
-    if (kind == 8) { glow9 += vec3(1.0, 0.62, 0.28) * uLights * (2.6 + 1.6 * sin(now * 1.7 + ex * 40.0) * step(0.9, fract(ex * 7.7))); }
+    if (kind == 8) { glow9 += vec3(1.0, 0.62, 0.28) * uLights * (0.95 + 0.6 * sin(now * 1.7 + ex * 40.0) * step(0.9, fract(ex * 7.7))); }
     if (kind == 6) { iron *= 1.4; float t = uGlow.z * (1.0 - 0.8 * ex) + uGlow.y * exp(-pow((ex - uGlow.x) / 0.085, 2.0)); glow9 += hot9(1.15 * t * (0.8 + 0.3 * b.r)); }
     // (the neck: what climbs in it shows through its plates as well, and has left its colors on them)
     if (kind == 0 && vWho.x > 0.5 && vWho.x < ${(B.crane - 0.5).toFixed(1)}) { float t = uGlow.y * exp(-pow((ex - uGlow.x) / 0.10, 2.0)), e9 = smoothstep(0.55, 0.85, b.g + 0.3 * (c.r - 0.5)); glow9 += hot9(0.66 * t * (0.6 + 0.6 * a.g)) + hot9(0.8 * t) * e9 * 0.5; float w = smoothstep(0.35, 1.0, ex); iron = mix(iron, iron * vec3(0.95, 0.92, 1.45) + vec3(0.006, 0.004, 0.016), 0.7 * w * smoothstep(0.4, 0.6, d.b)); iron = mix(iron, iron * vec3(2.0, 1.35, 0.75), 0.7 * w * smoothstep(0.62, 0.8, d.g)); }
