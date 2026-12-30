@@ -143,6 +143,8 @@ ART.push('art/city-fronts.webp', 'art/city-ground.webp', 'art/city-yards.webp');
 // the ten of the seventh act (tools/act7pics.mjs)
 ART.push(...['rush-hour-2', 'window-cleaners-2', 'founders-night-2', 'extension-cord-2', 'speed-limit-2', 'dont-wake-it-2', 'timber-2', 'candlepower-2', 'wide-load-2', 'the-crown-2'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
 ART.push(...['front-door-2', 'overtime-2', 'junk-mail-2', 'tornado-watch-2', 'loose-change-2', 'class-reunion-2', 'hold-your-fire-2', 'wake-up-call-2', 'everybody-2', 'the-countinghouse-2'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));          // (the eighth act's: tools/act8pics.mjs)
+ART.push('art/charter-fronts.webp', 'art/charter-ground.webp', 'art/charter-ground-2.webp', 'art/charter-roof.webp', 'art/charter-trees.webp', 'art/charter-works.webp', 'art/plinth-8.webp');      // (the Charterlands' fields, woods, fronts and factory walls)
+ART.push(...['home', 'north', 'desert', 'delta', 'peaks', 'fire', 'city', 'charter'].map(k => `art/night-${k}.webp`));      // (the eight evenings of the act's end: src/goodnight.js)
 
 // (and the room the briefing table stands in, what one sees of it and what lights it: tools/bakeroom.mjs)
 ART.push('art/brief-room.webp', 'art/brief-room-2.webp');
