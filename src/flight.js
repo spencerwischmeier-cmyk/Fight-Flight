@@ -741,6 +741,7 @@ export class CameraRig {
         const under = flight.ground ? Math.max(0, Math.min(flight.pos.y - 12, flight.ground(cam.position.x, cam.position.z))) : 0, h = cam.position.y - under;
         if (h < CAM_KNEE) cam.position.y = under + CAM_LOW + (CAM_KNEE - CAM_LOW) * Math.exp((h - CAM_KNEE) / (CAM_KNEE - CAM_LOW));
       }
+      flight.eye?.(cam.position, flight.pos);      // (never in a house: src/areas/city-solid.js)
       // aim a little ahead of the jet so it sits in the lower part of the frame
       this._t.set(-slideX, -slideY, -ahead * (1 - lookBack)).applyQuaternion(this._q).add(flight.pos);
       this._m.lookAt(cam.position, this._t, this._up);
