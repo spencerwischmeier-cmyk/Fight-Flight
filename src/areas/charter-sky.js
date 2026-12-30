@@ -7,7 +7,7 @@
 // `moon`: a harvest moon instead of the disc: how many degrees it is across (drawn by charter-air.js, with its seas).
 import { GRADES } from '../grade.js';
 
-const NONE = [0, 0], MID = 32768;
+const NONE = [0, 0], MID = 32768, W = 65536, smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // ---- 79: towers of white cloud, each where it belongs: round the fight and never over its middle, with blue between them. [x, z (metres from the country's middle), how wide, how high (0.1 is some 800 m)]
 export const TOWERS = [[-3500, -9000, 2300, 0.34], [4500, -13500, 2900, 0.44], [13500, -11000, 2500, 0.38], [17500, -3000, 2200, 0.32], [16500, 6500, 2700, 0.42], [8500, 12500, 2100, 0.30], [-1500, 13000, 2600, 0.40], [-9500, 9000, 2000, 0.28], [-12500, 500, 2500, 0.38], [-9500, -14500, 1900, 0.26], [1500, 6500, 1100, 0.15], [-6500, -3500, 1200, 0.16], [11500, 4500, 1000, 0.14], [2500, -6500, 1050, 0.15], [-15500, -8500, 2300, 0.33], [-17000, 14000, 2600, 0.36], [6000, 19000, 2600, 0.38], [19500, -15500, 2400, 0.36]];
 function* layTowers(cov, top, N, nz, spec) {
@@ -59,8 +59,9 @@ export const SKY = {
     water: [0.012, 0.018, 0.028], glint: 1, sea: [0.25, 0], trails: 0.6, ice: 0.4, flakes: 0.7, veil: [0.56, 0.80, 0.46, 0.88], veilK: 0.20, veilTint: [1.05, 0.98, 0.95], cloudSun: 1.8, cloudAmb: 1.4, lamps: 1,
     cloud: { kind: 'few', lift: 1300, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.76, to: 1.02, family: 0.3, open: [MID - 10400, MID + 7600, 14000] } },
   // 77: white: the first frost, a sun without warmth in it, high thin cloud, no wind; one hears it
-  firstfrost: { el: 13, az: 118, E0: 17, mie: 0.8, ms: 1.6, dust: 0.25, dustTo: [1.12, 1.0, 0.98], belt: 0.35, sat: 0.62, tint: [0.98, 1.0, 1.05], sunTint: [1.02, 0.96, 0.88], disc: 260, stars: 0, air: 1.25, landSun: 1.25, landAmb: 2.3, env: 2.6, caps: NONE, under: [0, 0, 0],
+  firstfrost: { el: 10, az: 52, E0: 17, mie: 0.8, ms: 1.6, dust: 0.25, dustTo: [1.12, 1.0, 0.98], belt: 0.35, sat: 0.62, tint: [0.98, 1.0, 1.05], sunTint: [1.18, 0.96, 0.72], disc: 260, stars: 0, air: 1.25, landSun: 1.25, landAmb: 2.3, env: 2.6, caps: NONE, under: [0, 0, 0],
     water: [0.022, 0.048, 0.060], glint: 0.8, sea: [0.05, 0], trails: 0.9, ice: 1, flakes: 0.5, veil: [0.34, 0.66, 0.22, 0.72], veilK: 0.62, veilTint: [1.03, 1.0, 1.02], cloudSun: 1.2, cloudAmb: 1.15, lamps: 0.4,
+    gap: { dark: 0.96, light: 1.75, over: 0.97, haze: 0.5, top: 3.6, torn: 0.45, wide: [24, 84], pale: [1.52, 1.04, 0.60], deep: [0.98, 1.0, 1.03] },
     cloud: { kind: 'sheet', family: 1, rags: 0.8, lift: 3000, dense: 0.45, fill: 0.2, billow: 0.6, clear: 0.60, whole: 0.95, cover: 0.55, thick: [0.04, 0.09] } },
   // 78: the blue hour. Lamps, mist on the river, and in the east the line where it will come up
   curfew: { el: 21, az: 88, E0: 2.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.72, tint: [0.92, 1.18, 1.78], sunTint: [0.50, 0.52, 0.66], disc: 0, stars: 0.45, air: 1.15, landSun: 1.4, landAmb: 8, env: 4.6, caps: NONE, under: [0, 0, 0],

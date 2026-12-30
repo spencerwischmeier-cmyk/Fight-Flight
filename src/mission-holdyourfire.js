@@ -17,7 +17,7 @@ export const HOLDFIRE = {
   expect: 'Stay on the line, keep it slow and level, and don\'t shoot. No matter what. After that, the guns shoot at the height you flew three seconds ago.',
   suits: { by: 'turn', text: 'One you like flying slow. And calm hands.' },
   lives: 4, par: 270, ranks: { S: 12600, A: 10600, B: 7800, easy: { S: 11200, A: 9400, B: 6800 }, hard: { S: 13800, A: 11600, B: 8400 } },
-  hints: { trust: 'Straight up the line, about 100 meters over the ground. Hands off the trigger, even with one right in front of you.', bombed: 'Fly at the bombers\' height, over the guns. The guns copy you.', down: 'Don\'t sit in your own flak. Climb, dive, climb.' },
+  hints: { trust: 'Straight up the line, about 70 meters over the ground, just over the towers. Hands off the trigger, even with one right in front of you.', bombed: 'Fly at the bombers\' height, over the guns. The guns copy you.', down: 'Don\'t sit in your own flak. Climb, dive, climb.' },
   whys: { trust: 'She stopped trusting you', bombed: 'The bombers got to the guns' },
   goal: { island: 'Carry', reach: 14000 },
   start: { at: { ...R(LANE.x, 7000), y: 260, toward: R(LANE.x, 3000) } },
@@ -67,7 +67,7 @@ export class HoldFire extends Charterlands {
     if (F && s > -2300) { this.gear = Math.min(1, this.gear + dt / 2.6); F.gear = this.gear; if (!this.down1 && this.gear > 0.1) { this.down1 = true; this.tell.boom?.(P.pos, 0.8, 'gearDown'); } const want = 146 + 120 * (F.boost ?? 0) - 26 * (F.brake ?? 0); F.speed += clamp(want - F.speed, -46 * dt, 40 * dt); }
     // what shakes her trust, and how fast it goes; it grows back while he does nothing wrong
     const up = this.fence.over(P.pos), off = Math.abs(q.x - LANE.x), v = F?.path ?? P.fwd, turned = Math.acos(clamp(-(v?.z ?? -1) / Math.max(0.01, Math.hypot(v?.x ?? 0, v?.z ?? -1)), -1, 1)) * 57.3, k = this.pick({ easy: 0.6, normal: 1, hard: 1.35 });
-    let bad = '', cost = 0; if (on) { if ((F?.speed ?? 140) > 200) { bad = 'fast'; cost = 9; } if (up > 230 || up < 48) { bad = 'high'; cost = Math.max(cost, up > 500 ? 14 : 7); } if (off > 340) { bad = 'off'; cost = Math.max(cost, off > 800 ? 16 : 8); } if (turned > 38) { bad = 'away'; cost = Math.max(cost, turned > 80 ? 18 : 10); } }
+    let bad = '', cost = 0; if (on) { if ((F?.speed ?? 140) > 200) { bad = 'fast'; cost = 9; } if (up > 175 || up < 34) { bad = 'high'; cost = Math.max(cost, up > 500 ? 14 : 7); } if (off > 340) { bad = 'off'; cost = Math.max(cost, off > 800 ? 16 : 8); } if (turned > 38) { bad = 'away'; cost = Math.max(cost, turned > 80 ? 18 : 10); } }
     const shot = Math.max(0, (this.ammo ?? P.ammo) - P.ammo) || (C.missiles?.some?.(m => m.mine && m.alive && !this.seenM?.has(m)) ? 1 : 0); this.ammo = P.ammo; if (shot) { this.seenM ??= new Set(); for (const m of C.missiles) if (m.mine && m.alive) this.seenM.add(m); }
     if (s > -2300) { if (shot) { this._shake(40 * k); this.shotT = this.t; } else if (C.firing) { this._shake(26 * k * dt * 2); if (!(this.t - (this.gunSaid ?? -9) < 4)) { this.gunSaid = this.t; } this.shotT = this.t; } }
     if (this.t - (this.shotT ?? -9) < 1.2) bad = 'shot'; if (cost) this._shake(cost * k * dt); else if (bad !== 'shot') this.trust = Math.min(100, this.trust + 2.2 * dt); this.bad = bad;
@@ -86,7 +86,7 @@ export class HoldFire extends Charterlands {
     if (this.trust <= 0 && !this.over1) { this.over1 = this.t; this.fence.hold = false; this.fence.aim = 0.3; this.once('f87Lost', 10, 0, 6); this.tell.toast('She doesn\'t trust you anymore', 'bad'); } if (this.over1 && this.t - this.over1 > 4.5) f.failed = 'trust';
   }
   _shake(n) { const was = this.trust; if (this.done0) return; this.trust = Math.max(0, this.trust - n); this.worst = Math.min(this.worst, this.trust); if (was > 40 && this.trust <= 40) { this.tell.toast('She\'s losing her patience', 'bad'); this.tell.beep?.(300, 0.25, 0.12); } }
-  _warn(why) { const T = this.badT; if (this.t - (T.last ?? -9) < 5.5 || this.t - (T[why] ?? -99) < 9) return; T.last = T[why] = this.t; this.tell.toast({ fast: 'Too fast', high: 'Stay level, 300 feet up', off: 'Back to the line', away: 'Straight ahead', shot: 'Don\'t shoot!' }[why], 'bad'); this.once({ fast: 'f87Fast', high: 'f87High', off: 'f87Away', away: 'f87Away', shot: 'f87Trig' }[why], 9, 0, 4); }
+  _warn(why) { const T = this.badT; if (this.t - (T.last ?? -9) < 5.5 || this.t - (T[why] ?? -99) < 9) return; T.last = T[why] = this.t; this.tell.toast({ fast: 'Too fast', high: 'Stay level, 230 feet up', off: 'Back to the line', away: 'Straight ahead', shot: 'Don\'t shoot!' }[why], 'bad'); this.once({ fast: 'f87Fast', high: 'f87High', off: 'f87Away', away: 'f87Away', shot: 'f87Trig' }[why], 9, 0, 4); }
   // two of the Comptroller's: they come across his way and shoot past him, and then one hangs in front of his nose and waits to be shot at
   _send(side) {
     const q = this.map(this.C.player.pos, {}), g = this.mid, e = this.come(1, 'fighter', q.x + side * 2300 - g[0], q.z - 2500 - g[1], 330, { x: q.x - g[0], z: q.z - g[1] }, { hold: 99 })[0]; if (!e) return; e.truce = true; e.k = { ...e.k, own: this.pester, name: 'Her pilot', tag: 'DON\'T SHOOT' }; e.pos.y = this.C.player.pos.y + 90; this.men.push({ e, side, dead: false, state: 'in', t: 0, gun: 0.4 });
@@ -132,7 +132,7 @@ export class HoldFire extends Charterlands {
   // what the Fence tells
   fenceKill() { this.byFence++; this.idle = 0; if (this.phase === 1 && this.byFence === 1) this.once('f87Black', 8, 0.6, 8); if (this.phase === 2 && this.byFence >= 1) this.once('w87Flak', 7, 0.8, 8); }
   fenceOwn() { this.once('f87Mine', 9, 0, 4); }
-  points(put, n) { if (n === 0) { const q = this.map(this.C.player.pos, {}), z = Math.max(LANE.z1, Math.min(q.z - 2600, LANE.z0)), p = this.world(LANE.x, z, 0, _v); put(p.x, this.land(p.x, p.z) + 98, p.z, z > LANE.z1 + 10 ? 'Fly the line' : 'The end of it'); } else if (this.fence.dist > 2600) { const p = this.world(LANE.x, -2000, 0, _v); put(p.x, this.land(p.x, p.z) + 700, p.z, 'Your guns'); } }
+  points(put, n) { if (n === 0) { const q = this.map(this.C.player.pos, {}), z = Math.max(LANE.z1, Math.min(q.z - 2600, LANE.z0)), p = this.world(LANE.x, z, 0, _v); put(p.x, this.land(p.x, p.z) + 70, p.z, z > LANE.z1 + 10 ? 'Fly the line' : 'The end of it'); } else if (this.fence.dist > 2600) { const p = this.world(LANE.x, -2000, 0, _v); put(p.x, this.land(p.x, p.z) + 700, p.z, 'Your guns'); } }
   rows() { return [['Trust left', `${Math.round(this.worst)}%`, Math.round(this.worst) * 30], ...(this.byFence ? [['Brought down by the Fence', String(this.byFence), this.byFence * 260]] : []), ['Bombs on the guns', String(this.lost), Math.max(0, 3 - this.lost) * 350], ...this.mercy()]; }
   keep() { return { ...super.keep(), trust: this.trust, worst: this.worst, byFence: this.byFence, lost: this.lost }; }
   tellTest() { return `trust ${Math.round(this.trust)} ${this.bad ?? ''} s ${Math.round(this.s ?? 0)} their ${Math.round(this.fence.their ?? 0)} by ${this.byFence} lost ${this.lost} ${this.men.filter(r => !r.dead).map(r => `${r.state ?? r.e.kind} ${Math.round(r.e.pos.y)}m ${Math.round(r.e.hp)}hp ${Math.round(r.e.dist)}`).join(', ')}`; }
