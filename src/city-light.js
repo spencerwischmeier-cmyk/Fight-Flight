@@ -10,6 +10,7 @@
 //   night          0 by day, 1 when lamps burn; the sky says it (src/areas/city-sky.js, `lamps`). Every lamp, window and headlight is times this
 //   uniforms       { uCityWave: 8 x vec4 (x, z, r, how soft), uCityLit: 8 x vec4 (light behind the wave, light before it, 0, 0), uCityNight, uCityMore, uCityPatch, uCityRing, uCityBack }      share the OBJECTS: { ...lights.uniforms } in your material's uniforms
 //   GLSL           LIT_GLSL: `float cityLit(vec2 p)` (p: metres from the middle) and, cheaper, `float cityLitOf(int quarter, vec2 p)` for who knows his quarter (a house: an attribute from `quarterAt`)
+//                  LIT_GLSL also has `float cityBlack(float lit, vec3 alb)`: what is left of the night's own light on a colour where the lamps are out (1 where they burn): pale roofs, paving and sand lose most of it, so that nothing reads as snow
 // Ask it at the middle of a house or a block, not at every pixel, and they go out one by one.
 
 // boxes, the first that holds a place has it; what none holds is the suburbs (metres: x from, z from, x to, z to). docs/AREAS.md, "The map"
@@ -71,6 +72,7 @@ float _cityMore(vec2 p) {
   return uCityBack.z > 0.0 ? max(k, 1.0 - smoothstep(uCityBack.z - 200.0, uCityBack.z, distance(p, uCityBack.xy))) : k; }
 float cityLitOf(int q, vec2 p) { float l = _cityLit1(uCityWave[q], uCityLit[q], p); return uCityMore.x > 0.5 ? l * _cityMore(p) : l; }
 float cityLit(vec2 p) { return cityLitOf(cityQuarter(p), p); }
+float cityBlack(float lit, vec3 alb) { float l = dot(alb, vec3(0.30, 0.60, 0.10)); return 1.0 - uCityNight * (1.0 - lit) * (1.0 - 0.055 / (0.075 + l)); }
 `;
 // The light of the two strongest bursts of the fireworks (src/fireworks.js) on a wall or a roof: `vec3 cityFlash(vec3 p, vec3 n)`, to be multiplied by the thing's own colour and added. p: metres from the country's middle (y: over the water)
 export const FLASH_GLSL = `
