@@ -35,10 +35,10 @@ export const TORNADOWATCH = {
     },
   ],
   words: { 'The barn': 'BARN' },
-  plan: () => ({ centre: p2(R(-3000, 14800)), span: 12500, aims: ['0.0', '1.0', '2.0'], lines: [
+  plan: () => ({ centre: p2(R(-3000, 14800)), span: 17500, aims: ['0.0', '1.0', '2.0'], lines: [
     [{ t: 0.05, side: 'goal', ring: { at: p2(R(...EYE)), r: 900, name: 'The Flats' }, look: { at: p2(R(-3000, 15200)), d: 1.0, yaw: -26, pitch: 24 } }],
     [{ t: 0.05, ...foe('fighter', 12, 'Twelve', p2(R(4200, 14200)), p2(R(-3500, 15400)), 900), look: { at: p2(R(-600, 15000)), d: 0.9, yaw: 24, pitch: 22 } }],
-    [{ t: 0.05, ...me([p2(R(-12200, 15900)), p2(R(-4600, 15900)), p2(R(-1800, 16200)), p2(R(-1100, 15300))], 600), look: { at: p2(R(-3600, 15400)), d: 1.0, yaw: 60, pitch: 26 } }],
+    [{ t: 0.05, ...me([p2(R(-9200, 15700)), p2(R(-4600, 15900)), p2(R(-1800, 16200)), p2(R(-1100, 15300))], 600), look: { at: p2(R(-3600, 15400)), d: 1.0, yaw: 60, pitch: 26 } }],
   ] }),
 };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();

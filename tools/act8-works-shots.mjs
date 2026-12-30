@@ -7,7 +7,7 @@ const pics = (id, n, step, first = 1, K = step > 1.5 ? 70 : 8) => Array.from({ l
 const SHOTS = {
   train: [{ begin: ['loose-change'] }, { until: flying }, { pilot: true }, ...pics('train', 12, 3.4, 7)],
   cut: [{ begin: ['loose-change'] }, { until: flying }, { pilot: true }, { until: ['J.T && J.T.last > 1', 60, 'the first is loose'] }, ...pics('cut', 15, 0.45, 0.2)],
-  slot: [{ begin: ['loose-change', 2] }, { until: flying }, { pilot: true }, { until: ['J.near && J.vk > 0.9', 60, 'the view is there'] }, ...pics('slot', 18, 1.1, 0.2, 60)],
+  slot: [{ begin: ['loose-change', 2] }, { until: flying }, { pilot: true }, { pass: 6 }, ...pics('slot', 18, 1.6, 0.2, 90)],
   cut3: [{ begin: ['loose-change'] }, { until: flying }, { pilot: true }, { until: ['J.T && J.T.last > 2', 90, 'the second is loose'] }, ...pics('cut3', 12, 0.5, 0.6)],
   end: [{ begin: ['loose-change', 3] }, { until: flying }, { pilot: true }, ...pics('end', 9, 4)],
   line: [{ begin: ['overtime', 1] }, { until: flying }, { pilot: true }, { until: ['J.L8.hall.inside', 60, 'he is in'] }, ...pics('line', 15, 0.8, 0.3)],

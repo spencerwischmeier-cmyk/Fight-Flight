@@ -40,7 +40,7 @@ export const HOLDFIRE = {
   plan: () => ({ centre: p2(R(2600, -1200)), span: 15000, aims: ['0.0', '1.0', '2.0'], lines: [
     [{ t: 0.05, side: 'goal', ring: { at: p2(R(LANE.x, -900)), r: 1700, name: 'Third Fence' }, look: { at: p2(R(LANE.x, -900)), d: 1.0, yaw: -24, pitch: 26 } }],
     [{ t: 0.05, ...foe('heavy', 3, 'Bombers', p2(R(9000, -3600)), p2(R(2200, -2200)), 1000), look: { at: p2(R(4200, -2600)), d: 0.95, yaw: 22, pitch: 22 } }],
-    [{ t: 0.05, ...me([p2(R(LANE.x, 7000)), p2(R(LANE.x, 1500)), p2(R(LANE.x, LANE.z1))], 100), look: { at: p2(R(LANE.x, 1200)), d: 1.0, yaw: 64, pitch: 20 } }],
+    [{ t: 0.05, ...me([p2(R(LANE.x, 5200)), p2(R(LANE.x, 1500)), p2(R(LANE.x, LANE.z1))], 100), look: { at: p2(R(LANE.x, 1200)), d: 1.0, yaw: 64, pitch: 20 } }],
   ] }),
 };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), HEIGHTS = [900, 420, 1350, 700];
