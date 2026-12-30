@@ -7,7 +7,7 @@ const gone = new Set(), server = http.createServer((q, r) => { const f = path.jo
 const ids = process.argv[2]?.includes('-') ? process.argv[2].split(',') : ACTS.find(a => a.act === 6).missions.map(m => m.id), secs = +(process.argv.find(a => /^\d+$/.test(a)) ?? 5);
 const b = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--mute-audio', '--autoplay-policy=no-user-gesture-required'], protocolTimeout: 240000 });
 let fails = 0; const check = (n, ok, more = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', n, more); }; const errors = [];
-const p = await b.newPage(); await p.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); p.on('pageerror', e => errors.push(String(e).slice(0, 300))); p.on('console', m => { if (m.type() === 'error' && !/404|GPU stall/.test(m.text())) errors.push(m.text().slice(0, 300)); });
+const p = await b.newPage(); await p.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); p.on('pageerror', e => errors.push(String(e).slice(0, 300))); p.on('console', m => { if (m.type() === 'warn') console.log('  warn', m.text().slice(0, 200)); if (m.type() === 'error' && !/404|GPU stall/.test(m.text())) errors.push(m.text().slice(0, 300)); });
 await p.evaluateOnNewDocument(list => { localStorage['sft-flown'] = '1'; localStorage['sft-missions'] = JSON.stringify(Object.fromEntries(list.map(id => [id, { cleared: true, rank: 'A', score: 9000, time: 200, fast: 190 }]))); }, MISSIONS.map(m => m.id));
 await p.goto(`http://localhost:${server.address().port}/index.html?nosw=1&joined=1&q=smooth`, { waitUntil: 'domcontentloaded' }); await p.waitForFunction('document.body.classList.contains("ready") && window.__game?.missions', { timeout: 200000 });
 check('the page runs the joined files', await p.evaluate(() => performance.getEntriesByType('resource').some(e => /\/game\/main-/.test(e.name)) && !performance.getEntriesByType('resource').some(e => /\/src\/main\.js/.test(e.name))));
@@ -21,7 +21,7 @@ for (const id of ids) {
     await new Promise(r => setTimeout(r, secs * 1000));
     said = await p.evaluate(() => { const G = window.__game, C = G.combat; return { at: G.areas.at, goal: document.getElementById('goal')?.textContent ?? '', foes: C.enemies.filter(e => e.alive).length, boss: !!C.boss, y: Math.round(G.flight.pos.y), calls: G.renderer.info.programs.length }; });
     await p.screenshot({ path: `${root}/shots/joined-${id}.jpg`, type: 'jpeg', quality: 80 });
-  } catch (e) { said = String(e.message).slice(0, 200); }
+  } catch (e) { said = String(e.message).slice(0, 80) + ' ' + JSON.stringify(await p.evaluate(() => { const G = window.__game, M = G.missions; return { started: G.started, open: [...document.querySelectorAll('#mission .sheet')].filter(x => !x.hidden).map(x => x.id), panel: document.getElementById('mission').hidden, briefed: M.briefed?.id ?? null, phases: !!M.briefed?.phases, status: document.getElementById('status')?.textContent, late: performance.getEntriesByType('resource').filter(e => /act|chunk/.test(e.name)).length, at: G.areas.at }; }).catch(x => String(x))); }
   check(id, said?.at === 'fire' && errors.length === n, JSON.stringify(said) + ' ' + errors.slice(n, n + 3).join(' | '));
   await p.evaluate(() => { const G = window.__game; G.end?.(); }).catch(() => {}); await new Promise(r => setTimeout(r, 1500));
 }
