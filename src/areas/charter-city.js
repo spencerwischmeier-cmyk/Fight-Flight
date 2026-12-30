@@ -9,7 +9,7 @@ import { seenAt } from '../in-sight.js';
 import { MID } from './heights.js';
 import { game } from '../game.js';
 // (metres from the nearest edge of a place: small things, houses one by one, rows, rings, lumps, and what stands by itself out there)
-const SEE = { small: 800, near: 85, mid: 700, ring: 1700, lump: 3300, thing: 4200 }, PICTURE = 'art/charter-fronts.webp', S = 512;
+const SEE = { small: 640, near: 62, mid: 640, ring: 1500, lump: 2800, thing: 4000 }, PICTURE = 'art/charter-fronts.webp', S = 512;
 const shown = (cls, f) => cls === 0 || (cls === 1 ? f <= SEE.small : cls === 2 ? f <= SEE.near : cls === 3 ? f > SEE.near && f <= SEE.mid : cls === 4 ? f > SEE.mid && f <= SEE.ring : cls === 5 ? f > SEE.ring && f <= SEE.lump : cls === 6 ? f > SEE.lump : f <= SEE.thing);
 const step = f => (f <= SEE.near ? 0 : f <= SEE.mid ? 1 : f <= SEE.small ? 2 : f <= SEE.ring ? 3 : f <= SEE.lump ? 4 : f <= SEE.thing ? 5 : 6);
 
