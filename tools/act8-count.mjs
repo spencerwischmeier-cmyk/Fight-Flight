@@ -27,5 +27,12 @@ export function pilots(T) {
     if (S.r !== 1) { toward(at); inp.gun = q.d < 900 && Math.hypot(q.ex, q.ey) < aim() + 34 / q.d; if (c.locked) fire(); if (q.d < 135 || Math.abs(q.ex) > 1.5) { S.r = 1; S.t = 0; S.side = me.x * fr.z - (me.z - HALLMID[1]) * fr.x > 0 ? 1 : -1; } }
     else { S.t += 1 / 60; const a = Math.atan2(me.x, -(me.z - HALLMID[1])), r = Math.hypot(me.x, me.z - HALLMID[1]), w = a + S.side * 0.75, R = 300; toward(W(Math.sin(w) * R, 190, HALLMID[1] - Math.cos(w) * R)); if (S.t > 2 && r > 200 && Math.abs(q.ex) < 1.1) S.r = 0; if (S.t > 9) { S.side = -S.side; S.t = 0; } }
   };
-  return { 'the-countinghouse': house };
+  // 76: whoever is there; behind the one who runs; never down into the mist, but waiting over it; past the slow one and back; not up after the one who climbs
+  const reunion = () => {
+    const J = T.M().job, n = T.M().run.phase; inp.boost = inp.brake = 0; inp.gun = false; const L = Object.values(J?.q ?? {}).filter(q => q.e.alive && !q.cold); let S = null, d = 1e9; for (const q of L) { const x = q.e.pos.distanceTo(f.pos) + (q.st === 'climbs' || q.st === 'mist' ? 4000 : 0); if (x < d) { d = x; S = q; } }
+    if (!S || n >= 4) { toward({ x: f.pos.x + f.forward.x * 900, y: 1700, z: f.pos.z + f.forward.z * 900 + 60 }); T.hills(); return; } const e = S.e; if (c.target !== e) { c.target = e; c.lock = 0; c.locked = false; c.picked = true; }
+    if (S.st === 'mist' || S.st === 'climbs') { const a = Math.atan2(f.pos.z - e.pos.z, f.pos.x - e.pos.x) + 0.3; toward({ x: e.pos.x + Math.cos(a) * 1600, y: G(f.pos.x, f.pos.z) + 900, z: e.pos.z + Math.sin(a) * 1600 }); T.hills(); return; }
+    if (S.st === 'runs') { const q = look(e.pos); toward(e.pos); inp.boost = q.d > 1500 ? 1 : 0; inp.gun = q.d < 900 && Math.hypot(q.ex, q.ey) < aim(); if (c.locked) fire(); T.hills(); return; } T.dog(e); T.hills();
+  };
+  return { 'the-countinghouse': house, 'class-reunion': reunion };
 }

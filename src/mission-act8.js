@@ -24,8 +24,7 @@ import { TORNADOWATCH, TornadoWatch } from './mission-tornadowatch.js';
 import { LOOSECHANGE, LooseChange } from './mission-loosechange.js';
 
 // ---- 76 Class Reunion: COUNT
-const CLASSREUNION = stub('class-reunion', 'Class Reunion', 86, { island: 'Halfpenny Field', place: 'Over the mist', sky: 'harvestmoon', hour: 'Night, a huge moon', kind: 'duel', blurb: 'Five old friends. Two of them aren\'t mad anymore.', from: [-14000, 12000], high: 2400 });
-const ClassReunion = Stub;
+import { CLASSREUNION, Reunion as ClassReunion } from './mission-classreunion.js';
 
 // ---- 77 Hold Your Fire: SKIES
 import { HOLDFIRE, HoldFire } from './mission-holdyourfire.js';
@@ -34,8 +33,7 @@ import { HOLDFIRE, HoldFire } from './mission-holdyourfire.js';
 import { WAKEUP, WakeUp } from './mission-wakeupcall.js';
 
 // ---- 79 Everybody: SIGNET
-const EVERYBODY = stub('everybody', 'Everybody', 89, { island: 'Signet', place: 'The Great Gate', sky: 'bigsky', hour: 'A huge afternoon', kind: 'dogfight', blurb: 'Their whole air force shows up. So does everybody you know.', from: [-3000, 5000], high: 2000 });
-const Everybody = Stub;
+import { EVERYBODY, Everybody } from './mission-everybody.js';
 
 // ---- 80 The Countinghouse: COUNT
 import { COUNTINGHOUSE, Eighty as Countinghouse } from './mission-countinghouse.js';

@@ -3,6 +3,7 @@
 // `a`: radians; a thing's own long way (u) lies along (cos a, sin a) in (x, z), its depth (v) along (-sin a, cos a). a 0: u to the east, v to the south. `w`, `d` are always HALF of its length and depth, `r` a radius.
 // `y`, `level`: metres over the sea (the country's own nought). For the ground anywhere: `height(x, z)` of charter-shape.js, or `heightAt` in the game. What is flat has its level in LEVEL.
 import { noise } from './desert-shape.js';
+import { FENCES9, COPSES9, HOPS9, NIBS9 } from './charter-fixed.js';          // (what takes long to lay out and never changes: node tools/charterplan.mjs writes it, after every change of what stands here)
 export const SIZE = 40960, HALF = SIZE / 2, WORLD = 32768;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 /** dice that fall the same way every time: a function that gives 0 to 1 */
@@ -40,8 +41,8 @@ export const PONDS = [[-4250, 1850, 70], [-7650, 5050, 55], [-1500, 3300, 80], [
 export const waterLevel = x => LEVEL.water + 24 * smooth(-9200, -20480, x);
 
 // (what is asked four million times is asked only of the pieces near by: squares of 640 m)
-const TQ = 640, tiles = (add, reach) => { const T = new Map(); return { T, add(o, x0, z0, x1, z1) { for (let j = Math.floor((Math.min(z0, z1) - reach) / TQ); j <= (Math.max(z0, z1) + reach) / TQ; j++) for (let i = Math.floor((Math.min(x0, x1) - reach) / TQ); i <= (Math.max(x0, x1) + reach) / TQ; i++) { const k = (j + 512) * 1024 + i + 512; let t = T.get(k); if (!t) T.set(k, t = []); t.push(o); } }, at: (x, z) => T.get((Math.floor(z / TQ) + 512) * 1024 + Math.floor(x / TQ) + 512) }; };
-const wet = tiles(0, 1100); for (const L of COURSES) for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i]; wet.add([p[0], p[1], q[0], q[1], p[2] / 2, q[2] / 2, (q[0] - p[0]) / Math.hypot(q[0] - p[0], q[1] - p[1]), (q[1] - p[1]) / Math.hypot(q[0] - p[0], q[1] - p[1])], p[0], p[1], q[0], q[1]); }
+const TQ = 640, tiles = (fill, reach) => { const T = new Map(); let full = false; return { T, add(o, x0, z0, x1, z1) { for (let j = Math.floor((Math.min(z0, z1) - reach) / TQ); j <= (Math.max(z0, z1) + reach) / TQ; j++) for (let i = Math.floor((Math.min(x0, x1) - reach) / TQ); i <= (Math.max(x0, x1) + reach) / TQ; i++) { const k = (j + 512) * 1024 + i + 512; let t = T.get(k); if (!t) T.set(k, t = []); t.push(o); } }, at(x, z) { if (!full) { full = true; fill(this); } return T.get((Math.floor(z / TQ) + 512) * 1024 + Math.floor(x / TQ) + 512); } }; };      // (filled when the first one asks: nobody waits for it as the game starts)
+const wet = tiles(wet => { for (const L of COURSES) for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i]; wet.add([p[0], p[1], q[0], q[1], p[2] / 2, q[2] / 2, (q[0] - p[0]) / Math.hypot(q[0] - p[0], q[1] - p[1]), (q[1] - p[1]) / Math.hypot(q[0] - p[0], q[1] - p[1])], p[0], p[1], q[0], q[1]); } }, 1100);
 const oval = (x, z, o) => { const dx = x - o.x, dz = z - o.z, c = Math.cos(o.a), s = Math.sin(o.a), u = dx * c + dz * s, v = dz * c - dx * s, k = Math.sqrt((u / o.l) ** 2 + (v / o.w) ** 2); return (1 - k) * o.w; };
 /** metres to the nearest bank of the RIVER: over 0 in the water, under 0 on land; -1100 where it is farther off. river.east, river.south: which way it runs there (length 1) */
 export function river(x, z) { const L = wet.at(x, z); let m = -1100; if (L) for (let i = 0; i < L.length; i++) { const s = L[i], d = seg(x, z, s[0], s[1], s[2], s[3]), e = s[4] + (s[5] - s[4]) * seg.t - d; if (e > m) { m = e; river.east = s[6]; river.south = s[7]; } } return m; } river.east = 1; river.south = 0;
@@ -73,23 +74,27 @@ export const RAILS = [
   { id: 'payroll', name: 'the Payroll Line', tracks: 2, wide: 14, bank: 6, fast: 110, straight: { from: [4600, 900], to: [-17000, 13800] }, points: [[8250, -1515], [6700, -1515], [4850, -1515], [4400, -1440], [4215, -1120], [4330, -560], [4700, 60], [4890, 460], [4840, 720], [4600, 900], [3742, 1412], [2025, 2438], [-1408, 4488], [-6200, 7350], [-11000, 10217], [-17000, 13800]] },
   { id: 'spur', name: 'the Gate Spur', tracks: 1, wide: 9, bank: 3, fast: 36, points: [[2600, -6600], [1500, -6330], [1130, -5700], [1240, -4600], [1480, -3500], [1900, -2350], [2700, -1660], [3700, -1545], [4850, -1540], [6050, -1540]] },
 ];
-{ const [M, P, S] = RAILS; M.line = keepY(level1(M.points, 3, 80), [[6600, -5000, 22], [4200, -6080, 27, 1200], [2450, -6590, LEVEL.carry + 0.6, 2600], [-2400, -5700, LEVEL.overtime + 0.8, 3000], [-9000, -3300, 70, 1500]]);
-  P.line = keepY(level1(P.points, 6, 64), [[8250, -1515, 26, 1500], [6700, -1515, 25, 1500], [4850, -1515, 20, 900], [4215, -1120, 21, 900], [-17000, 13800, 62, 2200]]);
-  S.line = keepY(level1(S.points, 3), [[2600, -6600, LEVEL.carry + 0.6, 1500], [1480, -3330, 25, 900], [2700, -1660, 22, 900], [4850, -1540, 20, 1200], [6050, -1540, 20, 1200]]);
-  // (the Payroll's 25 km are dead straight: no smooth line may swing there)
-  { const a = [4600, 900], b = [-17000, 13800], dx = b[0] - a[0], dz = b[1] - a[1], q = dx * dx + dz * dz; for (const p of P.line) { const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / q; if (t >= 0 && p[0] < 4601) { p[0] = a[0] + dx * t; p[1] = a[1] + dz * t; } } } }
-for (const r of RAILS) { let s = 0; r.at = r.line.map((p, i) => (s += i ? Math.hypot(p[0] - r.line[i - 1][0], p[1] - r.line[i - 1][1]) : 0)); r.long = s; }
+const LAY = {
+  main: M => keepY(level1(M.points, 3, 80), [[6600, -5000, 22], [4200, -6080, 27, 1200], [2450, -6590, LEVEL.carry + 0.6, 2600], [-2400, -5700, LEVEL.overtime + 0.8, 3000], [-9000, -3300, 70, 1500]]),
+  payroll(P) { const L = keepY(level1(P.points, 6, 64), [[8250, -1515, 26, 1500], [6700, -1515, 25, 1500], [4850, -1515, 20, 900], [4215, -1120, 21, 900], [-17000, 13800, 62, 2200]]);
+    // (the Payroll's 25 km are dead straight: no smooth line may swing there)
+    const a = [4600, 900], b = [-17000, 13800], dx = b[0] - a[0], dz = b[1] - a[1], q = dx * dx + dz * dz; for (const p of L) { const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / q; if (t >= 0 && p[0] < 4601) { p[0] = a[0] + dx * t; p[1] = a[1] + dz * t; } } return L; },
+  spur: S => keepY(level1(S.points, 3), [[2600, -6600, LEVEL.carry + 0.6, 1500], [1480, -3330, 25, 900], [2700, -1660, 22, 900], [4850, -1540, 20, 1200], [6050, -1540, 20, 1200]]),
+};
+// (laid when somebody looks at them first: a hundredth of a second that nobody waits for as the game starts)
+for (const r of RAILS) { let got = null; const lay = () => { if (got) return got; const line = LAY[r.id](r); let s = 0; const at = line.map((p, i) => (s += i ? Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) : 0)); return got = { line, at, long: s }; }; for (const k of ['line', 'at', 'long']) Object.defineProperty(r, k, { enumerable: true, get: () => lay()[k] }); }
+{ let s0 = null; Object.defineProperty(RAILS[1].straight, 's', { enumerable: true, get: () => (s0 ??= RAILS[1].at[RAILS[1].line.findIndex(p => p[0] < 4590 && p[1] > 880)]) }); }
 export const rail = id => RAILS.find(r => r.id === id);
 /** a place on a line, `s` metres from its beginning: out = { x, z, y, dx, dz (the way it goes, length 1) } */
 export function onRail(r, s, out = {}) { const A = r.at, L = r.line; let a = 0, b = A.length - 1; s = clamp(s, 0, r.long); while (b - a > 1) { const m = (a + b) >> 1; if (A[m] <= s) a = m; else b = m; } const p = L[a], q = L[b], w = A[b] - A[a] || 1, t = (s - A[a]) / w; out.x = mix(p[0], q[0], t); out.z = mix(p[1], q[1], t); out.y = mix(p[2], q[2], t); out.dx = (q[0] - p[0]) / w; out.dz = (q[1] - p[1]) / w; return out; }
-const iron = tiles(0, 420); for (const r of RAILS) for (let i = 1; i < r.line.length; i++) { const p = r.line[i - 1], q = r.line[i]; iron.add([p[0], p[1], q[0], q[1], p[2], q[2], r], p[0], p[1], q[0], q[1]); }
+const iron = tiles(iron => { for (const r of RAILS) for (let i = 1; i < r.line.length; i++) { const p = r.line[i - 1], q = r.line[i]; iron.add([p[0], p[1], q[0], q[1], p[2], q[2], r], p[0], p[1], q[0], q[1]); } }, 420);
 /** metres to the middle of the nearest railway (400 where none is near); railD.y: its rails there, railD.of: which one */
 export function railD(x, z) { const L = iron.at(x, z); let m = 400; if (L) for (let i = 0; i < L.length; i++) { const s = L[i], d = seg(x, z, s[0], s[1], s[2], s[3]); if (d < m) { m = d; railD.y = s[4] + (s[5] - s[4]) * seg.t; railD.of = s[6]; } } return m; } railD.y = 0; railD.of = null;
 /** the bridges that carry rails or roads over water. from, to: where they stand on the ground; y: the deck; wide. who: builds it. (The capital's are NIBS) */
 export const VIADUCT = { name: 'the Long Division', who: 'works', x: -9000, z: -3300, from: [-8485, -3650], to: [-9500, -2838], long: 1300, high: 60, y: 70, wide: 12 };
 export const SLOT = { name: 'the Slot', who: 'works', x: -17000, z: 13800, a: Math.atan2(12900, -21600), wide: 26, high: 22 };
-/** [name, s: metres along the Payroll Line from its beginning, kind]: farm bridges over it (deck 14 m over the rails) and cuttings (his way is up). Filled in below */
-export const HOPS = [];
+/** [name, s: metres along the Payroll Line from its beginning, kind]: farm bridges over it (deck 14 m over the rails) and cuttings (his way is up). From charter-fixed.js */
+export const HOPS = HOPS9;
 
 // ---- the capital: two rings of wall, avenues like spokes, the bridges
 export const WALLS = [
@@ -103,17 +108,19 @@ export const SPOKES = [
 /** the ring streets between the walls, and the one inside the Middle Wall: their middle's radius */
 export const RINGS = [{ name: 'the Long Ring', r: 3475, wide: 30 }];
 /** the seven bridges over the river's arms: x, z the middle over the water, a: the way across, long: from quay to quay, deck: the road over the sea, clear: metres of air under it. The first carries the Payroll Line, the Gate Spur's end and Gate Avenue beside each other */
-export const NIBS = SPOKES.filter(s => s.nib).map((s, n) => { const c = Math.cos(s.a), q = Math.sin(s.a), L = Math.hypot(s.x1 - s.x0, s.z1 - s.z0); let a = null, b = 0; for (let t = 0; t < L; t += 4) if (river(s.x0 + c * t, s.z0 + q * t) > 0) { if (a === null) a = t; b = t; } else if (a !== null) break; return { name: ['First Nib', 'Second Nib', 'Third Nib', 'Fourth Nib', 'Fifth Nib', 'Sixth Nib', 'Seventh Nib'][n], who: 'signet', spoke: s.id, x: s.x0 + c * (a + b) / 2, z: s.z0 + q * (a + b) / 2 - (n ? 0 : 25), a: s.a, long: b - a + 8, wide: n ? 26 : 96, deck: n ? 27 : 24, clear: n ? 12 : 9 }; });
+export const NIBS = NIBS9;
+export const makeNibs = () => SPOKES.filter(s => s.nib).map((s, n) => { const c = Math.cos(s.a), q = Math.sin(s.a), L = Math.hypot(s.x1 - s.x0, s.z1 - s.z0); let a = null, b = 0; for (let t = 0; t < L; t += 4) if (river(s.x0 + c * t, s.z0 + q * t) > 0) { if (a === null) a = t; b = t; } else if (a !== null) break; return { name: ['First Nib', 'Second Nib', 'Third Nib', 'Fourth Nib', 'Fifth Nib', 'Sixth Nib', 'Seventh Nib'][n], who: 'signet', spoke: s.id, x: s.x0 + c * (a + b) / 2, z: s.z0 + q * (a + b) / 2 - (n ? 0 : 25), a: s.a, long: b - a + 8, wide: n ? 26 : 96, deck: n ? 27 : 24, clear: n ? 12 : 9 }; });
 export const GATE = { name: 'the Great Gate', who: 'signet', x: 4850, z: -1500, wide: 120, high: 90, a: Math.PI / 2, axis: 0 };      // (one flies through it along x: axis 0 is east. In it from the north: the Gate Spur z -1540, the Payroll Line z -1515, Gate Avenue z -1470)
-{ // gaps in the walls: a: where on the ring (radians), half: metres to each side, kind: 'gate' (an avenue: an arch 24 m wide), 'great', 'rail', 'water' (low arches: the wall goes on over them)
-  for (const w of WALLS) { const G = w.gaps = [], P = 2 * Math.PI, at = (x, z) => Math.atan2(z + 2000, x - 9000); if (w.id === 'outer') G.push({ kind: 'great', a: at(4850, -1500), half: 60, name: 'the Great Gate' }); else G.push({ kind: 'gate', a: at(9000 - Math.sqrt(2750 ** 2 - 510 ** 2), -1490), half: 58, name: 'the Money Gate' });
+// gaps in the walls: a: where on the ring (radians), half: metres to each side, kind: 'gate' (an avenue: an arch 24 m wide), 'great', 'rail', 'water' (low arches: the wall goes on over them)
+function gate9(w) { const G = [], P = 2 * Math.PI, at = (x, z) => Math.atan2(z + 2000, x - 9000); if (w.id === 'outer') G.push({ kind: 'great', a: at(4850, -1500), half: 60, name: 'the Great Gate' }); else G.push({ kind: 'gate', a: at(9000 - Math.sqrt(2750 ** 2 - 510 ** 2), -1490), half: 58, name: 'the Money Gate' });
     for (const s of SPOKES) if (s.id !== 'gate') G.push({ kind: 'gate', a: s.a, half: 14, name: s.name.replace('Avenue', 'Gate') });
     let on = null, was = null; for (let i = 0; i <= 3600; i++) { const a = i / 3600 * P - Math.PI, x = 9000 + w.r * Math.cos(a), z = -2000 + w.r * Math.sin(a), r = river(x, z) > 0; if (r) { on ??= a; was = a; } else if (on !== null) { G.push({ kind: 'water', a: (on + was) / 2, half: (was - on) / 2 * w.r + 6, name: 'the river' }); on = null; } } if (on !== null) G.push({ kind: 'water', a: (on + was) / 2, half: (was - on) / 2 * w.r + 6, name: 'the river' });
     { const L = G.filter(g => g.kind === 'water'), a = L.find(g => g.a < -3.05), b = L.find(g => g.a > 3.0); if (a && b && w.id === 'middle') { const h = a.half + b.half; G.splice(G.indexOf(a), 1); b.half = h; } }
     for (const r of RAILS) { if (r.id === 'payroll' || r.id === 'spur') continue; for (let i = 1; i < r.line.length; i++) { const p = r.line[i - 1], q = r.line[i], d = outOf(p[0], p[1]) - w.r, e = outOf(q[0], q[1]) - w.r; if (d * e < 0) G.push({ kind: 'rail', a: at((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), half: 13, name: r.name }); } }
     G.sort((a, b) => a.a - b.a);
     // its towers: even steps round the ring, never in a gap
-    const n = Math.round(P * w.r / w.every); w.towers = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * P - Math.PI; if (G.some(g => Math.abs(Math.atan2(Math.sin(a - g.a), Math.cos(a - g.a))) * w.r < g.half + w.tower.half + 8)) continue; w.towers.push({ x: 9000 + w.r * Math.cos(a), z: -2000 + w.r * Math.sin(a), a: a + Math.PI / 2 }); } } }
+    const n = Math.round(P * w.r / w.every); const towers = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * P - Math.PI; if (G.some(g => Math.abs(Math.atan2(Math.sin(a - g.a), Math.cos(a - g.a))) * w.r < g.half + w.tower.half + 8)) continue; towers.push({ x: 9000 + w.r * Math.cos(a), z: -2000 + w.r * Math.sin(a), a: a + Math.PI / 2 }); } return { gaps: G, towers }; }
+for (const w of WALLS) { let got = null; for (const k of ['gaps', 'towers']) Object.defineProperty(w, k, { enumerable: true, get: () => (got ??= gate9(w))[k] }); }
 export const PLINTH = { name: 'the Plinth', who: 'count', x: 9000, z: -2000, w: 750, d: 750, a: 0, level: LEVEL.city, high: 240, square: 450, palace: { x: 9000, z: -2420, high: 330 } };
 export const STATION = { name: 'Treasury Station', who: 'signet', x: 6600, z: -5000, w: 130, d: 60, a: Math.atan2(-1080, -2400), high: 48 };
 /** the seven bells. half: half of the tower's width; high: its top over the street; free: nothing taller than 14 m nearer than that to its walls */
@@ -140,7 +147,7 @@ export const ROADS = [
 ].map(([name, x0, z0, x1, z1, field]) => ({ name, x0, z0, x1, z1, wide: 7, poplars: !field, field: !!field, a: Math.atan2(z1 - z0, x1 - x0), long: Math.hypot(x1 - x0, z1 - z0) }));
 /** the one road bridge out in the country: over the Quill, on the Shift Road */
 export const ROAD_BRIDGE = { name: 'Shift Bridge', who: 'works', x: 2050, z: -3060, a: Math.PI / 2, long: 330, wide: 9, y: 24 };
-const ways = tiles(0, 420); for (const r of ROADS) { const n = Math.ceil(r.long / 640); for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n; ways.add(r, mix(r.x0, r.x1, a), mix(r.z0, r.z1, a), mix(r.x0, r.x1, b), mix(r.z0, r.z1, b)); } }
+const ways = tiles(ways => { for (const r of ROADS) { const n = Math.ceil(r.long / 640); for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n; ways.add(r, mix(r.x0, r.x1, a), mix(r.z0, r.z1, a), mix(r.x0, r.x1, b), mix(r.z0, r.z1, b)); } } }, 420);
 /** metres to the middle of the nearest country road (400 where none is near); roadD.of: which one, roadD.side: 1 or -1 */
 export function roadD(x, z) { const L = ways.at(x, z); let m = 400, was = null; if (L) for (let i = 0; i < L.length; i++) { const r = L[i]; if (r === was) continue; was = r; const d = seg(x, z, r.x0, r.z0, r.x1, r.z1); if (d < m) { m = d; roadD.of = r; } } if (m < 400) { const r = roadD.of; roadD.side = (x - r.x0) * (r.z1 - r.z0) - (z - r.z0) * (r.x1 - r.x0) > 0 ? 1 : -1; } return m; } roadD.of = null; roadD.side = 1;
 
@@ -211,11 +218,12 @@ export function fieldAt(x, z) {
   const row = n * 64 + j + 32; let i = Math.floor(v / p.wide + 0.5), c0 = cut(row, i, p.wide, 8); if (v < c0) { i--; c0 = cut(row, i, p.wide, 8); } const c1 = cut(row, i + 1, p.wide, 8);
   F.i = i; F.j = j; F.u = u; F.v = v; F.a = p.a; F.w = c1 - c0; F.l = b1 - b0; F.side = Math.min(v - c0, c1 - v); F.end = Math.min(u - b0, b1 - u); F.edge = Math.min(F.side, F.end, F.border); F.seed = hash(row, i, 9); F.id = row * 256 + i + 128;
   const mu = (b0 + b1) / 2, mv = (c0 + c1) / 2; F.x = p.x + mu * p.c - mv * p.s; F.z = p.z + mu * p.s + mv * p.c;
-  const k = F.id === F.was ? F.wood : (F.wood = hash(row, i, 12) > 0.045 && woods(F.x, F.z) > 0.30 + 0.4 * hash(row, i, 10)); F.was = F.id; F.kind = k ? 9 : TURNS[p.kind][(i * 5 + Math.floor(hash(row, 0, 11) * 16)) & 15]; F.name = KINDS[F.kind]; return F;
+  const k = F.id === F.was ? F.wood : (F.wood = hash(row, i, 12) > 0.022 && woods(F.x, F.z) > 0.30 + 0.4 * hash(row, i, 10)); F.was = F.id; F.kind = k ? 9 : TURNS[p.kind][(i * 5 + Math.floor(hash(row, 0, 11) * 16)) & 15]; F.name = KINDS[F.kind]; return F;
 }
 F.was = -1; F.wood = false;
 /** round clumps of oak and beech in the fields besides: [x, z, r] */
-export const COPSES = (() => { const r = dice(4711), out = []; for (let k = 0; out.length < 70 && k < 4000; k++) { const x = -8800 + 28000 * r(), z = -9500 + 28500 * r(), q = 28 + 60 * r() * r(); if (outOf(x, z) < 6500 || shore(x, z) > -q - 60 || roadD(x, z) < q + 30 || railD(x, z) < q + 60 || VILLAGES.some(v => Math.hypot(v.x - x, v.z - z) < v.r + 150 + q) || (x > -5700 && x < 4700 && z < -5000) || Math.hypot(x - 5200, z - 5400) < 1900 || (x < FLATS.x1 && z > FLATS.z0 && r() < 0.8)) continue; if (out.some(o => Math.hypot(o[0] - x, o[1] - z) < 700)) continue; out.push([x, z, q]); } return out; })();
+export const COPSES = COPSES9;
+export const makeCopses = () => { const r = dice(4711), out = []; for (let k = 0; out.length < 70 && k < 4000; k++) { const x = -8800 + 28000 * r(), z = -9500 + 28500 * r(), q = 28 + 60 * r() * r(); if (outOf(x, z) < 6500 || shore(x, z) > -q - 60 || roadD(x, z) < q + 30 || railD(x, z) < q + 60 || VILLAGES.some(v => Math.hypot(v.x - x, v.z - z) < v.r + 150 + q) || (x > -5700 && x < 4700 && z < -5000) || Math.hypot(x - 5200, z - 5400) < 1900 || (x < FLATS.x1 && z > FLATS.z0 && r() < 0.8)) continue; if (out.some(o => Math.hypot(o[0] - x, o[1] - z) < 700)) continue; out.push([x, z, q]); } return out; };
 
 /** what has been cut out of the wood (71): the Common, a meadow with an arrow in it, and the Long Ride, a straight way between the trees from there to the edge of the fields, wide enough to fly in */
 export const COMMON = { name: 'the Common', x: -12300, z: 1500, r: 390 }, RIDE = { name: 'the Long Ride', x0: -12300, z0: 1500, x1: -9600, z1: 1225, half: 82 };
@@ -231,11 +239,13 @@ export function taken(x, z, pad = 0) {
 
 // ---- the Fences: three belts round (9000, -2000), each in stretches of about 3 km. { id, belt (0: the First), n, a (where on the ring), x, z (its middle), r, towers: [[x, z] ...] flak towers 40 m high, pits: guns in the ground, lights: searchlights, finders: two rangefinder towers, turn: which way their fronts look }
 export const BELTS = [{ name: 'the First Fence', r: 18500, deep: 1800 }, { name: 'the Second Fence', r: 13000, deep: 1800 }, { name: 'the Third Fence', r: 8000, deep: 1500 }];
-export const FENCES = (() => { const out = [], r = dice(1800);
+const spread = l => { const o = []; for (let i = 0; i < l.length; i += 2) o.push([l[i], l[i + 1]]); return o; };
+export const FENCES = FENCES9.map(([belt, n, a, x, z, towers, finders, pits, lights], id) => ({ id, belt, n, a, x, z, r: BELTS[belt].r, towers: spread(towers), finders: spread(finders), pits: spread(pits), lights: spread(lights), turn: a }));
+export const makeFences = () => { const out = [], r = dice(1800);
   for (let b = 0; b < 3; b++) { const R = BELTS[b].r, n = Math.round(2 * Math.PI * R / 3000); let k = 0; for (let i = 0; i < n; i++) { const a = Math.PI + (i - (n >> 1)) / n * 2 * Math.PI, x = 9000 + R * Math.cos(a), z = -2000 + R * Math.sin(a); if (Math.max(Math.abs(x), Math.abs(z)) > 19000) continue;
     const got = [], put = (along, deep, pad, apart) => { for (let t = 0; t < 60; t++) { const e = a + (along + (r() - 0.5) * (260 + t * 26)) / R, q = R + deep + (r() - 0.5) * (240 + t * 22), X = 9000 + q * Math.cos(e), Z = -2000 + q * Math.sin(e); if (taken(X, Z, pad) || got.some(g => Math.hypot(g[0] - X, g[1] - Z) < apart)) continue; if (t < 45 && fieldAt(X, Z).kind === 9) continue; const s = [Math.round(X), Math.round(Z)]; got.push(s); return s; } return null; }, many = (L, pad, apart) => L.map(([p, q]) => put(p, q, pad, apart)).filter(Boolean);
     const towers = many([[-1150, 420], [-380, -380], [420, 330], [1180, -300]], 45, 260), finders = many([[-720, -80], [760, 60]], 45, 200), pits = many([[-1350, -300], [-1000, -520], [-820, 560], [-160, 520], [60, -620], [560, -540], [840, 520], [1320, 330]], 40, 90), lights = many([[-560, 460], [980, -640]], 35, 80);
-    out.push({ id: out.length, belt: b, n: k++, a, x: Math.round(x), z: Math.round(z), r: R, towers, finders, pits, lights, turn: a }); } } return out; })();
+    out.push({ id: out.length, belt: b, n: k++, a, x: Math.round(x), z: Math.round(z), r: R, towers, finders, pits, lights, turn: a }); } } return out; };
 
 // ---- the lots: what houses may stand on. BLOCKS.<quarter>: [{ q, x, z, w, d, a, high, kind, seed, n }], worked out when first asked for (or in small steps: yield* prepare()).
 //   kinds: 'court' (a city block, houses round a yard: w, d 20 to 65 m), 'row' (a row of brick houses, 5 to 6 m deep each way), 'house', 'barn', 'pub', 'church', 'mill' (single ones, in the villages)
@@ -287,7 +297,7 @@ export const BLOCKS = LOTS;
 export const lanesOf = id => { const q = QUARTERS.find(o => o.id === id); lots(q); return q.lanes ?? []; };
 
 // ---- where bridges go over the Payroll Line, and where it runs in a cutting (WORKS builds the bridges; the land makes the cuttings)
-{ const P = rail('payroll'), o = {}; const s0 = P.at[P.line.findIndex(p => p[0] < 4590 && p[1] > 880)]; let was = 0;
+export function makeHops() { const HOPS = [], P = rail('payroll'), o = {}; const s0 = P.at[P.line.findIndex(p => p[0] < 4590 && p[1] > 880)]; let was = 0;
   for (let s = s0; s < P.long; s += 25) { onRail(P, s, o); if (roadD(o.x, o.z) < 14 && s - was > 400) { HOPS.push({ kind: 'bridge', name: roadD.of.name, s, x: o.x, z: o.z, a: roadD.of.a, deck: 14 }); was = s; } }
   let on = null; for (let s = s0; s < P.long; s += 25) { onRail(P, s, o); const up = lie(o.x, o.z) - o.y; if (up > 7 && on === null) on = s; else if (up < 4 && on !== null) { if (s - on > 200) HOPS.push({ kind: 'cutting', name: 'a cutting', s: on, to: s, x: o.x, z: o.z }); on = null; } }
-  HOPS.push({ kind: 'slot', name: 'the Slot', s: P.long, x: SLOT.x, z: SLOT.z }); HOPS.sort((a, b) => a.s - b.s); P.straight.s = s0; }
+  HOPS.push({ kind: 'slot', name: 'the Slot', s: P.long, x: SLOT.x, z: SLOT.z }); HOPS.sort((a, b) => a.s - b.s); return HOPS; }

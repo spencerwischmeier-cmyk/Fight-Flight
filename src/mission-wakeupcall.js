@@ -122,9 +122,11 @@ export class WakeUp extends Charterlands {
     const was = this.end; this.end += dt; const e = this.end, at = s => was < s && e >= s, c = this.city?.city; this.near = this.fast = 0;
     if (at(1.2)) { const S = this.tell.scenery?.(); try { S?.changeSky?.('firstgold', 12); } catch (e) { S?.setSky?.('firstgold'); } } if (at(2.4)) { this.tell.boom?.(this.C.player.pos, 1, 'bellsAll'); for (let i = 0; i < 7; i++) this.city?.ring?.(i, 1); this.tell.toast('All of them, all by themselves', 'good'); this.show?.all?.(); } if (at(3.2)) this.once('w88All', 7, 0, 9); if (at(6.4)) this.once('v88AllAnswer', 7, 0, 9);
     // (his last look at it: down a street at chimney height, while the lamps go down the stairs, then up over the roofs to the first gold on Big Margaret)
-    if (at(2.6) && !this.C.player.dead) { const B = this.tell.boss?.(); this.pan = B?.glimpse?.({ s: 13.2, eye: this.world(9911, 805, 40, new THREE.Vector3()), at: this.world(10111, 1423, 24, new THREE.Vector3()), fov: 60 }) ? B.film : null; }
+    if (at(2.6) && !this.C.player.dead) { const B = this.tell.boss?.(); this.pan = B?.glimpse?.({ s: 13.2, eye: this.world(9911, 805, 40, new THREE.Vector3()), at: this.world(10111, 1423, 24, new THREE.Vector3()), fov: 60 }) ? B.film : null;
+      // (and he himself is over the roofs again, the sun behind him, the town before him, when he has it back)
+      const F = this.C.flight; if (this.pan && F?._sync) { this.world(12300, 500, 300, F.pos); F.heading = 75 * Math.PI / 180; F.pitch = 0; F.bank = 0; F.speed = 190; F._sync(); } }
     if (this.pan?.eye) { const u = clamp((e - 2.6) / 13, 0, 1), go = u * u * (3 - 2 * u), up = clamp((u - 0.42) / 0.5, 0, 1), k = up * up * (3 - 2 * up); this.world(9911 + 150 * go + 60 * k, 805 + 460 * go, 38 + 128 * k, this.pan.eye); this.world(10111 + (8800 - 10111) * k, 1423 + (1600 - 1423) * k, 24 + 78 * k, this.pan.at3); }
-    if (c) c.awake = clamp(1 - (e - 4) / 8, 0, 1); if (e > 16.4 && !this.C.player.dead) this.facts.complete = true;
+    if (c) c.awake = clamp(1 - (e - 4) / 8, 0, 1); if (e > 15.6 && !this.C.player.dead) this.facts.complete = true;
   }
   points(put, n) { if (this.end || n < 0 || this.hide > 0) return; const i = this.next; if (i > 6) return; const t = T(i), p = this.world(t.x, t.z, 0, _v); put(p.x, t.level + t.high * 0.68, p.z, this.swing > 0 ? 'Again' : 'Bell'); }
   rows() { const free1 = Math.round(this.seenT) === 0; return [...super.rows(), ['Bells on the first pass', `${this.clean} of 7`, this.clean * 400], ...(this.sour ? [['Sour notes', String(this.sour), 0]] : [['No sour note', '', 700]]), ...(free1 ? [['Never in the light', '', 1000]] : [])]; }

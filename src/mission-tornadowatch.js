@@ -15,7 +15,7 @@ export const TORNADOWATCH = {
   brief: ['a84Brief1', 'v84Brief2', 'b84Brief3'],
   expect: 'Twelve is too many. Fly around the tornado the way it turns: keep it on your left, half a mile off. It throws you faster, and takes whoever follows too close.',
   suits: { by: 'speed', text: 'Anything. The faster ones come around quicker.' },
-  lives: 4, par: 250, ranks: { S: 12000, A: 10000, B: 7400, easy: { S: 10600, A: 8800, B: 6400 }, hard: { S: 13200, A: 11000, B: 8000 } },
+  lives: 3, par: 230, ranks: { S: 7600, A: 6200, B: 4200, easy: { S: 6000, A: 5000, B: 3600 }, hard: { S: 8400, A: 6800, B: 4600 } },
   hints: { down: 'Get to the tornado and stay by it, a few hundred meters off. Missiles go blind there.', job: 'Keep it on your left and keep turning. They\'ll cut the corner. It\'ll take them.' },
   goal: { island: 'The Flats', reach: 12000 },
   start: { at: { ...R(-12200, 15900), y: 620, toward: R(-3000, 15400) } },
@@ -61,7 +61,7 @@ export class TornadoWatch extends Charterlands {
     if (n === 1) { this.gone0 = this._gone(); this.after3(22, () => this.once('b84Cow', 6, 0, 9)); this.idle = 0; }
     if (n === 2) {
       const M = this.M = this._twister(this.N.x, this.N.z, 0.35, 0.85, 0.71); M.want = 1; this.tell.boom?.(this.world(M.x, M.z, 200, _v), 1, 'tornadoTouches'); const secs = this.pick({ easy: 140, normal: 112, hard: 95 }); M.to = [...BARN]; M.pace = Math.hypot(M.x - BARN[0], M.z - BARN[1]) / secs; this.N.to = [EYE[0] + 1500, EYE[1] - 900]; this.N.pace = 12;
-      const g = this.mid; this.stove = this.stand(STOVE.map(([x, z]) => ({ kind: 'fuel', x: x - g[0], z: z - g[1], k: { name: 'Burner', many: 'burners', tag: 'BURNER', armour: 190, score: 0, chain: 0, chainHit: 0, burn: 4, blast: 1.5 } }))); this.nest = this.stand(GUNS.slice(0, this.pick({ easy: 1, normal: 2, hard: 2 })).map(([x, z]) => ({ kind: 'gun', x: x - g[0], z: z - g[1] })));
+      const g = this.mid; this.stove = this.stand(STOVE.slice(0, this.pick({ easy: 4, normal: 5, hard: 5 })).map(([x, z]) => ({ kind: 'fuel', x: x - g[0], z: z - g[1], k: { name: 'Burner', many: 'burners', tag: 'BURNER', armour: this.pick({ easy: 120, normal: 130, hard: 150 }), score: 0, chain: 0, chainHit: 0, burn: 4, blast: 1.5 } }))); this.nest = this.stand(GUNS.slice(0, this.pick({ easy: 1, normal: 2, hard: 2 })).map(([x, z]) => ({ kind: 'gun', x: x - g[0], z: z - g[1] })));
       this.after3(6, () => this.once('v84Stove', 9, 0, 9)); this.after3(12.5, () => this.once('b84Barn', 8, 0, 9)); this.after3(this.pick({ easy: 112, normal: 88, hard: 74 }), () => { if (!this.starved) this.once('b84Hurry', 7, 0, 7); });
     }
   }
@@ -81,14 +81,14 @@ export class TornadoWatch extends Charterlands {
   }
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player; for (const N of this.storms ?? []) N.update(dt); this._hunt(dt); const N = this.N; this.idle = (this.idle ?? 0) + dt; if (this.tw?.storm && N) { this.tw.storm.x = N.x; this.tw.storm.z = N.z; }
-    const d = N ? N.off(P.pos) : 9e9; if (n === 0) { f.total = 0; f.far = N ? Math.max(0, d - 1100) : undefined; f.complete = !!N && N.k > 0.75 && d < 1150 && !P.dead; }
+    const d = N ? N.off(P.pos) : 9e9; if (n === 0) { f.total = 0; f.far = N ? Math.max(0, d - 1100) : undefined; f.complete = !!N && N.k > 0.75 && !P.dead && (d < 1150 || this._left() === 0); }
     if (n === 1) {
       const need = this.pick({ easy: 5, normal: 7, hard: 8 }), got = this._gone() - this.gone0; f.total = need; f.done = Math.min(need, got); f.complete = got >= need || this._left() <= 3;
       // (he circles and circles and nobody's near enough: the one who hangs on closest is drawn in)
       if (this.idle > this.pick({ easy: 14, normal: 20, hard: 30 }) && N.near > 0.3) { const r = this.men.filter(x => !x.dead && !x.home && x.e.alive && N.off(x.e.pos) < 1700).sort((p, q) => N.off(p.e.pos) - N.off(q.e.pos))[0]; if (r) { this.idle = 0; this._sweep(r.e); } }
     }
     if (n === 2) {
-      const M = this.M, left = this.fallen(this.stove, r => { this.lit1 = (this.lit1 ?? 0) + 1; if (this.lit1 === 1) this.once('b84One', 7, 0.6, 7); if (this.lit1 === 3) this.once('v84Thin', 7, 0.6, 7); void r; }), all = STOVE.length; f.total = all; f.done = all - left; M.thick += ((0.36 + 0.5 * left / all) - M.thick) * Math.min(1, dt * 0.6); if (this.nest) this.fallen(this.nest);
+      const M = this.M, left = this.fallen(this.stove, r => { this.lit1 = (this.lit1 ?? 0) + 1; if (this.lit1 === 1) this.once('b84One', 7, 0.6, 7); void r; }), all = this.stove.length; f.total = all; f.done = all - left; if (left === 2 && this.lit1) this.once('v84Thin', 7, 0.6, 7); M.thick += ((0.36 + 0.5 * left / all) - M.thick) * Math.min(1, dt * 0.6); if (this.nest) this.fallen(this.nest);
       if (left === 0 && !this.starved) { this.starved = 0.01; M.want = 0; this.N.want = 0; this.once('b84Starve', 10, 1, 8); for (const r of this.men) if (!r.dead) { r.home = true; r.t = 0; r.e.k = r.k0; this.home(r.e, 14000 - this.mid[0], 9000 - this.mid[1]); } this.after3(6.5, () => { this.once('b84Fine', 9, 0, 9); }); }
       if (this.starved) { this.starved += dt; if (this.tw?.storm) this.tw.storm.k = Math.max(0.001, 1 - this.starved / 14); f.complete = this.starved > 11.5; }
       // it gets to the barn
