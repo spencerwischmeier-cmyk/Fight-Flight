@@ -226,7 +226,7 @@ export class FollowLights extends Holm {
   }
   // his lamps and theirs: he shows them two white ones and a red beacon, they have one in the nose and one at each wing
   glow(S, cam, now) {
-    const P = this.C.player, dark = this.lit ? Math.max(0, 1 - this.lit.t / 3) : 1; if (dark <= 0) return; const lamp = (p, d0, r, g, b, k = 1) => { const d = p.distanceTo(cam); if (d > 7000) return; S.add(p, Math.max(d0, d * 0.0042), r * dark * k, g * dark * k, b * dark * k, 0, 0, 0); };
+    const P = this.C.player, dark = this.lit ? Math.max(0, 1 - this.lit.t / 3) : 1; if (dark <= 0) return; const lamp = (p, d0, r, g, b, k = 1) => { const d = p.distanceTo(cam); if (d > 7000) return; S.add(p, Math.max(d0, d * 0.0056), r * dark * k, g * dark * k, b * dark * k, 0, 0, 0); };
     for (const q of this.boats) if (q && q.lamp && q.f) { const f = q.f, sx = -f.fwd.z, sz = f.fwd.x; lamp(_w.copy(f.pos).addScaledVector(f.fwd, 13), 1.6, 11, 9.5, 7); for (const s of [-1, 1]) lamp(_w.set(f.pos.x + sx * s * 17, f.pos.y + 1.5, f.pos.z + sz * s * 17), 1.0, s > 0 ? 0.6 : 8, s > 0 ? 7 : 0.6, 0.8); if ((now * 1.1 + q.i * 0.3) % 1 < 0.12) lamp(_w.copy(f.pos).setY(f.pos.y + 5), 1.8, 12, 1.2, 0.7); }
     // the fishermen's lanterns, one on either side of the next two gaps: seen long before the gap is
     if (!this.lit) for (let i = this.next; i < Math.min(5, this.next + 2); i++) for (const e of [-1, 1]) { const [c, w] = GAPS[i], [x, z] = cw(c + 40 * e, w + e * 150), p = this.world(x, z, 8, _w), d = p.distanceTo(cam), k = (i === this.next ? 1 : 0.4) * (0.85 + 0.15 * Math.sin(now * 5 + i * 2 + e)); if (d < 6500) S.add(p, Math.max(3.2, d * 0.0062), 15 * dark * k, 7.2 * dark * k, 2.2 * dark * k, 0, 0, 0); }
