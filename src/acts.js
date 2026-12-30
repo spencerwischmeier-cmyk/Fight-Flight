@@ -26,7 +26,7 @@ export const ACTS = [
   { act: 3, id: 'desert', boss: 'Old Patience', name: 'The Cinnabar', country: 'The Cinnabar', line: 'The fuel for all of it comes out of this desert, and the people who live here want their wells back.', missions: ACT_THREE, closing: CLOSING3 },
   { act: 4, id: 'delta', boss: 'The Ferryman', name: 'The Thousand Mouths', country: 'The Thousand Mouths', line: 'Airstrips under the trees, barges by night, and a camp far up the river.', missions: CARDS_FOUR, closing: [], ready: true },          // (ready: false keeps an act in the making out of everybody's reach)
   { act: 5, id: 'peaks', boss: 'The Stairkeeper', name: 'The Highstair', country: 'The Highstair', line: 'One road, one railway, and the dams that light the factories. Thin air, and no room to turn.', missions: CARDS_FIVE, closing: [], ready: true },
-  { act: 6, id: 'fire', boss: 'The Bellows', name: 'Smokeholm', country: 'Smokeholm', line: 'What the factories were making stands among the volcanoes, nearly finished.', missions: CARDS_SIX, closing: [], ready: false },
+  { act: 6, id: 'fire', boss: 'The Bellows', name: 'Smokeholm', country: 'Smokeholm', line: 'What the factories were making stands among the volcanoes, nearly finished.', missions: CARDS_SIX, closing: [], ready: true },
   { act: 7, id: 'city', boss: 'The Crown', name: 'Halcyon', country: 'Halcyon', line: 'A city of four million who never signed anything. We come to keep it standing.', missions: [], closing: [] },
   { act: 8, id: 'charter', boss: 'The Countinghouse', name: 'The Charterlands', country: 'The Charterlands', line: 'Their own country. Most of the people in it are tired of this as well.', missions: [], closing: [] },
 ];
