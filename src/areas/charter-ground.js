@@ -139,7 +139,7 @@ const WORDS = /* glsl */`
     }
     alb = mix(alb, c8, w.y * dry8);
   }
-  if (uFrost8 > 0.0) { float dw7 = textureLod(uNoise, land / 53.0, max(0.0, log2(wide8 * 128.0 / 53.0))).g, f8 = uFrost8 * (1.0 - river) * (0.16 + 0.30 * smoothstep(0.1, -0.7, back) + 0.22 * lies.b + 0.40 * smoothstep(0.56, 0.72, 0.5 * fine + 0.5 * dw7) + (w.x > 0.5 ? 0.35 * smoothstep(9.0, 1.0, min(F8.side, F8.end)) * step(0.0, F8.sideWay) : 0.0)) * (1.0 - 0.75 * w.w - 0.55 * w.y); alb = mix(alb, vec3(0.40, 0.43, 0.48), min(f8, 0.55)); }
+  if (uFrost8 > 0.0) { float dw7 = textureLod(uNoise, land / 53.0, max(0.0, log2(wide8 * 128.0 / 53.0))).g, f8 = uFrost8 * (1.0 - river) * (0.16 + 0.30 * smoothstep(0.1, -0.7, back) + 0.22 * lies.b + 0.34 * smoothstep(0.44, 0.78, 0.35 * fine + 0.65 * dw7) + (w.x > 0.5 ? 0.35 * smoothstep(9.0, 1.0, min(F8.side, F8.end)) * step(0.0, F8.sideWay) : 0.0)) * (1.0 - 0.75 * w.w - 0.55 * w.y); alb = mix(alb, vec3(0.40, 0.43, 0.48), min(f8, 0.55)); }
 `;
 const v = x => Number(x).toFixed(4);
 // the roof of the wood: the photograph of one from above, twice over itself, larger and turned; stands of fir in it by the same noise that chooses the trees which stand in it near by (treeVert)
