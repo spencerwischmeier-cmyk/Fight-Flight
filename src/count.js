@@ -361,7 +361,7 @@ export class Countinghouse extends Fortress {
 }
 const _g9 = [0, 0, 0], grayOf = (l, k) => { const m = (l[0] + l[1] + l[2]) / 3; _g9[0] = k * (0.35 * l[0] + 0.65 * m * 0.94); _g9[1] = k * (0.35 * l[1] + 0.65 * m); _g9[2] = k * (0.35 * l[2] + 0.65 * m * 1.08); return _g9; };
 let env0 = 0, env1 = 0; const shine = k => { const S = game.jet?.scene; if (!S || game.jet.studio) return; if (Math.abs(k) > 0.004) { if (S.environmentIntensity !== env1) env0 = S.environmentIntensity; env1 = S.environmentIntensity = env0 * (1 + 2.0 * k); } else if (env1) { if (S.environmentIntensity === env1) S.environmentIntensity = env0; env1 = 0; } };
-const HALOS = [[0, 330, 0, 900, 0.10], [0, 160, -1000, 620, 0.12], [0, -90, 0, 1100, 0.10]], STAYS = 4.5, ROOF9 = 578, HOTC = [1.6, 0.9, 0.4], REDC = [1.5, 0.22, 0.10], WAYS9 = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0.7, 0, 0.7], [-0.7, 0, 0.7], [0.7, 0, -0.7], [-0.7, 0, -0.7], [0, 1, 0], [0, -1, 0]];
+const HALOS = [[0, 330, 0, 900, 0.07], [0, 160, -1000, 620, 0.09], [0, -90, 0, 1100, 0.08]], STAYS = 4.5, ROOF9 = 578, HOTC = [1.6, 0.9, 0.4], REDC = [1.5, 0.22, 0.10], WAYS9 = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0.7, 0, 0.7], [-0.7, 0, 0.7], [0.7, 0, -0.7], [-0.7, 0, -0.7], [0, 1, 0], [0, -1, 0]];
 void DEG; void HIP; void halfAt;
 // One of them for the whole game, made when it is first wanted: `count(C)` -> it, and `C.spawnCount({ film, part, gone })`: there, and on the stage
 export const count = C => { C.countinghouse ??= new Countinghouse(C); C.spawnCount ??= (o = {}) => { const F = C.countinghouse.send(o); F.show(!!o.film); return F; }; return C.countinghouse; };
