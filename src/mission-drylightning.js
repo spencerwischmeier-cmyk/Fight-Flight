@@ -51,7 +51,7 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3
 const RUN = [...BURN.slice(4).map(p => [p[0], p[1]]), [2900, 3000], [2200, 3500], [1600, 2700], [2250, 1300], ...BURN.slice(4, -1).reverse().slice(1).map(p => [p[0], p[1]]), [-1500, -3900], [-1300, -3300]];
 export class DryLightning extends Holm {
   constructor(...a) {
-    super(...a); this.K = this.m.dark; this.V = this.thing('volcano') ?? VOLCANO; this.men = []; this.ghosts = []; this.charge = null; this.flashT = -99; this.nextT = 4.5; this.per = 5; this.called = this.was?.called ?? 0; this.stung = this.was?.stung ?? 0; this.gone1 = this.was?.gone1 ?? 0; this.seenShots = new Set(); this.fly = (C, e, dt) => this._run(e, dt); this.idle = 0;
+    super(...a); this.K = this.m.dark; this.V = this.thing('volcano') ?? VOLCANO; this.sheetT = 2; this.men = []; this.ghosts = []; this.charge = null; this.flashT = -99; this.nextT = 4.5; this.per = 5; this.called = this.was?.called ?? 0; this.stung = this.was?.stung ?? 0; this.gone1 = this.was?.gone1 ?? 0; this.seenShots = new Set(); this.fly = (C, e, dt) => this._run(e, dt); this.idle = 0;
     if (typeof document !== 'undefined' && !globalThis.process?.versions?.node) import('./smoke-show.js').catch(e => console.warn('The marks did not come:', e));
   }
   begin(n) {
@@ -62,14 +62,14 @@ export class DryLightning extends Holm {
     if (n === 2) { const q = RUN[1], e = this.come(1, 'ace', q[0] - this.mid[0], q[1] - this.mid[1], 0, { x: RUN[2][0] - this.mid[0], z: RUN[2][1] - this.mid[1] }, { hold: 9 })[0]; if (e) { e.pos.y = this.land(e.pos.x, e.pos.z) + 150; const r = this._make(e, LEAD); r.leg = 2; e.hp = e.maxHp = this.pick(this.K.lead); e.k = { ...e.k, own: this.fly, evade: false }; } }
   }
   _make(e, i) {
-    dress(this.C, e, i, { spoof: 0.22, flareEvery: 0.5, burner: false, shy: () => 2.6 }); e.ashproof = true; e.hp = e.maxHp = Math.round(e.maxHp * this.pick(this.K.tough)); const r = { e, i, dead: false, lit: 0, hp: e.hp, slip: 0 }; this.men.push(r); return r;
+    dress(this.C, e, i, { spoof: 0.22, flareEvery: 0.5, burner: false, shy: () => 2.6 }); e.ashproof = true; e.size = 1.45; e.hp = e.maxHp = Math.round(e.maxHp * this.pick(this.K.tough)); const r = { e, i, dead: false, lit: 0, hp: e.hp, slip: 0 }; this.men.push(r); return r;
   }
   // hit: he's off into the thick of it, flat out and across, and for some seconds nobody has him; then he comes back from somewhere else
   _slips(r) {
     const e = r.e, P = this.C.player; r.slip = this.pick(this.K.slip) * (0.8 + 0.4 * Math.random()); r.lit = Math.min(r.lit, 1.2); const s = Math.random() < 0.5 ? -1 : 1, x = e.pos.x - P.pos.x, z = e.pos.z - P.pos.z, l = Math.hypot(x, z) || 1; r.wx = x / l * 0.4 - z / l * s; r.wz = z / l * 0.4 + x / l * s; r.wy = rnd(350); r.k0 ??= e.k; e.k = { ...r.k0, own: this.gone0 ??= (C, q, dt) => this._slip(q, dt) }; if ((this.slips = (this.slips ?? 0) + 1) <= 2) this.tell.toast('He\'s off into the ash', 'info');
   }
   _slip(e, dt) {
-    const r = this.men.find(x => x.e === e), C = this.C; if (!r) return; e.dist = e.pos.distanceTo(C.player.pos); r.slip -= dt; _w.set(e.pos.x + r.wx * 1500, clamp(C.player.pos.y + 150 + r.wy, this.land(e.pos.x, e.pos.z) + 450, 3000), e.pos.z + r.wz * 1500); C._fly(e, _w, e.turn * 1.3, r.slip > 3 ? 400 : 260, dt); C._wear(e); if (r.slip <= 0 || e.dist > 4600) { r.slip = 0; e.k = r.k0; r.k0 = null; e.state = 'attack'; }
+    const r = this.men.find(x => x.e === e), C = this.C; if (!r) return; e.dist = e.pos.distanceTo(C.player.pos); r.slip -= dt; _w.set(e.pos.x + r.wx * 1500, clamp(C.player.pos.y + 150 + r.wy, this.land(e.pos.x, e.pos.z) + 450, 2600), e.pos.z + r.wz * 1500); C._fly(e, _w, e.turn * 1.3, r.slip > 3 ? 400 : 260, dt); C._wear(e); if (r.slip <= 0 || e.dist > 4600) { r.slip = 0; e.k = r.k0; r.k0 = null; e.state = 'attack'; }
   }
   // ---- the lightning
   _flash(why) {
@@ -78,6 +78,10 @@ export class DryLightning extends Holm {
     let top = null, h = P.dead ? -1e9 : P.pos.y, mine = !P.dead; for (const r of all) if (r.e.pos.y > h) { h = r.e.pos.y; top = r; mine = false; } const second = Math.max(...all.filter(r => r !== top).map(r => r.e.pos.y), mine || P.dead ? -1e9 : P.pos.y), clear = h - second > 45, takes = this.phase === 1 && clear && this.pt > 6 && (why !== 'called' || !mine);
     let a, b; const from = (p, up) => ({ x: p.x + rnd(500), y: p.y + up, z: p.z + rnd(500) });
     if (takes) { const p = mine ? P.pos : top.e.pos; b = { x: p.x, y: p.y, z: p.z }; a = from(p, 1500); }
+    else if (why !== 'called' || !this.shotAt) {          // (behind somebody, as he sees him, and to one side: then that one stands black before the light. Now near, now far, now short, now down to the ground)
+      const L = all.map(r => { const v = _u.subVectors(r.e.pos, P.pos), l = v.length() || 1; return [v.dot(P.fwd) / l - l / 9000, r, l]; }).sort((x, y) => y[0] - x[0])[0], e = L?.[1].e, on1 = e ? _u.subVectors(e.pos, P.pos).setY(0).normalize() : _u.set(P.fwd.x, 0, P.fwd.z).normalize(), more = 1300 + 2600 * Math.random(), o = e ? e.pos : P.pos, s1 = (Math.random() < 0.5 ? -1 : 1) * (350 + 900 * Math.random()), x = o.x + on1.x * more - on1.z * s1, z = o.z + on1.z * more + on1.x * s1, g = this.land(x, z), short = Math.random() < 0.35;
+      a = { x: x + rnd(500), y: 3050 + 250 * Math.random(), z: z + rnd(500) }; b = short ? { x: x + rnd(1500), y: 2300 + rnd(400), z: z + rnd(1500) } : { x: x + rnd(700), y: g, z: z + rnd(700) };
+    }
     else { const F = P.fwd, q = why === 'called' && this.shotAt ? this.shotAt : { x: P.pos.x + F.x * 2600 + F.z * rnd(1500), y: 0, z: P.pos.z + F.z * 2600 - F.x * rnd(1500) }; const g = this.land(q.x, q.z); a = { x: q.x + rnd(400), y: Math.max(2300, P.pos.y + 900), z: q.z + rnd(400) }; b = why === 'called' && this.shotAt ? { x: q.x, y: q.y, z: q.z } : { x: q.x, y: g, z: q.z }; }
     const s = V.bolt(a, b); if (s) s.slow = 1.9; this.shotAt = null; this.tell.boom?.(_w.set(b.x, b.y, b.z).clone(), 0.9, 'dryBolt');
     for (const r of all) this.ghosts.push({ r, x: r.e.pos.x, y: r.e.pos.y, z: r.e.pos.z, fx: r.e.fwd.x, fz: r.e.fwd.z, k: 1, t: this.t });
@@ -112,6 +116,7 @@ export class DryLightning extends Holm {
       for (const m of C.missiles) { if (!m.alive || !m.mine) { continue; } if (this.seenShots.has(m)) continue; this.seenShots.add(m); if (m.target || since < Math.max(1.6, 0.35 * this.per)) continue; this.called++; this.wire = { m, t: 0.45 }; } if (this.seenShots.size > 60) this.seenShots.clear();
       if (this.wire && (this.wire.t -= dt) <= 0) { const m = this.wire.m; this.shotAt = m.alive ? { x: m.pos.x, y: m.pos.y, z: m.pos.z } : null; if (m.alive) m.life = Math.min(m.life, 0.2); this.wire = null; if (this.called <= 2) this.tell.toast('It came down your trail', 'good'); this._flash('called'); }
       if (this.nextT <= 0) this._flash('sky');
+      if ((this.sheetT -= dt) <= 0) { this.sheetT = 1.6 + 2.6 * Math.random(); if (since > 1.6 && this.nextT > 1.2) { const A = Math.atan2(P.fwd.z, P.fwd.x) + rnd(1.3), d = 2200 + 3800 * Math.random(); V.sheet?.(P.pos.x + Math.cos(A) * d, 3300 + 500 * Math.random(), P.pos.z + Math.sin(A) * d, 0.30 + 0.35 * Math.random()); } }
     }
     if (n < 2 && this.pt > 20) for (const r of this.men) if (!r.dead && r.e.pos.distanceTo(P.pos) < 620 && r.e.fwd.dot(_u.subVectors(P.pos, r.e.pos).normalize()) > 0.75) { this.once('c68Close', 6, 0, 5); break; }
     if (n === 2) this.after2 ??= (this.once('c68Last', 7, 9, 9), true);
