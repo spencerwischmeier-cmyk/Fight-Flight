@@ -35,10 +35,12 @@ export const COUNTINGHOUSE = {
 };
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), NEWS = ['stands', 'step', 'blow', 'kneels', 'in', 'pin', 'zero', 'sits', 'down'];
+// (the first time it's won: the page everybody signs, and the good night. It lies over the page with the points: src/goodnight.js)
+let first = false; on('mission:end', d => { if (d?.id !== 'the-countinghouse' || !d.won || !first || !globalThis.document) return; first = false; setTimeout(() => { if (!game.missions?.run) import('./goodnight.js').then(m => m.play()).catch(() => {}); }, 4700); });
 let who = null; for (const k of NEWS) on(`count:${k}`, d => who?._news(k, d));          // (one ear for the whole game: whoever flies the eightieth now hears it)
 export class Eighty extends Charterlands {
   constructor(...a) {
-    super(...a); wantBehind('count')?.catch?.(() => {}); const w = this.was; this.K = null; this.omen = null; this.shown = false; this.gone0 = new Set(w?.gone ?? []); this.parts = w?.parts ?? 0; this.pay = w?.pay ?? 0; this.dodged = w?.dodged ?? 0; this.held = w?.held ?? null; this.wearT = 0; this.helpT = 0; this.theirs = new Set(); this.down1 = false; this.pins = 0; this.upT = null; who = this; this._send();
+    super(...a); wantBehind('count')?.catch?.(() => {}); const w = this.was; this.K = null; this.omen = null; this.shown = false; this.gone0 = new Set(w?.gone ?? []); this.parts = w?.parts ?? 0; this.pay = w?.pay ?? 0; this.dodged = w?.dodged ?? 0; this.held = w?.held ?? null; this.wearT = 0; this.helpT = 0; this.theirs = new Set(); this.down1 = false; this.pins = 0; this.upT = null; who = this; first = !game.progress?.record?.missions?.['the-countinghouse']?.cleared; this._send();
   }
   _send() { const Q = behind('count'); if (!Q?.count || this.K) return; this.K = Q.count(this.C); }
   _news(k, d) { if (this.phase < 0) return; if (k === 'down') this.down1 = true; else if (k === 'stands') this.upT = 0; else if (k === 'pin') this.pins++; else if (k === 'zero' && d?.k === 0) this._gold(); else if (k === 'kneels') this._ready(); }
