@@ -101,7 +101,7 @@ export class SpeedLimit extends Halcyon {
   // what is said along the way
   _news(name, v) {
     const two = this.gi > R.gates.length; const speeding = v > 60; if (speeding && this.gi % 2 === 0) this.tickets++;
-    if (!two) { if (name === 'Start') return; if (this.gi === 2) this.once('t75Corner', 7, 0, 8); if (name === 'Cross Street') this.once('t75Bridge', 6, 0, 8); if (name === 'First Bridge') this.once('t75Ticket1', 5, 1.5, 7); if (name === 'The Long One') this.once('t75Ticket2', 5, 1, 7); if (name === 'Back under') this.once('w75Close', 4, 0, 7); }
+    if (!two) { if (name === 'Start') return; if (this.gi === 2 && this.talkT < 2.5) this.once('t75Corner', 7, 0, 5); if (name === 'Cross Street') this.once('t75Bridge', 6, 0, 8); if (name === 'First Bridge') this.once('t75Ticket1', 5, 1.5, 7); if (name === 'The Long One') this.once('t75Ticket2', 5, 1, 7); if (name === 'Back under') this.once('w75Close', 4, 0, 7); }
     else { if (name === 'Cross Street') this.once('t75Half', 8, 0, 7); if (name === 'First Bridge') this.once('t75Ticket3', 5, 1.5, 7); if (name === 'Round the tower') this.once('t75Ticket4', 5, 0, 7); if (name === 'The Wheel') this.once('j75Last', 7, 0, 6); }
   }
   // the drawbridge: up for lap one, on its way down for lap two
