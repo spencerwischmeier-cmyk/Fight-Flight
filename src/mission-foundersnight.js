@@ -55,9 +55,9 @@ export class Founders extends Halcyon {
   }
   _lamps() { this.F.litBarges = this.barges.map(b => b.lit); }
   begin(n) {
-    for (const r of this.men) if (r.e.alive && !r.dead) this.C.remove?.(r.e); this.men.length = 0; this.over = 0; this.idle = 0; this.beat = n === 2 ? 3 : 4; this.sent = 0; this.wave = 0; this.waveT = n === 1 ? 1 : 0; this.dive1 = n === 0 ? 26 : 9;
-    if (n === 0) { this.after3(2.5, () => { for (let i = 0; i < 3; i++) this._send(i); }); this.after3(6, () => this.once('t73Hello', 7, 0, 8)); this.after3(13, () => { this.once('a73Big', 7, 0, 8); this.tell.toast('The big ones show you everybody', 'info'); }); this.after3(27, () => this.once('t73Beat', 6, 0, 9)); }
-    if (n === 1) { this.after3(7, () => this.once('t73Him', 6, 0, 8)); this.after3(40, () => this.once('w73Hotdog', 5, 0, 8)); }
+    for (const r of this.men) if (r.e.alive && !r.dead) this.C.remove?.(r.e); this.men.length = 0; this.over = 0; this.idle = 0; this.beat = n === 2 ? 3 : 4; this.sent = 0; this.wave = 0; this.waveT = n === 1 ? 1 : 0; this.dive1 = n === 0 ? 26 : 15;
+    if (n === 0) { this.after3(2.5, () => { for (let i = 0; i < 3; i++) this._send(i); }); this.after3(5.2, () => this.once('t73Hello', 7, 0, 6)); this.after3(10.5, () => { this.once('a73Big', 7, 0, 6); this.tell.toast('The big ones show you everybody', 'info'); }); this.after3(24, () => this.once('t73Beat', 6, 0, 7)); }
+    if (n === 1) { this.after3(6.5, () => this.once('t73Him', 6, 0, 6)); this.after3(40, () => this.once('w73Hotdog', 5, 0, 8)); }
     if (n === 2) { this._finale(); this.after3(8, () => this.once('v73Bomber', 8, 0, 8)); this.after3(15.5, () => this.once('a73Foil', 8, 0, 8)); this.after3(5, () => this._owl()); this.after3(33, () => this.once('b73Offer', 6, 0, 8)); this.after3(9, () => { this._send(6, true); this._send(7, true); }); }
   }
   // one more of them, out of the dark over the water: a drone, or (`flown`) a jet as black as they are
@@ -80,12 +80,12 @@ export class Founders extends Halcyon {
   // where the next great one goes: behind whoever he looks at, as he'll see him when it opens
   _great() {
     const F = this.F, P = this.C.player, climb = 1.9, L = this.men.filter(r => !r.dead && r.e.alive && r.state !== 'dive').map(r => { const v = _u.subVectors(r.e.pos, P.pos), l = v.length() || 1; return [v.dot(P.fwd) / l - l / 7000 + (r.big ? 1 : 0), r]; }).sort((a, b) => b[0] - a[0])[0]?.[1], q = _v;
-    if (L) { q.copy(L.e.pos).addScaledVector(L.e.vel, climb + 0.4); _u.set(q.x - P.pos.x - P.vel.x * climb, 0, q.z - P.pos.z - P.vel.z * climb).normalize(); q.addScaledVector(_u, 330); q.y += 30; } else { const c = one(this.barges); this.world(c.x, c.z, 430, q); }
+    if (L) { q.copy(L.e.pos).addScaledVector(L.e.vel, climb + 0.4); _u.set(q.x - P.pos.x - P.vel.x * climb, 0, q.z - P.pos.z - P.vel.z * climb).normalize(); q.addScaledVector(_u, 380); q.y += 30; } else { const c = one(this.barges); this.world(c.x, c.z, 430, q); }
     const m = this.map(q), from = this.barges.filter(b => b.lit).sort((a, b) => Math.hypot(a.x - m.x, a.z - m.z) - Math.hypot(b.x - m.x, b.z - m.z))[0]; if (!from) return; const [c1, c2] = PAIRS[this.count++ % PAIRS.length], w = this.world(from.x, from.z, 0, _w);
-    F.shell({ x: w.x, z: w.z, y: 5, dx: clamp(q.x - w.x, -1500, 1500), dz: clamp(q.z - w.z, -1500, 1500), high: clamp(q.y, 260, 900), climb, kind: this.phase === 2 && this.count % 3 === 0 ? 'willow' : this.count % 4 === 3 ? 'peony' : 'chrys', c1, c2, r: 400, great: true, tag: 'beat' });
+    F.shell({ x: w.x, z: w.z, y: 5, dx: clamp(q.x - w.x, -1500, 1500), dz: clamp(q.z - w.z, -1500, 1500), high: clamp(q.y, 260, 900), climb, kind: this.phase === 2 && this.count % 3 === 0 ? 'willow' : this.count % 4 === 3 ? 'peony' : 'chrys', c1, c2, r: 470, great: true, tag: 'beat' });
   }
-  _opens(s) { this.flashT = this.t; this.lastAt = s; if (this.phase === 0 && this.men.length) this.once('w73There', 7, 0.5, 5); }
-  _small() { const L = this.barges.filter(b => b.lit); if (!L.length) return; const b = one(L), w = this.world(b.x, b.z, 0, _w), [c1, c2] = one(PAIRS), kind = one(SMALL); this.F.shell({ x: w.x, z: w.z, y: 5, dx: rnd(160), dz: rnd(120), high: 330 + 330 * Math.random(), climb: 1.7, kind, c1, c2, r: kind === 'palm' ? 280 : 190 + 90 * Math.random() }); }
+  _opens(s) { this.flashT = this.t; this.lastAt = s; if (this.phase === 0 && this.men.length && this.pt > 16) this.once('w73There', 7, 0.5, 4); }
+  _small() { const L = this.barges.filter(b => b.lit); if (!L.length) return; const b = one(L), w = this.world(b.x, b.z, 0, _w), [c1, c2] = one(PAIRS), kind = one(SMALL); this.F.shell({ x: w.x, z: w.z, y: 5, dx: rnd(160), dz: rnd(120), high: 330 + 330 * Math.random(), climb: 1.7, kind, c1, c2, r: kind === 'palm' ? 340 : 240 + 110 * Math.random() }); }
   _finale() { this.F.clear(); this.beat = 2.6; }
   // the bomber: black, enormous, and in no hurry; from the sea to the power lines on the waterfront
   _owl() {

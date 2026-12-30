@@ -71,6 +71,15 @@ const FILMS = {
       { secs: 3.4, fov: 50, by: 1, way: [w(-6300, 1240, -2700), w(-6100, 1300, -3200)], see: [w(-3900, 1900, -7600), w(-3800, 2250, -7600)] },
     ];
   },
+  // under the Long One with the towers in gold haze behind it; up Founders' Avenue between the glass, to the Spire; and over the Wheel and the roofs of the old town, downtown before us
+  city() {
+    const w = (x, y, z) => [x + 32768, y, z + 32768];
+    return [
+      { secs: 3.3, fov: 44, way: [w(700, 34, 4950), w(560, 31, 4250)], see: [w(-500, 190, -1500), w(-700, 230, -2200)] },
+      { secs: 3.1, fov: 52, way: [w(-1500, 95, -760), w(-1500, 118, -1420)], see: [w(-1500, 330, -3000), w(-1500, 560, -3000)] },
+      { secs: 3.4, fov: 48, by: 1, way: [w(-5350, 300, 1150), w(-4950, 318, 700)], see: [w(-2100, 330, -2300), w(-1800, 400, -2700)] },
+    ];
+  },
 };
 // For a country nobody has made pictures for: three of its places, each come up to from the side, higher over high ground.
 function plain(S) {

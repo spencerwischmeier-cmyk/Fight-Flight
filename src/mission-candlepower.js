@@ -95,11 +95,13 @@ export class Candlepower extends Halcyon {
   // a round of his at her window: a foe's, that hurts nobody in the air
   _tracer(e) { const T = this.C.tracers; if (!T?.fire) return; _v.copy(e.pos).addScaledVector(e.fwd, 14); const h = this.her.pos, x = h.x - _v.x + rnd(26), y = h.y - _v.y + rnd(18), z = h.z - _v.z + rnd(26), l = Math.hypot(x, y, z) || 1, t = T.fire(_v, _w.set(x / l * 880, y / l * 880, z / l * 880), Math.min(2.2, l / 880)); if (t) { t.foe = true; t.by = null; t.dmg = 0.01; t.dim = false; } }
   _hurts(k, r) {
-    if (this.won) return; const was = this.she; this.she = Math.max(0, this.she - k); this.worst = Math.min(this.worst, this.she); r.shot = true; if (!this.shot1) { this.shot1 = true; this.tell.toast('Tracers at the Spire. Go for them', 'bad'); this.once('t78Shot', 7, 0.5, 6); }
+    if (this.won) return; const was = this.she; this.she = Math.max(0, this.she - k); this.worst = Math.min(this.worst, this.she); this.hurtT = this.t; r.shot = true; if (!this.shot1) { this.shot1 = true; this.tell.toast('Tracers at the Spire. Go for them', 'bad'); this.once('t78Shot', 7, 0.5, 6); }
     if (was > 66 && this.she <= 66) { this.tell.toast('Dispatch: signal at two thirds', 'bad'); this.once('a78Weak', 8, 0, 6); } if (was > 33 && this.she <= 33) { this.tell.toast('Dispatch: signal nearly gone', 'bad'); this.once('t78Low', 9, 0, 6); }
   }
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player, L = this.lamps, S = L.spread; let left = 0;
+    // (nobody at her window for a while: she comes in better again)
+    if (!this.won && this.t - (this.hurtT ?? -9) > 4) this.she = Math.min(100, this.she + 0.35 * dt);
     // the lights go where they were told to
     this.kNow += clamp(this.kTo - this.kNow, -this.kV * dt, this.kV * dt); this.rNow += clamp(this.rTo - this.rNow, -this.rV * dt, this.rV * dt); L.k = this.kNow; S.r = this.rNow; L.update(dt, this._mid());
     for (const r of this.men) { if (r.dead) continue; const e = r.e; if (!e.alive) { r.dead = true; this._got(r, (r.shone ?? 0) > 0.35); continue; } if (r.home) { if (e.dist > 6000) { r.dead = true; C.remove?.(e); } continue; } r.shone = e.shone; left++; if (r.hunts) this._hunter(r); }

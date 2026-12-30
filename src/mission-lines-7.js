@@ -176,7 +176,7 @@ Object.assign(LINES_SEVEN, {
 // ======================================================================== 78: Candlepower (LAMPS)
 Object.assign(LINES_SEVEN, {
   a78Brief1: a('Halcyon\'s dark, Ember One. All of it. Four million people, and not one lamp.', 'quiet'),
-  v78Brief2: v('One voice is still on the air: Dispatch, on a battery, up in the Spire. So that\'s where they\'re going.'),
+  v78Brief2: v('One voice is still on the air: Dispatch, on a battery, up in the Spire. They\'re going there.'),
   a78Brief3: a('You\'ll have no radar, no lock, and no lights. Just the gun and your eyes.'),
   a78Go: a('No radar. No lock. From here on you\'re on your own, Ember One.', 'low'),
   t78Hello: t('Evening, hon. Dispatch. I\'ve got a battery, a thermos, and a really good view of nothing.'),
@@ -192,7 +192,7 @@ Object.assign(LINES_SEVEN, {
   t78Roofs: t('Hear that? That\'s people banging pots, all the way down to the water.'),
   a78Weak: a('Dispatch is breaking up. Keep them off the Spire!', 'sharp'),
   t78Low: t('I\'m losing the... hon, if I drop out, it\'s been a pleasure.', 'breaking up, brave'),
-  b78Offer: b('Friends, this is a one-time offer. Whoever turns their light off tonight has power back tomorrow. Hot showers. Coffee.', 'velvet, patient'),
+  b78Offer: b('Friends, a one-time offer. Turn your light off tonight, have power back tomorrow. Hot showers. Coffee.', 'velvet, patient'),
   w78Going: w('They\'re... they\'re going out.', 'small'),
   t78Figured: t('Yeah. ... I don\'t blame them. It\'s cold out there.', 'very quiet, after a pause'),
   t78Who: t('Wait. ... Who\'s that? Who\'s still up?', 'barely a whisper'),
@@ -258,6 +258,8 @@ Object.assign(LINES_SEVEN, {
 
 // ======================================================================== the page at the end of the act (LAMPS)
 Object.assign(LINES_SEVEN, {
-  a80End1: a('Halcyon\'s lit. All of it. You can see it from here.'),
+  t80End1: t('Morning, hon. Power\'s back, coffee\'s on, and the Loop\'s backed up for miles. It\'s beautiful.', 'worn out, happy'),
+  v80End2: v('There was an address on the wall up there, Ember One. The same one that\'s on every bill I ever read.', 'tired, certain'),
+  a80End3: a('It\'s their front door. Get some sleep. Then we\'re gonna go knock.', 'very quiet'),
 });
-export const CLOSING_SEVEN = ['a80End1'];
+export const CLOSING_SEVEN = ['t80End1', 'v80End2', 'a80End3'];

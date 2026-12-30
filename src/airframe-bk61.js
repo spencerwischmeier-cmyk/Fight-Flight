@@ -4,7 +4,7 @@
 import standIn from './airframe-tb12.js';
 
 export default {
-  id: 'bk61', name: 'BK-61 Bodkin', short: 'Bodkin', kind: 'Dodger', price: Infinity, prize: 'act-7-first', serial: 'BK 61-057',
+  id: 'bk61', name: 'BK-61 Bodkin', short: 'Bodkin', kind: 'Dodger', price: Infinity, prize: 'clear-speed-limit', serial: 'BK 61-057',
   act: 7, place: 'first',
   about: 'It jumps aside, and the missile goes past.',
   won: 'The Bodkin\'s yours. Tight streets, Ember One. It fits.',
