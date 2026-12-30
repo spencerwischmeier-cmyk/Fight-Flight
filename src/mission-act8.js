@@ -16,8 +16,7 @@ const OVERTIME = stub('overtime', 'Overtime', 82, { island: 'Overtime', sky: 'gr
 const Overtime = Stub;
 
 // ---- 73 Junk Mail: LAND
-const JUNKMAIL = stub('junk-mail', 'Junk Mail', 83, { island: 'Upper Debt', place: 'The Columns', sky: 'breezy', hour: 'A windy afternoon', kind: 'low run', blurb: 'One page, four towns, and a lot of wind.' });
-const JunkMail = Stub;
+import { JUNKMAIL, JunkMail } from './mission-junkmail.js';
 
 // ---- 74 Tornado Watch: SKIES
 const TORNADOWATCH = stub('tornado-watch', 'Tornado Watch', 84, { island: 'The Flats', sky: 'greensky', hour: 'Afternoon, green sky', kind: 'dogfight', blurb: 'Twelve of them, one of you, and some weather.' });
