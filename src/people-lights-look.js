@@ -3,7 +3,7 @@
 import { AIMS } from './people-lights.js';
 const PRE = 14;          // (the first instances are no lamps: the glow on each of the six, and spare)
 const VERT = /* glsl */`
-attribute vec4 aSpot; uniform vec4 uAims[${AIMS}]; uniform vec4 uGlow[2]; uniform vec4 uSpread; uniform vec4 uHow; uniform vec2 uMiddle; varying vec3 vQ; varying vec3 vCol;          // uSpread: x, z, r, share; uHow: seconds, metres one point is wide at 1 m, how bright, -
+attribute vec4 aSpot; uniform vec4 uAims[${AIMS}]; uniform vec4 uGlow[2]; uniform vec4 uSpread; uniform vec4 uHow; uniform vec2 uMiddle; varying vec3 vQ; varying vec3 vCol;          // uSpread: x, z, r, share; uHow: seconds, metres one point is wide at 1 m, how bright, how much of it each beam has when there are thousands
 float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 vec3 inLap(vec3 p) { p.xz += uMiddle; p.xz = cameraPosition.xz + mod(p.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0; return p; }
 void main() {
@@ -20,7 +20,7 @@ void main() {
   vec3 a = inLap(aSpot.xyz), b = a + dir * reach; vec3 mid = mix(a, b, position.y), v = cameraPosition - mid; float dist = length(v); vec3 side = normalize(cross(dir, v) + 1e-5); float wide = 0.35 + (0.0060 + 0.0055 * h1(n + 1.0)) * reach * position.y, px = uHow.y * dist, w = max(wide, 0.75 * px);
   gl_Position = projectionMatrix * viewMatrix * vec4(mid + side * position.x * w, 1.0); vec3 tone = h1(n + 4.0) < 0.62 ? vec3(0.86, 0.94, 1.0) : h1(n + 6.0) < 0.6 ? vec3(1.0, 0.88, 0.66) : vec3(1.0, 0.97, 0.90);
   // (a beam seen along itself is brighter than one seen from the side: there is more lit air in the way)
-  float along = abs(dot(dir, v / max(dist, 1.0))); vQ = vec3(position.x, position.y, 0.0); vCol = tone * on * uHow.z * smoothstep(25.0, 260.0, dist) * (0.17 + 0.20 * along * along) * min(1.0, wide / w * 1.5) * exp(-dist * 7e-5) * (0.7 + 0.6 * h1(n + 8.0));
+  float along = abs(dot(dir, v / max(dist, 1.0))), eyeD = length(cross(cameraPosition - a, dir)); vQ = vec3(position.x, position.y, 0.0); vCol = tone * on * uHow.z * smoothstep(40.0, 420.0, dist) * mix(0.10, 1.0, smoothstep(15.0, 170.0, eyeD)) * uHow.w * (0.17 + 0.14 * along * along) * min(1.0, wide / w * 1.5) * exp(-dist * 7e-5) * (0.7 + 0.6 * h1(n + 8.0));
 }`;
 const FRAG = /* glsl */`
 varying vec3 vQ; varying vec3 vCol;
@@ -35,7 +35,7 @@ export class PeopleLook {
     this.mesh = new T.Mesh(g, m); this.mesh.name = 'people\'s lights'; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = 7; this.mesh.visible = false; group.add(this.mesh);
   }
   see(camera, tall = 390) {
-    const P = this.P, q = P.spread, on = P.k > 0 && q.r > 0; this.mesh.visible = on; if (!on) return; const U = this.u; this.g.instanceCount = PRE + Math.min(P.n, Math.ceil(P.k * P.n)); U.uSpread.value.set(q.x, q.z, q.r, P.k); U.uHow.value.set(P.t, 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(300, tall), P.bright, 0);
+    const P = this.P, q = P.spread, on = P.k > 0 && q.r > 0; this.mesh.visible = on; if (!on) return; const U = this.u; this.g.instanceCount = PRE + Math.min(P.n, Math.ceil(P.k * P.n)); U.uSpread.value.set(q.x, q.z, q.r, P.k); U.uHow.value.set(P.t, 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(300, tall), P.bright, 1 / (1 + 0.55 * P.k));
     P.aims.forEach((a, i) => { U.uAims.value[i].set(a.x, a.y, a.z, a.on); U.uGlow.value[i >> 2].setComponent(i & 3, a.on * a.k); });
   }
 }

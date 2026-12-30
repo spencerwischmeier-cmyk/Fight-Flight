@@ -80,12 +80,12 @@ export class Founders extends Halcyon {
   // where the next great one goes: behind whoever he looks at, as he'll see him when it opens
   _great() {
     const F = this.F, P = this.C.player, climb = 1.9, L = this.men.filter(r => !r.dead && r.e.alive && r.state !== 'dive').map(r => { const v = _u.subVectors(r.e.pos, P.pos), l = v.length() || 1; return [v.dot(P.fwd) / l - l / 7000 + (r.big ? 1 : 0), r]; }).sort((a, b) => b[0] - a[0])[0]?.[1], q = _v;
-    if (L) { q.copy(L.e.pos).addScaledVector(L.e.vel, climb + 0.4); _u.set(q.x - P.pos.x - P.vel.x * climb, 0, q.z - P.pos.z - P.vel.z * climb).normalize(); q.addScaledVector(_u, 260); q.y += 30; } else { const c = one(this.barges); this.world(c.x, c.z, 430, q); }
+    if (L) { q.copy(L.e.pos).addScaledVector(L.e.vel, climb + 0.4); _u.set(q.x - P.pos.x - P.vel.x * climb, 0, q.z - P.pos.z - P.vel.z * climb).normalize(); q.addScaledVector(_u, 330); q.y += 30; } else { const c = one(this.barges); this.world(c.x, c.z, 430, q); }
     const m = this.map(q), from = this.barges.filter(b => b.lit).sort((a, b) => Math.hypot(a.x - m.x, a.z - m.z) - Math.hypot(b.x - m.x, b.z - m.z))[0]; if (!from) return; const [c1, c2] = PAIRS[this.count++ % PAIRS.length], w = this.world(from.x, from.z, 0, _w);
-    F.shell({ x: w.x, z: w.z, y: 5, dx: clamp(q.x - w.x, -1500, 1500), dz: clamp(q.z - w.z, -1500, 1500), high: clamp(q.y, 260, 900), climb, kind: this.phase === 2 && this.count % 3 === 0 ? 'willow' : this.count % 4 === 3 ? 'peony' : 'chrys', c1, c2, r: 300, great: true, tag: 'beat' });
+    F.shell({ x: w.x, z: w.z, y: 5, dx: clamp(q.x - w.x, -1500, 1500), dz: clamp(q.z - w.z, -1500, 1500), high: clamp(q.y, 260, 900), climb, kind: this.phase === 2 && this.count % 3 === 0 ? 'willow' : this.count % 4 === 3 ? 'peony' : 'chrys', c1, c2, r: 400, great: true, tag: 'beat' });
   }
   _opens(s) { this.flashT = this.t; this.lastAt = s; if (this.phase === 0 && this.men.length) this.once('w73There', 7, 0.5, 5); }
-  _small() { const L = this.barges.filter(b => b.lit); if (!L.length) return; const b = one(L), w = this.world(b.x, b.z, 0, _w), [c1, c2] = one(PAIRS), kind = one(SMALL); this.F.shell({ x: w.x, z: w.z, y: 5, dx: rnd(160), dz: rnd(120), high: 280 + 240 * Math.random(), kind, c1, c2, r: kind === 'palm' ? 210 : 130 + 70 * Math.random() }); }
+  _small() { const L = this.barges.filter(b => b.lit); if (!L.length) return; const b = one(L), w = this.world(b.x, b.z, 0, _w), [c1, c2] = one(PAIRS), kind = one(SMALL); this.F.shell({ x: w.x, z: w.z, y: 5, dx: rnd(160), dz: rnd(120), high: 330 + 330 * Math.random(), climb: 1.7, kind, c1, c2, r: kind === 'palm' ? 280 : 190 + 90 * Math.random() }); }
   _finale() { this.F.clear(); this.beat = 2.6; }
   // the bomber: black, enormous, and in no hurry; from the sea to the power lines on the waterfront
   _owl() {
@@ -95,7 +95,7 @@ export class Founders extends Halcyon {
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player, F = this.F, K = this.K, hold = this.pick(K.hold), since = this.t - this.flashT, all = n === 0 ? 3 : 11; if (this.mineF) F.update(dt); this.idle += dt;
     // the beat, and what plays between two beats
-    if ((this.beat -= dt) <= 0 && !this.won) { this.beat = this.pick(K.every) * (n === 2 ? 0.55 : 1) * (this.idle > 45 ? 0.8 : 1); this._great(); } if ((this.smallT -= dt) <= 0) { this.smallT = n === 2 ? 0.5 + 0.3 * Math.random() : 1.1 + 0.8 * Math.random(); this._small(); }
+    if ((this.beat -= dt) <= 0 && !this.won) { this.beat = this.pick(K.every) * (n === 2 ? 0.55 : 1) * (this.idle > 45 ? 0.8 : 1); this._great(); } if ((this.smallT -= dt) <= 0) { this.smallT = n === 2 ? 0.42 + 0.25 * Math.random() : 0.7 + 0.5 * Math.random(); this._small(); }
     let left = 0; const near = this.pick(K.near) * (this.idle > 45 ? 1.6 : 1);
     for (const r of this.men) {
       if (r.dead) continue; const e = r.e; if (!e.alive) { r.dead = true; e.unseen = false; this._got(r, since < hold + 0.4); continue; } left++; if (e.hp < r.hp - 1) { r.hp = e.hp; r.lit = 2.5; this.idle = Math.min(this.idle, 10); } r.lit -= dt; const d = e.pos.distanceTo(P.pos);
@@ -108,7 +108,7 @@ export class Founders extends Halcyon {
     if (8 - lit >= this.pick(K.loses)) f.failed = 'show';
     if (n === 2) {
       const r = this.big; f.total = 0; if (r && !r.dead) { const m = this.map(r.e.pos), way = m.z + 400; f.far = Math.max(0, way); if (this.pt > 12 && !r.e.unseen) this.once('w73Wing', 8, 0, 6); if (r.e.hp < r.e.maxHp * 0.5) this.once('a73Half', 7, 0, 5); if (way < 2400) this.once('a73Close', 9, 0, 5); if (way < 0) { this.lights.set('stacks', 0, 7, [m.x, -300]); this.lights.set('oldwater', 0, 9, [m.x, -300]); this.tell.boom?.(r.e.pos, 1, 'lightsOut'); f.failed = 'dark'; } }
-      if (this.won) { this.won += dt; if ((this.lastT -= dt) <= 0 && this.won < 7.5) { this.lastT = 0.34; this._last(); } f.complete = this.won > 9.5; }
+      if (this.won) { this.won += dt; if ((this.lastT -= dt) <= 0 && this.won < 7.5) { this.lastT = 0.26; this._last(); } f.complete = this.won > 9.5; }
     }
   }
   _to(b, r) { const q = this.world(b.x, b.z, 0, _u); return this.far(q, r.e.pos); }
@@ -118,7 +118,7 @@ export class Founders extends Halcyon {
     if (r.big) { this.won = 0.01; this.lastT = 0.4; this.lightBomber = light; for (const q of this.men) if (!q.dead && q !== r) { q.dead = true; if (q.e.alive) this.home(q.e, 9000, 9000); } this.tell.boom?.(P, 1, 'finale'); this.after3(1.0, () => this._watch()); this.once('t73Down', 9, 3.4, 9); }
   }
   // the end of it, as the people on the waterfront see it
-  _last() { const L = this.barges.filter(b => b.lit), b = one(L); if (!b) return; const w = this.world(b.x, b.z, 0, _w), [c1, c2] = one(PAIRS), big = Math.random() < 0.5; this.F.shell({ x: w.x, z: w.z, y: 5, dx: rnd(260), dz: rnd(160), high: 360 + 330 * Math.random(), climb: 1.2, kind: big ? one(['willow', 'chrys', 'palm']) : one(['mine', 'crackle', 'peony', 'strobe']), c1: big ? GOLD : c1, c2, r: big ? 270 : 170, great: big }); }
+  _last() { const L = this.barges.filter(b => b.lit), b = one(L); if (!b) return; const w = this.world(b.x, b.z, 0, _w), [c1, c2] = one(PAIRS), big = Math.random() < 0.5; this.F.shell({ x: w.x, z: w.z, y: 5, dx: rnd(260), dz: rnd(160), high: 360 + 330 * Math.random(), climb: 1.2, kind: big ? one(['willow', 'chrys', 'palm']) : one(['mine', 'crackle', 'peony', 'strobe']), c1: big ? GOLD : c1, c2, r: big ? 380 : 230, great: big }); }
   _watch() { const g = this.tell.boss?.(); if (!g?.glimpse || this.C.player.dead) return; const eye = this.world(-1150, -260, 58).clone(), to = this.world(-700, 2000, 470).clone(); g.glimpse({ s: 5.6, eye, at: to, fov: 62 }); }
   points(put, n) {
     for (const r of this.men) if (!r.dead && r.state === 'dive' && r.barge) { const q = this.world(r.barge.x, r.barge.z, 40, _v); put(q.x, q.y, q.z, 'Barge'); }

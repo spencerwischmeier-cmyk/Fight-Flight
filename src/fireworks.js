@@ -12,7 +12,7 @@
 export const KINDS = { chrys: 0, willow: 1, ring: 2, strobe: 3, peony: 4, palm: 5, crackle: 6, mine: 7 };
 const LIFE = { chrys: 3.0, willow: 6.4, ring: 2.6, strobe: 4.6, peony: 2.3, palm: 3.8, crackle: 3.6, mine: 2.2 }, DRAG = { chrys: 1.5, willow: 1.15, ring: 1.5, strobe: 1.5, peony: 1.7, palm: 1.0, crackle: 1.6, mine: 0.7 };
 export const RED = [1.0, 0.13, 0.07], GOLD = [1.0, 0.58, 0.20], GREEN = [0.18, 1.0, 0.28], BLUE = [0.22, 0.42, 1.0], VIOLET = [0.70, 0.22, 1.0], WHITE = [1.0, 0.93, 0.82], ROSE = [1.0, 0.28, 0.46], AMBER = [1.0, 0.40, 0.08], CYAN = [0.20, 0.85, 1.0];
-export const SLOTS = 14;
+export const SLOTS = 18;
 /** the eight barges of Founders' Night in the bay, west to east: [x, z] in metres from the country's middle */
 export const BARGES = [[-3600, 1500], [-2700, 1900], [-1800, 2150], [-900, 2280], [0, 2280], [900, 2150], [1800, 1900], [2700, 1500]];
 const dist = (a, b, c) => Math.sqrt(a * a + b * b + c * c), near = d => d - 65536 * Math.round(d / 65536);

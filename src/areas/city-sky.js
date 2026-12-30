@@ -33,7 +33,7 @@ export const SKY = {
   noon: { el: 52, az: 200, E0: 16.5, mie: 0.45, ms: 1.4, dust: 0, sat: 1.06, tint: [0.90, 0.96, 1.03], sunTint: [1.03, 1, 0.95], air: 0.75, landSun: 1.0, landAmb: 1.35, env: 2.2, caps: NONE, under: [0, 0, 0],
     water: [0.004, 0.034, 0.056], glint: 0.45, sea: [0.7, 0], trails: 0.9, ice: 0.1, veil: [0.60, 0.86, 0.50, 0.92], veilK: 0.24, veilTint: [1, 1, 1], cloudSun: 0.88, cloudAmb: 0.86, lamps: 0, cloud: { ...HEAPS, thick: [0.03, 0.18], bare: 0.05 } },
   // 63: a warm night with the last blue still along the horizon over the sea; no cloud to speak of: the sky is for the rockets. Warm haze over the roofs
-  festival: { el: 24, az: 238, E0: 1.55, mie: 1.1, ms: 1.6, dust: 0, sat: 0.62, tint: [1.14, 1.26, 1.72], sunTint: [0.60, 0.62, 0.72], disc: 0, stars: 0.7, air: 1.15, landSun: 1.4, landAmb: 20, env: 4.6, caps: NONE, under: [0, 0, 0],
+  festival: { el: 24, az: 238, E0: 1.55, mie: 1.1, ms: 1.6, dust: 0, sat: 0.62, tint: [1.14, 1.26, 1.72], sunTint: [0.60, 0.62, 0.72], disc: 0, stars: 0.3, air: 1.15, landSun: 1.4, landAmb: 20, env: 4.6, caps: NONE, under: [0, 0, 0],
     water: [0.010, 0.016, 0.026], glint: 0.5, sea: [0.3, 0], trails: 0.3, ice: 0, veil: [0.56, 0.80, 0.44, 0.88], veilK: 0.08, veilTint: [1.05, 0.95, 0.98], cloudSun: 1.1, cloudAmb: 1.4, lamps: 1,
     gap: { dark: 0.95, light: 1.5, over: 0.92, haze: 0.62, top: 9, torn: 0.15, wide: [70, 200], pale: [0.95, 0.90, 1.05], deep: [1.03, 1.0, 1.0] },
     cloud: { kind: 'few', lift: 900, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.78, to: 1.02, family: 0.3, open: [MID - 1000, MID + 500, 16000] } },
