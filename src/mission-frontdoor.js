@@ -31,7 +31,7 @@ export const FRONTDOOR = {
   ],
   plan: () => ({ centre: M([-12900, -1900]), span: 16500, aims: ['1.0', '1.1', '1.2', '2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: M([-9500, -2000]), r: 1500, name: 'The First Fence' }, look: { at: M([-11500, -2500]), d: 1.15, yaw: -24, pitch: 26 } }],
-    [{ t: 0, ...me([M([-19300, -7750]), M([-16500, -7000]), M(BEND)], 700), look: { at: M([-14500, -5200]), d: 0.8, yaw: -30, pitch: 34 } }, { t: 0.35, ...me([M(BEND), M([-12500, -1800]), M([COMMON.x, COMMON.z])], 900) }, { t: 0.72, ...me([M([COMMON.x, COMMON.z]), M(EXIT)], 120) }],
+    [{ t: 0, ...me([M([-18700, -7350]), M([-16500, -7000]), M(BEND)], 700), look: { at: M([-14500, -5200]), d: 0.8, yaw: -30, pitch: 34 } }, { t: 0.35, ...me([M(BEND), M([-12500, -1800]), M([COMMON.x, COMMON.z])], 900) }, { t: 0.72, ...me([M([COMMON.x, COMMON.z]), M(EXIT)], 120) }],
     [...EYES.flatMap(i => FENCES[i].finders).map((p, i) => ({ t: 0.06 + 0.1 * i, side: 'foe', ring: { at: M(p), r: 260, name: i === 0 ? 'Rangefinders' : '' } })), { t: 0.6, ...me([M(EXIT), M([-9100, 200]), M([-9550, -2700])], 160), look: { at: M([-9400, 300]), d: 0.7, yaw: 18, pitch: 38 } }, { t: 0.8, ...foe('fighter', 2, 'Two of theirs', M([-6000, -1500]), M([-8800, 300]), 1200) }],
   ] }),
 };

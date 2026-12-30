@@ -36,7 +36,7 @@ export const JUNKMAIL = {
     { goal: 'Listen to that', plan: false, objective: { type: 'job' }, at: LEG(4, 4600, 9600, 700), rest: 1.5, mood: 'low' },
   ],
   plan: () => ({ centre: M([-1600, 7000]), span: 16500, aims: ['1.0', '2.2', '2.0', '2.1'], lines: [
-    [{ t: 0, ...me([M([-10900, 5400]), M([-6800, 3200]), M([-3200, 6600])], 420), look: { at: M([-5200, 5000]), d: 0.95, yaw: -20, pitch: 30 } }],
+    [{ t: 0, ...me([M([-9400, 4700]), M([-6800, 3200]), M([-3200, 6600])], 420), look: { at: M([-5200, 5000]), d: 0.95, yaw: -20, pitch: 30 } }],
     [...TOWNS.slice(0, 4).map((t, i) => ({ t: 0.05 + 0.16 * i, side: 'goal', ring: { at: M([t.x, t.z]), r: t.r + 120, name: t.name } })), { t: 0.6, ...me([M([-6800, 3200]), M([-3200, 6600]), M([-600, 9800]), M([4200, 10800])], 420), look: { at: M([-1500, 7600]), d: 0.9, yaw: 14, pitch: 36 } }],
     [{ t: 0.05, ...me([M([-3200, 6600]), M([-600, 9800])], 420) }, { t: 0.3, side: 'foe', ring: { at: M(APRON), r: 620, name: 'Parade Field' } }, { t: 0.45, ...foe('fighter', 2, 'After the cans', M([3800, 6400]), M([-1800, 8200]), 1300), look: { at: M([600, 8200]), d: 0.85, yaw: 22, pitch: 32 } }, { t: 0.75, ...me([M([4200, 10800]), M(APRON)], 200) }],
   ] }),
