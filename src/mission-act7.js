@@ -9,8 +9,7 @@ import { LINES_SEVEN, CLOSING_SEVEN } from './mission-lines-7.js';
 import { stub, Stub } from './mission-stub-7.js';
 
 // ---- 61 Rush Hour: LAND
-const RUSHHOUR = stub('rush-hour', 'Rush Hour', 71, { island: 'The Rond', place: 'Downtown', sky: 'rushhour', hour: 'Morning', kind: 'low run', blurb: 'Dispatch talks you through downtown like a cab driver.' });
-const RushHour = Stub;
+import { RUSHHOUR, RushHour } from './mission-rushhour.js';
 
 // ---- 62 Window Cleaners: TOWERS
 import { CLEANERS, Cleaners } from './mission-windowcleaners.js';
