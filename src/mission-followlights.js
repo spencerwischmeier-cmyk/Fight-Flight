@@ -208,7 +208,13 @@ export class FollowLights extends Holm {
     if (!B?.glimpse) return; this.eye9 = new THREE.Vector3(); this.eyeAt = new THREE.Vector3(); this._eye(); if (B.glimpse({ s: 5, eye: this.eye9, at: this.eyeAt, fov: 40 })) this.film = B;
   }
   _eye() { const P = this.C.player, l = Math.hypot(P.fwd.x, P.fwd.z) || 1, x = P.fwd.x / l, z = P.fwd.z / l; this.eye9.set(P.pos.x + x * 46 - z * 13, P.pos.y - 5, P.pos.z + z * 46 + x * 13); this.eyeAt.set(P.pos.x - x * 120 + z * 10, P.pos.y + 13, P.pos.z - z * 120 - x * 10); if (this.film?.film?.eye) this.film.film.eye.copy(this.eye9); }
-  update(dt, run) { super.update(dt, run); if (this.film) { this._eye(); if (!this.film.film) this.film = null; } }
+  // the beams: two before him, one before each of theirs (only where there is a picture: src/follow-lamps.js)
+  _beams() {
+    if (typeof globalThis.innerWidth !== 'number') return; if (this.beams === undefined) { this.beams = null; import('./follow-lamps.js').then(m => { if (!this.over9) this.beams = m.headLamps(this.C.jet, 5); }, e => console.warn('No beams:', e.message)); } const L = this.beams; if (!L) return;
+    const P = this.C.player, k = this.lit ? Math.max(0, 1 - this.lit.t / 1.5) : 1; L.start(); if (!P.dead) for (const s of [-1, 1]) L.put(P.pos, P.fwd, 3, s * 2.4, -0.4, 430, 46); for (const b of this.boats) if (b && b.lamp && b.f && b.state !== 'down') L.put(b.f.pos, b.f.fwd, 13, 0, -0.5, 240, 26, 0.08); L.end(this.beamK * k);
+  }
+  get beamK() { return 3.2; }
+  update(dt, run) { super.update(dt, run); this._beams(); if (this.film) { this._eye(); if (!this.film.film) this.film = null; } }
 
   points(put, n) {
     const P = this.C.player, b = this.lead;
@@ -229,6 +235,6 @@ export class FollowLights extends Holm {
   rows() { const on = this.boats.filter(b => b && b.state !== 'down').length; return [...(this.lit ? [['Flying boats out', `${on} of 3`, on * 1500]] : []), ...(!this.lit ? [] : this.times ? [['Lost sight of you', String(this.times), -Math.min(5, this.times) * 120]] : [['Never lost sight of you', '', 900]]), ...(this.took ? [['Found Drover Three', '', 600]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), gone: [...this.gone], times: this.times, next: this.next, took: this.took, at: Math.min(5, this.phase + 1) }; }
   tellTest() { return `next ${this.next} c ${Math.round(this.at1?.[0] ?? 0)} w ${Math.round(this.at1?.[1] ?? 0)} held ${this.held.toFixed(1)}${this.blind ? ' BLIND' : ''} ${this.boats.map(b => (b ? `${b.state}${Math.round(b.f.hp)}/${Math.round(b.f.dist)}${b.ash > 0 ? 'ash' + b.ash.toFixed(1) : ''}` : '-')).join(' ')}`; }
-  release() { super.release(); this._lanterns(false); this.S.ashWalls?.clear?.(); this.S.ashes?.ask?.(false); this.banks.length = 0; for (const b of this.boats) if (b?.f) { const f = b.f; f.pilot = null; f.duck = null; f.lost = false; f.k = b.was.k; f.name = b.was.name; f.tag = f.tagHit = null; } this.boats.length = 0; }
+  release() { super.release(); this.over9 = true; this.beams?.gone(); this.beams = null; this._lanterns(false); this.S.ashWalls?.clear?.(); this.S.ashes?.ask?.(false); this.banks.length = 0; for (const b of this.boats) if (b?.f) { const f = b.f; f.pilot = null; f.duck = null; f.lost = false; f.k = b.was.k; f.name = b.was.name; f.tag = f.tagHit = null; } this.boats.length = 0; }
 }
 const _q = {};

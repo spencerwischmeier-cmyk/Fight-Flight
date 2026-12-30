@@ -8,7 +8,7 @@ import { SEAM } from './areas/fire-lines.js';
 import { dress } from './clinker.js';
 
 const S = at('The Seam'), LEN = [0]; for (let i = 1; i < SEAM.length; i++) LEN.push(LEN[i - 1] + Math.hypot(SEAM[i][0] - SEAM[i - 1][0], SEAM[i][1] - SEAM[i - 1][1])); const LONG = LEN.at(-1);
-export const HIGH = 370, HALF = 100, THICK = 42;          // (metres of fire over the floor of the crack; half the width of a gap; half the thickness of the wall)
+export const HIGH = 400, HALF = 100, THICK = 42;          // (metres of fire over the floor of the crack; half the width of a gap; half the thickness of the wall)
 const FLOOR = 12, WARN = { easy: 3.4, normal: 3, hard: 2.6 }, STAY = { easy: 9.5, normal: 7.8, hard: 6.4 }, SHUT = 1.7;
 // a place on the crack, so many metres along; and what of a place in the air: how far along, how far off (over 0: on the side of the sea)
 export const seamAt = (s, out = {}) => { let i = 1; while (i < LEN.length - 1 && LEN[i] < s) i++; const a = SEAM[i - 1], b = SEAM[i], l = LEN[i] - LEN[i - 1], t = (s - LEN[i - 1]) / l; out.x = a[0] + (b[0] - a[0]) * t; out.z = a[1] + (b[1] - a[1]) * t; out.nx = -(b[1] - a[1]) / l; out.nz = (b[0] - a[0]) / l; return out; };
@@ -108,7 +108,7 @@ export class Curtain extends Holm {
   _count(name) { const G = this.groups[name] ?? []; let n = 0; for (const r of G) if (r.kind === 'missile') { if (!r.dead && !r.e.alive) { r.dead = true; this.felled3++; } if (!r.dead) n++; } return n; }
   // what they fire at the beach, over the wall: a salvo now and then, a trail of light going up and over
   _salvos(dt, name) {
-    if ((this.salT = (this.salT ?? 3) - dt) <= 0) { this.salT = 5 + 3 * Math.random(); const r = (this.groups[name] ?? []).filter(r => r.kind === 'missile' && r.e.alive)[Math.random() < 0.5 ? 0 : 1]; if (r) { this.tell.boom?.(r.e.pos, 0.5, 'gunFar'); for (let i = 0; i < 3; i++) this.rockets.push({ p: new THREE.Vector3(r.e.pos.x + rnd(6), r.e.pos.y + 8, r.e.pos.z + rnd(6)), v: new THREE.Vector3(-0.25 * 230 + rnd(9), 185 + rnd(9), 0.97 * 150 + rnd(9)), t: -0.35 * i, s: 0 }); } }
+    if ((this.salT = (this.salT ?? 3) - dt) <= 0) { this.salT = 5 + 3 * Math.random(); const r = (this.groups[name] ?? []).filter(r => r.kind === 'missile' && r.e.alive)[Math.random() < 0.5 ? 0 : 1]; if (r) { this.tell.boom?.(r.e.pos, 0.5, 'rockets'); for (let i = 0; i < 3; i++) this.rockets.push({ p: new THREE.Vector3(r.e.pos.x + rnd(6), r.e.pos.y + 8, r.e.pos.z + rnd(6)), v: new THREE.Vector3(-0.25 * 230 + rnd(9), 185 + rnd(9), 0.97 * 150 + rnd(9)), t: -0.35 * i, s: 0 }); } }
     for (let i = this.rockets.length - 1; i >= 0; i--) { const q = this.rockets[i]; if ((q.t += dt) < 0) continue; q.v.y -= 22 * dt; q.p.addScaledVector(q.v, dt); if ((q.s -= dt) <= 0) { q.s = 0.055; this.C._spawn?.('fire', q.p, rnd(3), rnd(3), rnd(3), 0.5, 5, 2); if (q.t < 6) this.C._spawn?.('foam', q.p, rnd(2), rnd(2), rnd(2), 2.6, 4, 12); } if (q.t > 13 || q.p.y < 5) this.rockets.splice(i, 1); }
   }
 

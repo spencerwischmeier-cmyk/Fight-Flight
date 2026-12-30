@@ -159,18 +159,20 @@ void main() {
   float r = dot(vAt, vAt); if (r > 1.0) discard; float a = smoothstep(1.0, 0.35, r) * vFade; vec3 c = hotAs(clamp(vHot * (1.1 - 0.5 * r), 0.0, 1.0), uFireK); gl_FragColor = vec4((c * vLeft + uHaze * (1.0 - vLeft)) * a, a * 0.85) * (1.0 - cloudInFront(vDist)); }`;
 // the wall of fire itself, behind its lumps: a net along the line, white at its foot, red and torn at its top
 const WALL_VERT = /* glsl */`
-uniform float uNow, uHazeB; varying vec4 vAt; varying float vDist; varying vec3 vLeft;
+uniform float uNow, uHazeB; varying vec4 vAt; varying float vDist, vLay; varying vec3 vLeft;
 ${AIR_GLSL}${PATH_GLSL}
 void main() {
-  float s = position.x * uWall.z, h = wallAt(s); vec2 d; vec3 p = along1(s, d); float high = uWall.x * h * 1.05; p.y += position.y * high - 4.0; vec2 c = vec2(-d.y, d.x); p.xz += c * (position.z * (10.0 + 16.0 * position.y) + 14.0 * position.y * sin(s * 0.013 + uNow * 0.7));
+  float s = position.x * uWall.z, h = wallAt(s); vec2 d; vec3 p = along1(s, d); float high = uWall.x * h * 1.05; p.y += position.y * high - 4.0; vec2 c = vec2(-d.y, d.x); p.xz += c * (position.z * (26.0 + 14.0 * position.y) + 14.0 * position.y * sin(s * 0.013 + position.z * 1.7 + uNow * 0.7)); vLay = position.z;
   vAt = vec4(s, position.y, h, high); vDist = length(cameraPosition - p); vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), thinAir(vDist, cameraPosition.y)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const WALL_FRAG = /* glsl */`
-uniform sampler2D uBoil; uniform vec3 uHaze; uniform float uFireK, uNow; varying vec4 vAt; varying float vDist; varying vec3 vLeft;
+uniform sampler2D uBoil; uniform vec3 uHaze; uniform float uFireK, uNow; varying vec4 vAt; varying float vDist, vLay; varying vec3 vLeft;
 ${FAR_PARS}${HOT_GLSL}
 void main() {
-  if (vAt.z < 0.03) discard; float y = vAt.y, up = y * vAt.w; vec4 a1 = texture2D(uBoil, vec2(vAt.x / 150.0, up / 620.0 - uNow * 0.16)), b1 = texture2D(uBoil, vec2(vAt.x / 47.0 + 0.4, up / 330.0 - uNow * 0.36)); float n = a1.a * 0.55 + b1.a * 0.45, tall = texture2D(uBoil, vec2(vAt.x / 1700.0 + 0.2, uNow * 0.006)).a, top = (0.30 + 0.85 * n) * (0.62 + 0.75 * tall);
-  float a = smoothstep(top, top - 0.42, y) * smoothstep(0.03, 0.25, vAt.z), foot = 1.0 - smoothstep(0.0, 0.34, y / max(top, 0.05)), k = clamp((1.0 - y / max(top, 0.05)) * 1.05 + ((b1.b - 0.5) * 1.3 + (n - 0.5) * 0.7) * (1.0 - 0.6 * foot) + 0.16 * foot - 0.04, 0.0, 1.0); a *= smoothstep(0.02, 0.42, k); if (a < 0.01) discard;
+  if (vAt.z < 0.03) discard; float up = vAt.y * vAt.w, y = max(vAt.y - 0.28, 0.0) / 0.72, near8 = smoothstep(1500.0, 500.0, vDist);      // (three sheets, one behind the other. The lowest quarter of it stands down in the crack, where nobody sees it: what looks over the edge is still its foot, whole and white; the tongues begin above that)
+  vec4 a1 = texture2D(uBoil, vec2(vAt.x / 230.0 + vLay * 0.37, up / 520.0 - uNow * 0.17)), b1 = texture2D(uBoil, vec2(vAt.x / 88.0 + 0.4 + vLay * 0.61 + (a1.b - 0.5) * 0.30, up / 215.0 - uNow * 0.40)), c1 = near8 > 0.0 ? texture2D(uBoil, vec2(vAt.x / 31.0 + vLay * 0.23 + (b1.b - 0.5) * 0.35, up / 83.0 - uNow * 0.85)) : vec4(0.5);
+  float n = a1.a * 0.50 + b1.a * 0.50, tall = texture2D(uBoil, vec2(vAt.x / 1700.0 + 0.2 + vLay * 0.09, uNow * 0.006)).a, top = (0.42 + 0.80 * n) * (0.74 + 0.70 * tall) * (1.0 - 0.26 * abs(vLay)), q = y / max(top, 0.05), foot = 1.0 - smoothstep(0.05, 0.60, q);
+  float k = clamp((1.0 - q) * 0.92 + ((b1.b - 0.5) * 1.15 + (n - 0.5) * 0.70 + near8 * (c1.b - 0.5) * 0.85) * (1.0 - 0.50 * foot) + 0.08 * foot, 0.0, 1.0), a = smoothstep(top, top - 0.45, y) * smoothstep(0.03, 0.25, vAt.z); a *= mix(smoothstep(0.02, 0.42, k), 1.0, 0.85 * foot); if (a < 0.01) discard;
   vec3 c = hotAs(0.22 + 0.80 * k * k, uFireK) * (0.60 + 0.75 * k); gl_FragColor = vec4((c * vLeft + uHaze * (1.0 - vLeft)) * a, a * 0.90) * (1.0 - cloudInFront(vDist));
 }`;
 
@@ -219,7 +221,7 @@ export class EruptionLook {
     const four = n => Array.from({ length: n }, () => new T.Vector4(0, 0, 0, 0)); Object.assign(base, { uFount: { value: four(FOUNT) }, uHow: { value: four(FOUNT) }, uShare: { value: new T.Vector2(0, 1) }, uPath: { value: four(PATH) }, uGap: { value: Array.from({ length: GAPS }, () => new T.Vector2(0, 0)) }, uWall: { value: new T.Vector4(0, 0, 1, 0) } }); this.u = base;
     const cg = new T.InstancedBufferGeometry(); cg.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); cg.setIndex([0, 1, 2, 0, 2, 3]); const seeds = new Float32Array(CLOTS * 4); let q = 11; for (let i = 0; i < seeds.length; i++) { q = (q * 16807) % 2147483647; seeds[i] = q / 2147483647; } cg.setAttribute('aSeed', new T.InstancedBufferAttribute(seeds, 4)); cg.instanceCount = 0;
     this.clots = add('lava that flies', cg, CLOT_VERT, CLOT_FRAG, 3.6, { side: T.DoubleSide });
-    const wg = new T.BufferGeometry(), WP = [], WX = [], ACROSS = 220, ROWS = 5; for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= ACROSS; i++) WP.push(i / ACROSS, j / ROWS, 0); for (let j = 0; j < ROWS; j++) for (let i = 0; i < ACROSS; i++) { const o1 = j * (ACROSS + 1) + i; WX.push(o1, o1 + 1, o1 + ACROSS + 2, o1, o1 + ACROSS + 2, o1 + ACROSS + 1); }
+    const wg = new T.BufferGeometry(), WP = [], WX = [], ACROSS = 200, ROWS = 2; for (const z of [1, 0, -1]) for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= ACROSS; i++) WP.push(i / ACROSS, j / ROWS, z); for (let z = 0; z < 3; z++) for (let j = 0; j < ROWS; j++) for (let i = 0; i < ACROSS; i++) { const o1 = (z * (ROWS + 1) + j) * (ACROSS + 1) + i; WX.push(o1, o1 + 1, o1 + ACROSS + 2, o1, o1 + ACROSS + 2, o1 + ACROSS + 1); }
     wg.setAttribute('position', new T.BufferAttribute(new Float32Array(WP), 3)); wg.setIndex(WX); this.wall = add('the wall of fire', wg, WALL_VERT, WALL_FRAG, 3.5, { side: T.DoubleSide });
     const sg = new T.BufferGeometry(), SP = [], SX = [], SA = 110, SR = 14; for (let j = 0; j <= SR; j++) for (let i = 0; i <= SA; i++) SP.push(i / SA, j / SR, 0); for (let j = 0; j < SR; j++) for (let i = 0; i < SA; i++) { const o1 = j * (SA + 1) + i; SX.push(o1, o1 + 1, o1 + SA + 2, o1, o1 + SA + 2, o1 + SA + 1); }
     sg.setAttribute('position', new T.BufferAttribute(new Float32Array(SP), 3)); sg.setIndex(SX); this.bank = add('smoke over the wall of fire', sg, BANK_VERT, BANK_FRAG, 3.45, { side: T.DoubleSide });
