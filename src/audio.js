@@ -919,7 +919,7 @@ export class Sound {
     if (!best) return;
     if (this.filled > roomFor(best.key) + 0.05) { ch.queue.splice(ch.queue.indexOf(best), 1); return; }      // (somebody has talked since it was asked for)
     if (ch === this.radio && best.pri < 8 && ALARMS.has(this.cockpit.cur?.key)) return;          // (nobody begins to talk over the cockpit's own warning: he waits the second it takes)
-    if (ch.cur) { if (best.pri >= ch.cur.pri + 3 && (best.story || !ch.cur.story)) { if (ch.cur.end - now < ALMOST && ch.cur.src) return; this._cut(ch); } else return; }
+    if (ch.cur) { if (best.pri >= ch.cur.pri + 3 && (!ch.cur.story || (best.story && !best.patient))) { if (ch.cur.end - now < ALMOST && ch.cur.src) return; this._cut(ch); } else return; }      // (of the story only a line that can't wait, a warning, talks over another of the story: one with time to spare has the next turn)
     else if (now < ch.free) return;
     ch.queue.splice(ch.queue.indexOf(best), 1);
     this._speak(ch, best);
