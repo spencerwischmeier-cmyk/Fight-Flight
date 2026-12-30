@@ -7,7 +7,7 @@
 import { AIR_GLSL } from './air.js';
 import { FAR_PARS, lights } from './effects.js';
 import { wantBoil } from './boil-picture.js';
-import { BOMBS, G, near, QUIET } from './eruption.js';
+import { BOMBS, G, near, QUIET, riseOf, driftOf, wideOf } from './eruption.js';
 import { BOLT_VERT, BOLT_FRAG, flashAt } from './storm.js';
 const BOLT = 64;
 
@@ -82,8 +82,9 @@ function tube(T, round, up, most) {
   const g = new T.InstancedBufferGeometry(), P = [], X = [], Y = []; for (let j = 0; j <= up; j++) for (let i = 0; i <= round; i++) P.push(i / round * 2 - 1, j / up, 0);
   const quad = (O, i, j) => { const a = j * (round + 1) + i, b = a + 1, c = a + round + 1, d = c + 1; O.push(a, b, d, a, d, c); }; for (let j = 0; j < up; j++) for (let i = 0; i < round; i++) quad(X, i, j); for (let j = up - 1; j >= 0; j--) for (let i = 0; i < round; i++) quad(Y, i, j);
   const Kind = P.length / 3 > 65535 ? Uint32Array : Uint16Array; g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); const from = new T.BufferAttribute(new Kind(X), 1), back = new T.BufferAttribute(new Kind(Y), 1); g.setIndex(from);
+  const Q = [], R = [], two = (O, i, j) => { const a = j * (round + 1) + i, b = a + 2, c = a + 2 * (round + 1), d = c + 2; O.push(a, b, d, a, d, c); }; for (let j = 0; j < up; j += 2) for (let i = 0; i < round; i += 2) two(Q, i, j); for (let j = up - 2; j >= 0; j -= 2) for (let i = 0; i < round; i += 2) two(R, i, j); const far = new T.BufferAttribute(new Kind(Q), 1), farBack = new T.BufferAttribute(new Kind(R), 1);      // (from far away every second ring and every second rib: a quarter of it)
   const data = new T.InstancedInterleavedBuffer(new Float32Array(most * 20), 20).setUsage(T.DynamicDrawUsage); ['aFoot', 'aRise', 'aBlow', 'aAge', 'aLook'].forEach((k, i) => g.setAttribute(k, new T.InterleavedBufferAttribute(data, 4, i * 4))); g.instanceCount = 0;
-  return { g, data, from, back, most, n: 0 };
+  return { g, data, from, back, far, farBack, most, n: 0, near: 0 };
 }
 
 const TAILS = BOMBS + 240, SEG = 14;
@@ -186,21 +187,22 @@ uniform vec3 uSmokeSun, uSmokeSky; varying vec2 vAt; varying float vK, vDist; ${
 void main() { float r = length(vAt); if (r > 1.0) discard; float a = pow(r, 14.0) * smoothstep(1.0, 0.975, r) * 0.42 * vK * (0.55 + 0.45 * smoothstep(-0.5, 0.6, vAt.y)); if (a < 0.004) discard; gl_FragColor = vec4((uSmokeSun * 0.5 + uSmokeSky * 1.2) * a, a) * (1.0 - cloudInFront(vDist)); }`;
 // and the smoke that stands over it: one long bank, lit red from below, leaning the way the wind goes and coming apart at its top
 const BANK_VERT = /* glsl */`
-uniform float uNow, uHazeB; uniform vec2 uWindOf; uniform sampler2D uBoil; varying vec4 vAt; varying float vDist; varying vec3 vLeft, vN;
+uniform float uNow, uHazeB; uniform vec2 uWindOf; uniform sampler2D uBoil; varying vec4 vAt; varying float vDist, vFace; varying vec3 vLeft, vN;
 ${AIR_GLSL}${PATH_GLSL}
+float bulge(vec2 q) { return (textureLod(uBoil, q, 5.0).a - 0.45) * 380.0 + (textureLod(uBoil, q * 2.0 + 0.37, 5.5).a - 0.45) * 170.0; }      /* (no smaller than its net can carry: smaller ones were folds in paper) */
 void main() {
   float s = position.x * uWall.z, y = position.y, h = 0.0; for (int i = -2; i <= 2; i++) h += 0.2 * wallAt(clamp(s + float(i) * 170.0, 70.0, uWall.z - 70.0)); vec2 d; vec3 p = along1(s, d); float high = 760.0 + uWall.x; vec2 c = vec2(-d.y, d.x), w = normalize(uWindOf); if (dot(c, w) < 0.0) c = -c;
-  vec2 q = vec2(s / 900.0, y * 0.95 - uNow * 0.030); float a = textureLod(uBoil, q, 3.5).a, b = textureLod(uBoil, q * 2.3 + 0.37, 3.5).a, out1 = (a - 0.45) * 380.0 + (b - 0.45) * 150.0;
-  p.y += uWall.x * 0.30 * h + high * y; p.xz += w * (820.0 * pow(y, 1.6)) + c * out1 * smoothstep(0.0, 0.25, y); vN = normalize(vec3(c.x, 0.25, c.y)); if (dot(vN, cameraPosition - p) < 0.0) vN.xz = -vN.xz;
+  vec2 q = vec2(s / 900.0, y * 0.95 - uNow * 0.030); float out1 = bulge(q), side1 = (bulge(q + vec2(0.07, 0.0)) - out1) / 63.0, up1 = (bulge(q + vec2(0.0, 0.07)) - out1) / (0.0737 * high);
+  p.y += uWall.x * 0.30 * h + high * y; p.xz += w * (820.0 * pow(y, 1.6)) + c * out1 * smoothstep(0.0, 0.25, y); vN = normalize(vec3(c.x - d.x * side1, 0.2 - up1, c.y - d.y * side1)); vFace = dot(vN, normalize(cameraPosition - p));
   vAt = vec4(s, y, h, high); vDist = length(cameraPosition - p); vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), thinAir(vDist, cameraPosition.y)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const BANK_FRAG = /* glsl */`
-uniform sampler2D uBoil; uniform vec3 uHaze, uSmokeSun, uSmokeSky, uSunDir; uniform float uFireK, uNow; varying vec4 vAt; varying float vDist; varying vec3 vLeft, vN;
+uniform sampler2D uBoil; uniform vec3 uHaze, uSmokeSun, uSmokeSky, uSunDir; uniform float uFireK, uNow; varying vec4 vAt; varying float vDist, vFace; varying vec3 vLeft, vN;
 ${FAR_PARS}
 void main() {
   float y = vAt.y, t = uNow * 0.030; vec2 q = vec2(vAt.x / 900.0, y * 0.95 - t); vec4 A = texture2D(uBoil, q), B = texture2D(uBoil, q * 2.3 + 0.37 + vec2(0.0, -t * 0.4)), C = texture2D(uBoil, q * 6.1 + 0.11); float h = A.a * 0.5 + B.a * 0.32 + C.a * 0.18, m = A.b * 0.5 + B.b * 0.3 + C.b * 0.2; vec2 lean = (A.rg - 0.5) * 1.6 + (B.rg - 0.5) * 1.1 + (C.rg - 0.5) * 0.7;
-  float a = smoothstep(0.0, 0.34, h + 0.42 - 1.12 * y - 0.55 * (1.0 - vAt.z)) * smoothstep(0.0, 0.16, y) * smoothstep(0.02, 0.4, vAt.z) * smoothstep(60.0, 420.0, vDist) * 0.94; if (a < 0.01) discard;
-  float night = 1.0 - smoothstep(0.12, 0.30, uSmokeSky.g), sun = max(0.35 + 0.6 * dot(vN, uSunDir) + lean.x * 0.5 + (m - 0.5), 0.0); vec3 col = vec3(0.060, 0.054, 0.050) * (uSmokeSun * sun * 1.4 + uSmokeSky * m * 1.6);
+  float a = smoothstep(0.0, 0.34, h + 0.42 - 1.12 * y - 0.55 * (1.0 - vAt.z)) * smoothstep(0.0, 0.16, y) * smoothstep(0.02, 0.4, vAt.z) * smoothstep(60.0, 420.0, vDist) * smoothstep(0.0, 0.34, abs(vFace) + 0.25 * (h - 0.4)) * 0.94; if (a < 0.01) discard;      /* (edge on it gives out, like the rim of any smoke) */
+  float night = 1.0 - smoothstep(0.12, 0.30, uSmokeSky.g), sun = max(0.35 + 0.6 * dot(normalize(vN), uSunDir) * clamp(vFace * 3.0, -1.0, 1.0) + lean.x * 0.5 + (m - 0.5), 0.0); vec3 col = vec3(0.060, 0.054, 0.050) * (uSmokeSun * sun * 1.4 + uSmokeSky * m * 1.6);
   col += vec3(1.0, 0.27, 0.07) * uFireK * exp(-y * 4.2) * max(0.45 * m + 0.25 - lean.y * 1.1, 0.03) * mix(0.65, 1.25, night) * vAt.z; gl_FragColor = vec4(mix(uHaze, col, vLeft) * a, a) * (1.0 - cloudInFront(vDist));
 }`;
 
@@ -223,7 +225,7 @@ export class EruptionLook {
     this.clots = add('lava that flies', cg, CLOT_VERT, CLOT_FRAG, 3.6, { side: T.DoubleSide });
     const wg = new T.BufferGeometry(), WP = [], WX = [], ACROSS = 200, ROWS = 2; for (const z of [1, 0, -1]) for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= ACROSS; i++) WP.push(i / ACROSS, j / ROWS, z); for (let z = 0; z < 3; z++) for (let j = 0; j < ROWS; j++) for (let i = 0; i < ACROSS; i++) { const o1 = (z * (ROWS + 1) + j) * (ACROSS + 1) + i; WX.push(o1, o1 + 1, o1 + ACROSS + 2, o1, o1 + ACROSS + 2, o1 + ACROSS + 1); }
     wg.setAttribute('position', new T.BufferAttribute(new Float32Array(WP), 3)); wg.setIndex(WX); this.wall = add('the wall of fire', wg, WALL_VERT, WALL_FRAG, 3.5, { side: T.DoubleSide });
-    const sg = new T.BufferGeometry(), SP = [], SX = [], SA = 110, SR = 14; for (let j = 0; j <= SR; j++) for (let i = 0; i <= SA; i++) SP.push(i / SA, j / SR, 0); for (let j = 0; j < SR; j++) for (let i = 0; i < SA; i++) { const o1 = j * (SA + 1) + i; SX.push(o1, o1 + 1, o1 + SA + 2, o1, o1 + SA + 2, o1 + SA + 1); }
+    const sg = new T.BufferGeometry(), SP = [], SX = [], SA = 130, SR = 16; for (let j = 0; j <= SR; j++) for (let i = 0; i <= SA; i++) SP.push(i / SA, j / SR, 0); for (let j = 0; j < SR; j++) for (let i = 0; i < SA; i++) { const o1 = j * (SA + 1) + i; SX.push(o1, o1 + 1, o1 + SA + 2, o1, o1 + SA + 2, o1 + SA + 1); }
     sg.setAttribute('position', new T.BufferAttribute(new Float32Array(SP), 3)); sg.setIndex(SX); this.bank = add('smoke over the wall of fire', sg, BANK_VERT, BANK_FRAG, 3.45, { side: T.DoubleSide });
     const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); rg.setIndex([0, 1, 2, 0, 2, 3]); base.uRing = { value: new T.Vector4(0, 0, 0, 0) }; this.ring = add('shock in the air', rg, RING_VERT, RING_FRAG, 3.1, { side: T.DoubleSide });
     // the bolt: src/storm.js draws its own the same way
@@ -233,15 +235,28 @@ export class EruptionLook {
   }
   _plume(S, c, x, y, z, P, wx, wz, seed, head, last, life, pale, heat, much, soft) {
     if (S === this.great) { const k = this.V.plumeAt(P, this.V.t - head, this.V.t - last, x, y, z, c, life * 0.7); if (k > this.within) this.within = k; much *= 1 - k; }      // (from inside it there's nothing to be seen but thick air: src/areas/fire-air.js)
-    if (S.n >= S.most || much < 0.02 || head <= last) return; const a = S.data.array, o = S.n++ * 20, X = c.x + near(x - c.x), Z = c.z + near(z - c.z); let az = Math.atan2(c.z - Z, c.x - X);
+    if (S.n >= S.most || much < 0.02 || head <= last || !this._seen(c, x, y, z, P, wx, wz, Math.min(head, life), Math.max(last, 0))) return; if (this.away < S.near) S.near = this.away; const a = S.data.array, o = S.n++ * 20, X = c.x + near(x - c.x), Z = c.z + near(z - c.z); let az = Math.atan2(c.z - Z, c.x - X);
     a[o] = X; a[o + 1] = y; a[o + 2] = Z; a[o + 3] = P.r0; a[o + 4] = P.high; a[o + 5] = P.slow; a[o + 6] = P.grow; a[o + 7] = P.spread; a[o + 8] = wx * P.wind; a[o + 9] = wz * P.wind; a[o + 10] = P.hold; a[o + 11] = seed;
     a[o + 12] = head; a[o + 13] = last; a[o + 14] = life; a[o + 15] = az; a[o + 16] = pale; a[o + 17] = heat; a[o + 18] = much; a[o + 19] = soft;
   }
-  _done(S, mesh, c, up) { S.g.instanceCount = S.n; mesh.visible = S.n > 0; if (!S.n) return; S.data.clearUpdateRanges(); S.data.addUpdateRange(0, S.n * 20); S.data.needsUpdate = true; const want = up ? S.from : S.back; if (S.g.index !== want) S.g.setIndex(want); }
+  // is any of it before the lens? Six balls along it, from its last to its head, each as big as it is there and as the way to the next one; `away`: how near the nearest one comes (m)
+  _lens(camera) {
+    const e = camera.matrixWorld.elements, L = this.lens ??= new Float64Array(11), v = Math.tan((camera.fov ?? 60) * Math.PI / 360) / (camera.zoom || 1) * 1.08 + 0.03, h = v * (camera.aspect || 2); for (let i = 0; i < 3; i++) { L[i] = e[i]; L[3 + i] = e[4 + i]; L[6 + i] = -e[8 + i]; } L[9] = h; L[10] = v;
+  }
+  _seen(c, x, y, z, P, wx, wz, head, last) {
+    const L = this.lens, X = near(x - c.x), Y = y - c.y, Z = near(z - c.z), kh = Math.sqrt(1 + L[9] * L[9]), kv = Math.sqrt(1 + L[10] * L[10]); let any = false, px = 0, py = 0, pz = 0; this.away = 1e9;
+    for (let i = 0; i <= 6; i++) {
+      const q = i / 6, age = last + (head - last) * q * q, d = driftOf(P, age), qx = X + wx * d, qy = Y + riseOf(P, age), qz = Z + wz * d, w = 1.6 * wideOf(P, age) + 20;
+      if (i) { const mx = (px + qx) / 2, my = (py + qy) / 2, mz = (pz + qz) / 2, R = w + Math.hypot(qx - px, qy - py, qz - pz) / 2, f = mx * L[6] + my * L[7] + mz * L[8]; if (f > -R && Math.abs(mx * L[0] + my * L[1] + mz * L[2]) < L[9] * f + R * kh && Math.abs(mx * L[3] + my * L[4] + mz * L[5]) < L[10] * f + R * kv) any = true; const far1 = Math.hypot(mx, my, mz) - R; if (far1 < this.away) this.away = far1; }
+      px = qx; py = qy; pz = qz;
+    }
+    return any;
+  }
+  _done(S, mesh, c, up) { S.g.instanceCount = S.n; mesh.visible = S.n > 0; if (!S.n) return; S.data.clearUpdateRanges(); S.data.addUpdateRange(0, S.n * 20); S.data.needsUpdate = true; const thin = S.near > 5000, want = up ? (thin ? S.far : S.from) : thin ? S.farBack : S.back; if (S.g.index !== want) S.g.setIndex(want); }
   see(camera) {
-    const V = this.V, t = V.t, c = camera.position, W = V.wind, S = this.great, s = this.small; this.now.value = t % 4096; const lap = t - this.now.value; S.n = s.n = 0; this.within = 0;
+    const V = this.V, t = V.t, c = camera.position, W = V.wind, S = this.great, s = this.small; this.now.value = t % 4096; const lap = t - this.now.value; S.n = s.n = 0; S.near = s.near = 1e9; this.within = 0; this._lens(camera);
     // the great ones: Old Smoke's own quiet plume, which stands over the island on every day, and what blows out of it. When it blows, the quiet one is cut off at the vent and drifts away
-    const v = V.vent; if (V.quiet > 0) { const one = (head, last) => this._plume(S, c, v.x, v.y - 170, v.z, QUIET, W.x, W.z, 0.31, head, last, 460, V.quietPale ?? 0.17, 0.35, V.quiet, 0.72), cut = t - V.cutAt, from = t - V.calmFrom; if (cut < 0) one(4000 + t, 0); else { if (cut < 460 && V.cutHead > cut) one(V.cutHead > 1e8 ? 4000 + t : V.cutHead, cut); if (from > 0) one(from > 460 ? 4000 + t : from, 0); } }
+    const v = V.vent; if (V.quiet > 0) { const off = Math.hypot(near(v.x - c.x), near(v.z - c.z)) > 7500 ? s : S, one = (head, last) => this._plume(off, c, v.x, v.y - 170, v.z, QUIET, W.x, W.z, 0.31, head, last, 460, V.quietPale ?? 0.17, 0.35, V.quiet, 0.72), cut = t - V.cutAt, from = t - V.calmFrom; if (cut < 0) one(4000 + t, 0); else { if (cut < 460 && V.cutHead > cut) one(V.cutHead > 1e8 ? 4000 + t : V.cutHead, cut); if (from > 0) one(from > 460 ? 4000 + t : from, 0); } }
     for (const B of V.blows) { const q = t - B.t0; if (q <= -1.5) continue;
       if (q < 9) this._plume(s, c, B.x, B.y - 150, B.z, { high: 560 * B.k, slow: 4, wind: 14, hold: 9, r0: B.r * 0.75, grow: 0.42, spread: 0.2 }, W.x, W.z, B.seed, q + 1.5, Math.max(0, q), 11, 0.66, 0, Math.min(1, Math.max(0, 1 - q / 1.6)), 0.7);      // (the white puff before it)
       if (q > 0) this._plume(S, c, B.x, B.y - 120, B.z, B.P, W.x, W.z, B.seed, q, Math.max(0, t - B.stop) * 0.35, 150, 0.040, B.k * (0.42 + 0.42 * Math.exp(-q / 9)), Math.max(0, 1 - Math.max(0, t - B.stop) / 48), 0); }
@@ -249,7 +264,7 @@ export class EruptionLook {
     // where a rock comes down: black earth thrown up, and the smoke of it
     for (const b of V.bombs) if (b.fell && Math.abs(near(b.x1 - c.x)) + Math.abs(near(b.z1 - c.z)) < 9000 && s.n < 20) this._plume(s, c, b.x1, b.y1 - 6, b.z1, b.y1 < 1 ? { high: 120 + b.r * 6, slow: 1.6, wind: 7, hold: 6, r0: b.r * 1.6, grow: 0.24, spread: 0.2 } : { high: 110 + b.r * 7, slow: 2.2, wind: 8, hold: 7, r0: b.r * 1.9, grow: 0.34, spread: 0.25 }, W.x, W.z, b.seed, t - b.t1, Math.max(0, t - b.t1 - 1.3), 15, b.y1 < 1 ? 0.7 : 0.11, b.y1 < 1 ? 0 : 0.8, 1, 0.35);
     for (const j of V.jets) { const q = t - j.t0; if (q > -j.wait * 0.7) this._plume(s, c, j.x, 0, j.z, { high: 210 * j.k, slow: 7, wind: 9, hold: 10, r0: j.r * (0.7 + 0.5 * Math.min(1, (q + j.wait) / j.wait)), grow: 0.75, spread: 0.35 }, W.x, W.z, j.seed, q + j.wait * 0.7, Math.max(0, q - 7) * 0.3, 30, 0.86, 0, Math.min(1, Math.max(0, (24 - q) / 14)), 0.8); if (q > 2.5) this._plume(s, c, j.x, 10, j.z, { high: j.high * 0.72, slow: 3.6, wind: 11, hold: 9, r0: j.r * 0.40, grow: 0.36, spread: 0.3 }, W.x, W.z, j.seed + 0.37, q - 2.0, Math.max(0, q - 8) * 0.3, 26, 0.09, 0, 0.95 * Math.min(1, (q - 2.5) / 2, Math.max(0, (20 - q) / 11)), 0.75); }
-    this._done(S, this.greatMesh, c, c.y > v.y + 1100); this.hideMesh.visible = this.greatMesh.visible; this._done(s, this.smallMesh, c, c.y > 500);
+    this._done(S, this.greatMesh, c, c.y > v.y + 1100); this.hideMesh.visible = this.greatMesh.visible && (V.blows.length > 0 || S.near < 3000); this._done(s, this.smallMesh, c, c.y > 500);
     // the rocks and the fingers
     const a = this.tails.array; let n = 0; const put = (x, y, z, t0, vx, vy, vz, fly, r, tail, g, kind) => { if (n >= TAILS) return; const o = n++ * 12; a[o] = c.x + near(x - c.x); a[o + 1] = y; a[o + 2] = c.z + near(z - c.z); a[o + 3] = t0 - lap; a[o + 4] = vx; a[o + 5] = vy; a[o + 6] = vz; a[o + 7] = fly; a[o + 8] = r; a[o + 9] = tail; a[o + 10] = g; a[o + 11] = kind; };
     for (const b of V.bombs) if (t > b.t0) put(b.x0, b.y0, b.z0, b.t0, b.vx, b.vy, b.vz, b.t1 - b.t0, b.r, 9, G, Math.min(0.98, b.seed));
