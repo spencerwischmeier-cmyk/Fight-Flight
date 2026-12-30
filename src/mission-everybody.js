@@ -68,12 +68,14 @@ export class Everybody extends Charterlands {
     if (n === 0) { this.after3(7, () => this.once('a89Many', 6, 0, 8)); this.after3(20, () => this.once('c89Hello', 5, 0, 9)); }
     if (n >= 1 && n <= 3) this._ship(n - 1);
     if (n === 1) { this.after3(9, () => this.once('a89Ship1', 7, 0, 9)); this.after3(15, () => this._calls('jaybird')); this.after3(33, () => this.once('t89Hub', 4, 0, 12)); }
-    if (n === 2) { this.fence.add('third'); this.fence.side = 'ours'; this.after3(7, () => this.once('f89Here', 7, 0, 10)); this.after3(14, () => { this.armed = true; this.once('f89How', 7, 0, 10); this.tell.toast('Fly level with her: the Fence fires', 'info'); }); this.after3(36, () => this.once('d89Here', 4, 0, 14)); this.after3(41, () => this.once('s89Boats', 4, 0, 14)); }
+    if (n === 2) { this.fence.add('third'); this.fence.side = 'ours'; this.after3(7, () => this.once('f89Here', 7, 0, 10)); this.after3(14, () => { this.armed = true; this.once('f89How', 7, 0, 10); this.tell.toast('Fly level with her: the Fence fires', 'info'); }); }
     if (n === 3) { this.armed = false; this.after3(6, () => this._calls('rime')); this.after3(11, () => this.once('k89Here', 6, 0, 9)); this.after3(40, () => this.once('q89Wow', 4, 0, 14)); this.after3(52, () => this.once('b89Crops', 4, 0, 14)); }
     if (n === 4) { for (const e of this.jets()) this._off9(e, rnd(1), -1); this.after3(3.4, () => this.once('a89Time', 7, 0, 8)); this.after3(6.4, () => this.once('n89OnTime', 7, 0, 9)); this.after3(6, () => this._engine()); this.after3(25, () => this.once('e89Train', 6, 0, 8)); }
   }
   step(dt, n) {
     const f = this.facts, P = this.C.player, m = this.map(P.pos, _q); this.partT += dt; const H = this.tell.scenery?.()?.heard; if (H) H.bigFight = this.share * 0.8;
+    if (this.shot) { const Q = this.shot; Q.t += dt; if (Q.film !== this.tell.boss?.()?.film) this.shot = null; else { this._eye9(Q.film.eye, Q.t, Q.side); Q.film.at3.copy(P.pos).addScaledVector(P.fwd, -14); } }
+    if (this.lakeFilm) { if (this.lakeFilm !== this.tell.boss?.()?.film) this.lakeFilm = null; else { this.lakeFilm.eye.x += dt * 9; this.lakeFilm.eye.z -= dt * 5; this.lakeFilm.eye.y += dt * 0.5; } }
     this._crowd(dt, n); for (const p of this.pals) this._pal(p, dt); if (this.ship) this._sails(this.ship, dt);
     if (n === 0) {
       const need = this.pick({ easy: 4, normal: 6, hard: 8 }), T = this.pal; f.total = need; f.done = Math.min(need, this.got); if (!T && (this.got >= Math.ceil(need / 2) || this.pt > 38)) this._calls('tamarisk'); f.complete = this.got >= need && this.pal?.state === 'with' && !P.dead;
@@ -110,10 +112,21 @@ export class Everybody extends Charterlands {
     C._fly(f, _w, p.state === 'with' ? 1.1 : 0.55, v, dt); C._wear?.(f);
   }
   _pal(p, dt) {
-    p.t += dt; const P = this.C.player, C = this.C; if (p.state === 'waits') { for (const f of p.list) if (f.alive && f.pos.distanceTo(P.pos) < PAST && !P.dead) { p.state = 'with'; p.t = 0; this.tell.toast(p.W.toast, 'good'); this.once(p.W.with, 8, 0.2, 8); this.tell.beep?.(660, 0.18, 0.12); game.haptics?.pulse?.(0.4, 0.3, 160); break; } return; }
+    p.t += dt; const P = this.C.player, C = this.C; if (p.state === 'waits') { for (const f of p.list) if (f.alive && f.pos.distanceTo(P.pos) < PAST && !P.dead) { p.state = 'with'; p.t = 0; this.tell.toast(p.W.toast, 'good'); this.once(p.W.with, 8, 0.2, 8); this.tell.beep?.(660, 0.18, 0.12); game.haptics?.pulse?.(0.4, 0.3, 160); this._seen9(p); break; } return; }
     if (p.state !== 'with') return;
     // (Tamarisk: whoever is on his tail, or near him, is theirs)
     if (p.id === 'tamarisk' && (p.T -= dt) <= 0) { p.T = this.pick({ easy: 2.6, normal: 3.6, hard: 4.6 }); let b = null, bd = 1900; for (const e of this.jets(this._j ??= [])) { const d = e.pos.distanceTo(P.pos), back = _v.subVectors(e.pos, P.pos).dot(P.fwd) < 0 ? 0.5 : 1; if (d * back < bd) { bd = d * back; b = e; } } const f = p.list[Math.floor(Math.random() * p.list.length)]; if (b && f?.alive) { for (let k = 0; k < 7; k++) this.after3(k * 0.09, () => { if (f.alive && b.alive) this.shoot(f.pos, b, 0, 10); }); this.after3(0.7, () => { if (b.alive) C._hitEnemy?.(b, b.maxHp * 0.62, 'gun', f); }); } }
+  }
+  // each of them has his moment: two and a half seconds from before his nose, looking back: his own aircraft, and who's beside it now
+  _seen9(p) {
+    const B = this.tell.boss?.(), P = this.C.player; if (!B?.glimpse || P.dead) return; const eye = this._eye9(new THREE.Vector3(), 0), to = P.pos.clone(); if (!B.glimpse({ s: 2.7, eye, at: to, fov: 48 })) return; this.shot = { film: B.film, t: 0, side: p.id === 'jaybird' ? 1 : -1 };
+    const h = Math.hypot(P.fwd.x, P.fwd.z) || 1, fx = P.fwd.x / h, fz = P.fwd.z / h; p.list.forEach((f, i) => { const s = i % 2 ? 1 : -1, r = 24 + 17 * i, k = p.list.length > 1 ? s : 1; f.pos.set(P.pos.x - fx * (10 + 13 * i) - fz * k * r, P.pos.y + 4 + i * 3, P.pos.z - fz * (10 + 13 * i) + fx * k * r); f.fwd.set(fx, 0, fz); f.speed = P.speed; f.vel.copy(f.fwd).multiplyScalar(P.speed); this.C._pose?.(f); });
+  }
+  _eye9(out, t, side = -1) { const P = this.C.player, h = Math.hypot(P.fwd.x, P.fwd.z) || 1, fx = P.fwd.x / h, fz = P.fwd.z / h, d = 74 - 9 * t, r = side * (22 + 6 * t); return out.set(P.pos.x + fx * d - fz * r, P.pos.y + 7 + 2.5 * t, P.pos.z + fz * d + fx * r); }
+  // the lake: Stilt's boats in a row, their guns up, the town and the whole fight behind them; and Drover, who mends what's come loose
+  _lake() {
+    const P = this.C.player, B = this.tell.boss?.(); this.once('d89Here', 8, 0, 10); this.once('s89Boats', 8, 4.2, 12); this.lake = 0.001; if (B?.glimpse && !P.dead) { const eye = this.world(12930, 9230, 17, new THREE.Vector3()), to = this.world(12050, 7800, 44, new THREE.Vector3()); this.lakeFilm = B.glimpse({ s: 5.6, eye, at: to, fov: 54 }) ? B.film : null; }
+    this.show?.boats?.(true); this.after3(6, () => this.show?.boats?.(false)); if (!P.dead && (P.damage > 0 || P.ammo < 60)) { P.damage = Math.max(0, P.damage - 50); P.ammo = Math.max(P.ammo, 40); P.flares = Math.max(P.flares, 3); this.after3(5.2, () => this.tell.toast('Drover patched you up', 'good')); }
   }
   _leave(p) { if (p.state === 'gone') return; p.state = 'gone'; p.t = 0; }
 
@@ -147,13 +160,13 @@ export class Everybody extends Charterlands {
   _steals(S, out) {
     const C = this.C, f = this.pal?.list[0], e = S.parts[0].e; if (!f || S.state === 'falls') return; for (const q of out) if (q.alive) { q.target = e; q.mine = true; q.by = f; q.armAt = -1; q.due = 0; q.seek = -2; q.turn *= 3.2; q.max = Math.max(q.max ?? 0, 620); q.life = 9; q.spoof = false; } C.threat = null; S.stolen = { m: out, t: 0 }; this.tell.toast('Jaybird\'s got them. All of them', 'good'); this.tell.beep?.(880, 0.12, 0.12); const B = this.tell.boss?.(); if (B) B.slowT = 0;
   }
-  _struck(S) { S.struck++; const p = this.world(S.x, S.z, S.y, _w).clone(); for (let i = 0; i < 6; i++) this.after3(i * 0.12, () => this.C.explode?.(p.clone().add(_v.set(rnd(130), rnd(18), rnd(130))), 3.4, 0.6)); this.tell.boom?.(p, 1, 'bigBoom'); S.hp = 1 - S.struck / 2; if (S.struck === 1) { this.once('j89Once', 8, 0.3, 6); S.next = 5; } else { this._falls(S); this.once('j89Twice', 8, 0.6, 8); this.after3(6, () => this.once('w89Own', 6, 0, 9)); } }
+  _struck(S) { S.struck++; const p = this.world(S.x, S.z, S.y, _w).clone(); for (let i = 0; i < 6; i++) this.after3(i * 0.12, () => this.C.explode?.(p.clone().add(_v.set(rnd(130), rnd(18), rnd(130))), 3.4, 0.6)); this.tell.boom?.(p, 1, 'bigBoom'); S.hp = 1 - S.struck / 2; if (S.struck === 1) { this.once('j89Once', 8, 0.3, 6); S.next = 5; } else { this._falls(S); this.once('j89Twice', 8, 0.6, 8); this.after3(3.4, () => this.once('w89Own', 7, 0, 7)); this.after3(8.2, () => this._lake()); } }
   // ---- the second: armor, and the Fence. It shoots where he was three seconds ago: at her height, if he flies level with her
   _level(dt, m) {
     const S = this.ship, P = this.C.player, F = this.fence; if (!S || S.state === 'falls' || S.state === 'down') return; const d = Math.hypot(m.x - S.x, m.z - S.z), up = P.pos.y - S.y, W = this.pick({ easy: 150, normal: 115, hard: 90 }); S.d = d; const near = d < 4600, right = near && Math.abs((F.their ?? P.pos.y) - S.y) < W && Math.abs(up) < W * 1.3; this.say9 = !near ? 'Closer' : up > W * 0.7 ? 'Lower' : up < -W * 0.7 ? 'Higher' : 'Hold';
     if (this.armed && near && !P.dead) {      // (they fire all the time; whether they hit her is up to him)
       if ((this.fireT = (this.fireT ?? 0) - dt) <= 0) { this.fireT = 0.10; const y = F.their ?? P.pos.y, c = this.world(S.x + rnd(260), S.z + rnd(260), 0, _v); F.burst(c.x, right ? S.y + rnd(44) : y + rnd(50), c.z, 0.9, 4, 0.3 * Math.random(), right); if (right && Math.random() < 0.25) this.C._spawn?.('glint', _w.set(c.x, S.y + rnd(20), c.z), rnd(30), 10, rnd(30), 3, 0.8, 0.5); }
-      if (right) { S.hp -= dt / this.pick({ easy: 9, normal: 12, hard: 15 }); if (!S.lit) { S.lit = true; this.tell.toast('They\'re hitting her: hold it', 'good'); this.once('f89Fire', 8, 0.2, 7); } if ((S.boomT = (S.boomT ?? 0) - dt) <= 0) { S.boomT = 1.1; const p = this.world(S.x + rnd(150), S.z + rnd(150), S.y + rnd(16), _w).clone(); this.C.explode?.(p, 1.3, 0.18); this.tell.boom?.(p, 0.8, 'flakBattery'); } } else S.lit = false;
+      if (right) { S.hp -= dt / this.pick({ easy: 9, normal: 12, hard: 15 }); if (!S.lit) { S.lit = true; this.tell.toast('They\'re hitting her: hold it', 'good'); this.once('f89Fire', 8, 0.2, 7); if (!this.fenceShown) { this.fenceShown = true; const B = this.tell.boss?.(), N = F.near?.f?.towers?.length ? F.near.f.towers : null; if (B?.glimpse && N) { let q = N[0], bd = 1e9; for (const w of N) { const d1 = Math.hypot(w[0] - S.x, w[1] - S.z); if (d1 < bd) { bd = d1; q = w; } } const l = Math.hypot(S.x - q[0], S.z - q[1]) || 1, ux = (S.x - q[0]) / l, uz = (S.z - q[1]) / l, g = this.land(q[0] + 32768, q[1] + 32768); B.glimpse({ s: 3, eye: this.world(q[0] - ux * 62 - uz * 26, q[1] - uz * 62 + ux * 26, g + 34, new THREE.Vector3()), at: this.world(S.x + Math.cos(S.h) * 120, S.z + Math.sin(S.h) * 120, S.y * 0.86, new THREE.Vector3()), fov: 58 }); } } } if ((S.boomT = (S.boomT ?? 0) - dt) <= 0) { S.boomT = 1.1; const p = this.world(S.x + rnd(150), S.z + rnd(150), S.y + rnd(16), _w).clone(); this.C.explode?.(p, 1.3, 0.18); this.tell.boom?.(p, 0.8, 'flakBattery'); } } else S.lit = false;
     }
     if (S.hp <= 0) { S.hp = 0; this._falls(S); this.once('f89Done', 8, 1, 9); this.fence.drop('all'); this.armed = false; }
   }
@@ -174,7 +187,7 @@ export class Everybody extends Charterlands {
     const R = rail('spur'); let to = 0, b = 1e9; R.line.forEach((p, i) => { const d = Math.hypot(p[0] - (GATE.x - 6), p[1] + 1540); if (d < b) { b = d; to = R.at[i]; } }); const run = 2350, v = 41, T = this.train = { R, s: to - run, to, v, x: 0, y: 0, z: 0, dx: 1, dz: 0, there: false, t: 0, wave: 0 }; const H = this.tell.scenery?.()?.ironhorse; if (H?.run) { T.H = H; H.run({ from: T.s, to, speed: v }); if (H.e) H.e.v = v; } this._rolls(0);
     this.tell.boom?.(this.world(T.x, T.z, T.y, _v), 1, 'ironHorse');
   }
-  _rolls(dt) { const T = this.train; T.s = T.H?.e?.on ? T.H.e.s : Math.min(T.to, T.s + T.v * dt); onRail(T.R, T.s, _o); T.x = _o.x; T.y = _o.y; T.z = _o.z; T.dx = _o.dx; T.dz = _o.dz; if (T.s >= T.to - 0.5 || T.H && !T.H.e.on) T.there = true; const p = this.world(T.x, T.z, T.y + 4, this.prey.pos); void p; this.prey.vel.set(T.dx * T.v, 0, T.dz * T.v); }
+  _rolls(dt) { const T = this.train; T.s = Math.min(T.to, T.s + T.v * dt); if (T.H?.e?.on) { T.H.e.s = Math.min(T.s, T.to - 0.6); T.H.e.v = T.v; } onRail(T.R, T.s, _o); T.x = _o.x; T.y = _o.y; T.z = _o.z; T.dx = _o.dx; T.dz = _o.dz; if (T.s >= T.to - 0.5) T.there = true; const p = this.world(T.x, T.z, T.y + 4, this.prey.pos); void p; this.prey.vel.set(T.dx * T.v, 0, T.dz * T.v); }
   get prey() { return this._prey ??= { alive: true, pos: new THREE.Vector3(), vel: new THREE.Vector3(), name: 'the engine', friend: true, hurt: () => {} }; }
   _track(dt, m) {
     const f = this.facts, T = this.train, C = this.C, P = C.player; if (this.gate9) { this._gate(dt); return; } if (!T) return; T.t += dt; this._rolls(dt); const left = T.to - T.s; f.far = left; void m;
