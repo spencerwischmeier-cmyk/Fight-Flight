@@ -194,9 +194,9 @@ export class Rail extends Moment {
   _burn() {
     this.state = 'burnt'; const C = this.C; this._at(...this.spot, _a); _a.y += 6; C.groundBlast?.(_a, 3); this.tell.boom?.(_a, 1); let n = 0; if (this.car?.alive) C._hitEnemy?.(this.car, 1e4);
     for (const o of [...this.tell.targets()]) if (o.alive && Math.hypot(o.pos.x - _a.x, o.pos.z - _a.z) < RAIL.blast) { C._hitEnemy?.(o, 150); if (!o.alive) n++; }
-    this.n = n; this.tell.toast(n ? `Burnt, and ${n === 1 ? 'one target' : `${n} targets`} with it` : 'Burnt on its rail', 'good'); this.tell.say('a6Burnt', 7, 0.5, 7);
+    this.n = n; this.tell.toast(n ? `Burned, and ${n === 1 ? 'one target' : `${n} targets`} with it` : 'Burned on its rail', 'good'); this.tell.say('a6Burnt', 7, 0.5, 7);
   }
-  rows() { const S = this.state, R = RAIL; return S === 'burnt' ? [['Big missile', 'Burnt on its rail', R.burnt]] : S === 'caught' ? [['Big missile', 'Caught in the air', R.caught]] : S === 'up' ? [['Big missile', 'Never flew', R.idle]] : S === 'flown' || S === 'gone' ? [['Big missile', 'Got away', 0]] : []; }
+  rows() { const S = this.state, R = RAIL; return S === 'burnt' ? [['Big missile', 'Burned on its rail', R.burnt]] : S === 'caught' ? [['Big missile', 'Caught in the air', R.caught]] : S === 'up' ? [['Big missile', 'Never flew', R.idle]] : S === 'flown' || S === 'gone' ? [['Big missile', 'Got away', 0]] : []; }
   release() { const e = this.e; if (e?.alive && (e.kind === 'winged' || e.k?.id === WINGED.id)) { e.k = this.k; this.C.remove?.(e); } this.e = null; }
 }
 

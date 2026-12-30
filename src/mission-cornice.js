@@ -138,7 +138,7 @@ export class Cornice extends NorthJob {
     else { const H = this.head; f.far = H ? Math.max(0, this.whole - H.s) : 0; f.complete = !H || f.far <= 0; }
   }
   rows() { const n = this.lorries.filter(L => L.alive).length; return [['Trucks through', `${n} of ${this.W.lorries}`, n * 350], ['Batteries buried', String(this.buried), this.buried * 600]]; }
-  mark(marks, pool, phase) { return this.lay(marks, pool, phase, phase <= 0 ? this.lips.filter(q => !q.down && !q.l.village && q.gun?.alive).map(q => [q.top.x, q.top.y + 20, q.top.z, 'Snow'])          /* (nothing on the fourth: a mark on it said "here too", and it is the one to leave) */ : this.head ? [[this.head.f.pos.x, this.head.f.pos.y + 20, this.head.f.pos.z, 'Lorries']] : []); }
+  mark(marks, pool, phase) { return this.lay(marks, pool, phase, phase <= 0 ? this.lips.filter(q => !q.down && !q.l.village && q.gun?.alive).map(q => [q.top.x, q.top.y + 20, q.top.z, 'Snow'])          /* (nothing on the fourth: a mark on it said "here too", and it is the one to leave) */ : this.head ? [[this.head.f.pos.x, this.head.f.pos.y + 20, this.head.f.pos.z, 'Trucks']] : []); }
   keep() { return { lorries: this.lorries.filter(L => L.alive).length, s: Math.max(0, this.head?.s ?? 0) }; }
   release() { super.release(); for (const q of this.lips) for (const e of [q.e, q.gun]) if (e?.alive) { e.alive = false; e.wreck = false; } for (const L of this.lorries) L.f.alive = false; for (const e of this.C.enemies) if (e.prey && this.lorries.some(L => L.f === e.prey)) e.prey = null; }
 }

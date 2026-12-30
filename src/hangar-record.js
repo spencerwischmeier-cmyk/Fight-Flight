@@ -34,7 +34,7 @@ export function facts(progress) {
   const all = listed(r), held = all.filter(m => r.medals[m.id]).length;
   const out = [
     ['Time flown', clock(s.time)], ['Flights', num(s.sorties)], ['Shot down', num(kills)], ['Times lost', num(s.shotDown)],
-    ['Best weapon', by ? MADE[by[0]] ?? SPECIALS[by[0]]?.name ?? 'Special' : '\u2013'], ['Favourite', jet ? airframeById(jet[0])?.short ?? jet[0] : '\u2013'],
+    ['Best weapon', by ? MADE[by[0]] ?? SPECIALS[by[0]]?.name ?? 'Special' : '\u2013'], ['Favorite', jet ? airframeById(jet[0])?.short ?? jet[0] : '\u2013'],
     ['Longest shot', s.longest ? far(s.longest) : '\u2013'], ['Highest', s.highest ? far(s.highest) : '\u2013'], ['Lowest pass', s.lowest ? far(s.lowest) : '\u2013'], ['Landings', num(s.landings) + (s.traps ? ` + ${num(s.traps)} at sea` : '')],
     ['Missions won', num(s.missionsCleared) + (progress.bestRank ? ` \u00b7 ${progress.bestRank}` : '')], ['Medals', `${held} of ${all.length}`],
   ];

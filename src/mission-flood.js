@@ -25,7 +25,7 @@ export const FLOOD = {
   suits: { by: 'speed', text: 'One that\'s fast, and carries many missiles.' },
   lives: 4, leaks: 3, par: 320, ranks: { S: 11300, A: 9700, B: 7000, easy: { S: 8300, A: 7200, B: 5000 }, hard: { S: 13000, A: 11200, B: 8000 } },
   through: { one: 'A truck', many: 'lorries', did: 'is lost', row: 'Trucks lost', why: 'The water took the trucks' },
-  hints: { leak: 'The trucks stop at every barrier. Go ahead of them and have the next one open before they come to it.', down: 'The water is as high as a church tower and throws its spray higher. Keep a kilometre before it, or stay above it.' },
+  hints: { leak: 'The trucks stop at every barrier. Go ahead of them and have the next one open before they come to it.', down: 'The water is as high as a church tower and throws its spray higher. Keep a kilometer ahead of it, or stay above it.' },
   goal: { island: 'Second Step', reach: 3000 },
   start: { at: { ...S(9440, 3900), y: 1540, toward: S(8960, 0) } },
   calls: { leak: ['d56Lost', null], win: 'a56Win' },
@@ -151,7 +151,7 @@ export class Flood46 extends High {
   }
   // ---- the gorge: five lorries, three barriers, and the water that comes round every bend behind them
   _gorge() {
-    this.lorries = this.rides.ours(Array.from({ length: 5 }, (_, i) => ({ kind: 'lorry', road: this.road, s: FROM - i * 42 + 260, speed: this.pick({ easy: 34, normal: 36, hard: 38 }), side: 0, name: 'Lorry', steady: true, paint: 1 })), 400); for (const r of this.lorries) { r.dust = 0; r.drive = (q, dt) => { q.s += q.now * dt; }; }
+    this.lorries = this.rides.ours(Array.from({ length: 5 }, (_, i) => ({ kind: 'lorry', road: this.road, s: FROM - i * 42 + 260, speed: this.pick({ easy: 34, normal: 36, hard: 38 }), side: 0, name: 'Truck', steady: true, paint: 1 })), 400); for (const r of this.lorries) { r.dust = 0; r.drive = (q, dt) => { q.s += q.now * dt; }; }
     // a barrier: a gun lorry across the road, and a pole beside it. What it is held by is the lorry
     const n = this.pick({ easy: [1, 1, 1, 1], normal: [1, 1, 1, 2], hard: [1, 2, 1, 2] }); this.bars = BARS.map((s, i) => ({ s, i, open: false, cars: this.rides.theirs(Array.from({ length: n[i] }, (_, j) => ({ kind: 'guncar', road: this.road, s: s + 14 + j * 16, side: j ? 9 : 0, speed: 0, steady: true })), { guncar: { name: 'Barrier', tag: 'BARRIER', armour: this.pick({ easy: 34, normal: 46, hard: 70 }), gunRange: 1300, gunHit: 1.6, flakRange: 0, size: 1.1 } }) })); for (const b of this.bars) for (const c of b.cars) { c.dust = 0; c.h0 = 1.25; } this.helis = []; this.sent = 0;
     const pts = []; for (let s = OUT + 300; s >= BARS[0]; s -= 100) { const q = this.road.at(s, {}), p = this.here(q.x, q.z, 0, _v); pts.push({ x: p.x, z: p.z }); } this.beat = { arms: [{ line: pts }] };

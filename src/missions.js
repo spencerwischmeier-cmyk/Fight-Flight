@@ -1554,7 +1554,7 @@ function backFromHangar() {
 // Called once by main.js when the game has been built, before the title screen shows.
 export function install() {
   saved = readSaved(game.store.get(SAVE, '')); caughtUp = false;
-  { const was = game.store.get(KEPT, ''); if (was) try { kept = JSON.parse(was); } catch { kept = []; } else { kept = keptOpen(saved); game.store.set(KEPT, JSON.stringify(kept)); } }
+  { const was = game.store.get(KEPT, ''); if (was) { try { kept = JSON.parse(was); } catch { kept = []; } if (!Array.isArray(kept)) kept = []; } else { kept = keptOpen(saved); game.store.set(KEPT, JSON.stringify(kept)); } }      // (anything kept there that is no list: as if nothing were, or every list of missions would fail on it)
   speed = Math.max(1, parseFloat(game.params?.get('mspeed')) || 1);        // test rig: mission time runs faster
   if (game.params?.has?.('rough')) rough(+game.params.get('rough') || 4).catch(e => console.warn('The act in the making did not come:', e));          // (?rough in the address, ?rough=5 for the fifth act: src/acts.js)
   ui = {

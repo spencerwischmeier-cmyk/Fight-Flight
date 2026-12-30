@@ -43,7 +43,7 @@ export function effect(id, level, fly) {
     return L ? `${top}, speeds up ${pct(fly.ENGINE.thrust[L])}% quicker` : top;
   }
   if (id === 'agility') return L ? `Turns ${pct(fly.AGILITY.turn[L])}% faster, rolls ${pct(fly.AGILITY.roll[L])}% faster` : 'Standard turn and roll';
-  if (id === 'armour') return L ? `Hits do ${FIGHT.armour.less[L]}% less damage` : 'Standard armour';
+  if (id === 'armour') return L ? `Hits do ${FIGHT.armour.less[L]}% less damage` : 'Standard armor';
   // (`fly.missiles`: what this jet carries before any upgrade, when the hangar hands it in; the first jet's 60 otherwise)
   if (id === 'missiles') {
     const carried = FIGHT.missiles.carried[L] + ((fly?.missiles ?? FIGHT.missiles.carried[0]) - FIGHT.missiles.carried[0]);

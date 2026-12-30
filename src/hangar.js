@@ -328,6 +328,9 @@ export function install() {
     tabs: [...el.querySelectorAll('[data-hg-tab]')],
   };
   const hasLoadout = weapons.length > 0;       // no arsenal, no Loadout tab
+  // (A tab's page is never moved sideways. Its strips reach a little past its edge, so there is something to scroll to, and bringing a tile into view (the ring of a controller does) pushed the whole page
+  // a few dots left and kept it there: the first letter of every line was cut off. The stylesheet takes the scrolling away where it can; an older browser is put right here.)
+  for (const body of Object.values(ui.bodies)) body?.addEventListener('scroll', () => { if (body.scrollLeft) body.scrollLeft = 0; }, { passive: true });
   const hasJets = !!(ui.bodies.jets && ui.jets && ui.jetBars && ui.jetBuy && ui.jetFly && ui.jetTry && ui.jetKind && ui.jetHandling && ui.jetCarries);
   for (const b of ui.tabs) { if (b.dataset.hgTab === 'loadout') b.hidden = !hasLoadout; if (b.dataset.hgTab === 'jets') b.hidden = !hasJets; }
   const hasPage = !!(ui.each && ui.page && ui.pageSeats && ui.pageName && ui.pageState && ui.pageFlown && ui.pageRows && ui.pageBack);

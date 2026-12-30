@@ -284,7 +284,7 @@ export function upgradeEffects(u) {
 // (level 0 is the jet as it comes; anything that is not a fighting upgrade gives '')
 export function upgradeInfo(line, level) {
   const n = Math.min(UPGRADE_MAX, Math.max(0, Math.round(+level || 0)));
-  if (line === 'armour') return n ? `Every hit does ${n * 10}% less damage` : 'Standard armour';
+  if (line === 'armour') return n ? `Every hit does ${n * 10}% less damage` : 'Standard armor';
   if (line === 'missiles') return n ? `${60 + 10 * n} missiles, ${n} more ${n === 1 ? 'press' : 'presses'} of each special weapon, reloads ${Math.round((1 - RELOAD[n]) * 100)}% quicker` : '60 missiles, standard reloads';
   if (line === 'flares') return `${3 + n} flares`;
   return '';

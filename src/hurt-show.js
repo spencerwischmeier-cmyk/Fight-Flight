@@ -44,7 +44,7 @@ export function installHurt(game, on, emit = () => {}) {
   on('hit', (d, why, graze) => { if (graze !== true) hitAt = game.time; if (d >= 60 && d < 100 && mendTold < 3 && !mend && game.mode === 'free' && combat.enabled) mend = 3.4; });
   // (and what to do about it, in free flight, where nobody else tells him: three times in all, once the notice of the hit has been read)
   let mend = 0, mendTold = +(game.store?.get?.('mend-told', '0') ?? 0) || 0;
-  on('tick', dt => { if (!(mend > 0) || (mend -= dt) > 0) return; mend = 0; if (P.dead || P.damage < 60 || chased()) return; mendTold++; game.store?.set?.('mend-told', String(mendTold)); game.toast?.('Get away and stay alive: each new wave mends a third of your armour', 'info'); });
+  on('tick', dt => { if (!(mend > 0) || (mend -= dt) > 0) return; mend = 0; if (P.dead || P.damage < 60 || chased()) return; mendTold++; game.store?.set?.('mend-told', String(mendTold)); game.toast?.('Get away and stay alive: each new wave mends a third of your armor', 'info'); });
   on('end', clear); on('begin', clear); on('respawn', clear);
   on('ahead', () => { if (game.jet?.cockpit?.seat !== seat) fitLamps(); });      // (its shader behind the title, not in the first frame of a flight)
   on('tick', (dt, input, time) => {

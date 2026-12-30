@@ -34,7 +34,7 @@ const GROUND = {
   Stonewake: [['radar', 200, -700], ['gun', 0, -500], ['fuel', -900, -800], ['gun', -855, -720], ['missile', 900, -800], ['missile', 300, 300], ['gun', -300, 400]],
   'Kiln Head': [['radar', 0, -800], ['fuel', 0, 700], ['gun', 600, 500], ['gun', -500, 300], ['missile', 300, 450], ['missile', -500, -400], ['gun', 500, -400]],
 };
-const NAMES = [['Quiet', 'Salt', 'Iron', 'Paper', 'Broken', 'Blind', 'Grey', 'Slow', 'Copper', 'Hollow', 'Bitter', 'Bright'], ['Harbour', 'Lantern', 'Compass', 'Anchor', 'Sparrow', 'Meridian', 'Ledger', 'Signal', 'Kettle', 'Ferry', 'Marker', 'Orchard']];
+const NAMES = [['Quiet', 'Salt', 'Iron', 'Paper', 'Broken', 'Blind', 'Gray', 'Slow', 'Copper', 'Hollow', 'Bitter', 'Bright'], ['Harbor', 'Lantern', 'Compass', 'Anchor', 'Sparrow', 'Meridian', 'Ledger', 'Signal', 'Kettle', 'Ferry', 'Marker', 'Orchard']];
 
 // The day's own dice: the same numbers for the same date, whatever else has used Math.random.
 function dice(seed) {

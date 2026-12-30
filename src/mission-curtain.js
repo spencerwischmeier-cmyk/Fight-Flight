@@ -32,9 +32,9 @@ export const CURTAIN = {
   phases: [
     { goal: 'Head for the Seam', plan: 'Head for the Seam', mood: 'low', objective: { type: 'job' }, start: { toast: 'The Curtain', say: 'a67Go' }, rest: 0.1 },
     { goal: 'Go through a gap', plan: 'Get through a gap in the fire', mood: null, objective: { type: 'job' }, at: { ...S(-9400, 900), y: 420, toward: S(-8300, -2600) }, start: { toast: 'Wait for a gap, then go' }, done: { toast: 'You\'re through' }, rest: 0.1 },
-    { goal: 'Take out the rockets', plan: 'Hit the two rocket trucks behind it', mood: 'boss', objective: { type: 'job' }, at: { ...S(-6300, -3900), y: 460, toward: S(-7300, -3650) }, start: { toast: 'Two trucks, on this side' }, done: { toast: 'Two trucks down', say: 'a67Back' }, rest: 0.6 },
-    { goal: 'Back through the fire', plan: 'Back through, for the two on the sea side', mood: 'boss', objective: { type: 'job' }, at: { ...S(-7100, -5000), y: 460, toward: S(-8100, -2700) }, start: { toast: 'Two more, on the sea side' }, done: { toast: 'Four' }, rest: 0.6 },
-    { goal: 'Through once more', plan: 'Once more through, for the last two', mood: 'boss', objective: { type: 'job' }, at: { ...S(-7900, -300), y: 460, toward: S(-8900, -3200) }, start: { toast: 'The last two are back there', say: 't67Restless' }, done: { toast: 'No more rockets' }, rest: 0.6 },
+    { goal: 'Take out the rockets', plan: 'Hit the two rocket trucks', mood: 'boss', objective: { type: 'job' }, at: { ...S(-6300, -3900), y: 460, toward: S(-7300, -3650) }, start: { toast: 'Two trucks, on this side' }, done: { toast: 'Two trucks down', say: 'a67Back' }, rest: 0.6 },
+    { goal: 'Back through the fire', plan: 'Back through, for two more', mood: 'boss', objective: { type: 'job' }, at: { ...S(-7100, -5000), y: 460, toward: S(-8100, -2700) }, start: { toast: 'Two more, on the sea side' }, done: { toast: 'Four' }, rest: 0.6 },
+    { goal: 'Through once more', plan: 'Once more, for the last two', mood: 'boss', objective: { type: 'job' }, at: { ...S(-7900, -300), y: 460, toward: S(-8900, -3200) }, start: { toast: 'The last two are back there', say: 't67Restless' }, done: { toast: 'No more rockets' }, rest: 0.6 },
     { goal: 'Beat Clinker', plan: 'Clinker knows every gap. Beat them', mood: 'boss', objective: { type: 'job' }, at: { ...S(-9900, -5600), y: 800, toward: S(-8300, -2900) }, start: { toast: 'Clinker, out of the fire', say: 'c67Hi' }, done: { toast: 'They\'ve had enough' }, rest: 3.4 },
   ],
   plan: () => ({ centre: [0, 1300], span: 12400, aims: ['0.0', '1.0', '2.0', '1.1', '2.0', '2.1'], lines: [

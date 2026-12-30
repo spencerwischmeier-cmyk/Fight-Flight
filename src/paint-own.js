@@ -7,7 +7,7 @@ import { PATTERNS, EDGES, BADGES, asPaint, mix, luma, rgba } from './paint-patte
 
 // Colours as they come out of a tin: nothing louder than old signal paint. NEVER reorder: a design keeps the number.
 export const TINS = [
-  ['Chalk', '#dfded6'], ['Pale grey', '#b4babd'], ['Mid grey', '#868e94'], ['Slate', '#57626c'], ['Gunmetal', '#3a4047'], ['Soot', '#212428'],
+  ['Chalk', '#dfded6'], ['Pale gray', '#b4babd'], ['Mid gray', '#868e94'], ['Slate', '#57626c'], ['Gunmetal', '#3a4047'], ['Soot', '#212428'],
   ['Haze blue', '#9db2c0'], ['Sea blue', '#5a7b92'], ['Deep sea', '#2f4c61'], ['Navy', '#1f2c45'], ['Teal', '#2f6563'], ['Pine', '#2f4233'],
   ['Sand', '#c6b08a'], ['Dust', '#a58a65'], ['Clay', '#875e45'], ['Dark earth', '#564434'], ['Sage', '#88937a'], ['Moss', '#546040'],
   ['Yellow', '#cf9d2c'], ['Orange', '#cc6d2b'], ['Red', '#9c2c25'], ['Wine', '#5c212b'], ['Violet', '#4b4062'], ['Old gold', '#a98a45'],

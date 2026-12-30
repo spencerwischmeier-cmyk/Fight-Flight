@@ -90,7 +90,7 @@
 // The difficulty level (Easy, Normal, Hard) changes lives, time and leaks: see LEVELS in mission-logic.js.
 
 // The kinds of mission there are, with the word the briefing shows for each.
-export const KINDS = { dogfight: 'Dogfight', defence: 'Defence', strike: 'Strike', 'hold-out': 'Hold-out', escort: 'Escort', 'low run': 'Low run', hunt: 'Hunt', duel: 'Duel', 'sea battle': 'Sea battle', rescue: 'Rescue', chase: 'Chase', 'night raid': 'Night raid', 'last battle': 'Last battle' };
+export const KINDS = { dogfight: 'Dogfight', defence: 'Defense', strike: 'Strike', 'hold-out': 'Hold-out', escort: 'Escort', 'low run': 'Low run', hunt: 'Hunt', duel: 'Duel', 'sea battle': 'Sea battle', rescue: 'Rescue', chase: 'Chase', 'night raid': 'Night raid', 'last battle': 'Last battle' };
 
 export const MISSIONS = [
   // A first dogfight: weak scouts to learn on, then pairs, then a leader worth the name.
@@ -327,7 +327,7 @@ export const MISSIONS = [
           { n: 1, at: 32, kind: 'jammer', run: 8200, side: 140, height: 2900, say: 'm6Jam' },          // (it hides the two from a lock; the ground targets lock as ever)
         ],
         start: { toast: 'Now the rest of the targets', say: 'mTargets' },
-        tips: [{ at: 9, toast: 'Fuel tanks take their neighbours too', say: 'm6Fuel' }, { at: 45, toast: 'Rockets and the gun work up close', pad: 'Up close: d-pad right for rockets' }],
+        tips: [{ at: 9, toast: 'Fuel tanks take their neighbors too', say: 'm6Fuel' }, { at: 45, toast: 'Rockets and the gun work up close', pad: 'Up close: d-pad right for rockets' }],
         done: { toast: 'Stonewake is out of the fight' },
       },
     ],
@@ -514,7 +514,7 @@ export const MISSIONS = [
         objective: { type: 'parts', kinds: ['turret', 'launcher', 'radar'], count: 4 },
         groups: [
           { n: 2, at: 14, kind: 'fighter', bearing: 40, distance: 7000, height: 2500, hold: 8, toast: 'Its escort: two fighters' },
-          { n: 1, at: 60, kind: 'ace', bearing: -60, distance: 7500, height: 2700, hold: 7, toast: 'An ace, coming to its defence' },
+          { n: 1, at: 60, kind: 'ace', bearing: -60, distance: 7500, height: 2700, hold: 7, toast: 'An ace, coming to its defense' },
         ],
         friends: { n: 1, at: 19, bearing: 28, distance: 320, hold: 3, after: 'sites', most: 2, toast: 'Ember Two is with you', say: 'w10Two',
           gone: { toast: 'Ember Two is out of missiles', say: 'w10Dry' } },

@@ -21,7 +21,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 export const wanted = (params, robot = globalThis.navigator?.webdriver) => { const m = params?.get?.('menus') ?? null; return m === '0' || params?.has?.('still') ? false : m != null || !robot; };
 export const SKY = {
   dusk: ['Dusk', 'Low sun, long shadows, cloud on fire'], dawn: ['Dawn', 'Cold clear air and a yellow band in the east'], noon: ['Midday', 'White heaps of cloud over blue water'],
-  mist: ['Morning mist', 'The sea is hidden; the hills stand out of it'], overcast: ['Overcast', 'A low grey lid. Good for hiding, bad for finding'], night: ['Night', 'Moon, stars and the lights of the town'],
+  mist: ['Morning mist', 'The sea is hidden; the hills stand out of it'], overcast: ['Overcast', 'A low gray lid. Good for hiding, bad for finding'], night: ['Night', 'Moon, stars and the lights of the town'],
   storm: ['Storm', 'Rain, gusts and lightning. Hold on to it'], rainbow: ['After the rain', 'Sun through the last of the shower'],
   front: ['The front', 'A wall of rain on one side, a clear evening on the other'],
 };

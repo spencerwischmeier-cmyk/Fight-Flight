@@ -6,7 +6,7 @@ import standIn from './airframe-sv21.js';
 export default {
   id: 'hr61', name: 'HR-61 Haar', short: 'Haar', kind: 'Ambusher', price: Infinity, prize: 'clear-tornado-watch', serial: 'HR 61-078',
   act: 8, place: 'first',
-  about: 'For eight seconds there is nobody there.',
+  about: 'For eight seconds there\'s nobody there.',
   won: 'The Haar\'s yours. Wave, so I know where you are.',
   trait: { word: 'FADE', how: 'press', say: 'For eight seconds they can\u2019t see you. Shooting gives you away' },
   fly: { top: 1.05, thrust: 1.02, turn: 1.04, roll: 1, mass: 0.96, stall: 0.96, grip: 1 }, armour: 0.82, missiles: 48,

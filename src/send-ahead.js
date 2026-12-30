@@ -16,6 +16,7 @@ export class SendAhead {
   late(t) {
     if (!t?.isTexture || t.isRenderTargetTexture || t.isDepthTexture || t.isVideoTexture || !(t.version > 0)) return false;
     const im = Array.isArray(t.image) ? t.image[0] : t.image; if (!im || im.complete === false || !((im.width ?? im.videoWidth) > 0)) return false;
+    if ((t.isDataTexture || t.isData3DTexture || t.isDataArrayTexture) && im.data == null) return false;      // (made of numbers, and they are not there (not yet, or let go of: src/spent.js): the chip refuses a picture with nothing in it)
     return this.renderer.properties.get(t).__version !== t.version;
   }
   // (`some`: so many things of the scene a call, in flight: all of it at once was a millisecond or two of one frame, every five seconds)

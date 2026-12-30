@@ -29,7 +29,7 @@ export const OLDPATIENCE = {
   calls: { win: 'a39Win' },
   phases: [
     {
-      goal: 'Her guns and cranes', plan: 'Silence her guns, and break the cranes that hang up her armour', mood: 'boss', boss: true,
+      goal: 'Her guns and cranes', plan: 'Silence her guns, and break the cranes that hang up her armor', mood: 'boss', boss: true,
       objective: { type: 'job' },
       groups: [{ n: 2, at: 55, kind: 'fighter', bearing: 80, distance: 7000, height: 1800, hold: 9, toast: 'Two fighters, off her deck' }],
       start: { toast: 'That\'s not a hill', say: 'a39Go' },

@@ -41,7 +41,7 @@ export class TownMesh {
     if (!this.ready) return;
     const f = frameOf(this.t), flat = Math.hypot(d.x, d.z) || 1, at = { u: (d.x * f.ax + d.z * f.az) / flat, v: (d.z * f.ax - d.x * f.az) / flat, tan: d.y / flat };
     if (this.was && Math.abs(this.was.u - at.u) + Math.abs(this.was.v - at.v) + Math.abs(this.was.tan - at.tan) < 0.012 || this.was && this.was.tan < 0.06 && at.tan < 0.06) return;
-    this.was = at; const next = this.next ??= new Uint8Array(this.map.length); next.set(this.map); this.dark = shadowJobs(next, this.casts ??= townCasts(this.t), at); this.dark.push(() => { this.map.set(next); this.tex.needsUpdate = true; });
+    this.was = at; const next = this.next ??= new Uint8Array(this.map.length); next.set(this.map); this.dark = shadowJobs(next, this.casts ??= townCasts(this.t), at); this.dark.push(() => { this.map.set(next); this.tex.image.data = this.map; this.tex.needsUpdate = true; });      // (its numbers again: src/spent.js lets go of a picture's that was sent once, and this one was then sent empty: the chip refused it, and the town kept the shadows of the first sky it had seen)
   }
   step() { const f = this.tasks.length ? this.tasks.shift() : this.dark.shift(); f?.(); return !!f; }
   // `d` metres off, `seen` in the picture; most: thousandths of a second for what is still to be made

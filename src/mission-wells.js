@@ -127,7 +127,7 @@ export class Wells extends Sand {
   rows() { const n = 9 - this.burning, c = this.phase >= 2 ? this.friends.alive : 0; return [['Wells standing', `${n} of 9`, n * this.B.each], ['Trucks stopped', String(this.stopped), this.stopped * 250], ...(this.phase >= 2 ? [['Tamarisk still flying', `${c} of 3`, c * 300]] : [])]; }
   points(put, n) {
     if (n <= 0) { const p = this.here(0, 0); put(p.x, this.land(p.x, p.z) + 40, p.z, 'Ninewells'); }
-    else if (n === 1) { for (const r of this.crews) if (!r.dead && !r.done) put(r.e.pos.x, r.e.base + 14, r.e.pos.z, r.lit > 0 ? 'Laying a charge' : 'Lorry'); }
+    else if (n === 1) { for (const r of this.crews) if (!r.dead && !r.done) put(r.e.pos.x, r.e.base + 14, r.e.pos.z, r.lit > 0 ? 'Laying a charge' : 'Truck'); }
     else { const L = this.friends.lead; if (L) put(L.pos.x, L.pos.y, L.pos.z, 'Tamarisk'); }
   }
   keep() { return { ...super.keep(), burnt: this.wells.filter(w => w.burns).map(w => w.i), stopped: this.stopped }; }

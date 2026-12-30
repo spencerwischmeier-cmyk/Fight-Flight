@@ -108,7 +108,7 @@ async function newPage(w, h) {
   check('buying takes the credits and puts the paint on', !s.ask && s.credits === 500 && s.chosen === 'night' && s.worn === 'night' && s.buy === 'hidden' && s.focus === 'night', JSON.stringify({ ...s, saved: undefined }));
   // (the notice comes a moment after the purchase, and the next purchase has a notice of its own: catch this one first)
   // (while the hangar is up its notices show under its title, not on the game's notice line, which would lie across the panel)
-  const medalSaid = await page.waitForFunction(() => /Medal earned: New colours/.test(document.getElementById('hg-note').textContent) && !document.getElementById('hg-note').hidden, { timeout: 9000, polling: 100 }).then(() => true, () => false);
+  const medalSaid = await page.waitForFunction(() => /Medal earned: New colors/.test(document.getElementById('hg-note').textContent) && !document.getElementById('hg-note').hidden, { timeout: 9000, polling: 100 }).then(() => true, () => false);
   const noteAt = await page.evaluate(() => { const n = document.getElementById('hg-note').getBoundingClientRect(), p = document.querySelector('#hangar .sheet').getBoundingClientRect(); return { clear: n.right <= p.left || n.bottom <= p.top, toast: document.getElementById('toast').textContent }; });
   check('the medal for buying paint is announced, in the hangar and clear of the panel', medalSaid && noteAt.clear && !/Medal earned|is yours/.test(noteAt.toast), JSON.stringify(noteAt));
   // an upgrade, by touch

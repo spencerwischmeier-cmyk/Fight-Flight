@@ -33,7 +33,7 @@ export const TIMETABLE = {
       goal: 'The first train', plan: 'Be there when the first train comes out', mood: null,
       objective: { type: 'job' },
       start: { toast: 'The timetable: where, and when', say: 'b52Go' },
-      done: { toast: 'Cancelled' }, rest: 2,
+      done: { toast: 'Canceled' }, rest: 2,
     },
     {
       goal: 'Two trains at once', plan: 'Two trains at once, in two places', mood: null,
@@ -77,7 +77,7 @@ this.doors = ['four', 'three', 'two'].map((id, i) => ({ id, i, at: T[id].to, e: 
   _hang() { const d = this.doors[this.door]; if (d.e) return true; const t = T[d.id], p = spot(t.to - 22, 0, t.h + 46), r = this.stand([{ kind: 'fuel', ...D(p.x, p.z), y: p.y, as: 'rock', even: true, k: { name: 'Loose rock', tag: '', armour: 50, radius: 22, chain: 0, chainHit: 0, blast: 0.5, score: 0, burn: 0 } }])[0]; if (r) { d.r = r; d.e = r.e; } return !!r; }
   // ---- theirs, from one tunnel to the next
   _drive(r) {
-    const t = r.T; if (r.done) return; if (t.gone) { r.done = true; r.cancelled = this.t; this.stopped++; if (r.first) this.quick++; this.tell.toast('Cancelled', 'good'); if (this.stopped === 1) this.once('t52First', 6, 1.4, 9); return; }
+    const t = r.T; if (r.done) return; if (t.gone) { r.done = true; r.cancelled = this.t; this.stopped++; if (r.first) this.quick++; this.tell.toast('Canceled', 'good'); if (this.stopped === 1) this.once('t52First', 6, 1.4, 9); return; }
     if (r.state === 'in') { if (this.pt >= r.out - DEEP / this.v) { r.state = 'out'; t.hidden = false; t.speed = this.v; if ((this.told1 = (this.told1 ?? 0) + 1) < 3) this.once('b52Out', 7, 0, 3); } }
     else if (t.s <= GAPS[r.g].in - (GAPS[r.g].in - (GAPS[r.g + 1]?.out ?? 2900)) + DEEP) {          // (deep enough in the next: there it stands until its time)
       t.speed = 0; r.first = false; if (r.g >= GAPS.length - 1) { r.done = true; t.remove(); this.tell.leaked(); return; }
@@ -99,7 +99,7 @@ this.doors = ['four', 'three', 'two'].map((id, i) => ({ id, i, at: T[id].to, e: 
     if (this.over3) { f.complete = this.t - this.over3 > 5.5; return; }
     if (this.shut) {          // the rock is on its way down
       const u = Math.min(1, (this.t - this.shut) / 1.5); line.shut(this.shutId, u); if (!l.gone && !this.early) { l.speed = Math.max(l.speed, this.v * 0.85); if (l.s < d.at - 3) { l.hidden = false; for (const q of l.cars) if (q.alive && q.s < d.at + 45) l.lose(q.i); } }          // (its nose was in already: then it falls on that)
-      if (l.gone && !this.bang) { this.bang = this.t; this.tell.toast('Cancelled', 'good'); for (const q of l.cars) if (q.kind === 'ammo') this.after3(0.15 + q.i * 0.24, () => { if (q.alive) l.lose(q.i); this.C.groundBlast?.(_v.copy(q.pos), 2.7); this.C.scars?.columns?.add?.(q.pos, 0.8, 300); if (q.i % 2) this.tell.boom?.(q.pos, 0.9); }); this.once('t52Last', 7, 2.2, 9); this.tell.boom?.(l.cars[0].pos, 1); } if (this.bang && this.t - this.bang > 4) { this.over3 = this.t; this.onTime = !this.early; if (this.onTime) this.once('b52Arrive', 8, 0, 9); } if (!this.early) return;
+      if (l.gone && !this.bang) { this.bang = this.t; this.tell.toast('Canceled', 'good'); for (const q of l.cars) if (q.kind === 'ammo') this.after3(0.15 + q.i * 0.24, () => { if (q.alive) l.lose(q.i); this.C.groundBlast?.(_v.copy(q.pos), 2.7); this.C.scars?.columns?.add?.(q.pos, 0.8, 300); if (q.i % 2) this.tell.boom?.(q.pos, 0.9); }); this.once('t52Last', 7, 2.2, 9); this.tell.boom?.(l.cars[0].pos, 1); } if (this.bang && this.t - this.bang > 4) { this.over3 = this.t; this.onTime = !this.early; if (this.onTime) this.once('b52Arrive', 8, 0, 9); } if (!this.early) return;
     }
     if (n.cars.some(q => !q.alive)) { f.failed = 'noon'; return; }
     if (this.early) {          // the noon train stands before it: they get out and walk, and what is behind it stands as well

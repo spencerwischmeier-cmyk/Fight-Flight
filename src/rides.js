@@ -9,7 +9,7 @@ import { behind } from './behind.js';
 
 const none = SITES.fuel, gun = SITES.gun;
 export const RIDES = {
-  lorry: { ...none, id: 'lorry', name: 'Lorry', many: 'lorries', tag: 'LORRY', armour: 55, score: 150, radius: 13, aim: 3, burn: 16, blast: 1, chain: 0, chainHit: 0 },
+  lorry: { ...none, id: 'lorry', name: 'Truck', many: 'trucks', tag: 'TRUCK', armour: 55, score: 150, radius: 13, aim: 3, burn: 16, blast: 1, chain: 0, chainHit: 0 },
   tanker: { ...none, id: 'tanker', name: 'Tank truck', many: 'tank trucks', tag: 'FUEL', armour: 45, score: 200, radius: 14, aim: 3, burn: 24, blast: 2, chain: 60, chainHit: 40 },
   guncar: { ...gun, id: 'guncar', name: 'Gun truck', many: 'gun trucks', tag: 'GUNS', armour: 70, score: 200, radius: 13, aim: 3.4, burn: 14, blast: 1, gunRange: 1500, gunEvery: 0.15, gunHit: 2.2, flakRange: 2400, flakEvery: 2.6, flakHit: 6 },
 };
@@ -35,7 +35,7 @@ export class Rides {
   // Ours: { name, hp }. A friend as the fight knows one, but in nobody's list
   ours(what, hp = 100, spoof = 0.35) {
     return what.map(w => { const p = w.road ? w.road.at(w.s ?? 0) : w; this.J.here(p.x, p.z, 0, _v);
-      return this._add({ friend: true, ship: false, name: w.name ?? 'Lorry', alive: true, dead: false, home: false, pilot: true, invuln: 0, hp, maxHp: hp, hitT: 0, flared: 1, kills: 0, size: 1, target: null, k: { spoof }, pos: _v.clone(), vel: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1), heading: p.h ?? 0, base: 0, tiltX: 0, tiltZ: 0 }, w, true); });
+      return this._add({ friend: true, ship: false, name: w.name ?? 'Truck', alive: true, dead: false, home: false, pilot: true, invuln: 0, hp, maxHp: hp, hitT: 0, flared: 1, kills: 0, size: 1, target: null, k: { spoof }, pos: _v.clone(), vel: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1), heading: p.h ?? 0, base: 0, tiltX: 0, tiltZ: 0 }, w, true); });
   }
   _add(e, w, ours) { const r = { e, kind: w.kind ?? 'lorry', ours, road: w.road ?? null, s: w.s ?? 0, side: w.side ?? 0, speed: w.speed ?? 20, now: w.speed ?? 20, stop: w.stop ?? Infinity, side0: w.side ?? 0, sideTo: w.side ?? 0, scare: 0, halt: false, stuck: 0, slew: 0, steady: !!w.steady, x: w.x ?? 0, z: w.z ?? 0, h: w.road ? w.road.at(w.s ?? 0).h : w.h ?? 0, was: true, out: false, seen: true, name: w.name ?? '', paint: w.paint ?? (ours ? 1 : 0), dust: 1 }; this.list.push(r); this._place(r, 0); return r; }
   // where it is: on the ground, nose and side to the slope

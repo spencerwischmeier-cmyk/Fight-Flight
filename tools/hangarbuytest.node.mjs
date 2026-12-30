@@ -215,7 +215,7 @@ press('down'); walkTo($('hg-book-open')); press('cross');
 const log = $('hg-log').kids.map(k => k.kids.map(c => c.textContent));
 check('the logbook: a line a flight under its heads', H.sheet === 'book' && $('hangar').dataset.book === '1' && log.length === 2 && log[1].slice(1).join('|') === 'Free flight|Pennant|2|1:35|' && log[1][0] === 'Today', JSON.stringify(log));
 const fact = Object.fromEntries($('hg-stats').kids.map(d => [d.kids[0].textContent, d.kids[1].textContent]));
-check('...and what has been done', fact['Time flown'] === '1:35' && fact['Favourite'] === 'Pennant' && fact['Best weapon'] !== '\u2013' && /1 ace, 1 fighter/.test(text('hg-kinds')), JSON.stringify(fact) + text('hg-kinds'));
+check('...and what has been done', fact['Time flown'] === '1:35' && fact['Favorite'] === 'Pennant' && fact['Best weapon'] !== '\u2013' && /1 ace, 1 fighter/.test(text('hg-kinds')), JSON.stringify(fact) + text('hg-kinds'));
 press('circle');
 check('Circle goes back to the record, the ring on "Logbook"', H.isOpen && !H.sheet && $('hangar').dataset.book === '0' && nav.focus === $('hg-book-open'));
 press('circle');

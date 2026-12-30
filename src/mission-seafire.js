@@ -19,7 +19,7 @@ export const SEAFIRE = {
   suits: { by: 'armour', text: 'One that can take a hit: over the water there\'s nothing to hide behind.' },
   lives: 4, par: 270, ranks: { S: 8600, A: 7500, B: 4800, easy: { S: 7000, A: 6200, B: 4800 }, hard: { S: 10300, A: 8800, B: 5500 } },
   whys: { people: 'There were people on that barge' },
-  hints: { people: 'Look at the wake first. The one that hardly glows carries no ammunition.', down: 'They shoot at what they see. When your flare has burnt out, so has theirs.' },
+  hints: { people: 'Look at the wake first. The one that hardly glows carries no ammunition.', down: 'They shoot at what they see. When your flare has burned out, so has theirs.' },
   bar: 'The line', barOnly: true, near: 60,
   goal: { island: 'The Mouths', reach: 6000 },
   start: { at: { ...G(8500, 24700), y: 390, toward: G(8900, 18750) } },          // (from the open sea in the south: the row lies across his way, and its wakes are long lines and not points)
