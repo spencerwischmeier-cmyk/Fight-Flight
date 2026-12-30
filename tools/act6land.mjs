@@ -4,7 +4,7 @@ import { areaOf } from '../src/areas/areas.js';
 import { keepOut } from '../src/gorge.js';
 import { Scrape } from '../src/scrape.js';
 import { layRiver } from '../src/river-run.js';
-import { HOLM, BURN } from '../src/mission-holm.js';
+import { HOLM, BURN, FINGERS } from '../src/mission-holm.js';
 export const MID = 32768, W = 65536, wrap = d => d - W * Math.round(d / W);
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const near = (L, x, z) => { let bd = 1e9, by = 0; for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i], dx = q[0] - p[0], dz = q[1] - p[1], u = Math.min(1, Math.max(0, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(x - p[0] - dx * u, z - p[1] - dz * u); if (d < bd) { bd = d; by = p[2] + (q[2] - p[2]) * u; } } return [bd, by]; };
@@ -17,7 +17,7 @@ function holm(x, z) {
   return Math.max(sea, h);
 }
 // how much fire is under a place, 0 to 1, as LAND's game.scenery.hot says it
-const hot0 = (x, z) => { const [bd] = near(BURN, x, z), lake = Math.hypot(x + 3800, z + 7600), H = Math.hypot(x - 5600, z + 6200); return Math.max(1 - smooth(45, 110, bd), 1 - smooth(280, 360, lake), H > 500 && H < 1100 ? 1 : 0); };
+const hot0 = (x, z) => { const [bd] = near(BURN, x, z), lake = Math.hypot(x + 3800, z + 7600), H = Math.hypot(x - 5600, z + 6200); return Math.max(...FINGERS.map(L => 1 - smooth(65, 80, near(L, x, z)[0])), 1 - smooth(45, 110, bd), 1 - smooth(280, 360, lake), H > 500 && H < 1100 ? 1 : 0); };
 const real = areaOf('fire'), G0 = (x, z) => holm(wrap(x - MID), wrap(z - MID));
 export const isReal = !!real, islands = real?.islands ?? Object.entries(HOLM).map(([name, [x, z, y]]) => ({ name, kind: 'place', x: x + MID, z: z + MID, radius: 600, land: 600, peak: y, n: 0, place: true }));
 export const G = real?.heightAt ?? G0;

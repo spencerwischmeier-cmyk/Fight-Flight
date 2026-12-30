@@ -9,8 +9,7 @@ import { LINES_SIX, CLOSING_SIX } from './mission-lines-6.js';
 import { stub, Stub } from './mission-stub-6.js';
 
 // ---- 51 Black Sand: STRAND
-const BLACKSAND = stub('black-sand', 'Black Sand', 61, { island: 'Black Strand', sky: 'dawn', hour: 'Dawn', kind: 'strike', blurb: 'The only place they can\'t see you is low over the fire.' });
-const BlackSand = Stub;
+import { BLACKSAND, BlackSand } from './mission-blacksand.js';
 
 // ---- 52 House Call: STRAND
 const HOUSECALL = stub('house-call', 'House Call', 62, { island: 'Old Smoke', place: 'Five holes in the ground', sky: 'dawn', hour: 'Clear morning', kind: 'low run', blurb: 'Five thermometers, five holes in the ground. The last one coughs.' });

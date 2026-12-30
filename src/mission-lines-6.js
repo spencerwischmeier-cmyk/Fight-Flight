@@ -12,9 +12,32 @@ export const LINES_SIX = {};
 
 // ======================================================================== 61: Black Sand (STRAND)
 Object.assign(LINES_SIX, {
-  a61Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a61Brief2: a('Look around, and come home.'),
-  a61Win: a('That\'s it for today. Come on home.'),
+  a61Brief1: a('This is Smokeholm. Everything the Charter\'s factories made got shipped out here, to a volcano.'),
+  v61Brief2: v('There\'s a battery every mile along that beach. They lock on to anything over the water.'),
+  a61Brief3: a('Our boats land on the black sand. Take out the batteries, then keep the boats dry.'),
+  a61Go: a('Morning, Ember One. That\'s Smokeholm. Yeah, it\'s on fire. It\'s always on fire.', 'quiet, dry, impressed'),
+  w61What: w('Hold on. What is that? In the smoke, behind the ridge.', 'slowing down, uneasy'),
+  a61Chart: a('That\'s not on the chart.', 'a pause, very flat'),
+  v61She: v('On their radio they call it "she." Nobody says what she is.', 'quiet, worried'),
+  a61Lock: a('Batteries on the beach, and they\'ve got you. Get down low, over the lava.', 'quick, firm'),
+  a61Low: a('Lower, Ember One. Right down over the red stuff. I know how that sounds.', 'dry, urging'),
+  w61Blind: w('It just lost you! It went right for the lava!', 'astonished, laughing'),
+  a61Why: a('They aim at heat. Low over the lava, you\'re just a little more heat.'),
+  a61Cook: a('Off the lava, Ember One! Your wings are cooking. Go cool down somewhere.', 'sharp'),
+  v61Back: v('Their concrete faces the sea. Nobody figured on company from the lava side.', 'dry, amused'),
+  e61Where: e('Where\'d he go? He was right there! All I\'ve got is lava!', 'a gunner, shouting, confused'),
+  w61Two: w('Two down, two to go. I can\'t believe that works.', 'grinning'),
+  v61Up: v('Two fighters are up from the Works. They won\'t find you in there either.'),
+  a61Boats: a('Quiet enough. The boats are going in, Ember One. Keep them dry.', 'calm, a little proud'),
+  w61Six: w('Six boats. That\'s a hundred and eighty people sitting in soup cans.', 'low, serious'),
+  v61Hide: v('Careful. Those two learned it from you. They\'re hiding over the lava.', 'quick, dry'),
+  w61Gun: w('You can\'t lock him in there. Use the gun, or wait till he comes out.', 'quick, helpful'),
+  a61Ends: a('The last two batteries just woke up, one at each end. They\'re shooting at the boats.', 'quick'),
+  a61Hit: a('A boat\'s hit. They\'re still coming.', 'tense'),
+  w61Lost: w('We lost one. Get the rest of them in.', 'quiet, hard'),
+  a61Ashore: a('First boat\'s on the sand. They\'re out, and they\'re running.', 'relieved'),
+  f61Hello: f('Visitors! Come in, come in! Mind the lava, would you? It\'s brand new.', 'big, warm, delighted, over a loudspeaker'),
+  a61Win: a('Everybody\'s ashore. And that thing behind the ridge? It just moved.', 'relieved, then very flat'),
 });
 
 // ======================================================================== 62: House Call (STRAND)
