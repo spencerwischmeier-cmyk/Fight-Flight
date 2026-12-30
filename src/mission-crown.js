@@ -47,6 +47,7 @@ export class Seventy extends Halcyon {
     this.wearT = 0; this.helpT = 0; this.helped = 0;
     if (n === 0) { this.after3(7.5, () => this.once('b80Last', 7, 0, 9)); }
     if (n === 1) { this.after3(this.pick({ easy: 46, normal: 36, hard: 34 }), () => this._roofs(this.pick({ easy: 1, normal: 2, hard: 2 }))); this.after3(this.pick({ easy: 999, normal: 100, hard: 92 }), () => this._roofs(this.pick({ easy: 1, normal: 1, hard: 2 }))); this.after3(this.pick({ easy: 40, normal: 56, hard: 64 }), () => this._two()); this.after3(66, () => this.once('t80Speed', 5, 0, 9)); }
+    if (n === 1 || n === 3) this.after3(n > 1 ? 1 : 30, () => { try { this.tell.scenery?.()?.prepareSky?.('crownmorning', true); } catch (e) { /* it comes a little later, then */ } });          // (the sunrise is worked out a little a frame while he fights: it has to be there the moment the ring goes into the bay)
     if (n === 2) { this.after3(13, () => this.once('x80Inside', 6, 0, 9)); this.after3(this.pick({ easy: 20, normal: 34, hard: 60 }), () => this._two()); this.after3(this.pick({ easy: 999, normal: 40, hard: 24 }), () => this._roofs(2)); }
     if (n === 3) { this.after3(15, () => this.once('v80Labels', 6, 0, 9)); this.after3(this.pick({ easy: 22, normal: 27, hard: 34 }), () => this._jaybird()); this.after3(58, () => this.once('v80Twelfth', 5, 0, 12)); this.after3(74, () => this.once('t80Roofs', 5, 0, 12)); }
     if (n === 4) { this.C.friends?.forEach?.(f => { if (f.alive) f.after = 'jets'; }); }
@@ -92,7 +93,7 @@ export class Seventy extends Halcyon {
   }
   // it is over: the sky turns while it goes down into the bay, and they all have something to say
   _morning(dt, f, K) {
-    void dt; f.left = undefined; f.total = 0; const t = K.phase === 'falling' ? K.fallT : 99; if (t > 9 && !this.turned) { this.turned = true; const S = this.tell.scenery?.(); try { S?.changeSky?.('crownmorning', 10); } catch (e) { S?.setSky?.('crownmorning'); } }
+    void dt; f.left = undefined; f.total = 0; const t = K.phase === 'falling' ? K.fallT : 99; if (t > 7 && !this.turned) { this.turned = true; const S = this.tell.scenery?.(); try { S?.changeSky?.('crownmorning', 10); } catch (e) { S?.setSky?.('crownmorning'); } }
     if (K.phase === 'falling' || this.pt < 1) { this.end0 = this.pt; return; } const u = this.pt - (this.end0 ?? 0); for (const [s, k] of [[1.5, 't80Street'], [7, 'b80Dark'], [13.5, 't80Ferry'], [18.5, 'v80Wall'], [25, 'a80Whose'], [28, 'v80Theirs'], [33.5, 'j80Bill'], [38.5, 't80Tickets']]) if (u > s && !this.heard.has(k)) { if (k !== 'j80Bill' || this.jay) this.once(k, 7, 0, 12); break; }
     f.complete = u > 44;
   }

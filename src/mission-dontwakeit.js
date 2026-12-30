@@ -48,6 +48,7 @@ export class Wake extends Halcyon {
     this.lamps = LAMPS.map(L => ({ L, p: new THREE.Vector3(), d: new THREE.Vector3(), long: 1050, wide: 84, k: 1.6 })); this.hush.off = true; this._sky(); }
   _sky() { const O = this.thing('crown'); if (!O) return; const up = this.awake; O.auto = false; O.show = 'cloud'; O.spin = 0; O.turn = 0; O.beam = 0; O.fold = 0; O.open = 0.62; O.tear = up ? 1 : 0; O.thick = 1; O.cold = 0.75; O.full = 0.12; O.y = up ? 1700 : TOP; this.hy = O.y; }
   begin(n) {
+    if (n < 2) this.after3(n ? 1 : 5, () => { try { this.tell.scenery?.()?.prepareSky?.('openmorning', true); } catch (e) { /* it comes a little later, then */ } });
     if (n < 2 && game.flight) game.flight.speed = Math.min(game.flight.speed, 172);
     if (n === 0) { this.after3(8, () => this.once('w76Pretty', 5, 0, 8)); this.after3(14, () => this.once('v76Dive', 7, 0, 9)); }
     if (n === 1) { this.once('w76Spire', 6, 4.5, 8); }
