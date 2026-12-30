@@ -7,7 +7,7 @@ let shown = 0, then = 0;
 function draw(hud, camera, now) {
   const H = game.combat?.hush, dt = Math.min(0.1, Math.max(0, now - then)); then = now; const k = H && !game.takeoff?.on && !game.combat.player.dead ? H.k : 0; { const L = game.scenery?.heard; if (L) L.hush = k; }
   const g = hud?.g; if (!g || k < 0.02) { shown = 0; return; } shown += (k - shown) * Math.min(1, dt * 8);
-  const W = hud.w, h = hud.h, tall = h > W, S = hud.radar; g.save();
+  if (hud.noPlan) return; const W = hud.w, h = hud.h, tall = h > W, S = hud.radar; g.save();
   if (hud.view !== 'cockpit' && !hud.mapUp && S?.r) {
     const step = Math.floor(now * 10), turn = (step * 0.37) % 1; g.beginPath(); g.arc(S.x, S.y, S.r - 1, 0, 7); g.globalAlpha = 0.82 * shown; g.fillStyle = 'rgba(24,27,31,0.92)'; g.fill();
     g.fillStyle = INK; g.globalAlpha = 0.6 * shown; for (const d of DOTS) { const a = d[0] + turn * 5, r = Math.sqrt((d[1] * d[1] + turn * 1.7) % 1) * (S.r - 4); g.fillRect(S.x + Math.cos(a) * r, S.y + Math.sin(a) * r, d[2], 1.2); }

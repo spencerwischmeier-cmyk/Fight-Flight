@@ -68,7 +68,7 @@ function stacks(b) {
 function glasshouse(b) { if (b.kind === 'plaza' || ramp(b.x, b.z, Math.max(b.w, b.d))) return; start(b); const w = 2 * b.w - among(4, 14), d = 2 * b.d - among(4, 14); tower(b, Math.min(w, 122), Math.min(d, 122), Math.min(b.high, Math.min(w, d) * 9.5), pickOf({ mirror: 58, glass: 20, fins: 14, ribbon: 5, balconies: 5 })); }
 
 // houses in rows with tiled roofs; a deep lot has a yard in its middle. Seen from afar a lot is one low lump, or two
-const TILE = [[0.25, 0.105, 0.058], [0.20, 0.088, 0.052], [0.29, 0.135, 0.078], [0.18, 0.092, 0.062], [0.24, 0.125, 0.082]];
+const TILE = [[0.23, 0.115, 0.072], [0.19, 0.115, 0.082], [0.29, 0.175, 0.118], [0.20, 0.150, 0.118], [0.150, 0.095, 0.068], [0.105, 0.112, 0.128], [0.080, 0.077, 0.076], [0.27, 0.215, 0.165], [0.100, 0.175, 0.145]];      // (clay, dust, pale clay, weathered, brown, slate, tar, sand, old copper: LAND, 23:30, for the lead: from afar it was one red carpet)
 let land = () => 6;
 function oldwater(b) {
   if (b.kind === 'plaza') return; start(b); const y = land(b.x, b.z) - 1, W = 2 * b.w, D = 2 * b.d, rows = D > 27 ? 2 : 1, deep = rows === 2 ? Math.min(13.5, D * 0.36) : D * 0.92, T0 = pick(TILE), H0 = b.high * 0.78, off = rows === 2 ? D / 2 - deep / 2 : 0;
