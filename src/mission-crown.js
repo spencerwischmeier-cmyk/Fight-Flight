@@ -38,9 +38,9 @@ export const THECROWN = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), NEWS = ['loose', 'foot', 'lid', 'jars', 'drowns', 'down', 'caught'];
 let who = null; for (const k of NEWS) on(`crown:${k}`, d => who?._news(k, d));          // (one ear for the whole game: whoever flies the seventieth now hears it)
 export class Seventy extends Halcyon {
-  constructor(...a) { super(...a); wantBehind('crown')?.catch?.(() => {}); const w = this.was; this.K = null; this.omen = null; this.shown = !!w; this.gone0 = new Set(w?.gone ?? []); { const n = w?.phase ?? 0; if (n > 1) for (let i = 0; i < 6; i++) this.gone0.add(i); if (n > 2) for (let i = 6; this.gone0.size < 12; i++) this.gone0.add(i); } this.parts = w?.parts ?? 0; this.pay = w?.pay ?? 0; this.dodged = w?.dodged ?? 0; this.lids = 0; this.wearT = 0; this.helpT = 0; this.theirs = new Set(); this.down1 = false; this.told = null; this.hush.high = 700; who = this; this._send(); this._far(); }
+  constructor(...a) { super(...a); wantBehind('crown')?.catch?.(() => {}); const w = this.was; this.K = null; this.omen = null; this.shown = false; this.gone0 = new Set(w?.gone ?? []); this.parts = w?.parts ?? 0; this.pay = w?.pay ?? 0; this.dodged = w?.dodged ?? 0; this.lids = 0; this.wearT = 0; this.helpT = 0; this.theirs = new Set(); this.down1 = false; this.told = null; this.hush.high = 700; who = this; this._send(); this._far(); }
   _far() { const O = this.thing('crown'); if (O) { O.auto = false; O.show = 'bare'; O.y = 1700; O.beam = 0.55; O.spin = 0.006; O.fold = O.open = 0; O.mist = 0; O.dense = 0; O.tear = 0; O.cold = 1; O.full = 0.25; } }
-  _send() { const Q = behind('crown'), C = this.C, w = this.was; if (!Q?.crown || this.K) return; this.K = Q.crown(C); this.K.lights9 = this.lights; if (w && w.phase !== 0 && w.up !== false) { C.spawnCrown?.({ film: false, gone: [...this.gone0] }); this.shown = true; } }
+  _send() { const Q = behind('crown'), C = this.C, w = this.was; if (!Q?.crown || this.K) return; this.K = Q.crown(C); this.K.lights9 = this.lights; void C; void w; }
   _news(k, d) { if (this.phase < 0) return; if (k === 'down') this.down1 = true; else if (k === 'loose') { if (d?.left === 4) this.once('v80Hungry', 6, 3.5, 9); if (!this.theirs.has(d?.k)) this.tell.toast(`${d.name}: lights are back`, 'good'); } else if (k === 'lid') this.lids++; else if (k === 'jars' && !this.turned0) this.turned0 = true; }
   count(kind) { const K = this.K; let n = 0; if (K) for (const e of K.slots) if (e.fort?.kind === kind && !K.left[e.fortI]) n++; return n; }
   begin(n) {
@@ -76,7 +76,8 @@ export class Seventy extends Halcyon {
       if (this.omen != null) { this.omen += dt; const k = Math.min(1, this.omen / SEEN); if (K) K.omen?.(k); else game.boss?.omen?.(k); if (this.omen > 2) this.once('w80Still', 7, 0, 6); if (this.omen > 5.5) this.once('t80Dogs', 7, 0, 6); if (this.omen > 9) this.once('a80Down', 8, 0, 5); if ((this.omen >= SEEN || d < 900) && !P.dead && K) { this.shown = true; this.C.spawnCrown?.({ film: true }); f.complete = true; } }
       return;
     }
-    if (!K) { f.complete = false; return; } if (!this.shown) { this.shown = true; this.C.spawnCrown?.({ film: false, gone: [...this.gone0] }); }
+    if (!K) { f.complete = false; return; } if (!this.shown) {          // (taken up again: it hangs there, as much of it gone as that part needs)
+      this.shown = true; if (n > 1) for (let i = 0; i < 6; i++) this.gone0.add(i); if (n > 2) for (let i = 6; this.gone0.size < 12; i++) this.gone0.add(i); if (n < 4) this.C.spawnCrown?.({ film: false, gone: [...this.gone0] }); else this.down1 = true; }
     for (let i = 0; i < K.slots.length; i++) if (K.left[i] === false && !this.gone0.has(i)) { this.gone0.add(i); if (!this.theirs.has(i)) { this.parts++; this.pay += K.slots[i].k?.score ?? 300; } }
     const S1 = game.boss?.b, was = this.blowOn; this.blowOn = S1 ?? null; if (was && !S1 && P.damage <= (this.dmg0 ?? 0) + 12) this.dodged++; if (S1 && !was) this.dmg0 = P.damage;
     const falling = K.phase === 'falling' || (K.phase === 'none' && this.pt > 3) || this.down1, at0 = K.step ?? 0; this._wear(dt, n); this._mates(dt, n); if (n === 3) this._pops(dt); if (n < 4 && !falling) this._near(dt, K, P);
