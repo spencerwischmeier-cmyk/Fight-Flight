@@ -9,7 +9,7 @@ import { GRADES } from '../grade.js';
 
 const NONE = [0, 0], MID = 32768, W = 65536, smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // ---- 79: towers of white cloud, each where it belongs: round the fight and never over its middle, with blue between them. [x, z (metres from the country's middle), how wide, how high (0.1 is some 800 m)]
-export const TOWERS = [[-3500, -9000, 2300, 0.34], [4500, -13500, 2900, 0.44], [13500, -11000, 2500, 0.38], [17500, -3000, 2200, 0.32], [16500, 6500, 2700, 0.42], [8500, 12500, 2100, 0.30], [-1500, 13000, 2600, 0.40], [-9500, 9000, 2000, 0.28], [-12500, 500, 2500, 0.38], [-9500, -14500, 1900, 0.26], [1500, 6500, 1100, 0.15], [-6500, -3500, 1200, 0.16], [11500, 4500, 1000, 0.14], [2500, -6500, 1050, 0.15], [-15500, -8500, 2300, 0.33], [-17000, 14000, 2600, 0.36], [6000, 19000, 2600, 0.38], [19500, -15500, 2400, 0.36]];
+export const TOWERS = [[-1500, -5200, 1900, 0.50], [5200, -7600, 2400, 0.62], [12200, -7000, 2100, 0.54], [14800, 500, 2300, 0.60], [11500, 7200, 2100, 0.52], [4200, 9200, 2500, 0.64], [-3200, 7600, 1900, 0.48], [-6800, 1800, 2200, 0.58], [-9500, -6500, 2300, 0.55], [-12000, 7500, 2400, 0.60], [1800, 4300, 800, 0.17], [6800, 3600, 900, 0.19], [500, -2600, 780, 0.16], [18500, -9500, 2600, 0.62], [19000, 9500, 2600, 0.60], [3000, 17000, 2800, 0.62], [-6000, 15500, 2500, 0.56], [2500, -15500, 2800, 0.64], [-17000, -500, 2600, 0.6]];
 function* layTowers(cov, top, N, nz, spec) {
   const cell = W / N, blobs = []; let s = 11; const die = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (const [x, z, r, h] of TOWERS) { blobs.push([x, z, r * 0.62, h]); for (let k = 0; k < 8; k++) { const a = k * 0.785 + die(), d = r * (0.45 + 0.5 * die()); blobs.push([x + Math.cos(a) * d, z + Math.sin(a) * d, r * (0.26 + 0.24 * die()), h * (0.30 + 0.45 * die())]); } }
@@ -55,7 +55,7 @@ export const SKY = {
     water: [0.014, 0.036, 0.048], glint: 1, sea: [0.4, 0], trails: 0.9, ice: 0.2, flakes: 0.9, veil: [0.48, 0.74, 0.38, 0.84], veilK: 0.44, veilTint: [1.16, 0.88, 0.78], cloudSun: 1.4, cloudAmb: 1.0, lamps: 0.5,
     cloud: { kind: 'few', lift: 700, dense: 1, fill: 0.15, billow: 0.9, from: 0.46, to: 0.90, family: 0.8, open: [MID - 6000, MID + 6000, 8000] } },
   // 76: night, and a harvest moon as big as a barn: warm, low, bright enough to read by; silver mist over the fields
-  harvestmoon: { el: 9, az: 128, E0: 2.5, mie: 0.8, ms: 1.6, dust: 0, sat: 0.72, tint: [0.98, 1.14, 1.62], sunTint: [1.06, 0.95, 0.72], disc: 0, moon: 6.2, stars: 0.8, air: 0.85, landSun: 11, landAmb: 8, env: 4.8, caps: NONE, under: [0, 0, 0.3],
+  harvestmoon: { el: 8, az: 128, E0: 2.5, mie: 0.8, ms: 1.6, dust: 0, sat: 0.72, tint: [0.98, 1.14, 1.62], sunTint: [1.06, 0.95, 0.72], disc: 0, moon: 11, stars: 0.8, air: 0.85, landSun: 11, landAmb: 8, env: 4.8, caps: NONE, under: [0, 0, 0.3],
     water: [0.012, 0.018, 0.028], glint: 1, sea: [0.25, 0], trails: 0.6, ice: 0.4, flakes: 0.7, veil: [0.56, 0.80, 0.46, 0.88], veilK: 0.20, veilTint: [1.05, 0.98, 0.95], cloudSun: 1.8, cloudAmb: 1.4, lamps: 1,
     cloud: { kind: 'few', lift: 1300, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.76, to: 1.02, family: 0.3, open: [MID - 10400, MID + 7600, 14000] } },
   // 77: white: the first frost, a sun without warmth in it, high thin cloud, no wind; one hears it
@@ -73,7 +73,7 @@ export const SKY = {
     water: [0.014, 0.042, 0.056], glint: 1, sea: [0.2, 0], trails: 0.8, ice: 0.5, flakes: 0.9, veil: [0.50, 0.76, 0.38, 0.85], veilK: 0.38, veilTint: [1.12, 0.93, 0.88], cloudSun: 1.3, cloudAmb: 1.1, lamps: 0.7,
     cloud: { kind: 'few', lift: 1100, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.70, to: 1.0, family: 0.4, open: [MID + 9000, MID - 2000, 9000] } },
   // 79: a huge afternoon: towers of white cloud with room between them for everybody, light coming down past them in beams, and the lines of three hundred aircraft
-  bigsky: { el: 27, az: 244, E0: 17, mie: 0.45, ms: 1.4, dust: 0, sat: 1.08, tint: [0.92, 0.97, 1.04], sunTint: [1.16, 0.98, 0.78], disc: 300, stars: 0, air: 0.5, landSun: 1.2, landAmb: 1.65, env: 2.4, caps: NONE, under: [0, 0.5, 0.6],
+  bigsky: { el: 27, az: 244, E0: 17, mie: 0.28, ms: 1.3, dust: 0, sat: 1.12, tint: [0.88, 0.96, 1.07], sunTint: [1.16, 0.98, 0.78], disc: 300, stars: 0, air: 0.24, landSun: 1.2, landAmb: 1.65, env: 2.4, caps: NONE, under: [0, 0.5, 0.6],
     water: [0.008, 0.038, 0.058], glint: 1, sea: [0.5, 0], trails: 1, ice: 0.4, flakes: 0.6, veil: [0.54, 0.80, 0.42, 0.88], veilK: 0.3, veilTint: [1.03, 0.99, 0.96], cloudSun: 1.25, cloudAmb: 1.0, lamps: 0,
     cloud: { kind: 'heaps', lay: layTowers, lift: 500, dense: 1, fill: 0.25, billow: 1, drift: 5, cover: 0.97, thick: [0.10, 0.42] } },
   // 80: a storm in the evening, violet, with one red strip of the day left under it
