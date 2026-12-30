@@ -107,7 +107,7 @@ Object.assign(LINES_SIX, {
 // ======================================================================== 64: Follow My Lights (WORKS)
 Object.assign(LINES_SIX, {
   a64Brief1: a('It\'s noon over Greyling, and it\'s pitch dark. The whole sky\'s full of ash.', 'low, calm'),
-  d64Brief2: d('Nine hundred folks, three flying boats, and I can\'t see my own nose. I could use a lamp, son.', 'broad, kind, a little worried'),
+  d64Brief2: d('Nine hundred folks, three flying boats, and I can\'t see my own nose. I could use a lamp.', 'broad, kind, a little worried'),
   a64Brief3: a('You\'re the lamp, Ember One. Fly ahead of them, nice and slow. They\'ll follow you anywhere.', 'dry, warm'),
   a64Go: a('Greyling\'s right below you. Get out in front of the boats with your lights on.', 'quiet'),
   d64Up: d('Drover One, rolling. Two and Three are right behind me. I sure hope you\'re out there.', 'unhurried, tense underneath'),
@@ -160,7 +160,7 @@ Object.assign(LINES_SIX, {
   v65Jets: v('Fighters are coming over from the quay. They keep asking each other if they see it too.', 'dry, tired'),
   f65No: f('No, no, no. Not the ring. Please. Anything but the ring!', 'pleading, no longer jolly'),
   w65Rolls: w('It\'s rolling! It\'s rolling! Everybody get out of the way!', 'yelling, delighted'),
-  f65Ring: f('Eleven months...', 'very small'),
+  f65Ring: f('All that work. Eleven months...', 'very small'),
   w65Hoop: w('Did you just fly through it?', 'a pause, astonished'),
   a65Win: a('No ring, no gun. And we\'re going to need a new chart.', 'dry, satisfied'),
 });

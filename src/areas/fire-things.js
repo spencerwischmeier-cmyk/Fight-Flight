@@ -6,13 +6,14 @@ import { Gleam } from '../delta-gleam.js';
 import { Fleet } from '../fire-fleet.js';
 import { AshWalls } from '../ash-walls.js';
 import { SOLIDS, gone } from './fire-solid.js';
+import { shapes } from './fire-kit.js';
 export const PARTS = {
   works: async () => (await import('./fire-things-works.js')).works, rows: async () => (await import('./fire-things-works.js')).rows,
   greyling: async () => (await import('./fire-things-greyling.js')).greyling, perch: async () => (await import('./fire-things-greyling.js')).perch,
   quay: async () => (await import('./fire-things-quay.js')).quay, kiln: async () => (await import('./fire-things-quay.js')).kiln, batteries: async () => (await import('./fire-things-quay.js')).batteries, road: async () => (await import('./fire-things-quay.js')).road,
   hearth: async () => (await import('./fire-things-hearth.js')).hearth, life: async () => (await import('./fire-life.js')).life,
 };
-export function* build(kit) { yield* ready(kit); for (const [name, get] of Object.entries(PARTS)) { let f = null; yield get().then(m => { f = m; }, e => console.warn('Smokeholm without', name, e.message)); if (f) try { yield* f(kit); } catch (e) { console.error('A place in Smokeholm fell over:', name, e); } yield; } }
+export function* build(kit) { yield* ready(kit); for (const [name, get] of Object.entries(PARTS)) { let f = null; yield get().then(m => { f = m; }, e => console.warn('Smokeholm without', name, e.message)); if (f) try { yield* f(kit); } catch (e) { console.error('A place in Smokeholm fell over:', name, e); } yield; } yield* shapes(kit).pooled('Smokeholm, roads and huts', 9000); }
 // the systems the places lean on
 export function* ready(kit) {
   { const n = SOLIDS.length; kit.later(() => gone(n)); } kit.wet = (x, z) => kit.heightAt(x, z) < 0; if (!kit.land.u) return;

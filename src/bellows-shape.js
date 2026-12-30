@@ -159,7 +159,7 @@ function neck(G, simple) {
     const R = ringR(i), bone = B.ring + i, p = i / (RINGS - 1), H = STEP; G.at().as(JOINT, bone, 0, p); G.lathe([[R * 0.86, -13], [R * 0.86, 3]], n); G.as(IRON, bone, 0, p);
     if (simple) { G.lathe([[R * 0.88, 0], [R * 1.05, 1], [R * 1.05, 7], [R * 0.95, 9], [R * 0.95, H - 9], [R * 1.03, H - 7], [R * 1.03, H - 1], [R * 0.82, H]], n); }
     else {
-      G.lathe([[R * 0.86, 0], [R * 1.07, 0], [R * 1.07, 6.5], [R * 0.97, 8.5], [R * 0.945, 17], [R * 0.995, 17.6], [R * 0.995, 21], [R * 0.945, 21.6], [R * 0.93, 31], [R * 1.035, 32], [R * 1.035, 38.5], [R * 0.86, 39.5]], n);
+      G.lathe([[R * 0.86, 0], [R * 1.07, 0], [R * 1.07, 6.5], [R * 0.97, 8.5], [R * 0.945, 17], [R * 0.995, 17.6], [R * 0.995, 20], [R * 0.90, 20.6, JOINT], [R * 0.90, 30.6, IRON], [R * 1.035, 31.4], [R * 1.035, 38.5], [R * 0.86, 39.5]], n);
       // bolts as large as houses round its foot
       for (let k = 0; k < 12; k++) { const w = k / 12 * TAU; G.at(Math.sin(w) * R * 1.04, 0.5, Math.cos(w) * R * 1.04, w); G.block(5.6, 9.5, 5.6, 0.8); }
       // a gallery on every third, and its lamps

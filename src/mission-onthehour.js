@@ -110,16 +110,26 @@ export class OnTheHour extends Holm {
       this.asked = true; const aim = []; for (const b of this.big) if (!b.dead && this.far(b.e.pos, this.world(VENT[0], VENT[1], 0, _w)) > 2600 && aim.length < 3) { const q = b.e.pos, v = b.e.vel; aim.push([q.x + v.x * 27, q.z + v.z * 27, 260]); }
       const B = V.blow({ wait: Math.max(0.1, n), bombs: this.pick({ easy: 14, normal: 20, hard: 26 }), aim, k: this.phase === 2 ? 1.25 : 1 }); B.ours = this;
     }
-    if (n <= 0) { this.next = this.pick(this.K.again); this.of = this.next; this.asked = false; S.clear(); }
+    if (n <= 0) { this.next = this.pick(this.K.again); this.of = this.next; this.asked = false; { const seen = S.has('film') && this.blows > 0; S.clear(); if (seen) S.add('film'); } }
     const Q = this.world(VENT[0], VENT[1], 0, _w); this.dial = { left: Math.max(0, this.next), of: this.of, word: this.early > 0 ? 'EARLY' : 'OLD SMOKE', near: this.far(Q) };
   }
   _blew(B) {
-    if (B.ours !== this || this.phase < 0) return; this.blows++; if (globalThis.process?.env?.BLOWS) console.log(`  BLOW part ${this.phase + 1} no ${this.blows} at ${this.t.toFixed(0)}: ${this.big.filter(b => !b.dead).map(b => `${b.state} ${Math.round(this.far(b.e.pos, this.world(VENT[0], VENT[1], 0, _v)))}`).join(', ')}, he ${Math.round(this.far(this.world(VENT[0], VENT[1], 0, _v)))}`); const Q = this.world(VENT[0], VENT[1], VENT[2], _w).clone(), wide = this.pick(this.K.wide), C = this.C, P = C.player, dp = this.far(Q); let n = 0;
+    if (B.ours !== this || this.phase < 0) return; this.blows++; if (globalThis.process?.env?.BLOWS) console.log(`  BLOW part ${this.phase + 1} no ${this.blows} at ${this.t.toFixed(0)}: ${this.big.filter(b => !b.dead).map(b => `${b.state} ${Math.round(this.far(b.e.pos, this.world(VENT[0], VENT[1], 0, _v)))}`).join(', ')}, he ${Math.round(this.far(this.world(VENT[0], VENT[1], 0, _v)))}`); const Q = this.world(VENT[0], VENT[1], VENT[2], _w).clone(), wide = this.pick(this.K.wide), C = this.C, P = C.player, dp = this.far(Q), got = []; let n = 0;
     if (!P.dead) { if (dp < 5000) this.closest = Math.min(this.closest, dp); if (dp < 520 && P.pos.y < VENT[2] + 2600) { C._hurt?.(this.pick({ easy: 20, normal: 30, hard: 40 }), 'ash'); this.tell.toast('Too close. Get out of the column', 'bad'); } }
-    for (const b of this.big) { if (b.dead || !b.e.alive) continue; const d = this.far(b.e.pos, Q); if (d > wide || b.e.pos.y > VENT[2] + 3300) continue; const late = 0.35 + d / 520 + 0.35 * n + 0.2 * Math.random(); n++; b.doomed = true; this.after3(late, () => { if (!b.e.alive) return; b.taken = true; C._hitEnemy(b.e, 1e6, 'missile'); }); }
+    for (const b of this.big) { if (b.dead || !b.e.alive) continue; const d = this.far(b.e.pos, Q); if (d > wide || b.e.pos.y > VENT[2] + 3300) continue; const late = 0.6 + d / 1400 + 0.34 * n + 0.15 * Math.random(); n++; got.push(b.e.pos); b.doomed = true; this.after3(late, () => { if (!b.e.alive) return; b.taken = true; C._hitEnemy(b.e, 1e6, 'missile'); }); }
+    if (n && !this.said.has('film')) { this.said.add('film'); this._show(Q, got); }
     this.lastGot = n; if (n) { this.took += n; this.after3(1.2, () => { this.tell.toast(n === 1 ? 'The mountain got him' : `The mountain got ${n} of them`, 'good'); }); this.once(this.phase === 0 ? 't66Got' : this.phase === 2 ? 'w66Look' : 't66More', 8, 2.4, 8); } else { const some = this.big.some(b => !b.dead && b.state === 'bait'); this.after3(1.5, () => this.tell.toast(some ? 'Not close enough. She\'ll go again' : 'Nobody was there. Bait them first', 'info')); this.heard.delete('t66Missed'); this.once('t66Missed', 7, 2.4, 8); }
   }
+  // four seconds from beside the mountain: what he brought there, and what came up under it. He flies on by himself meanwhile, and nothing can happen to him
+  _show(Q, got) {
+    const B = this.tell.boss?.(); if (!B?.glimpse || this.C.player.dead) return; const m = new THREE.Vector3(), v = new THREE.Vector3(); let k = 0; for (const b of this.big) if (b.doomed && !b.dead && b.e.alive) { m.add(b.e.pos); v.add(b.e.vel); k++; } if (!k) return; m.multiplyScalar(1 / k); v.multiplyScalar(1 / k); void got;
+    // (beside the nearest of them and a little past it, so that they come toward the picture and the mountain stands behind them)
+    let x = m.x - Q.x, z = m.z - Q.z; const l = Math.hypot(x, z) || 1; x /= l; z /= l; const P = this.C.player.pos, s = -z * (P.x - Q.x) + x * (P.z - Q.z) > 0 ? -1 : 1, eye = new THREE.Vector3(m.x + v.x * 1.1 + x * 430 - z * s * 250, 0, m.z + v.z * 1.1 + z * 430 + x * s * 250); eye.y = Math.max(this.land(eye.x, eye.z) + 90, m.y - 70);
+    this.film = { t: 0, at: new THREE.Vector3(), Q, m, v }; this._aims(); if (!B.glimpse({ s: 4.4, eye, at: this.film.at, fov: 56 })) this.film = null;
+  }
+  _aims() { const F = this.film, u = Math.min(F.t, 1.6), k = 0.86 * smooth(3.5, 1.5, F.t); F.at.set(F.Q.x + (F.m.x + F.v.x * u - F.Q.x) * k, VENT[2] + 250 + 420 * smooth(0.4, 4.4, F.t), F.Q.z + (F.m.z + F.v.z * u - F.Q.z) * k); F.at.y += (F.m.y - F.at.y) * k; }
   step(dt, n) {
+    if (this.film) { const F = this.film; F.t += dt; this._aims(); if (F.t > 5) this.film = null; }
     const f = this.facts, all = WAYS[n].length; this.V.mine = true; if (!this.thing('volcano')) this.V.update(dt); this._clock(dt); let left = 0; for (const b of this.big) { if (b.dead) continue; if (!b.e.alive) { b.dead = true; this.count++; if (!b.taken && !b.doomed) this.shot = (this.shot ?? 0) + 1; continue; } if (b.dropped && this.far(b.e.pos) > 7000) { b.dead = true; this.C.remove?.(b.e); this.count++; continue; } if (!b.dropped) left++; }
     f.total = all; f.done = all - left; const baited = this.big.filter(b => !b.dead && b.state === 'bait').length; this.baited = baited;
     if (!this.told1 && this.C.player.fired && this.big.some(b => !b.dead && b.e.hp < b.e.maxHp - 1)) { this.told1 = true; this.tell.toast('That hardly scratched him', 'info'); this.once('w66Scratch', 6, 0.3, 7); }
