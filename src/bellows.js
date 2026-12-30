@@ -77,7 +77,8 @@ class Look {
 
 export class Bellows extends Fortress {
   constructor(combat) {
-    const slots = combat.enemies.slice(-PARTS.length), was = slots.map(e => ({ fort: e.fort, own: e.own, fortI: e.fortI, box: e.box, plain: e.plain })), S = { ...BELLOWS }; super(combat, combat.jet?.far, (s, n) => combat._many?.(s, n), slots, S); this.fierce = 1.4; slots.forEach((e, i) => Object.assign(e, was[i])); this.was = was;
+    const slots = combat.enemies.slice(-PARTS.length), was = slots.map(e => ({ fort: e.fort, own: e.own, fortI: e.fortI, box: e.box, plain: e.plain })), S = { ...BELLOWS }; super(combat, combat.jet?.far, (s, n) => combat._many?.(s, n), slots, S); this.fierce = 1.4; this.farOff = 23; this.lastsFor = 13;          // (the last two for the replay: from how far, times 46 m, and how long its end is looked at)
+    slots.forEach((e, i) => Object.assign(e, was[i])); this.was = was;
     this.bones = makeBones(); this.joints = Array.from({ length: RINGS + 1 }, () => new THREE.Vector3()); this.lungs = LUNGS.map(() => ({ burst: -1 })); this.craneNow = Array.from({ length: CRANES }, () => [0, 0, 0]); this.goneC = new Array(CRANES).fill(false); this.hpWas = PARTS.map(() => 0); this.left = PARTS.map(() => true);
     this.st = { h: new Array(RINGS).fill(0), tilt: new Array(RINGS).fill(0), jaw: 0, crane: this.craneNow, aim: Array.from({ length: CRANES }, () => [0, 0.2]), gone: this.goneC, look: new THREE.Vector3(), beat: 0, t: 0 }; this.mouthAt = new THREE.Vector3(); this.mouthTo = new THREE.Vector3(0, 1, 0); this.heartAt = new THREE.Vector3(); this.eye = new THREE.Vector3(); this.aimAt = new THREE.Vector3(); this.rings = Array.from({ length: 10 }, () => ({ on: false, x: 0, y: 0, z: 0, t: 0, q: null }));
     S.solid = (x, y, z, pad = 0) => solid(x, y, z, pad, this.joints, this.st); this.leadAt = null; this.step = 0; this.reset();

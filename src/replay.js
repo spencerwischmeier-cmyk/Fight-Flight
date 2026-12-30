@@ -101,9 +101,11 @@ export class Reel {
       // (several in one go, a salvo or a chain of fuel tanks, are one moment: the first)
       const last = list[list.length - 1];
       if (last && t - last.t < 1.2) continue;
-      list.push({ t, launch, slot, missile: launch ? missile : -1, how, bomb: launch > 0 && this._isBomb(missile, t), x: T.E[e * 4], y: T.E[e * 4 + 1], z: T.E[e * 4 + 2] });
+      list.push({ t, launch, slot, missile: launch ? missile : -1, how, long: this._heart(t), bomb: launch > 0 && this._isBomb(missile, t), x: T.E[e * 4], y: T.E[e * 4 + 1], z: T.E[e * 4 + 2] });
     }
   }
+  // how long a kill is looked at: the heart of one that has an end of its own to show (the Bellows) for as long as that takes
+  _heart(t) { const T = this.tape; for (let k = 0; k < T.n; k++) { const i = T.at(k); if (T.T[i] < t - 0.4) continue; if (T.T[i] > t + 0.6) break; if (T.F[i * FF + 6] === 3) { const F = greatOf(this.o.combat, T.FW[i]); return F?.lastsFor && T.F[T.at(Math.max(0, k - 12)) * FF + 6] !== 3 ? F.lastsFor : 2.2; } } return 2.2; }
   _isBomb(slot, t) {
     const T = this.tape; let k = T.n - 1; while (k > 0 && T.T[T.at(k)] > t - 0.1) k--;
     for (let j = 0, b = T.at(k) * SHOTS * 2; j < SHOTS; j++) if (T.MB[b + j * 2] === slot + 1) return !!(T.MB[b + j * 2 + 1] & 4);
@@ -443,7 +445,7 @@ export class Reel {
   _eye(m) { const s = m.missile >= 0 && !m.blind ? clamp(m.t - m.launch - 0.5, 0, m.bomb ? 3.4 : 1.7) : 0; return s > 0.5 ? s : 0; }
   // which view comes next, and for how long. A kill is told in three: the missile's eye, the target breaking up, then on.
   _pick(cut = false) {
-    const t = this.t, was = this.view, next = this.moments.find(m => m.t + 2.2 > t) ?? null;
+    const t = this.t, was = this.view, next = this.moments.find(m => m.t + (m.long ?? 2.2) > t) ?? null;
     let view = null, until = 0;
     const land = this.tape.touch;          // (the landing: the runway's edge from five seconds before the wheels touch, then on along it to the end)
     if (land && t >= land - BEFORE - 0.02) { this.moment = null; this._cut('edge', land + ((this.tape.trap ? BY_SHIP : BY).find(by => t < land + by - 0.05) ?? 1e6)); if (cut) this.o.onCut?.('edge'); return was; }
@@ -451,7 +453,7 @@ export class Reel {
       const to = next.t - t, eye = this._eye(next), m = eye && to > 0.03 && to <= eye + 0.05 ? this.o.combat.missiles[next.missile] : null;
       if (m?.alive && this._murk(m.pos, _a.set(next.x, next.y, next.z).add(this.base)) > 1.1) next.blind = true;
       if (next.slot < 0) { if (to < 0.05) { view = 'wreck'; until = next.t + 3; } }
-      else if (to <= 0.03 || m?.alive && !next.blind && to < 0.5) { view = 'target'; until = next.t + 2.2; }      // (foes, round 18: with less than half a second to go the camera does not get on the missile, only to be thrown off again)
+      else if (to <= 0.03 || m?.alive && !next.blind && to < 0.5) { view = 'target'; until = next.t + (next.long ?? 2.2); }      // (foes, round 18: with less than half a second to go the camera does not get on the missile, only to be thrown off again)
       else if (m?.alive && !next.blind) { view = 'missile'; until = next.t; }
     }
     if (!view) {
@@ -513,7 +515,7 @@ export class Reel {
       this.cam.y = (this.o.heightAt?.(this.cam.x, this.cam.z) ?? 0) + 1.3;
     } else if (view === 'target') {
       const e = this.moment.slot < 0 ? null : this.o.combat.enemies[this.moment.slot], site = e && e.ship;
-      const s = e?.fort ? 9 : site ? 5 : clamp(e?.size ?? 1, 0.8, 3);
+      const s = e?.fort ? this.greatIs?.farOff ?? 9 : site ? 5 : clamp(e?.size ?? 1, 0.8, 3);
       if (e && (e.alive || e.fall > 0 || e.sink > 0 || e.wreck)) { this.mark.copy(e.pos); this.markV.copy(e.vel); } else { this.mark.set(this.moment.x, this.moment.y, this.moment.z).add(this.base); this.markV.set(0, 0, 0); }
       // from the side the missile did not come from, ahead of it and a little above
       _b.copy(this.markV); if (_b.lengthSq() < 1) _b.subVectors(this.mark, f.pos); _b.y = 0; _b.normalize();
