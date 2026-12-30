@@ -17,7 +17,7 @@ export const OVERTIME = {
   brief: ['a82Brief1', 'b82Brief2', 'v82Brief3'],
   expect: 'Shoot the locks off four gates. Then fly through the big hall: the green frame is the way past each hammer, under it or over it. Brake if it\'s too quick. The clock\'s at the far end, and the gun will do.',
   suits: { by: 'turn', text: 'One that turns well and slows down well. The hall doesn\'t care how fast you are.' },
-  lives: 5, par: 260, ranks: { S: 9000, A: 7600, B: 5200, easy: { S: 7200, A: 6000, B: 4200 }, hard: { S: 10400, A: 8600, B: 6000 } },
+  lives: 5, par: 260, ranks: { S: 12200, A: 9800, B: 6800, easy: { S: 9500, A: 7700, B: 5400 }, hard: { S: 13800, A: 11000, B: 7600 } },
   hints: { down: 'Brake before you go in, and fly for the green frame. It never lies.' },
   goal: { island: 'Overtime', reach: 6000 },
   start: { at: { ...G(-9300, -10300), y: 620, toward: G(-4600, -8300) } },
@@ -39,7 +39,7 @@ export const OVERTIME = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), Q = {}, SIL = { gunRange: 0, flakRange: 0, mslRange: 0 };
 export class Overtime extends Charterlands {
   constructor(...a) {
-    super(...a); const w = this.was ?? {}; this.open = w.open ?? 0; this.broke = w.broke ?? 0; this.scratch = w.scratch ?? 0; this.rolled = w.rolled ?? 0; this.passes = w.passes ?? 0; this.clean = w.clean ?? 0; this.locks = []; this.clocks = []; this.nextT = 16; this.was1 = false; this.hitT = -9; this.ding = 0; this.quiet = false; this.tries = 0;
+    super(...a); const w = this.was ?? {}; this.ajar = [...(w.ajar ?? [])]; this.open = this.ajar.length; this.broke = w.broke ?? 0; this.scratch = w.scratch ?? 0; this.rolled = w.rolled ?? 0; this.passes = w.passes ?? 0; this.clean = w.clean ?? 0; this.locks = []; this.clocks = []; this.nextT = this.pick({ easy: 40, normal: 30, hard: 16 }); this.was1 = false; this.hitT = -9; this.ding = 0; this.quiet = false; this.tries = 0;
     rest(); hall.help = 0; this.inHand();
   }
   get L8() { return this.thing('line8'); }
@@ -49,18 +49,19 @@ export class Overtime extends Charterlands {
 
   begin(n) {
     const go = (s, f) => this.after3(s, f), hard = this.pick({ easy: 0, normal: 1, hard: 2 }); this.inHand(); hall.still = false; hall.run = n === 3 ? this.pick({ easy: 1.0, normal: 1.18, hard: 1.4 }) : this.pick({ easy: 0.75, normal: 0.9, hard: 1.1 }); hall.help = this.pick({ easy: 0.95, normal: 0.7, hard: 0.4 }); this.dirty = 0; const L = this.L8;
-    if (n > 0) for (const g of this.O8?.gates ?? []) { g.open(1); if (g.people) g.people.go = 1; } if (L) { L.lit = n === 3 ? 0.10 : 1; L.belt = n === 3 ? 15 : 7; if (n >= 2) L.clock(0, 1); if (n >= 4) L.clock(1, 1); }
+    if (n > 0) for (const r of [...this.locks, ...(this.guns ?? [])]) if (!r.dead) { r.dead = true; if (r.e.alive) this.C.remove?.(r.e); } if (n > 0) for (const g of this.O8?.gates ?? []) { g.open(1); if (g.people) g.people.go = 1; } if (L) { L.lit = n === 3 ? 0.10 : 1; L.belt = n === 3 ? 15 : 7; if (n >= 2) L.clock(0, 1); if (n >= 4) L.clock(1, 1); }
     if (n === 0) {
-      this.locks = this.stand(GATES.map(g => ({ kind: 'fuel', as: 'afloat', ...G(g.x + g.dx * 2.4, g.z + g.dz * 2.4), y: Y + 1, k: { name: 'Lock', tag: 'LOCK', armour: this.pick({ easy: 45, normal: 60, hard: 80 }), score: 0, size: 1, radius: 15, aim: 6, burn: 2, blast: 0.5, chain: 0, chainHit: 0, shy: () => 0, ...SIL }, calm: true }))); for (const r of this.locks) r.e.known = true; for (const [i, g] of GATES.entries()) this.locks[i] && (this.locks[i].g = g);
-      this.guns = this.stand([[-4390, -8300, 31], [-2350, -8060, 30], ...(hard ? [[-3090, -7180, 30]] : []), ...(hard > 1 ? [[-1800, -8560, 33]] : [])].map(([x, z, h]) => ({ kind: 'gun', ...G(x, z), y: Y + h, k: { armour: 80, gunHit: this.pick({ easy: 1.2, normal: 1.8, hard: 2.4 }), flakHit: 4, flakEvery: 3.2 } })));
-      go(1.5, () => this.once('b82Go', 8, 0, 9)); go(9, () => this.once('w82Smoke', 5, 0, 7)); go(this.nextT + 2, () => this.once('a82First', 7, 0, 8)); go(31, () => this.once('c82Hello', 6, 0, 12)); go(42, () => this.once('c82Lunch', 5, 0, 12));
+      this.locks = this.stand(GATES.map(g => ({ kind: 'fuel', as: 'afloat', ...G(g.x + g.dx * 2.4, g.z + g.dz * 2.4), y: Y + 1, k: { name: 'Lock', tag: 'LOCK', armour: this.pick({ easy: 24, normal: 34, hard: 60 }), score: 0, size: 1, radius: 22, aim: 7, burn: 2, blast: 0.5, chain: 0, chainHit: 0, ...SIL }, calm: true }))); for (const [i, r] of this.locks.entries()) { r.e.known = true; r.i = i; if (this.ajar.includes(i)) { r.dead = true; this.C.remove?.(r.e); this._opens(i); } }          // (a gate that's open stays open, also for whoever begins again)
+      this.guns = this.stand([[-2350, -8060, 30], ...(hard ? [[-3090, -7180, 30]] : []), ...(hard > 1 ? [[-1800, -8560, 33], [-4390, -8300, 31]] : [])].map(([x, z, h]) => ({ kind: 'gun', ...G(x, z), y: Y + h, k: { armour: 70, gunRange: this.pick({ easy: 1100, normal: 1300, hard: 1700 }), gunHit: this.pick({ easy: 0.7, normal: 1.1, hard: 2.2 }), flakRange: this.pick({ easy: 0, normal: 0, hard: 3000 }), flakHit: 4, flakEvery: 3.2 } })));
+      go(1.5, () => this.once('b82Go', 8, 0, 9)); go(9, () => this.once('w82Smoke', 5, 0, 7)); go(this.nextT + 2, () => this.once('a82First', 7, 0, 8)); go(20, () => this.once('c82Hello', 6, 0, 12)); go(44, () => this.once('c82Lunch', 5, 0, 12));
     }
     if (n === 1) { this._clock(0); this.once('v82Runs', 8, 0.6, 9); go(7, () => this.once('a82Frame', 8, 0, 8)); go(20, () => this.once('w82Crazy', 4, 0, 6)); }
     if (n === 2) { const g = G(E0 + 60, Z), m = this.pick({ easy: 2, normal: 3, hard: 3 }); this.batch = this.come(m, 'fighter', g.x, g.z, 70, { x: g.x + 4000, z: g.z }, { hold: this.pick({ easy: 8, normal: 6, hard: 4 }), gap: 130 }); this.once('w82Another', 7, 2.6, 8); }
     if (n === 3) { this._clock(1); this.once('v82Spare', 9, 0.4, 8); go(6.5, () => this.once('c82Spare', 7, 0, 9)); go(14, () => this.once('a82Dark', 7, 0, 8)); }
     if (n === 4) this._quiet();
   }
-  _clock(i) { if (this.clocks.length) for (const r of this.clocks) this.hide(r); const c = CLOCKS[i], r = this.stand([{ kind: 'fuel', as: 'afloat', ...G(LINE1.x0 + c.s, Z), y: Y + c.h - 1, k: { name: 'Master clock', tag: i ? 'SPARE CLOCK' : 'CLOCK', armour: this.pick({ easy: 30, normal: 45, hard: 60 }), score: 0, size: 1, radius: 16, aim: 1, burn: 0, blast: 0.6, chain: 0, chainHit: 0, ...SIL }, calm: true }])[0]; if (!r) return; r.i = i; r.full = r.e.hp; r.e.known = true; this.clocks = [r]; }
+  _opens(i) { const g = this.O8?.gates?.[i]; if (g) { g.open(1); if (g.people) { g.people.go = 1; g.people.run = 0.6; } } }
+  _clock(i) { if (this.clocks.length) for (const r of this.clocks) this.hide(r); const c = CLOCKS[i], r = this.stand([{ kind: 'fuel', as: 'afloat', ...G(LINE1.x0 + c.s, Z), y: Y + c.h - 1, k: { name: 'Master clock', tag: i ? 'SPARE CLOCK' : 'CLOCK', armour: this.pick({ easy: 20, normal: 30, hard: 50 }), score: 0, size: 1, radius: 21, aim: 1, burn: 0, blast: 0.6, chain: 0, chainHit: 0, ...SIL }, calm: true }])[0]; if (!r) return; r.i = i; r.full = r.e.hp; r.e.known = true; this.clocks = [r]; }
   // off the end of the Line, down the strip and up: every ninety seconds as long as it runs, and never more than so many at a time
   _roll(dt, n) {
     if (n === 2 || n > 3 || this.quiet) { this.sure = null; return; } this.nextT -= dt; this.sure = clamp(1 - this.nextT / EVERY, 0, 1); if (this.nextT > 0) return; this.nextT = EVERY; const J = this.jets(this.tmp ??= []).length, most = this.pick({ easy: 1, normal: 2, hard: 3 }); if (J >= most) return;
@@ -69,14 +70,15 @@ export class Overtime extends Charterlands {
   step(dt, n) {
     const f = this.facts; this._hall(dt, n); this._roll(dt, n);
     if (n === 0) {
-      const left = this.fallen(this.locks, r => { this.open++; const i = this.locks.indexOf(r), g = this.O8?.gates?.[i]; if (g) { g.open(1); if (g.people) { g.people.go = 1; g.people.run = 0.6; } } this.tell.boom?.(r.e.pos.clone(), 1, 'gateLock'); this.tell.toast(`${GATES[i].name} is open`, 'good'); this.once(['b82Gate1', 'w82Gate2', 'b82Gate3', 'v82Gate4'][this.open - 1], 7, 1.0, 8); });
+      const left = this.fallen(this.locks, r => { const i = r.i; this.ajar.push(i); this.open = this.ajar.length; this._opens(i); this.tell.boom?.(r.e.pos.clone(), 1, 'gateLock'); this.tell.toast(`${GATES[i].name} is open`, 'good'); this.once(['b82Gate1', 'w82Gate2', 'b82Gate3', 'v82Gate4'][this.open - 1], 7, 1.0, 8); });
       this.fallen(this.guns ?? []); f.total = 4; f.done = 4 - left; f.complete = !left && this.pt > 3; return;
     }
     if (n === 2) { const left = this.up(this.batch ?? []); f.total = this.batch?.length ?? 0; f.done = f.total - left; f.complete = this.pt > 4 && (!left || this.pt > 80); return; }
     if (n === 1 || n === 3) {
-      const r = this.clocks[0], way = n === 1 ? 1 : -1, end = n === 1 ? W0 : E0, near = this.far(this.world(end, Z, 0, _v)); f.far = hall.inside ? undefined : near; if (!r) return;
+      const r = this.clocks[0], end = n === 1 ? W0 : E0, near = this.far(this.world(end, Z, 0, _v)); f.far = hall.inside ? undefined : near; if (!r) return;
       // (its back is steel: it stops only for whoever came through)
-      if (r.e.alive && r.e.hp < r.full && !(hall.inside && hall.way === way)) { r.e.hp = r.full; if (this.t > (this.backT ?? 0)) { this.backT = this.t + 9; this.tell.toast('Its back is steel. Fly through', 'info'); } }
+      if (hall.inside && r.e.alive && Math.abs(hall.s - CLOCKS[r.i].s) < 16 && Math.abs(hall.v) < 15 && Math.abs(hall.h - CLOCKS[r.i].h) < 15) { r.e.alive = false; this.C._hurt?.(6, 'rock'); this.tell.toast('Right through the dial', 'good'); }          // (whoever hasn't hit it may fly through it: that stops it, too)
+      if (r.e.alive && r.e.hp < r.full && !hall.inside) { r.e.hp = r.full; if (this.t > (this.backT ?? 0)) { this.backT = this.t + 9; this.tell.toast('Its back is steel. Fly through', 'info'); } }
       if (!r.e.alive && !r.dead) { r.dead = true; this._stops(r, n); }
       if (r.dead) { this.outT = (this.outT ?? 0) + dt; f.complete = !hall.inside && this.outT > 0.8 || this.outT > 9; }
       return;
@@ -103,7 +105,7 @@ export class Overtime extends Charterlands {
   }
   _quiet() {
     this.quiet = true; hall.still = true; const O = this.O8, L = this.L8; if (O) O.awake(0); if (L) { L.belt = 0; L.lit = 0.7; } for (const e of this.jets()) this.home(e, 1, 0.4); const p = this.world(GATES.find(g => g.dz > 0).x, GATES.find(g => g.dz > 0).z + 60, Y + 6, _w).clone(); this.once('v82Quiet', 9, 1.6, 9); this.after3(5.2, () => { this.tell.boom?.(p, 1, 'pubRadio'); this.once('b82Radio', 8, 1.4, 9); }); this.after3(11.5, () => this.once('c82Out', 7, 0, 9)); this.tell.boom?.(this.C.player.pos, 0.9, 'shiftWhistle');
-    const B = this.tell.boss?.(), P = this.C.player; if (B?.glimpse && !P.dead) this.after3(3.4, () => { const e = this.world(-2900 + 150, -6180 + 330, Y + 62, new THREE.Vector3()), t = this.world(-2960, -6240, Y + 16, new THREE.Vector3()); if (B.glimpse({ s: 6.4, eye: e, at: t, fov: 50 }) !== false) this.film = 1; });
+    const B = this.tell.boss?.(), P = this.C.player; if (B?.glimpse && !P.dead) this.after3(3.4, () => { const g = GATES.find(q => q.dz > 0), e = this.world(g.x + 58, g.z + 128, Y + 13, new THREE.Vector3()), t = this.world(g.x - 14, g.z - 10, Y + 17, new THREE.Vector3()); if (B.glimpse({ s: 6.4, eye: e, at: t, fov: 50 }) !== false) this.film = 1; });
   }
   again() { if (this.phase < 1) return false; const [x, z, y, dx] = this.phase === 1 ? [-7600, -7700, 300, 1] : this.phase === 2 ? [-1500, -8300, 900, 1] : this.phase === 3 ? [200, -7700, 300, -1] : [-6200, -7300, 400, -1]; this.world(x, z, 0, _v); this.tell.setOff(_v.x, y, _v.z, dx, 0); return true; }
   points(put, n) {
@@ -113,6 +115,6 @@ export class Overtime extends Charterlands {
   _lined(n) { const P = this.C.player, m = this.map(P.pos, Q), F = this.C.flight?.forward; return !!F && wayIn(m.x, P.pos.y, m.z, F, 900) === (n === 1 ? 1 : -1); }
   mark(marks, pool, phase) { const r = super.mark(marks, pool, phase); for (const k of marks) k.word = k.name === 'Mouth' ? 'IN HERE' : k.name === 'Clock' ? 'CLOCK' : 'LOCK'; return r; }
   rows() { return [...(this.open ? [['Gates open', `${this.open} of 4`, this.open * 450]] : []), ...(this.broke ? [['Clocks stopped', String(this.broke), this.broke * 1400]] : []), ...(this.clean ? [['Through without a scratch', String(this.clean), this.clean * 1100]] : []), ...(this.phase >= 4 && !this.scratch ? [['The hammers never touched you', 'All day', 600]] : []), ...this.mercy()]; }
-  keep() { return { ...super.keep(), open: this.open, broke: this.broke, scratch: this.scratch, rolled: this.rolled, passes: this.passes, clean: this.clean }; }
+  keep() { return { ...super.keep(), ajar: this.ajar, broke: this.broke, scratch: this.scratch, rolled: this.rolled, passes: this.passes, clean: this.clean }; }
   release() { super.release(); rest(); const L = this.L8, O = this.O8; if (L) { L.slot = null; L.inHand = false; L.whole(); } if (O) { O.awake(1); for (const g of O.gates) { g.open(0); if (g.people) g.people.go = 0; } } }
 }

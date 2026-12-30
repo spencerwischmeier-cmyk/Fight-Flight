@@ -22,7 +22,7 @@ export const LOOSECHANGE = {
   brief: ['a85Brief1', 'v85Brief2', 'b85Brief3'],
   expect: 'Get in low behind the train. Close to it you keep its speed by yourself. Shoot the coupling that glows, with the gun: boost to come up on it, brake to drop back. From the back, one after another, before it gets to the Slot.',
   suits: { by: 'gun', text: 'One with a good gun. Missiles can\'t lock on a coupling.' },
-  lives: 5, par: 250, ranks: { S: 9500, A: 8000, B: 5600, easy: { S: 7600, A: 6400, B: 4500 }, hard: { S: 11000, A: 9200, B: 6400 } },
+  lives: 5, par: 250, ranks: { S: 12000, A: 9800, B: 6800, easy: { S: 8900, A: 7400, B: 5200 }, hard: { S: 12600, A: 10000, B: 7000 } },
   hints: { down: 'Stay behind the gun cars, or switch sides: they turn slowly. And don\'t fly in front of it.' },
   goal: { island: HOME, reach: 16000 },
   start: { at: { ...spot(K.from - 1500, -2300, 420), toward: spot(K.from + 1700, -100, 0) } },
@@ -86,7 +86,7 @@ export class LooseChange extends Charterlands {
   }
 // (the land's own walls take him for somebody who flies into a hillside as soon as he's under forty meters; here he may be at eleven: only what somebody built holds him off)
   _wet(on) {
-    const f = this.fl; if (!f) return; if (on && f.view !== this.view9) f.view = this.view9 ??= (...a) => this._view(...a); else if (!on && f.view === this.view9) f.view = null; if (on && !this.wet9) { const old = f.wet, walls = f.walls; this.wet9 = (x, z) => !!this.beside && !(treesAt(near9(x), near9(z)) > 2) || !!old?.(x, z); this.walls9 = q => { if (!this.beside || q.agl > 48) return walls?.(q) ?? false; const h = houses(q); if (q.rub) { q.rub.soft = false; q.rub.easy = true; } return h; }; this.old9 = old; this.old8 = walls; f.wet = this.wet9; f.walls = this.walls9; }
+    const f = this.fl; if (!f) return; if (on && (!this.view9 || f.view !== this.view9)) f.view = this.view9 ??= (...a) => this._view(...a); else if (!on && f.view === this.view9) f.view = null; if (on && !this.wet9) { const old = f.wet, walls = f.walls; this.wet9 = (x, z) => !!this.beside && !(treesAt(near9(x), near9(z)) > 2) || !!old?.(x, z); this.walls9 = q => { if (!this.beside || q.agl > 48) return walls?.(q) ?? false; const h = houses(q); if (q.rub) { q.rub.soft = false; q.rub.easy = true; } return h; }; this.old9 = old; this.old8 = walls; f.wet = this.wet9; f.walls = this.walls9; }
     else if (!on && this.wet9) { if (f.wet === this.wet9) f.wet = this.old9; if (f.walls === this.walls9) f.walls = this.old8; this.wet9 = null; f.pace = null; f.ski = 0; }
   }
 
