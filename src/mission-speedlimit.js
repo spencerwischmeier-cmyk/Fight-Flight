@@ -11,7 +11,7 @@ import { livery } from './foe-coats.js';
 import { over as thingsOver, setLeaves } from './areas/city-works-solid.js';
 import { over as housesOver } from './areas/city-solid.js';
 
-const G = at('The Rond'), START = [-1500, 3300], LINE = -700, MIRROR = () => [2.5, 2.3, 2.05], CRES = [3400, -3300, 1100];
+const G = at('The Rond'), START = [-1500, 3900], LINE = -700, MIRROR = () => [2.5, 2.3, 2.05], CRES = [3400, -3300, 1100];
 const g2 = ([x, z]) => G(x, z), R = new RaceCourse(ROUTE), gate = n => R.gates.find(g => g.name === n);
 export const COURSE = R;
 
@@ -45,7 +45,7 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), Q = {}, N1 = {}, A = {
 export class SpeedLimit extends Halcyon {
   constructor(...a) {
     super(...a); this.good = true; const w = this.was ?? {}; this.N = { last: this.pick({ easy: 0.86, normal: 0.93, hard: 0.985 }), grip: this.pick({ easy: 52, normal: 60, hard: 70 }), lead: this.pick({ easy: 120, normal: 190, hard: 260 }), skill: this.pick({ easy: 1.6, normal: 2.4, hard: 3.4 }), armour: this.pick({ easy: 200, normal: 250, hard: 300 }) };
-    this.lap = w.lap ?? 0; this.ps = -4000; this.js = -3960; this.side = 40; this.jv = 200; this.ref = w.ref ?? 215; this.draft = 0; this.drafted = w.drafted ?? 0; this.gi = 0; this.clean = w.clean ?? 0; this.missed = w.missed ?? 0; this.tickets = w.tickets ?? 0; this.won = w.won ?? null; this.pushT = 0; this.offT = 0; this.brakes = 0; this.leaf = 0; this.pilot = (f, dt) => this._jay(f, dt); this.pack = []; this.C._friendKind?.('bk61');
+    this.lap = w.lap ?? 0; this.ps = -4600; this.js = -4560; this.side = 40; this.jv = 200; this.ref = w.ref ?? 215; this.draft = 0; this.drafted = w.drafted ?? 0; this.gi = 0; this.clean = w.clean ?? 0; this.missed = w.missed ?? 0; this.tickets = w.tickets ?? 0; this.won = w.won ?? null; this.pushT = 0; this.offT = 0; this.brakes = 0; this.leaf = 0; this.pilot = (f, dt) => this._jay(f, dt); this.pack = []; this.C._friendKind?.('bk61');
   }
   get S() { return this.tell.scenery?.() ?? {}; }
   get F() { return this.C.flight; }
@@ -88,19 +88,20 @@ export class SpeedLimit extends Halcyon {
     this.offT = N1.off > 420 ? this.offT + dt : 0; if (this.offT > 3.5) { this.offT = -6; this.tell.say('t75Route', 7, 0, 6); this.tell.toast('Back to the arrows', 'bad'); }
     // the slipstream: a wall, a pier or a deck within sixty metres
     if ((this.nearT = (this.nearT ?? 0) - dt) <= 0) { this.nearT = 0.1; const y = P.pos.y, c = F ? F.forward : P.fwd, l = Math.hypot(c.x, c.z) || 1, rx = -c.z / l, rz = c.x / l; let k = 0; for (const d of [30, 55, 82]) for (const s of [-1, 1]) if (!k && this._solid(m.x + rx * d * s, m.z + rz * d * s, y)) k = d < 40 ? 1 : d < 60 ? 0.75 : 0.45; if (!k) for (const d of [18, 34]) if (this._solid(m.x, m.z, y + d)) { k = d < 20 ? 1 : 0.6; break; } if (!k && y < 26 && m.z > -500) k = 0.55; this.close = k; }
-    this.draft = clamp(this.draft + (this.close ?? 0) * dt * 0.42, 0, 1); if (this.close > 0.4) { this.drafted += dt; if (this.drafted > 0.8 && this.drafted < 5) this.once('j75Under', 4, 0.2, 6); }
+    this.draft = clamp(this.draft + (this.close ?? 0) * dt * 0.42, 0, 1); if (this.close > 0.4) { this.drafted += dt; if (this.drafted > 0.8 && this.talkT <= 0 && this.lap < 1) this.once('j75Under', 4, 0.2, 6); }
     const wants = (F?.boost ?? this.tell.boost?.() ?? 0) > 0.3; if (this.draft > 0.03 && wants && F && v < 345) { this.draft = Math.max(0, this.draft - dt * 0.24); F.speed += 21 * dt * (0.5 + 0.5 * this.draft); this.pushT = 0.3; } else this.pushT -= dt; this.sure = this.draft;
     // too fast for what is coming? (the arrows say it; the first times a word does)
     const need = R.pace(this.ps + v * 0.6, 340, this.N.grip * 0.9, 30); this.hot = clamp((v - need) / 70, 0, 1); if (this.hot > 0.75 && (this.brakeT = (this.brakeT ?? 0) - dt) <= 0 && this.brakes < 3) { this.brakes++; this.brakeT = 9; this.tell.toast('Brake', 'bad'); }
     const gap = Math.round(this.ps - this.js); this.word = `${gap >= 0 ? '1st' : '2nd'} · ${Math.abs(gap) > 950 ? `${(Math.abs(gap) / 1000).toFixed(1)} km` : `${Math.round(Math.abs(gap) / 10) * 10} m`}`;
-    if (this.first == null) this.first = gap >= 0; else if (this.first !== gap >= 0 && Math.abs(gap) > 25) { this.first = gap >= 0; this.once(this.first ? 'j75Passed' : 'j75Back', 5, 0.3, 4); }
+    if (this.first == null) this.first = gap >= 0; else if (this.first !== gap >= 0 && Math.abs(gap) > 25) { this.first = gap >= 0; if (this.talkT <= 0) this.once(this.first ? 'j75Passed' : 'j75Back', 5, 0.3, 4); }
   }
+  once(key, pri, wait = 0, ttl) { const r = super.once(key, pri, wait, ttl); if (r) this.talkT = Math.max(this.talkT ?? 0, wait + 5.5); return r; }          // (how long the radio is likely busy: what can wait for quiet does)
   _solid(x, z, y) { return thingsOver(x, z, y) > 0 || housesOver(x, z, y) > 0; }
-  _go() { this.tell.boom?.(this.C.player.pos, 0.9, 'raceStart'); this.tell.toast('Go!', 'good'); this.once('j75Go', 8, 0, 3); }
+  _go() { this.tell.boom?.(this.C.player.pos, 0.9, 'raceStart'); this.tell.toast('Go!', 'good'); this.once('j75Go', 9, 0, 5); }
   // what is said along the way
   _news(name, v) {
     const two = this.gi > R.gates.length; const speeding = v > 60; if (speeding && this.gi % 2 === 0) this.tickets++;
-    if (!two) { if (name === 'Start') return; if (this.gi === 2) this.once('t75Corner', 7, 0, 5); if (name === 'Cross Street') this.once('t75Bridge', 6, 0, 8); if (name === 'First Bridge') this.once('t75Ticket1', 5, 1.5, 7); if (name === 'The Long One') this.once('t75Ticket2', 5, 1, 7); if (name === 'Back under') this.once('w75Close', 4, 0, 7); }
+    if (!two) { if (name === 'Start') return; if (this.gi === 2) this.once('t75Corner', 7, 0, 8); if (name === 'Cross Street') this.once('t75Bridge', 6, 0, 8); if (name === 'First Bridge') this.once('t75Ticket1', 5, 1.5, 7); if (name === 'The Long One') this.once('t75Ticket2', 5, 1, 7); if (name === 'Back under') this.once('w75Close', 4, 0, 7); }
     else { if (name === 'Cross Street') this.once('t75Half', 8, 0, 7); if (name === 'First Bridge') this.once('t75Ticket3', 5, 1.5, 7); if (name === 'Round the tower') this.once('t75Ticket4', 5, 0, 7); if (name === 'The Wheel') this.once('j75Last', 7, 0, 6); }
   }
   // the drawbridge: up for lap one, on its way down for lap two
@@ -114,8 +115,8 @@ export class SpeedLimit extends Halcyon {
     if (n === 3) { this._drop(); this.once('j75Give', 8, 0.2, 10); this.once('j75Look', 8, 5.6, 14); }
   }
   step(dt, n) {
-    const f = this.facts, C = this.C;
-    if (n < 2) { this._him(dt); this._bridge(dt); const all = R.gates.length; f.total = all; f.done = clamp(this.gi - (n && !this.lapped ? all : 0), 0, all); f.far = this.ps < 0 ? -this.ps : undefined; if (this.ps < 0 && this.ps > -860) this.once('j75Three', 9, 0, 3);
+    const f = this.facts, C = this.C; this.talkT = (this.talkT ?? 0) - dt;
+    if (n < 2) { this._him(dt); this._bridge(dt); const all = R.gates.length; f.total = all; f.done = clamp(this.gi - (n && !this.lapped ? all : 0), 0, all); f.far = this.ps < 0 ? -this.ps : undefined; if (this.ps < 0 && this.ps > -3.7 * Math.max(150, this.C.player.vel.length())) this.once('j75Three', 9, 0, 5);
       if (n === 1 && this.lapped && this.ps >= 0) { this.lapped = false; this.ps += R.all; this.js = this.ps + (this.js < 0 ? 60 : this.js); this.gi += all; }
       if (n === 0) f.complete = this.ps >= R.all; else { if (this.cut) { this.once('j75Short', 7, 0.6, 6); this.once('w75Short', 5, 4.5, 7); } f.complete = this.ps >= 2 * R.all; if (f.complete && this.won == null) this.won = this.js < this.ps; } return; }
     this._bridge(dt);
@@ -131,7 +132,7 @@ export class SpeedLimit extends Halcyon {
     this.world(-600, -2800, 2700, _v); _w.subVectors(_v, C.player.pos).normalize(); const F = C.player.fwd, on = _w.dot(F); f.complete = this.pt > 23.5; if (this.pt > 11.5) { this.once('w75Look', 7, 0.4, 9); this.once('v75Code', 8, 5.2, 12); if (!this.film && (on > 0.965 || this.pt > 14)) { this.film = true; this._film(); } }
   }
   _film() { const B1 = this.tell.boss?.(), P = this.C.player; if (!B1?.glimpse || P.dead) return; this.world(-600, -2800, 2700, _v); const e = new THREE.Vector3().copy(P.pos).addScaledVector(P.fwd, -46); e.y += 6; B1.glimpse({ s: 5.2, eye: e, at: _v.clone(), fov: 44 }); }
-  _beaten(e) { if (e.her) { this.once('j75Hit', 8, 0, 6); } else this.once('j75Alone', 7, 0.4, 7); this.tell.toast(e.her ? 'Jaybird gives up' : 'Her brother goes home', 'good'); }
+  _beaten(e) { if (e.her) { this.herOut = true; this.once('j75Hit', 8, 0, 6); } else if (!this.herOut) this.once('j75Alone', 7, 0.4, 7); this.tell.toast(e.her ? 'Jaybird gives up' : 'Her brother goes home', 'good'); }
   // she turns round with everything on; he comes out from behind a tower
   _cheat() {
     const C = this.C, f = this.f, p = f ? f.pos.clone() : this.world(CRES[0], CRES[1], 460, new THREE.Vector3()), P = C.player; this.duel = true; this.dueT = this.pt; this._drop(); this.once('j75Cheat', 8, 0, 6); this.once('e75Brother', 7, 5.5, 9);
