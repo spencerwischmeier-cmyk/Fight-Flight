@@ -31,7 +31,7 @@ void main() {
   /* (it bends in one plane, the wind's. What stands square to that plane, on the eye's side of it, is square to every piece of it: from there the half that is turned to the eye is found, and it can never flip over from one ring to the next. Found from the eye alone it did, whenever the smoke came toward him: torn shells) */
   vec3 to = cameraPosition - p; float d0 = length(to); to /= d0; float f = length(cross(along, to)), endOn = 1.0 - smoothstep(0.30, 0.80, f);
   vec3 b0 = normalize(vec3(-aBlow.y, 0.0, aBlow.x + 1e-4)); if (dot(cameraPosition - aFoot.xyz, b0) < 0.0) b0 = -b0; vec3 n0 = cross(along, b0); float turn0 = atan(dot(to, n0), max(dot(to, b0), 1e-4)) * smoothstep(0.10, 0.45, f);
-  vec3 face = b0 * cos(turn0) + n0 * sin(turn0), side = n0 * cos(turn0) - b0 * sin(turn0); float th = position.x * mix(1.80, 3.14159, endOn);      /* (looked at along its length all of the round is seen, not half of it) */
+  vec3 face = b0 * cos(turn0) + n0 * sin(turn0), side = n0 * cos(turn0) - b0 * sin(turn0); vec2 down1 = normalize(cameraPosition.xz - aFoot.xz + 1e-3), wind1 = normalize(aBlow.xy + 1e-4); float lee = smoothstep(0.50, 0.88, dot(down1, wind1)) * step(0.5, aLook.x) * smoothstep(0.0, 1.0, (length(cameraPosition.xz - aFoot.xz) - 200.0) / 400.0), th = position.x * mix(1.80, 3.14159, max(endOn, lee));      /* (steam that comes toward him he looks into, as into a trumpet: the bend behind must have its back wall too, or the sky stood in the ring) */      /* (looked at along its length all of the round is seen, not half of it) */
   vec3 N = face * cos(th) + side * sin(th), T = side * cos(th) - face * sin(th);
   // the picture lies still on the smoke while the eye goes round it
   float az = atan(to.z, to.x) - aAge.w; az = aAge.w + az - 6.2831853 * floor(az / 6.2831853 + 0.5); float turn = dot(side, vec3(-to.z, 0.0, to.x)) > 0.0 ? 1.0 : -1.0;
@@ -40,7 +40,7 @@ void main() {
   float k = exp2(-L), h = textureLod(uBoil, vAt.xy * k + vec2(0.37, 0.61) * L + vAt.w, 4.0).a, h2 = textureLod(uBoil, vAt.xy * k * 0.5 + vec2(0.37, 0.61) * (L + 1.0) + vAt.w, 4.0).a; h = mix(h, h2, fr);
   float foot1 = smoothstep(0.0, 1.2, run / aFoot.w); p += N * w * (1.0 + (h - 0.44) * mix(0.95, 0.40, aLook.w) * foot1);
   vWide = w; vDist = length(cameraPosition - p); vec3 eye = (cameraPosition - p) / vDist; float old = max(smoothstep(0.22, 1.0, age / aAge.z), 0.92 * (1.0 - min(aLook.z, 1.0)));
-  vHow = vec4(dot(N, eye) + 0.55 * endOn, old, aLook.x, aLook.z * smoothstep(40.0 + 80.0 * aLook.w * step(0.5, aLook.x), mix(240.0 + 0.10 * w, 1100.0, min(aLook.w, 1.0) * step(0.5, aLook.x)), vDist) * (aAge.y > 0.0 ? smoothstep(-6.0, 14.0, age - B) : 1.0));
+  float x1 = dot(N, eye); N = normalize(N - 2.0 * min(x1, 0.0) * lee * eye); vHow = vec4(mix(x1, abs(x1), lee) + 0.55 * endOn, old, aLook.x, aLook.z * smoothstep(40.0 + 80.0 * aLook.w * step(0.5, aLook.x), mix(240.0 + 0.10 * w, 1100.0, min(aLook.w, 1.0) * step(0.5, aLook.x)), vDist) * (aAge.y > 0.0 ? smoothstep(-6.0, 14.0, age - B) : 1.0));
   vEnd = vec4(run / (aFoot.w * 3.4), aLook.y, aLook.w, risen / (0.4 * aFoot.w));
   vSun = vec3(dot(uSunDir, T), dot(uSunDir, along), dot(uSunDir, N)); vUp = vec3(T.y, along.y, N.y);
   float thin1 = mix(0.42, 1.0, clamp(aLook.w * 1.6, 0.0, 1.0)); vLeft = airLeft(uHazeB * vDist * thin1 * airShare(cameraPosition.y, p.y), thinAir(vDist, cameraPosition.y) * thin1);      // (the great column stands black before the haze, as something so thick does)
