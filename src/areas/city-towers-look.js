@@ -54,7 +54,7 @@ float cover1(float x, float a, float b, float w) { return mix(clamp((x - a) / w 
 // Oldwater from afar (LAND): a box is a whole lot, so its lid is painted as what stands there: two rows of houses, each with a roof of its own, a ridge, and a yard between the rows
 vec3 oldRoofs(vec2 c, float seed, vec3 tint) {
   float two = step(27.0, vGrid.y), v = two > 0.5 ? abs(c.y - 0.5) * 2.0 : c.y, px = max(fwidth(vWall.x), fwidth(vWall.y)), row = two * step(0.5, c.y), x = vWall.x / 23.0 + 3.7 * H1(vec2(seed * 91.0, row)), o = H1(vec2(floor(x) + seed * 53.0, row + 7.0)), e = min(fract(x), 1.0 - fract(x)) * 23.0;
-  vec3 a = o < 0.22 ? vec3(0.23, 0.120, 0.078) : o < 0.38 ? vec3(0.098, 0.102, 0.108) : o < 0.52 ? vec3(0.080, 0.077, 0.076) : o < 0.68 ? vec3(0.20, 0.150, 0.118) : o < 0.80 ? vec3(0.27, 0.215, 0.165) : o < 0.89 ? vec3(0.110, 0.160, 0.130) : vec3(0.150, 0.095, 0.068); if (fract(o * 17.0) < 0.45) a = tint;
+  vec3 a = o < 0.22 ? vec3(0.23, 0.120, 0.078) : o < 0.38 ? vec3(0.092, 0.092, 0.095) : o < 0.52 ? vec3(0.080, 0.077, 0.076) : o < 0.68 ? vec3(0.20, 0.150, 0.118) : o < 0.80 ? vec3(0.27, 0.215, 0.165) : o < 0.89 ? vec3(0.095, 0.128, 0.106) : vec3(0.150, 0.095, 0.068); if (fract(o * 17.0) < 0.45) a = tint;
   a *= 1.0 + 0.30 * (smoothstep(0.52, 0.60, v) - smoothstep(0.52, 0.44, v)) * smoothstep(9.0, 4.0, px); a *= 1.0 - 0.5 * (1.0 - smoothstep(0.4, 0.4 + max(px, 0.4), e)) * smoothstep(8.0, 3.0, px);
   return mix(a, vec3(0.045, 0.052, 0.034), two * (1.0 - smoothstep(0.16, 0.20, v)));
 }
