@@ -39,7 +39,7 @@ void main() {
   float k = exp2(-L), h = textureLod(uBoil, vAt.xy * k + vec2(0.37, 0.61) * L + vAt.w, 4.0).a, h2 = textureLod(uBoil, vAt.xy * k * 0.5 + vec2(0.37, 0.61) * (L + 1.0) + vAt.w, 4.0).a; h = mix(h, h2, fr);
   float foot1 = smoothstep(0.0, 1.2, run / aFoot.w); p += N * w * (1.0 + (h - 0.44) * mix(0.95, 0.40, aLook.w) * foot1);
   vWide = w; vDist = length(cameraPosition - p); vec3 eye = (cameraPosition - p) / vDist; float old = max(smoothstep(0.22, 1.0, age / aAge.z), 0.92 * (1.0 - min(aLook.z, 1.0)));
-  vHow = vec4(dot(N, eye) + 0.55 * endOn, old, aLook.x, aLook.z * smoothstep(40.0, 240.0 + 0.10 * w, vDist) * (aAge.y > 0.0 ? smoothstep(-6.0, 14.0, age - B) : 1.0));
+  vHow = vec4(dot(N, eye) + 0.55 * endOn, old, aLook.x, aLook.z * smoothstep(40.0 + 80.0 * aLook.w * step(0.5, aLook.x), mix(240.0 + 0.10 * w, 1100.0, min(aLook.w, 1.0) * step(0.5, aLook.x)), vDist) * (aAge.y > 0.0 ? smoothstep(-6.0, 14.0, age - B) : 1.0));
   vEnd = vec4(run / (aFoot.w * 3.4), aLook.y, aLook.w, risen / (0.4 * aFoot.w));
   vSun = vec3(dot(uSunDir, T), dot(uSunDir, along), dot(uSunDir, N)); vUp = vec3(T.y, along.y, N.y);
   float thin1 = mix(0.42, 1.0, clamp(aLook.w * 1.6, 0.0, 1.0)); vLeft = airLeft(uHazeB * vDist * thin1 * airShare(cameraPosition.y, p.y), thinAir(vDist, cameraPosition.y) * thin1);      // (the great column stands black before the haze, as something so thick does)
@@ -67,7 +67,7 @@ void main() {
   float sun = body * max(m * 1.30 - 0.12 + 1.45 * dot(lean, vSun.xy) + 0.34 * vSun.z * (h - 0.2), 0.0) * crease + rim * rim * (1.0 - a) * 1.2, sky = (m * (0.95 + 0.42 * vUp.z) + 0.55 * dot(lean, vUp.xy)) * crease;
   float night = 1.0 - smoothstep(0.12, 0.30, uSmokeSky.g), pale = vHow.z, shade = pale * (1.0 + 0.7 * old * (1.0 - pale)) * mix(1.0, mix(1.7, 1.0, pale), night);
   vec3 hue = mix(vec3(1.0, 0.925, 0.84), vec3(1.0), smoothstep(0.15, 0.6, pale)), skyL = mix(uSmokeSky, vec3(dot(uSmokeSky, vec3(0.25, 0.60, 0.15))), 0.35);
-  vec3 col = shade * hue * (uSmokeSun * sun * 1.55 + skyL * max(sky, mix(0.10, 0.30, min(soft1, 1.0))) * mix(2.1, 1.30, min(soft1 * 1.5, 1.0)) + vFlash * max(m * 0.9 + 0.5 * dot(lean, vec2(0.3, -0.6)), 0.05));
+  vec3 sunC = mix(uSmokeSun, vec3(dot(uSmokeSun, vec3(0.34, 0.50, 0.16))), 0.50 * smoothstep(0.4, 0.8, pale)); vec3 col = shade * hue * (sunC * sun * 1.55 + skyL * max(sky, mix(0.10, 0.30, min(soft1, 1.0))) * mix(2.1, 1.30, min(soft1 * 1.5, 1.0)) + vFlash * max(m * 0.9 + 0.5 * dot(lean, vec2(0.3, -0.6)), 0.05));
   // the fire that is still in it, down in the creases of its foot, and its light on the bulges over them
   float near1 = exp(-vEnd.x), T = smoothstep(0.30, 0.50, vEnd.y) * clamp(near1 * vEnd.y * 0.95 + (0.40 - m) * 1.9 + (0.34 - h) * 1.3 - 0.30, 0.0, 1.1) * smoothstep(0.02, 0.25, near1 * vEnd.y);
   vec3 glow = vec3(12.0, 4.6, 0.7) * pow(vec3(T), vec3(1.8, 2.8, 4.0)) * vec3(1.0, 0.45 + 0.55 * uFireK, uFireK * uFireK) * uFireK, lit = vec3(1.0, 0.30, 0.09) * vEnd.y * near1 * uFireK * (0.10 + 0.85 * max(0.5 * m - lean.y * 0.9, 0.0)) * mix(0.35, 1.5, night); col *= 1.0 - 0.85 * min(1.0, glow.r * 0.4);
@@ -230,7 +230,7 @@ export class EruptionLook {
     this.boltMesh = add('lightning in the ash', bg, BOLT_VERT, BOLT_FRAG, 3.7, { side: T.DoubleSide, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: this.boltU }); this.boltMesh.frustumCulled = false; this.drawn = null; this.flash = 0;
   }
   _plume(S, c, x, y, z, P, wx, wz, seed, head, last, life, pale, heat, much, soft) {
-    if (S === this.great) { const k = this.V.plumeAt(P, this.V.t - head, this.V.t - last, x, y, z, c); if (k > this.within) this.within = k; much *= 1 - k; }      // (from inside it there's nothing to be seen but thick air: src/areas/fire-air.js)
+    if (S === this.great) { const k = this.V.plumeAt(P, this.V.t - head, this.V.t - last, x, y, z, c, life * 0.7); if (k > this.within) this.within = k; much *= 1 - k; }      // (from inside it there's nothing to be seen but thick air: src/areas/fire-air.js)
     if (S.n >= S.most || much < 0.02 || head <= last) return; const a = S.data.array, o = S.n++ * 20, X = c.x + near(x - c.x), Z = c.z + near(z - c.z); let az = Math.atan2(c.z - Z, c.x - X);
     a[o] = X; a[o + 1] = y; a[o + 2] = Z; a[o + 3] = P.r0; a[o + 4] = P.high; a[o + 5] = P.slow; a[o + 6] = P.grow; a[o + 7] = P.spread; a[o + 8] = wx * P.wind; a[o + 9] = wz * P.wind; a[o + 10] = P.hold; a[o + 11] = seed;
     a[o + 12] = head; a[o + 13] = last; a[o + 14] = life; a[o + 15] = az; a[o + 16] = pale; a[o + 17] = heat; a[o + 18] = much; a[o + 19] = soft;
