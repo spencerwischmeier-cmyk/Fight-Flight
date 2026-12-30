@@ -17,8 +17,7 @@ const CLEANERS = stub('window-cleaners', 'Window Cleaners', 72, { island: 'The G
 const Cleaners = Stub;
 
 // ---- 63 Founders' Night: LAMPS
-const FOUNDERS = stub('founders-night', 'Founders\' Night', 73, { island: 'Halcyon Bay', sky: 'festival', hour: 'A warm night', kind: 'defence', blurb: 'A million people, eight barges of fireworks, and something black in between.' });
-const Founders = Stub;
+import { FOUNDERS, Founders } from './mission-foundersnight.js';
 
 // ---- 64 The Extension Cord: LAND
 const CORD = stub('extension-cord', 'The Extension Cord', 74, { island: 'Mercy Hill', sky: 'downpour', hour: 'Evening, pouring', kind: 'escort', blurb: 'Four hundred beds, five minutes of battery, and two miles of cable.' });

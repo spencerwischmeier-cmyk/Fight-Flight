@@ -26,9 +26,33 @@ Object.assign(LINES_SEVEN, {
 
 // ======================================================================== 73: Founders' Night (LAMPS)
 Object.assign(LINES_SEVEN, {
-  a73Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a73Brief2: a('Look around, and come home.'),
-  a73Win: a('That\'s it for today. Come on home.'),
+  a73Brief1: a('Founders\' Night, Ember One. Eight barges of fireworks, and a million people down on the waterfront.'),
+  v73Brief2: v('The Broker sent drones, painted black. Radar can\'t tell them from the rockets. Nobody can.'),
+  t73Brief3: t('We\'ve done this every year since my grandma was a kid. Nobody\'s canceling it now.'),
+  a73Go: a('Radar\'s nothing but sparks tonight. Use your eyes, Ember One.'),
+  t73Hello: t('Evening, hon. Dispatch here. You\'ve got the best seat in town.'),
+  a73Big: a('Wait for the big ones. For two seconds they show you everything up there.'),
+  w73There: w('There! Black, right in front of the red one! Did you see that?', 'excited'),
+  t73Beat: t('There\'s a beat to it. Little one, little one, big one. You\'ll feel it.'),
+  t73Cheer: t('You hear that? They think you\'re part of the show.', 'amused'),
+  w73Clap: w('A million people just clapped for us. Nobody tell them.'),
+  b73Hello: b('Good evening, Ember One. I love a party. I\'d just love it a little quieter.'),
+  t73Him: t('Is that him? He sounds like my second husband.', 'deadpan'),
+  a73Dive: a('One\'s going down on a barge! Get on him!', 'sharp'),
+  t73Barge: t('That barge is out. Crew\'s in the water. All fine, all wet, all mad.'),
+  t73Save: t('Barge crew says thanks. They also say duck.', 'dry'),
+  x73Flown: x('Two of those aren\'t drones, Ember One. Somebody\'s flying them.'),
+  t73Half: t('Half my barges are dark, hon. Folks are starting to notice.', 'a little worried'),
+  w73Hotdog: w('There\'s a guy on a roof down there saluting you with a hot dog.'),
+  t73Finale: t('Here it comes. The finale. Twenty-nine years, and I still get goose bumps.', 'warm'),
+  v73Bomber: v('Ember One, there\'s a bomber in it. A big one. He\'s waiting for the noise.', 'low, urgent'),
+  a73Foil: a('He\'s full of metal foil. One pass over the power lines, and the whole waterfront goes dark.'),
+  w73Wing: w('Behind the gold one! That\'s not smoke. That\'s a wing!', 'startled'),
+  b73Offer: b('Let him by, and the city goes to bed early. Nobody\'s hurt. Where\'s the harm?'),
+  a73Half: a('He\'s burning! Stay on him!', 'sharp'),
+  a73Close: a('He\'s almost at the waterfront! Now, Ember One!', 'urgent'),
+  t73Down: t('Oh, look at that. Right in the bay. They\'re gonna want that every year.', 'delighted, dry'),
+  a73Win: a('Come on home, Ember One. Take the long way. You earned the view.', 'warm'),
 });
 
 // ======================================================================== 74: The Extension Cord (LAND)
