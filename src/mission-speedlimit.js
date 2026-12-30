@@ -23,7 +23,7 @@ export const SPEEDLIMIT = {
   brief: ['a75Brief1', 'a75Brief2', 't75Brief3'],
   expect: 'Follow the arrows. When they turn red you\'re too fast for the next bend, so brake. Fly close to walls and under bridges: it fills the slipstream bar, and that\'s free speed.',
   suits: { by: 'turn', text: 'One that turns well. Top speed won\'t help you at the Spire.' },
-  lives: 4, par: 300, ranks: { S: 8800, A: 8100, B: 6000, easy: { S: 7400, A: 6600, B: 5000 }, hard: { S: 10900, A: 9000, B: 6400 } },
+  lives: 4, par: 300, ranks: { S: 9000, A: 8100, B: 6000, easy: { S: 7400, A: 6600, B: 5000 }, hard: { S: 10900, A: 9000, B: 6400 } },
   hints: { down: 'Brake before the bend, not in it. Red arrows mean you\'re too fast.' },
   goal: { island: 'The Rond', reach: 9000 },
   start: { at: { ...G(START[0], START[1]), y: 95, toward: G(-1500, -700) } },
