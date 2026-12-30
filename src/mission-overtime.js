@@ -105,7 +105,7 @@ export class Overtime extends Charterlands {
   }
   _quiet() {
     this.quiet = true; hall.still = true; const O = this.O8, L = this.L8; if (O) O.awake(0); if (L) { L.belt = 0; L.lit = 0.7; } for (const e of this.jets()) this.home(e, 1, 0.4); const p = this.world(GATES.find(g => g.dz > 0).x, GATES.find(g => g.dz > 0).z + 60, Y + 6, _w).clone(); this.once('v82Quiet', 9, 1.6, 9); this.after3(5.2, () => { this.tell.boom?.(p, 1, 'pubRadio'); this.once('b82Radio', 8, 1.4, 9); }); this.after3(11.5, () => this.once('c82Out', 7, 0, 9)); this.tell.boom?.(this.C.player.pos, 0.9, 'shiftWhistle');
-    const B = this.tell.boss?.(), P = this.C.player; if (B?.glimpse && !P.dead) this.after3(3.4, () => { const g = GATES.find(q => q.dz > 0), e = this.world(g.x + 58, g.z + 128, Y + 13, new THREE.Vector3()), t = this.world(g.x - 14, g.z - 10, Y + 17, new THREE.Vector3()); if (B.glimpse({ s: 6.4, eye: e, at: t, fov: 50 }) !== false) this.film = 1; });
+    const B = this.tell.boss?.(), P = this.C.player; if (B?.glimpse && !P.dead) this.after3(3.4, () => { const g = GATES.find(q => q.dz > 0), e = this.world(g.x + 34, g.z + 78, Y + 8, new THREE.Vector3()), t = this.world(g.x - 5, g.z - 8, Y + 13, new THREE.Vector3()); if (B.glimpse({ s: 6.4, eye: e, at: t, fov: 50 }) !== false) this.film = 1; });
   }
   again() { if (this.phase < 1) return false; const [x, z, y, dx] = this.phase === 1 ? [-7600, -7700, 300, 1] : this.phase === 2 ? [-1500, -8300, 900, 1] : this.phase === 3 ? [200, -7700, 300, -1] : [-6200, -7300, 400, -1]; this.world(x, z, 0, _v); this.tell.setOff(_v.x, y, _v.z, dx, 0); return true; }
   points(put, n) {
