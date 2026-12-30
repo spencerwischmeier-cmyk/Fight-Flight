@@ -14,7 +14,7 @@ const HEAPS = { kind: 'heaps', lift: 500, dense: 1, fill: 0.3, billow: 1, drift:
 const LULL = [[2600, -20400], [1800, -16500], [2900, -13500], [2200, -10800], [400, -9000], [300, -7200], [1500, -5600], [1400, -4200], [900, -2900], [1000, -1600], [1000, -400]];
 const off = (line, x, z) => { let best = 1e18; for (let i = 1; i < line.length; i++) { const [ax, az] = line[i - 1], [bx, bz] = line[i], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), d = (ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2; if (d < best) best = d; } return Math.sqrt(best); };
 const out = (x, z, b) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3]));          // metres outside a box
-export const FOG = { top: 70, lies(x, z) { const river = off(LULL, x, z), bay = Math.min(out(x, z, [-7000, -350, 5600, 5000]), z > 2600 ? 0 : 1e9, x < -13000 && z > 0 ? 0 : 1e9); return Math.max(1 - smooth(230, 620, river), 1 - smooth(0, 700, bay)); } };
+export const FOG = { top: 58, lies(x, z) { const river = off(LULL, x, z), bay = Math.min(out(x, z, [-7000, -350, 5600, 5000]), z > 2600 ? 0 : 1e9, x < -13000 && z > 0 ? 0 : 1e9); return Math.max(1 - smooth(230, 620, river), 1 - smooth(0, 700, bay)); } };
 function* layFog(cov, top, N, nz, spec) {
   const [t0, t1] = spec.thick, cell = W / N;
   for (let y = 0; y < N; (y & 15) === 15 && (yield), y++) for (let x = 0; x < N; x++) {
@@ -59,13 +59,13 @@ export const SKY = {
     water: [0.018, 0.034, 0.038], glint: 0.7, sea: [0.85, 0.12], under: [0, 0.4, 0], cloudSun: 2.7, cloudAmb: 0.62, landSun: 1.05, landAmb: 1.75, env: 2.7, caps: NONE, trails: 0, ice: 0, lamps: 0.35, gap: { dark: 0.95, light: 1.3, over: 0.98, haze: 0.35, top: 7, wide: [40, 110] },
     cloud: { kind: 'deck', lift: -150, dense: 1, fill: 0.34, ragged: 0.055, billow: 1, drift: 16, clear: 0.14, whole: 0.46, cover: 0.97, thick: [0.07, 0.17] } },
   // 68: no lamp anywhere. A half moon high in the south, stars down to the roofs for the first time in a hundred years; roofs of silver, streets one cannot see the ground of
-  candlepower: { el: 52, az: 196, E0: 1.75, mie: 0.65, ms: 1.5, dust: 0, sat: 0.62, tint: [1.10, 1.42, 2.0], sunTint: [0.84, 0.92, 1.0], disc: 15, discSize: [0.0100, 0.0118], stars: 1.6, air: 0.85, landSun: 5.2, landAmb: 13, env: 4.6, caps: NONE, under: [0, 0, 0],
+  candlepower: { el: 38, az: 205, E0: 1.75, mie: 0.45, ms: 1.4, dust: 0, sat: 0.72, tint: [0.86, 1.20, 1.90], sunTint: [0.84, 0.92, 1.0], disc: 15, discSize: [0.0100, 0.0118], stars: 1.5, air: 0.45, landSun: 8, landAmb: 6.0, env: 4.0, caps: NONE, under: [0, 0, 0],
     water: [0.010, 0.016, 0.024], glint: 1, sea: [0.35, 0], trails: 0.4, ice: 0.3, veil: [0.62, 0.84, 0.50, 0.90], veilK: 0.12, veilTint: [0.95, 1, 1.05], cloudSun: 1.5, cloudAmb: 1.2, lamps: 1,
     cloud: { kind: 'few', lift: 1100, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.80, to: 1.02, family: 0.3, open: [MID - 1000, MID - 1500, 17000] } },
-  // 69: white-gold: fog on every water, seventy metres of it, and towers, masts and bridges standing out of it into clean sun
+  // 69: white-gold: fog on every water, some fifty metres of it, and towers, masts and bridges standing out of it into clean sun
   seafog: { el: 12, az: 104, E0: 15.5, mie: 0.8, ms: 1.55, dust: 0.42, dustTo: [1.18, 1.03, 0.92], belt: 0.3, sat: 0.98, tint: [1.02, 1.0, 1.0], sunTint: [1.08, 1.0, 0.86], disc: 320, stars: 0, air: 1.2, landSun: 1.3, landAmb: 2.2, env: 2.4, caps: NONE, under: [0, 0, 0],
     water: [0.018, 0.050, 0.062], glint: 0.9, sea: [0.15, 0], trails: 0.8, ice: 0.8, veil: [0.55, 0.80, 0.44, 0.88], veilK: 0.26, veilTint: [1.04, 0.98, 0.95], cloudSun: 1.15, cloudAmb: 1.15, lamps: 0.45,
-    cloud: { kind: 'fog', lay: layFog, lift: -1396, dense: 0.35, fill: 0.42, billow: 0.7, drift: 0, cover: 0.97, thick: [0.014, 0.026] } },
+    cloud: { kind: 'fog', lay: layFog, lift: -1397, dense: 0.26, fill: 0.42, billow: 0.7, drift: 0, cover: 0.95, thick: [0.0085, 0.0135] } },
   // 70: the last violet of the dusk, then night; clouds over it all, lit by the city it wants to put out
   crownnight: { el: 20, az: 262, E0: 2.3, mie: 1.2, ms: 1.6, dust: 0, sat: 0.66, tint: [1.28, 1.08, 1.50], sunTint: [0.44, 0.38, 0.48], disc: 0, stars: 0.35, air: 1.15, landSun: 1.2, landAmb: 12.5, env: 4.2, caps: NONE, under: [0, 0, 0],
     water: [0.012, 0.014, 0.024], glint: 0.5, sea: [0.45, 0], trails: 0.3, ice: 0, veil: [0.46, 0.74, 0.36, 0.84], veilK: 0.40, veilTint: [1.12, 0.84, 1.02], cloudSun: 1.1, cloudAmb: 1.25, lamps: 1,
@@ -83,6 +83,6 @@ Object.assign(SKY, { overcast: SKY.leaden, night: SKY.festival, dawn: SKY.rushho
 const G = (of, more) => ({ ...GRADES[of], ...more });
 Object.assign(GRADES, {
   rushhour: G('dawn', { exposure: 0.84, meter: 0.24, black: 0.055, power: 0.95, sat: 1.0, others: 0.85, ink: 0.3 }), goldenhour: G('dusk', { exposure: 0.80, meter: 0.17, black: 0.040, power: 0.90, sat: 1.02 }), highdawn: G('dawn', { exposure: 0.80, meter: 0.24, black: 0.045, power: 0.94, sat: 1.02 }), openmorning: G('dawn', { exposure: 0.82, meter: 0.22, black: 0.050, power: 0.93, sat: 1.0 }),
-  festival: G('night', { exposure: 0.70, black: 0.012, power: 0.86, sat: 0.95, dull: 0.12, others: 1.15 }), downpour: G('night', { exposure: 0.68, black: 0.016, power: 0.85, sat: 0.92, dull: 0.12, others: 1.15 }), candlepower: G('night', { exposure: 0.70, black: 0.010, power: 0.83, sat: 0.72, dull: 0.25, others: 1.2 }),
+  festival: G('night', { exposure: 0.70, black: 0.012, power: 0.86, sat: 0.95, dull: 0.12, others: 1.15 }), downpour: G('night', { exposure: 0.68, black: 0.016, power: 0.85, sat: 0.92, dull: 0.12, others: 1.15 }), candlepower: G('night', { exposure: 0.68, black: 0.016, power: 0.88, sat: 0.60, dull: 0.55, shade: [0.72, 0.94, 1.30], others: 1.25 }),
   crownnight: G('night', { exposure: 0.70, black: 0.012, power: 0.85, sat: 0.98, dull: 0.12, others: 1.15 }), crownmorning: G('dawn', { exposure: 0.82, meter: 0.20, black: 0.045, power: 0.90, sat: 1.02 }), leaden: G('overcast', { exposure: 0.70, meter: 0.42, black: 0.060, power: 0.94 }), seafog: G('dawn', { exposure: 0.72, meter: 0.34, black: 0.050, power: 0.96, sat: 0.94 }),
 });

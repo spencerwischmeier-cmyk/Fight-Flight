@@ -36,7 +36,7 @@ export const FOUNDERS = {
     },
     {
       goal: 'The bomber in the finale', plan: 'And in the finale there\'s a bomber', mood: 'boss',
-      objective: { type: 'job' }, at: { ...B(-1800, 1200), y: 700, toward: B(200, 5200) },
+      objective: { type: 'job' }, at: { ...B(1500, 2900), y: 480, toward: B(-3600, 2000) },
       start: { toast: 'Here comes the finale', say: 't73Finale' },
     },
   ],
@@ -46,6 +46,8 @@ export const FOUNDERS = {
     [{ t: 0.05, ...me([p2(B(-1500, 7000)), p2(B(-1400, 3400)), p2(B(-300, 1500))], 700), look: { at: p2(B(-600, 2600)), d: 1.1, yaw: 40, pitch: 26 } }],
   ] }),
 };
+// the bomber's way (metres from the country's middle): in from the west, along all eight barges behind the rockets, and round to the power lines at the river's mouth
+const WAY = [[-7000, 3500], [-3600, 2150], [900, 2050], [1250, -700]];
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3(), COAT = [0.10, 0.10, 0.115];
 const PAIRS = [[RED, GOLD], [BLUE, WHITE], [GREEN, GOLD], [VIOLET, ROSE], [CYAN, WHITE], [ROSE, GOLD], [AMBER, RED], [GOLD, WHITE], [BLUE, ROSE], [GREEN, VIOLET]], SMALL = ['peony', 'ring', 'crackle', 'palm', 'chrys', 'strobe', 'peony', 'mine'], one = L => L[Math.floor(Math.random() * L.length)];
 export class Founders extends Halcyon {
@@ -63,15 +65,15 @@ export class Founders extends Halcyon {
   }
   // one more of them, out of the dark over the water: a drone, or (`flown`) a jet as black as they are
   _send(i, flown = false) {
-    const a = (i * 2.4 + Math.random() * 0.8) % 3.4 - 0.2, x = -500 + Math.cos(a) * 4300, z = 1900 + Math.sin(a) * 2900, g = this.mid, e = this.come(1, flown ? 'fighter' : 'drone', x - g[0], z - g[1], 380 + 60 * (i % 4), { x: -400 - g[0], z: 1900 - g[1] }, { hold: flown ? 9 : 99 })[0]; if (!e) return null;
-    e.tint = COAT; const r = { e, i, flown, dead: false, state: 'roam', t: 0, a: Math.random() * 6.28, turn: Math.random() < 0.5 ? -1 : 1, up: 300 + 260 * Math.random(), lit: 0, hp: e.hp }; if (!flown) { e.k = { ...e.k, own: this.fly, name: 'Black drone', tag: 'DRONE' }; e.size = 0.9; e.hp = e.maxHp = Math.round(e.maxHp * 1.5); } else e.k = { ...e.k, name: 'Black jet' };
+    const a = (i * 2.4 + Math.random() * 0.8) % 3.4 - 0.2, x = -500 + Math.cos(a) * 4300, z = 1900 + Math.sin(a) * 2900, g = this.mid, e = this.come(1, flown ? 'fighter' : 'drone', x - g[0], z - g[1], 190 + 40 * (i % 4), { x: -400 - g[0], z: 1900 - g[1] }, { hold: flown ? 9 : 99 })[0]; if (!e) return null;
+    e.tint = COAT; const r = { e, i, flown, dead: false, state: 'roam', t: 0, a: Math.random() * 6.28, turn: Math.random() < 0.5 ? -1 : 1, up: 130 + 150 * Math.random(), lit: 0, hp: e.hp }; if (!flown) { e.k = { ...e.k, own: this.fly, name: 'Black drone', tag: 'DRONE' }; e.size = 0.9; e.hp = e.maxHp = Math.round(e.maxHp * 1.5); } else e.k = { ...e.k, name: 'Black jet' };
     this.men.push(r); return r;
   }
   _drone(e, dt) {
     const r = this.men.find(x => x.e === e && !x.dead), C = this.C; if (!r) return; e.dist = e.pos.distanceTo(C.player.pos); r.t += dt;
     if (r.state === 'dive') { const b = r.barge, q = this.world(b.x, b.z, 8, _w), d = q.distanceTo(e.pos); e.low = 6; if (!b.lit) { r.state = 'roam'; r.barge = null; return; } const u = clamp(d / 900, 0, 1); q.y = 6 + 300 * u * u; C._fly(e, q, e.turn * 1.5, 150, dt); C._wear(e); if (d < 95 || (d < 260 && e.pos.y < 40)) this._douse(b, r); return; }
     // (in and out among the shells, round a middle that wanders from barge to barge)
-    r.a += r.turn * dt * 0.16; const c = this.barges[(r.i * 3 + Math.floor(r.t / 9)) % 8], R = 700 + 350 * Math.sin(r.t * 0.23 + r.i), q = this.world(c.x * 0.8 + Math.cos(r.a) * R, c.z + Math.sin(r.a) * R, r.up + 90 * Math.sin(r.t * 0.7 + r.i * 2), _w); e.low = 120; C._fly(e, q, e.turn, this.pick({ easy: 150, normal: 172, hard: 190 }), dt); C._wear(e);
+    r.a += r.turn * dt * 0.16; const c = this.barges[(r.i * 3 + Math.floor(r.t / 9)) % 8], R = 700 + 350 * Math.sin(r.t * 0.23 + r.i), q = this.world(c.x * 0.8 + Math.cos(r.a) * R, c.z - 450 + Math.sin(r.a) * R * 0.8, r.up + 50 * Math.sin(r.t * 0.7 + r.i * 2), _w); e.low = 70; C._fly(e, q, e.turn, this.pick({ easy: 150, normal: 172, hard: 190 }), dt); C._wear(e);
   }
   // a barge goes dark: a flash, a splash, and eight people in the water who are mostly angry
   _douse(b, r) {
@@ -86,17 +88,20 @@ export class Founders extends Halcyon {
     F.shell({ x: w.x, z: w.z, y: 5, dx: clamp(q.x - w.x, -1500, 1500), dz: clamp(q.z - w.z, -1500, 1500), high: clamp(q.y, 260, 900), climb, kind: this.phase === 2 && this.count % 3 === 0 ? 'willow' : this.count % 4 === 3 ? 'peony' : 'chrys', c1, c2, r: 470, great: true, tag: 'beat' });
   }
   _opens(s) { this.flashT = this.t; this.lastAt = s; if (this.phase === 0 && this.men.length && this.pt > 16) this.once('w73There', 7, 0.5, 4); }
-  _small() { const L = this.barges.filter(b => b.lit); if (!L.length) return; const b = one(L), w = this.world(b.x, b.z, 0, _w), [c1, c2] = one(PAIRS), kind = one(SMALL); this.F.shell({ x: w.x, z: w.z, y: 5, dx: rnd(160), dz: rnd(120), high: 330 + 330 * Math.random(), climb: 1.7, kind, c1, c2, r: kind === 'palm' ? 340 : 240 + 110 * Math.random() }); }
+  // one that opens round him: ahead, a little to one side, out of the nearest barge
+  _round() { const P = this.C.player, L = this.barges.filter(b => b.lit); if (!L.length || P.dead) return; const s = Math.random() < 0.5 ? -1 : 1, climb = 1.5, q = _v.copy(P.pos).addScaledVector(P.vel, climb + 0.2).addScaledVector(P.fwd, 420); q.x += -P.fwd.z * s * (130 + 160 * Math.random()); q.z += P.fwd.x * s * (130 + 160 * Math.random()); const m = this.map(q); if (m.z < -250 || m.z > 3300) return; const b = L.sort((a, c) => Math.hypot(a.x - m.x, a.z - m.z) - Math.hypot(c.x - m.x, c.z - m.z))[0], w = this.world(b.x, b.z, 0, _w), [c1, c2] = one(PAIRS); this.F.shell({ x: w.x, z: w.z, y: 5, dx: clamp(q.x - w.x, -900, 900), dz: clamp(q.z - w.z, -900, 900), high: clamp(q.y + rnd(60), 170, 640), climb, kind: one(['chrys', 'willow', 'crackle', 'peony']), c1, c2, r: 230 }); }
+  _small(climb = 1.7) { const L = this.barges.filter(b => b.lit); if (!L.length) return; const b = one(L), w = this.world(b.x, b.z, 0, _w), [c1, c2] = one(PAIRS), kind = one(SMALL); this.F.shell({ x: w.x, z: w.z, y: 5, dx: rnd(160), dz: rnd(120), high: 260 + 330 * Math.random(), climb, kind, c1, c2, r: kind === 'palm' ? 340 : 240 + 110 * Math.random() }); }
   _finale() { this.F.clear(); this.beat = 2.6; }
-  // the bomber: black, enormous, and in no hurry; from the sea to the power lines on the waterfront
+  // the bomber: black, enormous, and in no hurry; from the west past the barges to the power lines on the waterfront
   _owl() {
-    const g = this.mid, e = this.come(1, 'heavy', 1300 - g[0], 7600 - g[1], 640, { x: -300 - g[0], z: -400 - g[1] }, { hold: 99 })[0]; if (!e) return; e.tint = COAT; e.hp = e.maxHp = this.pick(this.K.bomber); e.size = 3.0; e.k = { ...e.k, own: this.owl, name: 'The bomber', tag: 'BOMBER', evade: false }; this.men.push(this.big = { e, big: true, dead: false, state: 'in', t: 0, lit: 0, hp: e.hp });
+    const g = this.mid, e = this.come(1, 'heavy', WAY[0][0] - g[0], WAY[0][1] - g[1], 430, { x: WAY[1][0] - g[0], z: WAY[1][1] - g[1] }, { hold: 99 })[0]; if (!e) return; e.tint = COAT; e.hp = e.maxHp = this.pick(this.K.bomber); e.size = 3.0; e.k = { ...e.k, own: this.owl, name: 'The bomber', tag: 'BOMBER', evade: false }; this.men.push(this.big = { e, big: true, dead: false, state: 'in', t: 0, lit: 0, hp: e.hp, leg: 1 });
   }
-  _bomber(e, dt) { const C = this.C, r = this.big, q = this.world(-350, -1200, 560, _w); e.dist = e.pos.distanceTo(C.player.pos); e.low = 200; r.t += dt; C._fly(e, q, 0.12, this.pick(this.K.speed), dt); C._wear(e); }
+  _bomber(e, dt) { const C = this.C, r = this.big, w = WAY[r.leg], q = this.world(w[0], w[1], 430, _w), d = Math.hypot(q.x - e.pos.x, q.z - e.pos.z); if (d < 520 && r.leg < WAY.length - 1) r.leg++; e.dist = e.pos.distanceTo(C.player.pos); e.low = 200; r.t += dt; C._fly(e, q, 0.2, this.pick(this.K.speed), dt); C._wear(e); }
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player, F = this.F, K = this.K, hold = this.pick(K.hold), since = this.t - this.flashT, all = n === 0 ? 3 : 11; if (this.mineF) F.update(dt); this.idle += dt;
     // the beat, and what plays between two beats
-    if ((this.beat -= dt) <= 0 && !this.won) { this.beat = this.pick(K.every) * (n === 2 ? 0.55 : 1) * (this.idle > 45 ? 0.8 : 1); this._great(); } if ((this.smallT -= dt) <= 0) { this.smallT = n === 2 ? 0.42 + 0.25 * Math.random() : 0.7 + 0.5 * Math.random(); this._small(); }
+    if ((this.beat -= dt) <= 0 && !this.won) { this.beat = this.pick(K.every) * (n === 2 ? 0.55 : 1) * (this.idle > 45 ? 0.8 : 1); this._great(); } if ((this.smallT -= dt) <= 0) { this.smallT = n === 2 ? 0.42 + 0.25 * Math.random() : 0.7 + 0.5 * Math.random(); this._small(); } if (F.open < 3 && (this.thinT = (this.thinT ?? 0) - dt) <= 0) { this.thinT = 0.5; this._small(1.1); } if ((this.roundT = (this.roundT ?? 5) - dt) <= 0) { this.roundT = 3.2 + 3 * Math.random(); this._round(); }
+    F.crowd = 1; F.cheer = Math.max(0, (F.cheer ?? 0) - dt / 6);
     { const H = this.thing('heard'); if (H) H.hold = { crowd: clamp(1.2 - Math.max(0, this.map(P.pos, this._q9 ??= {}).z + 200) / 4200, 0.15, 0.9) }; }
     let left = 0; const near = this.pick(K.near) * (this.idle > 45 ? 1.6 : 1);
     for (const r of this.men) {
@@ -109,19 +114,19 @@ export class Founders extends Halcyon {
     const lit = this.barges.filter(b => b.lit).length; if (n < 2) { f.total = all; f.done = n === 0 ? Math.min(3, this.men.filter(r => r.dead).length) : all - left; if (n === 0 && this.men.length && this.men.every(r => r.crashed)) this._send(this.men.length); f.complete = this.pt > 4 && left === 0 && (n === 0 ? this.men.length > 2 : this.sent >= all); }
     if (8 - lit >= this.pick(K.loses)) f.failed = 'show';
     if (n === 2) {
-      const r = this.big; f.total = 0; if (r && !r.dead) { const m = this.map(r.e.pos), way = m.z + 400; f.far = Math.max(0, way); if (this.pt > 12 && !r.e.unseen) this.once('w73Wing', 8, 0, 6); if (r.e.hp < r.e.maxHp * 0.5) this.once('a73Half', 7, 0, 5); if (way < 2400) this.once('a73Close', 9, 0, 5); if (way < 0) { this.lights.set('stacks', 0, 7, [m.x, -300]); this.lights.set('oldwater', 0, 9, [m.x, -300]); this.tell.boom?.(r.e.pos, 1, 'lightsOut'); f.failed = 'dark'; } }
-      if (this.won) { this.won += dt; if ((this.lastT -= dt) <= 0 && this.won < 7.5) { this.lastT = 0.26; this._last(); } f.complete = this.won > 9.5; }
+      const r = this.big; f.total = 0; if (r && !r.dead) { const m = this.map(r.e.pos); let way = m.z + 400; if (r.leg < WAY.length - 1) { way = Math.hypot(WAY[r.leg][0] - m.x, WAY[r.leg][1] - m.z); for (let i = r.leg + 1; i < WAY.length; i++) way += Math.hypot(WAY[i][0] - WAY[i - 1][0], WAY[i][1] - WAY[i - 1][1]); way -= 300; } f.far = Math.max(0, way); if (this.pt > 12 && !r.e.unseen) this.once('w73Wing', 8, 0, 6); if (r.e.hp < r.e.maxHp * 0.5) this.once('a73Half', 7, 0, 5); if (way < 2400) this.once('a73Close', 9, 0, 5); if (way < 0) { this.lights.set('stacks', 0, 7, [m.x, -300]); this.lights.set('oldwater', 0, 9, [m.x, -300]); this.tell.boom?.(r.e.pos, 1, 'lightsOut'); f.failed = 'dark'; } }
+      if (this.won) { this.won += dt; if ((this.lastT -= dt) <= 0 && this.won < 7.5) { this.lastT = 0.2; this._last(); } f.complete = this.won > 9.5; }
     }
   }
   _to(b, r) { const q = this.world(b.x, b.z, 0, _u); return this.far(q, r.e.pos); }
   _got(r, light) {
-    if (r.crashed) return; this.hits++; this.idle = 0; if (light) this.litHits++; const P = this.C.player.pos; this.tell.boom?.(P, light ? 0.9 : 0.45, light ? 'cityCheers' : 'crowdCheer'); if (r.state === 'dive') { this.saves = (this.saves ?? 0) + 1; this.once('t73Save', 7, 0.8, 7); } if (light && this.litHits <= 2) this.tell.toast('In the light: that counts double', 'good');
+    if (r.crashed) return; this.hits++; this.idle = 0; if (light) this.litHits++; this.F.cheer = light ? 1 : 0.6; const P = this.C.player.pos; this.tell.boom?.(P, light ? 0.9 : 0.45, light ? 'cityCheers' : 'crowdCheer'); if (r.state === 'dive') { this.saves = (this.saves ?? 0) + 1; this.once('t73Save', 7, 0.8, 7); } if (light && this.litHits <= 2) this.tell.toast('In the light: that counts double', 'good');
     if (this.hits === 1) this.once('t73Cheer', 7, 1.2, 8); else if (this.hits === 3) this.once('w73Clap', 6, 1.0, 8);
     if (r.big) { this.won = 0.01; this.lastT = 0.4; this.lightBomber = light; for (const q of this.men) if (!q.dead && q !== r) { q.dead = true; if (q.e.alive) this.home(q.e, 9000, 9000); } this.tell.boom?.(P, 1, 'finale'); this.after3(1.0, () => this._watch()); this.once('t73Down', 9, 3.4, 9); }
   }
   // the end of it, as the people on the waterfront see it
-  _last() { const L = this.barges.filter(b => b.lit), b = one(L); if (!b) return; const w = this.world(b.x, b.z, 0, _w), [c1, c2] = one(PAIRS), big = Math.random() < 0.5; this.F.shell({ x: w.x, z: w.z, y: 5, dx: rnd(260), dz: rnd(160), high: 360 + 330 * Math.random(), climb: 1.2, kind: big ? one(['willow', 'chrys', 'palm']) : one(['mine', 'crackle', 'peony', 'strobe']), c1: big ? GOLD : c1, c2, r: big ? 380 : 230, great: big }); }
-  _watch() { const g = this.tell.boss?.(); if (!g?.glimpse || this.C.player.dead) return; const eye = this.world(-1150, -260, 58).clone(), to = this.world(-700, 2000, 470).clone(); g.glimpse({ s: 5.6, eye, at: to, fov: 62 }); }
+  _last() { const L = this.barges.filter(b => b.lit && Math.abs(b.x + 900) < 2100), b = one(L.length ? L : this.barges); const w = this.world(b.x, b.z, 0, _w), [c1, c2] = one(PAIRS), big = Math.random() < 0.5; this.F.shell({ x: w.x, z: w.z, y: 5, dx: rnd(260), dz: rnd(160), high: 470 + 560 * Math.random(), climb: 1.35, kind: big ? one(['willow', 'chrys', 'palm']) : one(['mine', 'crackle', 'peony', 'strobe']), c1: big ? GOLD : c1, c2, r: big ? 480 : 300, great: big }); }
+  _watch() { const g = this.tell.boss?.(); if (!g?.glimpse || this.C.player.dead) return; const eye = this.world(-1150, -330, 46).clone(), to = this.world(-850, 2000, 600).clone(); g.glimpse({ s: 6.2, eye, at: to, fov: 58 }); }
   points(put, n) {
     for (const r of this.men) if (!r.dead && r.state === 'dive' && r.barge) { const q = this.world(r.barge.x, r.barge.z, 40, _v); put(q.x, q.y, q.z, 'Barge'); }
     if (n === 0 && this.pt < 14) { const q = this.world(-500, 1900, 300, _v); put(q.x, q.y, q.z, 'The show'); }
@@ -135,6 +140,6 @@ export class Founders extends Halcyon {
   rows() { const lit = this.barges.filter(b => b.lit).length; return [...(this.litHits ? [['Hits in the light', String(this.litHits), this.litHits * 300]] : []), ['Barges still lit', `${lit} of 8`, lit * 250], ...(this.lightBomber ? [['The bomber, in the light', 'Yes', 800]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), litHits: this.litHits, hits: this.hits, out: this.barges.filter(b => !b.lit).map(b => b.i) }; }
   tellTest() { return `beat ${this.beat.toFixed(1)} lit ${this.barges.filter(b => b.lit).length} sent ${this.sent} ${this.men.filter(r => !r.dead).map(r => `${r.big ? 'BIG' : r.flown ? 'jet' : 'dr'}${r.e.unseen ? '-' : '+'}${r.state[0]} ${Math.round(r.e.pos.y)}m ${Math.round(r.e.hp)}hp ${Math.round(r.e.dist)}`).join(', ')} light ${this.litHits}/${this.hits}`; }
-  release() { this.off1?.(); for (const r of this.men) { r.e.unseen = false; if (!r.dead && r.e.alive) this.C.remove?.(r.e); } { const S = this.thing('boats'); for (const h of this.hulls ?? []) { h.show = false; S?.drop?.(h); } const H = this.thing('heard'); if (H) H.hold = null; } if (this.mineF) this.F.clear(); super.release(); this.men.length = 0; }
+  release() { this.off1?.(); for (const r of this.men) { r.e.unseen = false; if (!r.dead && r.e.alive) this.C.remove?.(r.e); } { const S = this.thing('boats'); for (const h of this.hulls ?? []) { h.show = false; S?.drop?.(h); } const H = this.thing('heard'); if (H) H.hold = null; } this.F.crowd = this.F.cheer = 0; if (this.mineF) this.F.clear(); super.release(); this.men.length = 0; }
 }
 
