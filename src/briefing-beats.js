@@ -33,9 +33,8 @@ export const BEATS = {
     { line: 2, t: 0.04, on: 'him', yaw: 0, pitch: 7, fill: 0.95, turn: 1.2, push: 0.05, lens: 1.1, w: 0.9 },
   ],
   'the-bellows': [
-    { line: 0, t: 0.40, on: 'it', yaw: 34, pitch: 2, fill: 1.0, lift: 0.05, turn: 1.6, push: 0.1, lens: 1.1, w: 1.1 },
-    { line: 1, t: 0.02, on: 'it', yaw: 24, pitch: -9, rise: 12, hold: 1.2, fill: 1.15, lift: 0.12, turn: -3, push: 0.08, lens: 1.05, w: 0.85 },
-    { line: 2, t: 0.02, on: 'it', yaw: 4, pitch: -4, fill: 1.1, lift: 0.08, turn: -2.2, push: 0.10, lens: 1.25, w: 0.8 },
+    { line: 1, t: 0.02, on: 'it', yaw: 24, pitch: -7, rise: 10, hold: 1.2, fill: 0.84, lift: 0.02, turn: -3, push: 0.05, lens: 1.05, w: 0.95 },
+    { line: 2, t: 0.02, on: 'it', yaw: 4, pitch: -3, fill: 0.84, lift: 0.02, turn: -2.2, push: 0.08, lens: 1.15, w: 0.8 },
     { line: 2, t: 0.62, on: 'him', yaw: 0, pitch: 7, fill: 0.95, turn: 1.2, push: 0.05, lens: 1.1, w: 0.9 },
   ],
   evensong: [
