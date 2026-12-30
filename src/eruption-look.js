@@ -75,6 +75,9 @@ void main() {
 }`;
 
 // A half tube: `round` pieces across, `up` along; and its triangles in both orders, from the foot up and from the head down (what is nearer has to come last)
+// (the great ones drawn once more into the depth alone, where they are thick: whatever is drawn after them and stands behind them, steam, trails, flames, is hidden)
+const DEPTH_FRAG = /* glsl */`
+varying vec4 vHow; varying float vDist, vWide; void main() { if (vHow.x < 0.34 || vHow.y > 0.55 || vHow.w < 0.9 || vDist < 300.0) discard; gl_FragColor = vec4(0.0); }`;
 function tube(T, round, up, most) {
   const g = new T.InstancedBufferGeometry(), P = [], X = [], Y = []; for (let j = 0; j <= up; j++) for (let i = 0; i <= round; i++) P.push(i / round * 2 - 1, j / up, 0);
   const quad = (O, i, j) => { const a = j * (round + 1) + i, b = a + 1, c = a + round + 1, d = c + 1; O.push(a, b, d, a, d, c); }; for (let j = 0; j < up; j++) for (let i = 0; i < round; i++) quad(X, i, j); for (let j = up - 1; j >= 0; j--) for (let i = 0; i < round; i++) quad(Y, i, j);
@@ -208,6 +211,7 @@ export class EruptionLook {
     const base = { ...far, ...lights(far), uBoil: wantBoil(), uSunDir: sunDir ?? far.uSunDir, uBolt: this.boltAt, uNow: this.now, uWindOf: { value: new T.Vector2(volcano.wind.x * 8, volcano.wind.z * 8) } };
     const add = (name, g, vertexShader, fragmentShader, order, more = {}) => { const m = new T.Mesh(g, own(new T.ShaderMaterial({ name, uniforms: base, vertexShader, fragmentShader, side: T.FrontSide, ...OVER(T), ...more }))); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = order; m.visible = false; group.add(m); own(g); this.meshes.push(m); return m; };
     this.great = tube(T, 40, 96, 5); this.greatMesh = add('column of ash', this.great.g, PLUME_VERT, PLUME_FRAG, 3.2);
+    this.hideMesh = add('column of ash, what it hides', this.great.g, PLUME_VERT, DEPTH_FRAG, 3.25, { depthWrite: true, colorWrite: false });
     this.small = tube(T, 20, 42, 26); this.smallMesh = add('steam and smoke', this.small.g, PLUME_VERT, PLUME_FRAG, 3.3);
     const g = new T.InstancedBufferGeometry(), P = [], X = []; for (let j = 0; j <= SEG; j++) for (const i of [-1, 1]) P.push(i, Math.pow(j / SEG, 1.4), 0); for (let j = 0; j < SEG; j++) { const a = j * 2; X.push(a, a + 1, a + 3, a, a + 3, a + 2); } const o = P.length / 3; P.push(-1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1); X.push(o, o + 1, o + 2, o, o + 2, o + 3);
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setIndex(X); this.tails = new T.InstancedInterleavedBuffer(new Float32Array(TAILS * 12), 12).setUsage(T.DynamicDrawUsage); ['aFrom', 'aWay', 'aHow'].forEach((k, i) => g.setAttribute(k, new T.InterleavedBufferAttribute(this.tails, 4, i * 4))); g.instanceCount = 0;
@@ -226,13 +230,14 @@ export class EruptionLook {
     this.boltMesh = add('lightning in the ash', bg, BOLT_VERT, BOLT_FRAG, 3.7, { side: T.DoubleSide, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: this.boltU }); this.boltMesh.frustumCulled = false; this.drawn = null; this.flash = 0;
   }
   _plume(S, c, x, y, z, P, wx, wz, seed, head, last, life, pale, heat, much, soft) {
+    if (S === this.great) { const k = this.V.plumeAt(P, this.V.t - head, this.V.t - last, x, y, z, c); if (k > this.within) this.within = k; much *= 1 - k; }      // (from inside it there's nothing to be seen but thick air: src/areas/fire-air.js)
     if (S.n >= S.most || much < 0.02 || head <= last) return; const a = S.data.array, o = S.n++ * 20, X = c.x + near(x - c.x), Z = c.z + near(z - c.z); let az = Math.atan2(c.z - Z, c.x - X);
     a[o] = X; a[o + 1] = y; a[o + 2] = Z; a[o + 3] = P.r0; a[o + 4] = P.high; a[o + 5] = P.slow; a[o + 6] = P.grow; a[o + 7] = P.spread; a[o + 8] = wx * P.wind; a[o + 9] = wz * P.wind; a[o + 10] = P.hold; a[o + 11] = seed;
     a[o + 12] = head; a[o + 13] = last; a[o + 14] = life; a[o + 15] = az; a[o + 16] = pale; a[o + 17] = heat; a[o + 18] = much; a[o + 19] = soft;
   }
   _done(S, mesh, c, up) { S.g.instanceCount = S.n; mesh.visible = S.n > 0; if (!S.n) return; S.data.clearUpdateRanges(); S.data.addUpdateRange(0, S.n * 20); S.data.needsUpdate = true; const want = up ? S.from : S.back; if (S.g.index !== want) S.g.setIndex(want); }
   see(camera) {
-    const V = this.V, t = V.t, c = camera.position, W = V.wind, S = this.great, s = this.small; this.now.value = t % 4096; const lap = t - this.now.value; S.n = s.n = 0;
+    const V = this.V, t = V.t, c = camera.position, W = V.wind, S = this.great, s = this.small; this.now.value = t % 4096; const lap = t - this.now.value; S.n = s.n = 0; this.within = 0;
     // the great ones: Old Smoke's own quiet plume, which stands over the island on every day, and what blows out of it. When it blows, the quiet one is cut off at the vent and drifts away
     const v = V.vent; if (V.quiet > 0) { const one = (head, last) => this._plume(S, c, v.x, v.y - 170, v.z, QUIET, W.x, W.z, 0.31, head, last, 460, V.quietPale ?? 0.17, 0.35, V.quiet, 0.72), cut = t - V.cutAt, from = t - V.calmFrom; if (cut < 0) one(4000 + t, 0); else { if (cut < 460 && V.cutHead > cut) one(V.cutHead > 1e8 ? 4000 + t : V.cutHead, cut); if (from > 0) one(from > 460 ? 4000 + t : from, 0); } }
     for (const B of V.blows) { const q = t - B.t0; if (q <= -1.5) continue;
@@ -242,7 +247,7 @@ export class EruptionLook {
     // where a rock comes down: black earth thrown up, and the smoke of it
     for (const b of V.bombs) if (b.fell && Math.abs(near(b.x1 - c.x)) + Math.abs(near(b.z1 - c.z)) < 9000 && s.n < 20) this._plume(s, c, b.x1, b.y1 - 6, b.z1, b.y1 < 1 ? { high: 120 + b.r * 6, slow: 1.6, wind: 7, hold: 6, r0: b.r * 1.6, grow: 0.24, spread: 0.2 } : { high: 110 + b.r * 7, slow: 2.2, wind: 8, hold: 7, r0: b.r * 1.9, grow: 0.34, spread: 0.25 }, W.x, W.z, b.seed, t - b.t1, Math.max(0, t - b.t1 - 1.3), 15, b.y1 < 1 ? 0.7 : 0.11, b.y1 < 1 ? 0 : 0.8, 1, 0.35);
     for (const j of V.jets) { const q = t - j.t0; if (q > -j.wait * 0.7) this._plume(s, c, j.x, 0, j.z, { high: 210 * j.k, slow: 7, wind: 9, hold: 10, r0: j.r * (0.7 + 0.5 * Math.min(1, (q + j.wait) / j.wait)), grow: 0.75, spread: 0.35 }, W.x, W.z, j.seed, q + j.wait * 0.7, Math.max(0, q - 7) * 0.3, 30, 0.86, 0, Math.min(1, Math.max(0, (24 - q) / 14)), 0.8); if (q > 2.5) this._plume(s, c, j.x, 10, j.z, { high: j.high * 0.72, slow: 3.6, wind: 11, hold: 9, r0: j.r * 0.40, grow: 0.36, spread: 0.3 }, W.x, W.z, j.seed + 0.37, q - 2.0, Math.max(0, q - 8) * 0.3, 26, 0.09, 0, 0.95 * Math.min(1, (q - 2.5) / 2, Math.max(0, (20 - q) / 11)), 0.75); }
-    this._done(S, this.greatMesh, c, c.y > v.y + 1100); this._done(s, this.smallMesh, c, c.y > 500);
+    this._done(S, this.greatMesh, c, c.y > v.y + 1100); this.hideMesh.visible = this.greatMesh.visible; this._done(s, this.smallMesh, c, c.y > 500);
     // the rocks and the fingers
     const a = this.tails.array; let n = 0; const put = (x, y, z, t0, vx, vy, vz, fly, r, tail, g, kind) => { if (n >= TAILS) return; const o = n++ * 12; a[o] = c.x + near(x - c.x); a[o + 1] = y; a[o + 2] = c.z + near(z - c.z); a[o + 3] = t0 - lap; a[o + 4] = vx; a[o + 5] = vy; a[o + 6] = vz; a[o + 7] = fly; a[o + 8] = r; a[o + 9] = tail; a[o + 10] = g; a[o + 11] = kind; };
     for (const b of V.bombs) if (t > b.t0) put(b.x0, b.y0, b.z0, b.t0, b.vx, b.vy, b.vz, b.t1 - b.t0, b.r, 9, G, Math.min(0.98, b.seed));
@@ -264,4 +269,4 @@ export class EruptionLook {
   }
   warm(on) { for (const m of this.meshes) m.visible = on; }
 }
-export const SHADERS = [['column of ash', PLUME_VERT, PLUME_FRAG], ['rocks and their tails', TAIL_VERT, TAIL_FRAG], ['lava that flies', CLOT_VERT, CLOT_FRAG], ['the wall of fire', WALL_VERT, WALL_FRAG], ['smoke over the wall of fire', BANK_VERT, BANK_FRAG], ['shock in the air', RING_VERT, RING_FRAG]];
+export const SHADERS = [['column of ash', PLUME_VERT, PLUME_FRAG], ['column of ash, what it hides', PLUME_VERT, DEPTH_FRAG], ['rocks and their tails', TAIL_VERT, TAIL_FRAG], ['lava that flies', CLOT_VERT, CLOT_FRAG], ['the wall of fire', WALL_VERT, WALL_FRAG], ['smoke over the wall of fire', BANK_VERT, BANK_FRAG], ['shock in the air', RING_VERT, RING_FRAG]];
