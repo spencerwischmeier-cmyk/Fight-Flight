@@ -172,10 +172,41 @@ Object.assign(LINES_EIGHT, {
 });
 
 // ======================================================================== 86: Class Reunion (COUNT)
+// (three more old friends, whose voices are the ones of the first act: g Magpie, y Wren, l Lamplighter)
+const g8 = say('magpie', 'fast, cocky, delighted'), y8 = say('wren', 'quick, warm, a little sly'), l8 = say('lamplighter', 'slow, low, amused');
 Object.assign(LINES_EIGHT, {
-  a86Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a86Brief2: a('Look around, and come home.'),
-  a86Win: a('That\'s it for today. Come on home.'),
+  a86Brief1: a('The Comptroller went through her files. Five old friends want a word with you.'),
+  v86Brief2: v('She\'s paying them double. I don\'t think any of them came for the money.'),
+  b86Brief3: b('Moon\'s up, mist\'s down. Prettiest night all year. Try not to break it.', 'loud, content'),
+  a86Go: a('Five of them, one at a time. They\'re being very polite about it.'),
+  c86File: c('I looked you up, Ember One. You leave a lot of loose ends. Here they are.'),
+  g86In: g8('Zero seven! Still flying? I\'ve still got that gap next to my canopy.'),
+  g86Run: g8('Ha! Had to try. Bye!'),
+  a86Magpie: a('He always shoots early, then he runs. When he runs, go get him.', 'quick, dry'),
+  g86Down: g8('That\'s two jets you owe me! Getting out!'),
+  y86In: y8('No walls tonight, Ember One. That\'s all right. I brought mist.'),
+  a86Wren: a('Nothing locks in that mist. Wait till she comes up, or go down with the gun.', 'quick, level'),
+  y86Hide: y8('You can\'t lock what you can\'t see.'),
+  y86Down: y8('Nicely flown. I think I\'ll go sit in a field for a while.', 'out of breath, smiling'),
+  l86In: l8('I left the lamp on for you. Take your time. I always do.'),
+  a86Lamp: a('He\'s slow, and he turns inside everybody. Don\'t turn with him. Go past, come back.', 'quick, level'),
+  l86Down: l8('Well. That was worth staying up for. Good night, Ember One.'),
+  w86Easy: w('Three down. You okay, One? You went real quiet.'),
+  r86In: r('You remember me. White jet. I was the quiet one.'),
+  k86In: k('And I was the loud one! There used to be three of us. They got jobs.', 'gruff, laughing'),
+  a86Two: a('Rime climbs and drops on you. Clinker never quits turning left. Both at once.', 'quick, level'),
+  r86Up: r('Up here the moon\'s behind me. Try it.'),
+  k86Turn: k('Round and round! I never get dizzy. Do you get dizzy?', 'gruff, cheerful'),
+  r86Stop: r('That\'s enough. I\'m done.'),
+  k86Stop: k('Okay, okay! I give. Whew.', 'out of breath, laughing'),
+  a86Stop: a('They\'ve both stopped. Leave your guns alone and look left and right.', 'quiet, surprised'),
+  k86Why: k('Hey, Ember One. What are they paying you?', 'gruff, curious'),
+  w86Same: w('Same as you, buddy. Nothing.', 'dry, friendly'),
+  k86Nothing: k('...Huh. Nine years. I never did the math.', 'gruff, quiet'),
+  r86City: r('You can see the whole city from up here. There are people in it.'),
+  k86Later: k('Save us a spot up there. We\'ll be late. We\'re always late.', 'gruff, warm'),
+  v86Count: v('She sent five of them to collect. I don\'t think that\'s in her column.', 'quiet, almost laughing'),
+  a86Win: a('That\'s the whole class, Ember One. Come on home.'),
 });
 
 // ======================================================================== 87: Hold Your Fire (SKIES)
