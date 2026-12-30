@@ -1,7 +1,7 @@
 // The houses of Halcyon on the page (act 7, TOWERS): three draws for all of them (boxes, round ones, gables), one shader (city-towers-look.js), and a list, written as he looks about, of which of them are in the picture: place by place, the nearest first (what
 // stands behind a wall is not painted). Near by a lot has its houses, one by one, and what lies on the roofs; from afar one lump. What stands where: city-houses.js; what is hit: city-solid.js; who is in whose shadow: city-shade.js.   docs/CITY-TOWERS.md
 //   build(kit)      the generator that city.js runs.   It puts on kit.scenery.city: houses (this), shade (city-shade.js: its uniforms are for everybody's shaders), charter (One Charter Place: below)
-import { VERT, FRAG, WIDE } from './city-towers-look.js';
+import { VERT, FRAG, LAMP_VERT, LAMP_FRAG, WIDE } from './city-towers-look.js';
 import { houses, N, BOX, ROUND, GABLE, CHARTER } from './city-houses.js';
 import { CHARTER_STANDS } from './city-solid.js';
 import { Shade } from './city-shade.js';
@@ -44,12 +44,14 @@ export class Houses {
     yield* fronts(T, u, kit); const mat = this.mat = kit.use(new T.ShaderMaterial({ name: 'houses', vertexShader: VERT, fragmentShader: FRAG, uniforms: u })); yield;
     const many = [0, 0, 0]; for (const c of K.chunks) for (const r of c.runs) many[r.shape] += r.to - r.from;
     this.draws = [BOX, ROUND, GABLE].map(k => { const g = kit.use(shape(T, k)), a = new T.InstancedBufferAttribute(new Float32Array(Math.min(many[k], 26000)), 1); a.setUsage(T.DynamicDrawUsage); g.setAttribute('aWhich', a); g.instanceCount = 0; const m = new T.Mesh(g, mat); m.name = ['houses', 'round houses', 'gables'][k]; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = -1; m.visible = false; kit.group.add(m); return { m, g, a, n: 0, tri: g.index.count / 3 }; }); yield;
-    for (const [x, y, z, k] of K.lamps) if (k > 0 || y > 170) kit.lamp(x, y, z, k === 3 ? [2.6, 0.10, 0.05] : [2.3, 0.18, 0.10], { size: k === 2 ? 3.2 : k ? 1.7 : 1.2, blink: k === 0 ? 0 : 1.6, phase: k === 0 ? 0 : 0.3 }); yield;
+    { // the red lamps on the roofs: points that go out with their quarter
+      const L = K.lamps.filter(l => l[3] > 0 || l[1] > 170), g = kit.use(new T.BufferGeometry()); g.setAttribute('position', new T.BufferAttribute(Float32Array.from(L.flatMap(l => [l[0], l[1], l[2]])), 3)); g.setAttribute('aHow', new T.BufferAttribute(Float32Array.from(L.map(l => l[3])), 1));
+      const m = new T.Points(g, kit.use(new T.ShaderMaterial({ name: 'roof lamps', vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending }))); m.name = 'roof lamps'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 30; kit.group.add(m); this.roofs = m; } yield;
     this.order = K.chunks.map((c, i) => i); this.far = new Float32Array(K.chunks.length); this.mark = 0; this.jet = { p: new T.Vector3(), f: new T.Vector3(), r: new T.Vector3() };
     kit.each((camera, time, dt) => this.see(camera, dt)); kit.later(() => { CHARTER_STANDS.value = 1; });
   }
   see(camera, dt) {
-    const K = this.K, L = K.chunks, F = this.far, O = this.order, c = camera.position; this.shade.follow(this.kit.lend.sun()); this.u.uAwake.value = this.awake;
+    const K = this.K, L = K.chunks, F = this.far, O = this.order, c = camera.position; this.shade.follow(this.kit.lend.sun()); this.u.uAwake.value = this.awake; this.roofs.visible = this.kit.lamps.value > 0.05;
     // which places are in the picture, and how far off (the order hardly changes from frame to frame: sorted by moving each to its place)
     let mark = 17; for (let i = 0; i < L.length; i++) { const p = L[i]; let d = seenAt(p.x + MID, p.y, p.z + MID, p.r + 10); if (d >= 0) { d = Math.max(0, Math.hypot(d, 0) - p.r); if (d > SEE.low && p.y1 - p.y0 < 60) d = -1; } F[i] = d < 0 ? 1e9 : d; }
     for (let i = 1; i < O.length; i++) { const k = O[i], f = F[k]; let j = i - 1; while (j >= 0 && F[O[j]] > f) { O[j + 1] = O[j]; j--; } O[j + 1] = k; }
