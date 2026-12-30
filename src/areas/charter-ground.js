@@ -156,6 +156,7 @@ const ROOF = /* glsl */`
     vec3 slow5 = textureLod(uNoise, mat2(0.94, 0.34, -0.34, 0.94) * p / 143.0 + 0.13, max(0.0, log2(across5 * 128.0 / 143.0))).rgb; float n5a = 0.95 * (slow5.b - 0.30), n5b = 0.0, emb5 = 0.0;
     if (far5 > 0.0) { const mat2 e5 = mat2(0.39, 0.92, -0.92, 0.39) / 73.0; float l5b = max(0.0, log2(across5 * 128.0 / 73.0)); n5b = textureLod(uNoise, e5 * p + 0.3, l5b).g - 0.5; emb5 = n5b + 0.5 - textureLod(uNoise, e5 * (p + uSunAz * 7.0) + 0.3, l5b).g; }
     leafy = leaf5 * vec3(0.74, 0.70, 0.62) * mix(0.42 + 1.05 * deep5, 0.86 + 0.5 * (deep5 - 0.45), far5 * 0.6) * max(1.0 + 0.30 * (fine - 0.5) + n5a * (0.25 + 0.9 * far5) + n5b * 0.9 * far5 + emb5 * 1.7 * far5, 0.25); leafy *= mix(0.62, 1.0, smoothstep(300.0, 900.0, dist));      // (near by the trees stand on it, and what is seen of it lies between them)
+    leafy = mix(leafy, dot(leafy, vec3(0.30, 0.60, 0.10)) * vec3(1.02, 1.10, 0.52), 0.78 * smoothstep(3500.0, 13000.0, dist));      // (far off its red goes: under blue air it was pink)
     float side5 = smoothstep(0.10, 0.35, 1.0 - flat1.y); leafy *= 1.0 - 0.45 * side5; vec2 heap5 = 1.35 * (slow5.rg - 0.5) - 0.16; float e5b = deep5 - 0.47; lean5 = vec3(heap5.x * (0.5 + 1.1 * far5), 0.0, heap5.y * (0.5 + 1.1 * far5)) * roof; reach5 = mix(1.0, smoothstep(0.05, 0.50, deep5) * 1.12, roof * (1.0 - 0.6 * far5)); reach5 *= 1.0 - 0.45 * roof * side5;
     if (uDayK.w > 0.0) reach5 *= 1.0 - 0.72 * uDayK.w * roof * smoothstep(0.05, 0.80, dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz));
   }`;

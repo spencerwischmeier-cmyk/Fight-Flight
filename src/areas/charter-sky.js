@@ -68,9 +68,9 @@ export const SKY = {
     water: [0.012, 0.018, 0.028], glint: 1, sea: [0.25, 0], trails: 0.6, ice: 0.4, flakes: 0.7, veil: [0.56, 0.80, 0.46, 0.88], veilK: 0.20, veilTint: [1.05, 0.98, 0.95], cloudSun: 1.8, cloudAmb: 1.4, lamps: 1,
     cloud: { kind: 'fog', lay: layMist, lift: -1397, dense: 0.20, fill: 0.42, billow: 0.7, drift: 1, cover: 0.90, thick: [0.0130, 0.0190] } },
   // 77: white: the first frost, a sun without warmth in it, high thin cloud, no wind; one hears it
-  firstfrost: { el: 10, az: 52, E0: 17, mie: 0.8, ms: 1.6, dust: 0.25, dustTo: [1.12, 1.0, 0.98], belt: 0.35, sat: 0.62, tint: [0.98, 1.0, 1.05], sunTint: [1.18, 0.96, 0.72], disc: 260, stars: 0, air: 1.25, landSun: 1.25, landAmb: 2.3, env: 2.6, caps: NONE, under: [0, 0, 0],
-    water: [0.022, 0.048, 0.060], glint: 0.8, sea: [0.05, 0], trails: 0.9, ice: 1, flakes: 0.5, veil: [0.34, 0.66, 0.22, 0.72], veilK: 0.62, veilTint: [1.03, 1.0, 1.02], cloudSun: 1.2, cloudAmb: 1.15, lamps: 0.4,
-    gap: { dark: 0.96, light: 1.75, over: 0.97, haze: 0.5, top: 3.6, torn: 0.45, wide: [24, 84], pale: [1.52, 1.04, 0.60], deep: [0.98, 1.0, 1.03] },
+  firstfrost: { el: 7.5, az: 52, E0: 16, mie: 0.6, ms: 1.6, dust: 0.1, dustTo: [1.12, 1.0, 0.98], belt: 0, sat: 1.0, tint: [0.74, 0.94, 1.18], sunTint: [1.34, 0.88, 0.48], disc: 260, stars: 0, air: 0.62, landSun: 2.2, landAmb: 2.1, env: 2.6, caps: NONE, under: [0, 0, 0],
+    water: [0.022, 0.048, 0.060], glint: 0.8, sea: [0.05, 0], trails: 0.9, ice: 1, flakes: 0.5, veil: [0.46, 0.78, 0.30, 0.82], veilK: 0.42, veilTint: [1.06, 0.98, 0.98], cloudSun: 1.2, cloudAmb: 1.0, lamps: 0.4,
+    gap: { dark: 0.80, light: 1.7, over: 0.84, haze: 0.4, top: 3.6, torn: 0.45, wide: [20, 70], pale: [1.72, 1.02, 0.46], deep: [0.86, 0.98, 1.10] },
     cloud: { kind: 'sheet', family: 1, rags: 0.8, lift: 3000, dense: 0.45, fill: 0.2, billow: 0.6, clear: 0.60, whole: 0.95, cover: 0.55, thick: [0.04, 0.09] } },
   // 78: the blue hour. Lamps, mist on the river, and in the east the line where it will come up
   curfew: { el: 21, az: 88, E0: 2.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.72, tint: [0.92, 1.18, 1.78], sunTint: [0.50, 0.52, 0.66], disc: 0, stars: 0.45, air: 1.15, landSun: 1.4, landAmb: 8, env: 4.6, caps: NONE, under: [0, 0, 0],
@@ -82,7 +82,7 @@ export const SKY = {
     water: [0.014, 0.042, 0.056], glint: 1, sea: [0.2, 0], trails: 0.8, ice: 0.5, flakes: 0.9, veil: [0.50, 0.76, 0.38, 0.85], veilK: 0.38, veilTint: [1.12, 0.93, 0.88], cloudSun: 1.3, cloudAmb: 1.1, lamps: 0.7,
     cloud: { kind: 'few', lift: 1100, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.70, to: 1.0, family: 0.4, open: [MID + 9000, MID - 2000, 9000] } },
   // 79: a huge afternoon: towers of white cloud with room between them for everybody, light coming down past them in beams, and the lines of three hundred aircraft
-  bigsky: { el: 27, az: 244, E0: 17, mie: 0.28, ms: 1.3, dust: 0, sat: 1.12, tint: [0.80, 0.98, 1.05], sunTint: [1.05, 1.0, 0.88], disc: 300, stars: 0, air: 0.24, landSun: 1.2, landAmb: 1.65, env: 2.4, caps: NONE, under: [0, 0.5, 0.6],
+  bigsky: { el: 27, az: 244, E0: 17, mie: 0.28, ms: 1.3, dust: 0, sat: 1.12, tint: [0.74, 1.0, 1.02], sunTint: [1.05, 1.0, 0.88], disc: 300, stars: 0, air: 0.24, landSun: 1.2, landAmb: 1.65, env: 2.4, caps: NONE, under: [0, 0.5, 0.6],
     water: [0.008, 0.038, 0.058], glint: 1, sea: [0.5, 0], trails: 1, ice: 0.4, flakes: 0.6, veil: [0.54, 0.80, 0.42, 0.88], veilK: 0.3, veilTint: [1.03, 0.99, 0.96], cloudSun: 1.25, cloudAmb: 1.0, lamps: 0,
     cloud: { kind: 'heaps', lay: layTowers, lift: 500, dense: 1, fill: 0.25, billow: 1, drift: 5, cover: 0.97, thick: [0.10, 0.42] } },
   // 80: a storm in the evening, violet, with one red strip of the day left under it
@@ -104,6 +104,6 @@ export const MIST_BY = { frontdoor: 1, grindstone: 0.12, breezy: 0.03, greensky:
 const G = (of, more) => ({ ...GRADES[of], ...more });
 Object.assign(GRADES, {
   breezy: G('noon', { exposure: 0.72, sat: 1.06, black: 0.10 }), bigsky: G('noon', { exposure: 0.76, sat: 1.0 }), frontdoor: G('dawn', { exposure: 0.86, meter: 0.20, black: 0.040, power: 0.90, sat: 1.04, others: 0.95 }), grindstone: G('overcast', { exposure: 0.78, meter: 0.24, black: 0.060, power: 0.94, sat: 1.10 }), greensky: G('dusk', { exposure: 0.80, meter: 0.11, black: 0.035, power: 0.90, sat: 1.06 }),
-  payday: G('dusk', { exposure: 0.82, meter: 0.18, black: 0.042, power: 0.90, sat: 1.03 }), harvestmoon: G('night', { exposure: 0.92, black: 0.010, power: 0.80, sat: 0.86, dull: 0.18, others: 1.2 }), firstfrost: G('dawn', { exposure: 0.66, meter: 0.32, black: 0.050, power: 0.96, sat: 0.92 }),
+  payday: G('dusk', { exposure: 0.82, meter: 0.18, black: 0.042, power: 0.90, sat: 1.03 }), harvestmoon: G('night', { exposure: 0.92, black: 0.010, power: 0.80, sat: 0.86, dull: 0.18, others: 1.2 }), firstfrost: G('dawn', { exposure: 0.70, meter: 0.24, black: 0.050, power: 0.96, sat: 1.0 }),
   curfew: G('night', { exposure: 0.88, black: 0.012, power: 0.82, sat: 0.98, dull: 0.12, others: 1.15 }), firstgold: G('dawn', { exposure: 0.82, meter: 0.21, black: 0.045, power: 0.91, sat: 1.02 }), laststorm: G('dusk', { exposure: 0.90, meter: 0.11, black: 0.034, power: 0.92, sat: 1.04 }), goldenend: G('dusk', { exposure: 0.84, meter: 0.18, black: 0.042, power: 0.90, sat: 1.04 }),
 });
