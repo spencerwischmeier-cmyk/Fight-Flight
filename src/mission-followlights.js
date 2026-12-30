@@ -53,7 +53,11 @@ export const FOLLOWLIGHTS = {
     {
       goal: 'Get them out of here', plan: 'Lead them out into the light', mood: 'ashes',
       objective: { type: 'job' }, at: { ...gap(3, 280), toward: gap(4) },
-      start: { toast: 'Two more walls' }, rest: 1.5,
+      start: { toast: 'Two more walls' }, rest: 0,
+    },
+    {
+      goal: 'Out into the light', plan: false, mood: 'home', sky: 'noon',
+      objective: { type: 'job' }, at: { ...G(...cw(10300, 8000), 260), toward: g2(cw(...OUT)) }, rest: 1.5,
     },
   ],
   plan: () => ({ centre: p2(g2(cw(5600, 4200))), span: 17500, aims: ['0.0', '0.1', '1.0', '1.1', '2.0'], lines: [
@@ -109,7 +113,7 @@ export class FollowLights extends Holm {
     const a = this.ash(m, f.pos.y); b.ash = a > 0.35 ? b.ash + dt : Math.max(0, b.ash - 0.7 * dt); if (b.ash > 2.5) { f.hp -= f.maxHp * 0.030 * a * dt; if ((b.sm = (b.sm ?? 0) - dt) <= 0) { b.sm = 0.25; this.smoke(_w.copy(f.pos), 0.6, 2); } if (b.state !== 'stray') this.once('d64Ash', 7, 0, 7); }
     let v = 190, to = _a;
     if (b.state === 'up') { const [x, z] = cw(3400, 60 * (b.i - 1)); this.world(x, z, 230 + 16 * b.i, to); v = clamp(b.t * 9 + 70, 70, 180); if (b.t > 14 && !this.seen) v = 150; }
-    else if (b.state === 'stray') { const o = this.lost, q = b.t * 0.10; this.world(o.x + Math.cos(q) * 520, o.z + Math.sin(q) * 420, 330 + 40 * Math.sin(b.t * 0.3), to); v = 150; f.hp = Math.max(f.hp, f.maxHp * 0.25); }
+    else if (b.state === 'stray') { const o = this.lost, q = b.t * 0.10; this.world(o.x + Math.cos(q) * 520, o.z + Math.sin(q) * 420, 330 + 40 * Math.sin(b.t * 0.3), to); v = b.t < 16 ? 250 : 150; f.hp = Math.max(f.hp, f.maxHp * 0.25); }
     else if (this.held > 0 || this.blind) {
       if (b === this._ln?.[0] || !this._ln?.[0]) { if (this.blind) { const q = (b.q = (b.q ?? Math.atan2(f.fwd.z, f.fwd.x)) + 0.16 * dt); to.set(f.pos.x + Math.cos(q) * 900, 250, f.pos.z + Math.sin(q) * 900); v = 150; } else { b.q = Math.atan2(this.head?.z ?? f.fwd.z, this.head?.x ?? f.fwd.x); to.set(f.pos.x + Math.cos(b.q) * 1200, 250, f.pos.z + Math.sin(b.q) * 1200); v = 172; } }
       else { const p = this._ln[Math.max(0, this._ln.indexOf(b) - 1)].f; to.copy(p.pos).addScaledVector(p.fwd, -260); to.y = 250 + 14 * b.i; v = clamp(p.speed + (f.pos.distanceTo(p.pos) - 330) * 0.12, 120, 235); }
@@ -155,7 +159,7 @@ export class FollowLights extends Holm {
     if (n === 0) { this.after3(2.2, () => this._go(0)); this.after3(4.4, () => this._go(1)); this.after3(6.8, () => this._go(2)); this.after3(5, () => this.once('d64Up', 6, 0, 8)); }
     if (n === 1) { this.after3(3, () => this.once('d64Kid', 5, 0, 9)); this.after3(9, () => this._strike(3400, 3350)); }
     if (n === 2) { this.after3(1, () => this._foes(this.pick({ easy: 1, normal: 2, hard: 2 }), 5200, 9400)); this.after3(this.pick({ easy: 26, normal: 20, hard: 15 }), () => this._foes(this.pick({ easy: 1, normal: 1, hard: 2 }), 7200, -200)); this.sent = 0; }
-    if (n === 3) this._stray(); if (n === 4) { this.after3(4, () => this.once('t64Quiet', 5, 0, 9)); this.after3(6, () => this._strike(8900, 7500)); }
+    if (n === 3) this._stray(); if (n === 5) this._light(); if (n === 4) { this.S.prepareSky?.('noon'); this.after3(4, () => this.once('t64Quiet', 5, 0, 9)); this.after3(6, () => this._strike(8900, 7500)); }
   }
   _go(i) { const b = this.boats[i]; if (b?.state === 'moored') { b.state = 'run'; b.t = 0; b.v = 0; } }
   _foes(n, c, w) { this.sent = (this.sent ?? 0) + 1; const [x, z] = cw(c, w), l = this._line(), prey = l[l.length - 1]?.f ?? null, p = l[0] ? this.map(l[0].f.pos, {}) : { x, z }, a = G(x, z), b = G(p.x, p.z), list = this.come(n, 'fighter', a.x, a.z, 420, b, { hold: 6, prey }); for (const e of list) { e.low = 90; this.foes.push(e); } this.tell.toast(n > 1 ? 'Two of them, for the lights' : 'Another one, for the lights', 'bad'); this.once('v64Lights', 7, 0.3, 9); }
@@ -169,12 +173,12 @@ export class FollowLights extends Holm {
     const b = this.strayB, f = this.facts, P = this.C.player; if (!b || this.found) { f.complete = true; return; } f.left = Math.max(0, this.left -= dt);
     if (b.state === 'stray') {
       if ((this.flareT -= dt) <= 0) { this.flareT = 3.6; this.flare = b.f.pos.clone(); this.C._flares?.(b.f.pos, b.f.vel, 1); this.flareAt = this.t; }
-      const dx = P.pos.x - b.f.pos.x, dz = P.pos.z - b.f.pos.z, d = Math.hypot(dx, dz), front = (dx * b.f.fwd.x + dz * b.f.fwd.z) / (d || 1); if (!P.dead && (d < 420 || d < 900 && front > 0.1)) { b.state = 'follow'; b.lamp = 1; this.way.length = 0; const m = this.map(b.f.pos, {}); this.way.push({ x: m.x, z: m.z, y: 280, s: 0 }); b.k = 0; b.s = 0; this._trail(); this.solo = b; this.took++; this.tell.toast('She sees you. Take her back', 'good'); this.once('d64Found', 8, 0, 8); this.left += 45; }
+      const dx = P.pos.x - b.f.pos.x, dz = P.pos.z - b.f.pos.z, d = Math.hypot(dx, dz), front = (dx * b.f.fwd.x + dz * b.f.fwd.z) / (d || 1); b.f.lost = b.t > 1.5; if (!P.dead && b.t > 15 && (d < 420 || d < 900 && front > 0.1)) { b.state = 'follow'; b.f.lost = false; b.lamp = 1; this.way.length = 0; const m = this.map(b.f.pos, {}); this.way.push({ x: m.x, z: m.z, y: 280, s: 0 }); b.k = 0; b.s = 0; this._trail(); this.solo = b; this.took++; this.tell.toast('She sees you. Take her back', 'good'); this.once('d64Found', 8, 0, 8); this.left += 45; }
     } else if (this.solo) {
       const o = this.boats.find(q => q && q !== b && q.state === 'follow'), q = o?.f.pos ?? P.pos, d = this.far(b.f.pos, q), e = this.far(P.pos, b.f.pos); if (e > 2100 && !P.dead) { b.state = 'stray'; b.t = 0; const m = this.map(b.f.pos, {}); this.lost = { x: m.x, z: m.z }; this.solo = null; this.flareT = 1; this.tell.toast('She lost you again', 'bad'); }
       else if (d < 1150 || !o) { this.found = true; this.solo = null; this.wait = this.blind = false; this.held = 0; for (const x of this.boats) if (x) x.q = undefined; this._again(); this.once('d64Three', 7, 0.2, 8); }
     }
-    if (this.left <= 0 && !this.found) { b.f.hp = 0; b.state = 'follow'; this.solo = null; this.found = true; this.wait = this.blind = false; this._again(); }
+    if (this.left <= 0 && !this.found) { b.f.hp = 0; b.f.lost = false; b.state = 'follow'; this.solo = null; this.found = true; this.wait = this.blind = false; this._again(); }
   }
 
   step(dt, n) {
@@ -190,14 +194,16 @@ export class FollowLights extends Holm {
     if (n === 1) { f.complete = this.next >= 2 && !this.blind; if (this.next === 1 && this.pt > 14) this.once('a64Lantern', 5, 0, 8); return; }
     if (n === 2) { const left = this.up(this.foes); f.complete = this.next >= 3 && this.sent >= 2 && left === 0 && !this.blind || this.pt > 100 && this.next >= 3; if (left && this.next >= 3 && this.pt > 60) for (const e of this.foes) if (e.alive && !e.sent) { e.sent = true; this.home(e, 1, -0.4); } if (left === 0 && this.sent >= 2) this.once('w64Clear', 5, 0.2, 7); return; }
     if (n === 3) { this._find(dt); return; }
-    // out: the last wall, and behind it the sun
-    if (!this.lit && (c > GAPS[4][0] + 260 || this.next > 4 && c > GAPS[4][0] + 150)) this._light(); if (this.lit) { this.lit.t += dt; for (const b of this.banks) b.k = Math.max(0, 1 - this.lit.t / 5); if (this.S.ashWalls && this.lit.t > 5) this.S.ashWalls.k = 0; f.complete = this.lit.t > 11; }
+    if (n === 4) { f.complete = (c > GAPS[4][0] + 260 || this.next > 4 && c > GAPS[4][0] + 150) && !this.blind; return; }
+    // out: behind a white moment the sun is there; then a look back at the wall they came out of
+    if (!this.lit) return; this.lit.t += dt; if (this.lit.t > 1.5 && !this.lit.air) { this.lit.air = true; if (this.S.ashes) { this.S.ashes.over = 0; this.S.ashes.ask(false); } }
+    if (this.lit.t > 2.5 && !this.lit.shown) { this.lit.shown = true; this._look(); } f.complete = this.lit.t > 13;
   }
-  _light() {
-    this.lit = { t: 0 }; this.held = 0; this.blind = this.wait = false; const S = this.S; if (S.ashes) S.ashes.over = 0; S.changeSky?.('noon', 7); this.once('d64Sun', 9, 1.6, 9); this.after3(7.5, () => this.once('a64Morrow', 6, 0, 8)); for (const e of this.foes) if (e.alive) this.home(e, 1, -1);
-    const B = this.tell.boss?.(), P = this.C.player; if (B?.glimpse && !P.dead) { const l = Math.hypot(P.fwd.x, P.fwd.z) || 1, x = P.fwd.x / l, z = P.fwd.z / l, eye = new THREE.Vector3(P.pos.x + x * 1500 - z * 170, Math.max(40, P.pos.y - 90), P.pos.z + z * 1500 + x * 170); this.eyeAt = P.pos.clone(); if (B.glimpse({ s: 4.6, eye, at: this.eyeAt, fov: 42 })) this.film = 4.6; }
+  _light() { this.lit = { t: 0 }; this.held = 0; this.blind = this.wait = false; this.once('d64Sun', 9, 2.6, 9); this.after3(9, () => this.once('a64Morrow', 6, 0, 8)); for (const e of this.foes) if (e.alive) this.home(e, 1, -1); }
+  _look() {
+    const B = this.tell.boss?.(), P = this.C.player; if (!B?.glimpse || P.dead) return; const l = Math.hypot(P.fwd.x, P.fwd.z) || 1, x = P.fwd.x / l, z = P.fwd.z / l, eye = new THREE.Vector3(P.pos.x + x * 1350 - z * 120, Math.max(60, P.pos.y - 70), P.pos.z + z * 1350 + x * 120); this.eyeAt = P.pos.clone(); if (B.glimpse({ s: 4.8, eye, at: this.eyeAt, fov: 34 })) this.film = 4.8;
   }
-  update(dt, run) { super.update(dt, run); if (this.film > 0) { this.film -= dt; const P = this.C.player; this.eyeAt.copy(P.pos).addScaledVector(P.fwd, -260); } }
+  update(dt, run) { super.update(dt, run); if (this.film > 0) { this.film -= dt; const P = this.C.player; this.eyeAt.copy(P.pos).addScaledVector(P.fwd, -330); } }
 
   points(put, n) {
     const P = this.C.player, b = this.lead;
@@ -216,8 +222,8 @@ export class FollowLights extends Holm {
   }
   kill(e, how) { super.kill(e, how); const i = this.foes.indexOf(e); if (i >= 0) this.foes.splice(i, 1); }
   rows() { const on = this.boats.filter(b => b && b.state !== 'down').length; return [...(this.lit ? [['Flying boats out', `${on} of 3`, on * 1500]] : []), ...(!this.lit ? [] : this.times ? [['Lost sight of you', String(this.times), -Math.min(5, this.times) * 120]] : [['Never lost sight of you', '', 900]]), ...(this.took ? [['Found Drover Three', '', 600]] : []), ...this.mercy()]; }
-  keep() { return { ...super.keep(), gone: [...this.gone], times: this.times, next: this.next, took: this.took, at: Math.min(4, this.phase + 1) }; }
+  keep() { return { ...super.keep(), gone: [...this.gone], times: this.times, next: this.next, took: this.took, at: Math.min(5, this.phase + 1) }; }
   tellTest() { return `next ${this.next} c ${Math.round(this.at1?.[0] ?? 0)} w ${Math.round(this.at1?.[1] ?? 0)} held ${this.held.toFixed(1)}${this.blind ? ' BLIND' : ''} ${this.boats.map(b => (b ? `${b.state}${Math.round(b.f.hp)}/${Math.round(b.f.dist)}${b.ash > 0 ? 'ash' + b.ash.toFixed(1) : ''}` : '-')).join(' ')}`; }
-  release() { super.release(); this._lanterns(false); this.S.ashWalls?.clear?.(); this.S.ashes?.ask?.(false); this.banks.length = 0; for (const b of this.boats) if (b?.f) { const f = b.f; f.pilot = null; f.duck = null; f.k = b.was.k; f.name = b.was.name; f.tag = f.tagHit = null; } this.boats.length = 0; }
+  release() { super.release(); this._lanterns(false); this.S.ashWalls?.clear?.(); this.S.ashes?.ask?.(false); this.banks.length = 0; for (const b of this.boats) if (b?.f) { const f = b.f; f.pilot = null; f.duck = null; f.lost = false; f.k = b.was.k; f.name = b.was.name; f.tag = f.tagHit = null; } this.boats.length = 0; }
 }
 const _q = {};
