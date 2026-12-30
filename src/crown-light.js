@@ -72,6 +72,17 @@ export class Fallen extends One {
   // t: seconds since the jars went; near: how much of it falls round himself, 0 to 1; k: all of it
   lay(from, mid, t, near, k, now, pixel) { this.mesh.visible = k > 0.01; if (!this.mesh.visible) return; const u = this.u; u.uFrom.value.copy(from); u.uMid.value.copy(mid); u.uSnow.value.set(t, near, 0, k); u.uClock.value = now % 4000; u.uPixel.value = pixel; }
 }
+// Lamps that go round in a cloud: up to eight cones of light. put(i, from, way (a unit step), long, wide, bright), then lay(n, now)
+export class Cones extends One {
+  constructor(far) {
+    const N = 8, g = ribbon(1, N); g.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage));
+    super('cones', g, { ...own(far), uGrit: far.uGrit ?? { value: null } },
+      `attribute vec4 aA, aB; varying vec2 vQ; varying float vL, vB; varying vec3 vP; void main() { float k = position.y; vL = length(aB.xyz); vec3 p = aA.xyz + aB.xyz * k, eye = normalize(cameraPosition - p); vB = aB.w; vQ = vec2(position.x, k); p += normalize(cross(aB.xyz, eye) + 1e-4) * position.x * aA.w * (0.10 + 0.90 * k); vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+      `${AIR} uniform sampler2D uGrit; varying vec2 vQ; varying float vL, vB; varying vec3 vP; void main() { float x = vQ.x, y = vQ.y, d = length(vP - cameraPosition), n = texture2D(uGrit, vec2(x * 0.18, y * vL * 0.0011 - uClock * 0.02)).r; float a = pow(max(1.0 - x * x, 0.0), 1.6) * (1.0 - y) * (1.0 - y) * smoothstep(0.0, 0.01, y) * (0.55 + 0.9 * n) * smoothstep(15.0, 160.0, d) + 1.6 * exp(-y * 60.0) * pow(max(1.0 - x * x, 0.0), 2.0); gl_FragColor = vec4(vec3(0.72, 0.88, 1.08) * a * vB, 1.0); }`, ADD, 5);
+  }
+  put(i, p, d, long, wide, bright) { const G = this.g.attributes; G.aA.setXYZW(i, p.x, p.y, p.z, wide); G.aB.setXYZW(i, d.x * long, d.y * long, d.z * long, bright); }
+  lay(n, now) { this.mesh.visible = n > 0; this.g.instanceCount = n; if (!n) return; this.g.attributes.aA.needsUpdate = this.g.attributes.aB.needsUpdate = true; this.u.uClock.value = now % 4000; }
+}
 const PUFFS = 132;
 export class Halo extends One {
   constructor(far) {

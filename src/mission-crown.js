@@ -39,9 +39,9 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), NEWS = ['loose', 'foot
 let who = null; for (const k of NEWS) on(`crown:${k}`, d => who?._news(k, d));          // (one ear for the whole game: whoever flies the seventieth now hears it)
 export class Seventy extends Halcyon {
   constructor(...a) { super(...a); wantBehind('crown')?.catch?.(() => {}); const w = this.was; this.K = null; this.omen = null; this.shown = !!w; this.gone0 = new Set(w?.gone ?? []); this.parts = w?.parts ?? 0; this.pay = w?.pay ?? 0; this.dodged = w?.dodged ?? 0; this.lids = 0; this.wearT = 0; this.helpT = 0; this.theirs = new Set(); this.down1 = false; this.told = null; this.hush.high = 700; who = this; this._send(); this._far(); }
-  _far() { const O = this.thing('crown'); if (O) { O.show = 'bare'; O.y = 1700; O.beam = 0.55; O.spin = 0.006; O.fold = O.open = 0; O.mist = 0; O.dense = 0; O.tear = 0; O.cold = 1; O.full = 0.25; } }
+  _far() { const O = this.thing('crown'); if (O) { O.auto = false; O.show = 'bare'; O.y = 1700; O.beam = 0.55; O.spin = 0.006; O.fold = O.open = 0; O.mist = 0; O.dense = 0; O.tear = 0; O.cold = 1; O.full = 0.25; } }
   _send() { const Q = behind('crown'), C = this.C, w = this.was; if (!Q?.crown || this.K) return; this.K = Q.crown(C); this.K.lights9 = this.lights; if (w && w.phase !== 0 && w.up !== false) { C.spawnCrown?.({ film: false, gone: [...this.gone0] }); this.shown = true; } }
-  _news(k, d) { if (this.phase < 0) return; if (k === 'down') this.down1 = true; else if (k === 'loose') { if (d?.left === 4) this.once('v80Hungry', 6, 3.5, 9); if (!this.theirs.has(d?.k)) this.tell.toast(`${d.name} has its lights back`, 'good'); } else if (k === 'lid') this.lids++; else if (k === 'jars' && !this.turned0) this.turned0 = true; }
+  _news(k, d) { if (this.phase < 0) return; if (k === 'down') this.down1 = true; else if (k === 'loose') { if (d?.left === 4) this.once('v80Hungry', 6, 3.5, 9); if (!this.theirs.has(d?.k)) this.tell.toast(`${d.name}: lights are back`, 'good'); } else if (k === 'lid') this.lids++; else if (k === 'jars' && !this.turned0) this.turned0 = true; }
   count(kind) { const K = this.K; let n = 0; if (K) for (const e of K.slots) if (e.fort?.kind === kind && !K.left[e.fortI]) n++; return n; }
   begin(n) {
     this.wearT = 0; this.helpT = 0; this.helped = 0;
@@ -103,5 +103,5 @@ export class Seventy extends Halcyon {
   rows() { const out = []; if (this.parts) out.push(['Needles and lenses', String(this.parts), this.pay]); if (this.dodged) out.push(['Out of its great blows', String(this.dodged), Math.min(8, this.dodged) * 250]); return [...out, ...(this.mercy?.() ?? [])]; }
   keep() { return { ...super.keep(), phase: this.phase, up: this.phase >= 1, gone: this.phase >= 2 ? [...this.gone0] : this.phase === 1 ? [...this.gone0] : [], parts: this.parts, pay: this.pay, dodged: this.dodged }; }
   tellTest() { const K = this.K; return K ? `${K.phase} step ${K.step} needles ${this.count('launcher')} lenses ${this.count('engine')} lids ${K.lids} open ${K.st?.open?.toFixed(2)} high ${K.pos.y.toFixed(0)} blow ${game.boss?.b?.B?.id ?? '-'} off ${Math.round(K.dist ?? 0)}` : 'not here'; }
-  release() { super.release(); if (who === this) who = null; const K = this.K; this.K = null; game.boss?.clear?.(); if (K && (K.busy || K.hulk)) K.clear?.(); K?.off?.(); const O = this.thing('crown'); if (O) { O.y = 1700; O.beam = 0.55; } }
+  release() { super.release(); if (who === this) who = null; const K = this.K; this.K = null; game.boss?.clear?.(); if (K && (K.busy || K.hulk)) K.clear?.(); K?.off?.(); const O = this.thing('crown'); if (O) { O.auto = true; O.beam = 0.55; } }
 }

@@ -29,8 +29,7 @@ const SPEEDLIMIT = stub('speed-limit', 'Speed Limit', 75, { island: 'The Rond', 
 const SpeedLimit = Stub;
 
 // ---- 66 Don't Wake It: CROWN
-const DONTWAKE = stub('dont-wake-it', 'Don\'t Wake It', 76, { island: 'The Halo', sky: 'highdawn', hour: 'First light', kind: 'recon', blurb: 'There\'s one cloud up there that never moves. Go in quiet.', high: 3400 });
-const DontWake = Stub;
+import { DONTWAKE, Wake as DontWake } from './mission-dontwakeit.js';
 
 // ---- 67 Timber: TOWERS
 const TIMBER = stub('timber', 'Timber', 77, { island: 'One Charter Place', sky: 'leaden', hour: 'Gray noon', kind: 'strike', blurb: 'Seven hundred meters of tower, and it has to fall that way.' });
