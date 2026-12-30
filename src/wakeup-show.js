@@ -17,11 +17,11 @@ export const RING_F = /* glsl */`precision highp float; uniform float uAge; vary
 export const BIRD_V = /* glsl */`${HEAD} attribute vec4 aBird; uniform vec3 uFrom; uniform float uSince, uWide; varying float vS;
 void main() { float t = max(uSince - 0.5 * aBird.w, 0.0), a = aBird.x * 6.2831853 + t * (0.25 + 0.3 * aBird.z) * (aBird.y > 0.5 ? 1.0 : -1.0), r = uWide * (0.15 + aBird.z) + (16.0 + 20.0 * aBird.y) * t; vec3 c = uFrom + vec3(cos(a) * r, 16.0 * (1.0 - exp(-t * 0.8)) * (0.4 + 1.6 * aBird.w) + 2.0 * sin(t * 3.0 + aBird.w * 20.0), sin(a) * r), f = normalize(vec3(-sin(a) + 0.7 * cos(a), 0.12, cos(a) + 0.7 * sin(a))), s = normalize(cross(f, vec3(0.0, 1.0, 0.0))); float flap = sin(t * (24.0 + 9.0 * aBird.z) + aBird.x * 40.0); vec3 P = c + (s * position.x + f * position.z + vec3(0.0, abs(position.x) * flap * 0.8, 0.0)) * 0.95; vS = 0.5 + 0.5 * flap; ${PUT} if (t <= 0.0) gl_Position = vec4(0.0, 0.0, 2.0, 1.0); }`;
 export const BIRD_F = /* glsl */`precision highp float; uniform vec3 uInk; varying float vS; void main() { gl_FragColor = vec4(uInk * (0.7 + 0.6 * vS), 1.0); }`;
-export const SHADERS = [['searchlights', BEAM_V, BEAM_F], ['the ring', RING_V, RING_F], ['pigeons', BIRD_V, BIRD_F], ['the lamp in the belfry', GLOW_V, GLOW_F]];
 
 // ---- the lamp in the belfry of the one that's next: a warm glow that beats slowly, seen from everywhere
 export const GLOW_V = /* glsl */`${HEAD} uniform vec3 uAt; uniform float uBeat, uBig; varying vec2 vU; void main() { vec3 c = vec3(uAt.x - uEye.x, uAt.y - cameraPosition.y, uAt.z - uEye.z); vec4 v = vec4(mat3(viewMatrix) * c, 1.0); v.xy += position.xy * (uBig + 0.016 * length(c)); v.z += 12.0; vU = position.xy; gl_Position = projectionMatrix * v; }`;
 export const GLOW_F = /* glsl */`precision highp float; uniform float uBeat; varying vec2 vU; void main() { float r = length(vU), a = exp(-r * r * 9.0) * 0.95 + 0.30 * exp(-r * 3.2) * smoothstep(1.0, 0.6, r); gl_FragColor = vec4(vec3(1.0, 0.62, 0.24) * a * uBeat, 1.0); }`;
+export const SHADERS = [['searchlights', BEAM_V, BEAM_F], ['the ring', RING_V, RING_F], ['pigeons', BIRD_V, BIRD_F], ['the lamp in the belfry', GLOW_V, GLOW_F]];
 const v3 = () => ({ value: new THREE.Vector3() });
 let now1 = null;
 export function wakeup(job) {
