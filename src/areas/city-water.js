@@ -14,17 +14,17 @@ vec4 cityStrip(float u, float y, float row, float lod) { y = clamp(y, 1.0, ${f(H
 vec3 cityMirror(vec2 at, vec3 R, float sd, float own, vec3 far, vec3 wall) {
   at -= ${f(MID)}; float l = max(length(R.xz), 1e-3), up = R.y / l, row = -1.0, d = 0.0, u = 0.0, dim = 1.0; vec2 h = R.xz / l; h = normalize(h + vec2(-h.y, h.x) * own * sd * 0.35);
   float rx = cityRiver(at.y); bool inside = at.y < -470.0 && abs(at.x - rx) < 330.0;
-  if (inside) { float side = h.x < 0.0 ? -1.0 : 1.0; d = max((230.0 - side * (at.x - rx)), 2.0) / max(abs(h.x), 0.02); for (int i = 0; i < 2; i++) { float z1 = at.y + h.y * d; if (z1 > -430.0) break; d = clamp((230.0 + side * (cityRiver(z1) - at.x)) / max(abs(h.x), 0.02), 2.0, 9000.0); } float z2 = at.y + h.y * d; if (z2 < -440.0 && d < 6000.0) { row = side < 0.0 ? 1.0 : 2.0; u = (z2 - ${f(Z0)}) / ${f(Z1 - Z0)}; dim = side < 0.0 ? uCityDim.y : uCityDim.z; } }
+  if (inside) { float side = h.x < 0.0 ? -1.0 : 1.0; d = max((230.0 - side * (at.x - rx)), 2.0) / max(abs(h.x), 0.02); for (int i = 0; i < 2; i++) { float z1 = at.y + h.y * d; if (z1 > -430.0) break; d = clamp((230.0 + side * (cityRiver(z1) - at.x)) / max(abs(h.x), 0.02), 2.0, 9000.0); } float z2 = at.y + h.y * d; if (z2 < -440.0 && d < 4200.0) { row = side < 0.0 ? 1.0 : 2.0; u = (z2 - ${f(Z0)}) / ${f(Z1 - Z0)}; dim = side < 0.0 ? uCityDim.y : uCityDim.z; } }
   else if (h.y < -0.03 && at.y > -560.0 && at.y < 9000.0) { d = (at.y + 530.0) / -h.y; float x2 = at.x + h.x * d; u = (x2 - ${f(X0)}) / ${f(X1 - X0)}; if (u > 0.0 && u < 1.0) { row = 0.0; dim = mix(mix(uCityDim.x, uCityDim.y, smoothstep(-4100.0, -3900.0, x2)), mix(uCityDim.z, uCityDim.w, step(5450.0, x2)), smoothstep(950.0, 1250.0, x2)); } }
   else if (h.y > 0.05 && at.y < 3500.0 && at.y > -560.0) { d = (3760.0 - at.y) / h.y; float x2 = at.x + h.x * d; u = (x2 - ${f(X0)}) / ${f(X1 - X0)}; if (u > 0.0 && u < 1.0) { row = 3.0; dim = max(uCityDim.x, uCityDim.w); } }
-  if (row < 0.0) return far;
+  float near9 = row > 0.5 && row < 2.5 ? smoothstep(4200.0, 1700.0, d) : 1.0; if (row < 0.0) return far;
   // (rough water shows each lamp as a streak: many heights of the wall in one point of it, the more the rougher; and each patch of water a little higher or lower than the one beside it)
   float wide = d * (0.012 + 1.5 * sd), y0 = d * up, lod = clamp(log2(wide / 26.0), 0.0, 3.0); y0 += own * wide * 0.9; vec4 s = vec4(0.0);
   s += 0.34 * cityStrip(u, abs(y0), row, lod); s += 0.24 * cityStrip(u, abs(y0 + 0.75 * wide), row, lod); s += 0.24 * cityStrip(u, abs(y0 - 0.75 * wide), row, lod); s += 0.18 * cityStrip(u, abs(y0 + 1.6 * wide), row, lod);
   // (the lamps along the foot of the wall: the lowest line of the strip, seen in the water far up toward him)
   float foot = exp(-abs(y0) / (14.0 + 1.3 * wide)) * 22.0 / (22.0 + 0.55 * wide); s.rgb += 0.62 * foot * textureLod(uCityRef, vec2(u, (row + 0.012) / ${f(ROWS)}), 0.0).rgb;
   vec3 day = wall * mix(0.10, 0.30, clamp(dot(s.rgb, vec3(0.5)) / max(s.a, 0.05), 0.0, 1.0)); vec3 lit = s.rgb * s.rgb * uCityAt.y * dim; float fog = exp(-d * uHazeB * 0.9), a = min(s.a, 1.0) * (row > 2.5 ? 0.75 : 0.94);
-  return mix(far, mix(day, far * 0.16, uCityAt.y), a * uCityAt.x * mix(0.35, 1.0, fog)) + lit * 3.0 * uCityAt.x * fog;
+  return mix(far, mix(day, far * 0.16, uCityAt.y), a * uCityAt.x * mix(0.35, 1.0, fog) * near9) + lit * 3.0 * uCityAt.x * fog * near9;
 }
 `;
 export const patched = s => {
