@@ -230,7 +230,7 @@ export class EruptionLook {
     this.boltMesh = add('lightning in the ash', bg, BOLT_VERT, BOLT_FRAG, 3.7, { side: T.DoubleSide, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: this.boltU }); this.boltMesh.frustumCulled = false; this.drawn = null; this.flash = 0;
   }
   _plume(S, c, x, y, z, P, wx, wz, seed, head, last, life, pale, heat, much, soft) {
-    if (S === this.great) { const k = this.V.plumeAt(P, this.V.t - head, this.V.t - last, x, y, z, c); if (k > this.within) this.within = k; much *= 1 - k; }      // (from inside it there's nothing to be seen but thick air: src/areas/fire-air.js)
+    if (S === this.great) { const k = this.V.plumeAt(P, this.V.t - head, this.V.t - last, x, y, z, c, life * 0.7); if (k > this.within) this.within = k; much *= 1 - k; }      // (from inside it there's nothing to be seen but thick air: src/areas/fire-air.js)
     if (S.n >= S.most || much < 0.02 || head <= last) return; const a = S.data.array, o = S.n++ * 20, X = c.x + near(x - c.x), Z = c.z + near(z - c.z); let az = Math.atan2(c.z - Z, c.x - X);
     a[o] = X; a[o + 1] = y; a[o + 2] = Z; a[o + 3] = P.r0; a[o + 4] = P.high; a[o + 5] = P.slow; a[o + 6] = P.grow; a[o + 7] = P.spread; a[o + 8] = wx * P.wind; a[o + 9] = wz * P.wind; a[o + 10] = P.hold; a[o + 11] = seed;
     a[o + 12] = head; a[o + 13] = last; a[o + 14] = life; a[o + 15] = az; a[o + 16] = pale; a[o + 17] = heat; a[o + 18] = much; a[o + 19] = soft;
