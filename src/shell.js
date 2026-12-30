@@ -139,6 +139,7 @@ ART.push(...['brown-water-2', 'under-the-edge-2', 'cutgrass-2', 'the-teeth-2', '
 ART.push(...['above-the-weather-2', 'the-timetable-2', 'thin-air-2', 'the-bore-2', 'three-steps-2', 'the-flood-2', 'nine-bells-2', 'the-ropeway-2', 'last-train-down-2', 'the-stairkeeper-2'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
 ART.push('art/fire-ground.webp', 'art/fire-crust.webp');      // (Smokeholm's ground and crust: tools of src/areas/fire-ground.js)
 ART.push(...['black-sand-2', 'house-call-2', 'the-red-burn-2', 'follow-my-lights-2', 'born-at-noon-2', 'on-the-hour-2', 'the-curtain-2', 'dry-lightning-2', 'falling-weather-2', 'the-bellows-2'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
+ART.push('art/city-fronts.webp', 'art/city-ground.webp', 'art/city-yards.webp');      // (Halcyon's fronts, streets and yards: src/areas/city-towers.js, city-ground.js)
 // the ten of the seventh act (tools/act7pics.mjs)
 ART.push(...['rush-hour-2', 'window-cleaners-2', 'founders-night-2', 'extension-cord-2', 'speed-limit-2', 'dont-wake-it-2', 'timber-2', 'candlepower-2', 'wide-load-2', 'the-crown-2'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
 
