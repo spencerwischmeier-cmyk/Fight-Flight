@@ -338,6 +338,17 @@ function preparing() {                        // the shaders first, then the pic
 // Whoever presses Fly while the shaders are still being built (the first seconds after the title) used to stand before one frozen frame, seconds long, with all that was missing in it. Now the title's last picture
 // stays, a line says so with a bar that moves, the browser goes on building them beside the game, and the flight begins from its first moment when they are there: six seconds at the most. (Round 20.
 // `game.held`: how long the last one was, in frames and milliseconds. ?noorder=1: as it was.)
+// A chip that is slow to build shaders (round 43: a tablet stood 26 seconds before its title): after those three seconds the title goes up all the same, over the still picture that has been there since the page came,
+// and everything in it can be pressed; the world behind it is only drawn once its shaders are there (VEIL ms at the most). Whoever presses Fly before that waits with the bar, as ever, and not before a frozen page.
+const VEIL = 60000; let veil = null;          // { list, t, n, up }: the programs waited for
+function veiled() {
+  if (!veil) return false;
+  if (lost || performance.now() - veil.t > VEIL) veil.up = true;
+  else if (!veil.up && veil.n++ % 4 === 0) { while (veil.list.length && veil.list.at(-1).isReady()) veil.list.pop(); veil.up = !veil.list.length; }
+  if (!veil.up) return true;
+  game.veiled = Math.round(performance.now() - veil.t); veil = null; world.reset = true; gov.pause(60); firstAway(); return false;
+}
+function firstAway() { const f = $('first'); if (f) { f.classList.add('gone'); setTimeout(() => f.remove(), 1100); } }      // (the still that stood here since the page came: index.html)
 let holding = null;                           // { t, n }: since when, and how many frames
 function holdOn() {
   const warm = game.warm && !ordering && !newcomers; if (STILL || NOORDER || NOWARM || lost || (warm && !game.scenery?.fieldShort)) return;
@@ -350,6 +361,7 @@ function hold() {                             // true while the flight waits
     if (H.ready < 0 || H.again) { do more = preparing(); while (more && ordering && ordering.i < ordering.list.length && performance.now() - t < 14); if (!more) { H.again = false; if (H.ready < 0) H.ready = t - H.t; } }
     if (game.scenery?.fieldSoon?.(12)) more = H.made = true; else if (H.made && !more) { H.made = false; more = H.again = true; }
   }
+  if (veiled()) more = true;                  // (the title's own are not all there yet: then nor are the flight's)
   if (more) {
     let ready = 0; for (const p of P) if (!p.isReady || p.isReady()) ready++;
     ui.status.style.setProperty('--done', (H.done = Math.max(H.done, Math.min(0.96, 0.4 * (ordering ? ordering.i / Math.max(1, ordering.list.length) : 1) + 0.6 * ready / Math.max(1, P.length)))).toFixed(2));
@@ -826,7 +838,7 @@ function tick(now) {
   // whole scene again every frame behind the pause menu only made heat). A couple of frames are still drawn as
   // the pause begins, and after anything that changes the picture: its size, its quality.
   // (and while he waits for a country with Launch pressed, src/areas/bring.js: the last picture stays, a line says so, and the time goes into the making)
-  const still_ = paused && pauseDraws <= 0 && !photo?.on || !started && !!game.areas?.hurry;      // (photo mode draws every frame: the camera is being moved)
+  const still_ = paused && pauseDraws <= 0 && !photo?.on || !started && !!game.areas?.hurry || veiled();      // (photo mode draws every frame: the camera is being moved)
   if (paused && pauseDraws > 0) pauseDraws--;
   const t1 = PERF ? performance.now() : 0;
   let t2 = t1, t3 = t1;
@@ -1245,8 +1257,8 @@ async function showTitle(paint) {
   rig.update(0.016, flight, idle, world.width / world.height);
   // (his aircraft is painted while the browser builds the shaders that have just been ordered, beside the game: painted first, as until round 29, those had to wait for the paint and the title for both)
   const building = orderFirst(); renderer.getContext().flush(); paint?.(); if (building) await building;
-  draw();
-  { const f = $('first'); if (f) { f.classList.add('gone'); setTimeout(() => f.remove(), 1100); } }      // (the still that stood here since the page came: index.html)
+  const slow = !lost && !NOORDER ? (renderer.info.programs ?? []).filter(p => p.isReady && !p.isReady()) : [];
+  if (slow.length > 2) { veil = { list: slow, t: performance.now(), n: 0, up: false }; $('first')?.classList.add('under'); } else { draw(); firstAway(); }
   ui.status.hidden = true;
   ui.start.hidden = false;
   sound.setScene('title'); sound.first(); game.upAfter = performance.now();
