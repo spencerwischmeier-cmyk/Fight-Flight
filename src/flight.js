@@ -349,6 +349,7 @@ export class Flight {
     } else {
       let target = CRUISE + input.boost * (BOOST * tune.top - CRUISE) - brakeIn * (CRUISE - BRAKE_TO * tune.stall);
       if (this.stalled) target = Math.max(target, CRUISE);
+      if (this.glide != null && !this.stalled && input.boost < 0.1) target = Math.min(target, v - this.glide / 1.2);      // (glide: engine at idle, he's a glider: so many metres a second slower every second, and height is what he pays with: src/mission-dontwakeit.js)
       // (let go of the throttle and the jet coasts down; the air brake is what stops it)
       acc = clamp((target - v) * 1.2, -(COAST + (AIR_BRAKE - COAST) * brakeIn), IDLE + (THRUST * tune.thrust * (this.choke ?? 1) - IDLE) * this.spool);      // (choke: ash in the engine, src/ash.js)
       acc -= TURN_DRAG * tune.drag * pull * pull * (v / CRUISE) * (v / CRUISE);     // hard turning scrubs speed off

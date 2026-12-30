@@ -12,7 +12,9 @@
 export const KINDS = { chrys: 0, willow: 1, ring: 2, strobe: 3, peony: 4, palm: 5, crackle: 6, mine: 7 };
 const LIFE = { chrys: 3.0, willow: 6.4, ring: 2.6, strobe: 4.6, peony: 2.3, palm: 3.8, crackle: 3.6, mine: 2.2 }, DRAG = { chrys: 1.5, willow: 1.15, ring: 1.5, strobe: 1.5, peony: 1.7, palm: 1.0, crackle: 1.6, mine: 0.7 };
 export const RED = [1.0, 0.13, 0.07], GOLD = [1.0, 0.58, 0.20], GREEN = [0.18, 1.0, 0.28], BLUE = [0.22, 0.42, 1.0], VIOLET = [0.70, 0.22, 1.0], WHITE = [1.0, 0.93, 0.82], ROSE = [1.0, 0.28, 0.46], AMBER = [1.0, 0.40, 0.08], CYAN = [0.20, 0.85, 1.0];
-export const SLOTS = 16;
+export const SLOTS = 18;
+/** the eight barges of Founders' Night in the bay, west to east: [x, z] in metres from the country's middle */
+export const BARGES = [[-3600, 1500], [-2700, 1900], [-1800, 2150], [-900, 2280], [0, 2280], [900, 2150], [1800, 1900], [2700, 1500]];
 const dist = (a, b, c) => Math.sqrt(a * a + b * b + c * c), near = d => d - 65536 * Math.round(d / 65536);
 export class Fireworks {
   constructor() { this.t = 0; this.slots = Array.from({ length: SLOTS }, (_, i) => ({ i, on: false, x: 0, y: 0, z: 0, x0: 0, y0: 0, z0: 0, t0: 0, climb: 2, kind: 'chrys', r: 150, life: 3, drag: 1.5, c1: GOLD, c2: GOLD, seed: 0, open: false, great: false })); this.waiting = []; this.list = null; this.at = 0; this.t1 = 0; this.ears = new Set(); this.lights = Array.from({ length: 4 }, () => ({ x: 0, y: 0, z: 0, k: 0, c: WHITE })); this.count = 0; this.sheer = 1; }
@@ -25,7 +27,7 @@ export class Fireworks {
     this._tell('up', s); return s;
   }
   play(list) { this.list = list; this.at = 0; this.t1 = this.t; }
-  clear() { for (const s of this.slots) s.on = false; this.list = null; this.waiting.length = 0; for (const l of this.lights) l.k = 0; }
+  clear() { for (const s of this.slots) s.on = false; this.list = null; this.waiting.length = 0; for (const l of this.lights) l.k = 0; this._tell('clear', null); }
   // how brightly a shell burns, 0 to 1 and a little over, `u` seconds after it has opened
   static glow(s, u) { if (u < 0 || u > s.life) return 0; const f = Math.exp(-u * 7), v = u / s.life; return f * 1.2 + (s.kind === 'willow' ? 0.55 : s.kind === 'strobe' ? 0.45 : 0.85) * Math.min(1, u * 12) * (1 - v) * (1 - v * v); }
   update(dt) {

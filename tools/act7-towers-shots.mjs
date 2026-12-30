@@ -1,0 +1,12 @@
+// TOWERS' chosen moments of 62 and 67 for tools/act7real.chrome.mjs:  SHOTS=./act7-towers-shots.mjs ONLY=c62 TAG=a node tools/act7real.chrome.mjs
+import { SKIES, flying, whole, first } from './act7shots.mjs';
+export { SKIES };
+const near = (i, side, out, up) => `(() => { const c = J.climbers[${i}], p = c.r.e.pos, w = c.w; return [[p.x + w.nx * ${out} - w.nz * ${side}, p.y + ${up}, p.z + w.nz * ${out} + w.nx * ${side}], [p.x, p.y + 1, p.z], 40]; })()`;
+const SHOTS = {
+  c62: [{ begin: ['window-cleaners'] }, { until: flying }, { pilot: false }, { pass: 6 }, { cam: near(0, 14, 24, -10) }, { pic: 'close', k: 8 }, { cam: near(1, -60, 110, -50) }, { pic: 'wall', k: 8 }, { cam: null }, { pilot: true }, { pass: 9 }, { pic: 'fly0', k: 6 }, { pass: 1.2 }, { pic: 'fly1', k: 6 }, { pass: 1.2 }, { pic: 'fly2', k: 6 }, { pass: 1.0 }, { pic: 'fly3', k: 6 }],
+  d62: [{ begin: ['window-cleaners', 3] }, { until: flying }, { pilot: false }, { pass: 3 }, { cam: '(() => { const p = J.here(J.joints[0].e.pos.x - J.goal.x, 0, 0); const q = J.joints[0].e.pos; return [[q.x + 70, q.y - 40, q.z + 120], [q.x + 12, q.y - 8, q.z], 45]; })()' }, { pic: 'big', k: 8 }, { cam: null }, { pic: 'own', k: 6 }, { pilot: true }, { pass: 14 }, { pic: 'bigfly0', k: 6 }, { pass: 2 }, { pic: 'bigfly1', k: 6 }],
+  c67: [{ begin: ['timber'] }, { until: flying }, { pilot: false }, { pass: 1.5 }, { pic: 'start', k: 6 }, { begin: ['timber', 1] }, { until: flying }, { pilot: false }, { pass: 2 }, { pic: 'notch', k: 6 }, { cam: '(() => { const p = J.here(-100, 210, 0); return [[p.x, 130, p.z], [p.x + 100, 130, p.z - 210], 50]; })()' }, { pic: 'corner', k: 6 }, { cam: null }, { js: 'J.K[0].panel.e.alive = false;' }, { pass: 0.5 }, { js: 'J.K[0].column.e.alive = false; J.K[1].panel.e.alive = false;' }, { pass: 0.5 }, { js: 'J.K[1].column.e.alive = false;' }, { pass: 4 }, { pic: 'lean', k: 6 }],
+  d67: [{ begin: ['timber', 3] }, { until: flying }, { pilot: false }, { pass: 1.5 }, { rest: 700 }, ...[0, 1.5, 1.5, 1.2, 1.2, 1.2, 1.5].map((t, i) => [...(t ? [{ pass: t }] : []), { pic: 'fall' + i, k: 1 }]).flat(), { pass: 2.5 }, { pilot: true }, { pic: 'after0', k: 3 }, { pass: 3 }, { pic: 'after1', k: 3 }, { cam: '(() => { const P = C.player.pos; return [[P.x - 20, P.y + 30, P.z - 260], [P.x + 100, 60, P.z + 900], 62]; })()' }, { pic: 'behind', k: 3 }],
+  w62: whole('window-cleaners'), a62: first('window-cleaners'), w67: whole('timber'), a67: first('timber'),
+};
+export const chosen = only => (only ?? 'c62').split(',').flatMap(k => SHOTS[k] ?? []);

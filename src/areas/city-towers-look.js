@@ -26,7 +26,7 @@ void main() {
   vec2 l = vec2(p.x * hw, p.z * hd); vec3 P = vec3(a.x + l.x * cs - l.y * sn, a.z + y, a.y + l.x * sn + l.y * cs), N = vec3(n.x * cs - n.z * sn, n.y, n.x * sn + n.z * cs);
   float wide, u; if (face > 4.5 && face < 5.5) { wide = 3.14159 * (hw + hd); u = uv.x * wide; } else { bool end1 = abs(n.x) > 0.5; wide = end1 ? 2.0 * hd : 2.0 * hw; u = uv.x * wide; }
   if (charter && uTimber.z != 0.0) { vec3 o = P - uTimberAt.xyz; float c1 = cos(uTimber.z), s1 = sin(uTimber.z); vec3 w1 = vec3(uTimber.x, 0.0, uTimber.y); float d1 = dot(o, w1), bend = 1.0; o += w1 * (d1 * (c1 - 1.0) + o.y * s1) + vec3(0.0, o.y * (c1 - 1.0) - d1 * s1, 0.0); P = uTimberAt.xyz + o; d1 = dot(N, w1); N += w1 * (d1 * (c1 - 1.0) + N.y * s1) + vec3(0.0, N.y * (c1 - 1.0) - d1 * s1, 0.0); }
-  if (charter && uTimber.w < 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  if (charter && uTimber.w < 0.9) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   vec2 cell = CELLS[front]; float bays = max(1.0, floor(wide / cell.x + 0.5)), floors = max(1.0, floor(h / cell.y + 0.5)); vGrid = vec4(wide / bays, h / floors, bays, floors); vWall = vec2(u, y); vCell = vec2(u / vGrid.x, y / vGrid.y);
   bool top1 = face > 3.5 && face < 4.5; if (top1) { vWall = (p.xz * 0.5 + 0.5) * vec2(2.0 * hw, 2.0 * hd); vCell = p.xz * 0.5 + 0.5; vGrid = vec4(2.0 * hw, 2.0 * hd, 1.0, 1.0); } if (face > 5.5 && face < 6.5) { vWall = vec2(u, p.y > 0.9 ? 0.0 : length(vec2(hd, min(hd * (kind == 5 ? 0.34 : 0.72), h * 0.5)))); }
   vWhat = vec4(float(front), float(kind), seed, face); vN = N; vTint = vec3(float(t & 255), float((t >> 8) & 255), float((t >> 16) & 255)) / 128.0; vP = P; vFrom = vec3(P.x - uEye.x, P.y - cameraPosition.y, P.z - uEye.z);
@@ -57,7 +57,7 @@ void main() {
     if (kind < 0.5 && vGrid.x > 14.0 && vGrid.y > 14.0) { float r = vMid.y; vec2 q = clamp(c, 0.01, 0.99); if (seed > 0.5) q.x = 1.0 - q.x; if (fract(seed * 7.0) > 0.5) q = q.yx; alb = texture(uFronts, vec3((q + vec2(mod(r, 2.0), floor(r * 0.5))) * 0.5, 7.0)).rgb; alb *= alb * (0.75 + 0.5 * wash); }
     else alb = vec3(0.17, 0.165, 0.16) * (0.7 + 0.6 * wash) * (front > 11.5 ? min(vTint * 2.2, vec3(2.6)) : vec3(1.0));
     if (vGrid.x > 9.0) { float rim = clamp((0.7 - e) / px + 0.5, 0.0, 1.0) * min(1.0, 1.4 / px); alb = mix(alb, vec3(0.30, 0.295, 0.28) * mix(vec3(1.0), vTint, 0.5), rim); alb *= 1.0 - 0.45 * (1.0 - rim) * smoothstep(2.6, 0.7, e) * min(1.0, 2.0 / px); }
-    if (kind > 2.5 && kind < 3.5) glowing = vec3(1.0, 0.86, 0.62) * 0.10 * lit0;
+    if (kind > 2.5 && kind < 3.5) glowing = vec3(1.0, 0.86, 0.62) * 0.04 * lit0;
   } else if (face > 5.5 && face < 6.5) {                                              // ---- a roof of tiles, or of ribbed steel
     float px = max(fwidth(vWall.x), fwidth(vWall.y)), n1 = textureLod(uNoise, vWall / 13.0 + seed * 9.0, log2(max(px, 0.01) * 10.0)).r; alb = vTint * (0.62 + 0.76 * n1);
     if (kind > 4.5) alb *= 1.0 - 0.22 * smoothstep(0.2, 0.9, sin(vWall.x * 5.2)) * smoothstep(0.7, 0.2, px); else alb *= (1.0 - 0.40 * smoothstep(0.62, 0.95, fract(vWall.y / 0.42)) * smoothstep(0.35, 0.08, px)) * (1.0 - 0.18 * sin(vWall.x * 25.0) * smoothstep(0.12, 0.03, px));
@@ -73,7 +73,7 @@ void main() {
     if (glassy) {
       float l0 = lum / 0.30;                                                          // (the photograph's own mullions, blinds and lamps stay in the glass: how much lighter or darker than the pane it is)
       alb = fi == 9 ? vec3(0.012, 0.013, 0.015) * (0.6 + 0.8 * wash) : fi == 10 ? mix(vec3(0.62, 0.62, 0.60) * vTint * (0.82 + 0.3 * wash), vec3(0.02), pane) : fi == 11 ? mix(vec3(0.42, 0.43, 0.44), vec3(0.03), pane) : mix(pic * mix(vec3(1.0), vTint, 0.6), pic * vTint * 0.22, pane);
-      gloss = pane; shine = mix(1.0, clamp(l0, 0.45, 1.5), fi == 0 ? 0.65 : 0.0); f0 = fi == 8 ? 0.62 : fi == 9 ? 0.16 : fi == 10 ? 0.20 : 0.34; if (fi == 0) pane *= smoothstep(1.9, 1.3, l0); if (fi == 9 || fi == 8) { gloss = max(gloss, fi == 9 ? 0.55 : 0.8); }
+      gloss = pane; shine = mix(1.0, clamp(l0, 0.45, 1.5), fi == 0 ? 0.30 : 0.0); f0 = fi == 8 ? 0.62 : fi == 9 ? 0.16 : fi == 10 ? 0.20 : 0.34; if (fi == 0) pane *= smoothstep(1.9, 1.3, l0); if (fi == 9 || fi == 8) { gloss = max(gloss, fi == 9 ? 0.55 : 0.8); }
     } else {
       alb = fi == 12 ? mix(vec3(0.66, 0.645, 0.61) * vTint * (0.80 + 0.32 * wash), vec3(0.045, 0.055, 0.065), pane) : pic * vTint * (0.86 + 0.28 * wash); if (fi != 12) pane *= 1.0 - smoothstep(0.10, 0.34, lum); gloss = pane * 0.8; f0 = 0.07;
       if (fi != 12) alb *= mix(vec3(1.0), 1.0 / max(vTint, 0.3), pane * 0.7);
@@ -85,23 +85,23 @@ void main() {
     float wave = lit0 >= 0.999 ? 1.0 : step(0.001, lit0) * step(H1(vec2(row, cs + 1.0)) * 0.55 + 0.42 * (1.0 - high), lit0);      // (its quarter goes dark: floor by floor, the top ones first)
     if (pane > 0.01 && night > 0.001 && on1 * wave > 0.001) {
       vec3 lamp = lampOf(fract(dr * 91.7 + (glassy ? 0.42 : 0.0))); float bright = 0.22 + 1.5 * fract(dr * 37.3) * fract(dr * 37.3), inside = 0.30 + 0.62 * g.y; if (glassy) inside *= 0.55 + 0.45 * shine; if (farK > 0.0) { lamp = mix(lamp, vec3(1.0, 0.74, 0.44), farK); bright = mix(bright, 0.72, farK); }
-      if (wm < 0.22) {                                                                // a room: its walls, its ceiling with a lamp, its back; blinds let down some way
+      if (wm < 0.085) {                                                                // a room: its walls, its ceiling with a lamp, its back; blinds let down some way
         vec3 T = vec3(-N.z, 0.0, N.x); if (dot(cross(T, vec3(0.0, 1.0, 0.0)), N) < 0.0) T = -T; float rw = vGrid.x * (glassy ? 3.0 : 1.0), rh = vGrid.y; vec3 d = vec3(dot(rd, T), rd.y, max(-dot(rd, N), 0.02)); vec2 o = vec2((glassy ? c.x - room.x * 3.0 : g.x) * vGrid.x, g.y * rh); vec3 t3 = vec3(((d.x > 0.0 ? rw : 0.0) - o.x) / (abs(d.x) < 1e-4 ? 1e-4 : d.x), ((d.y > 0.0 ? rh : 0.0) - o.y) / (abs(d.y) < 1e-4 ? 1e-4 : d.y), 5.5 / d.z); float t = min(t3.x, min(t3.y, t3.z)); vec3 h = vec3(o, 0.0) + d * t;
-        float deep = exp(-h.z * 0.11), r1 = fract(dr * 13.1); inside = t == t3.y ? (d.y > 0.0 ? 0.55 + 1.9 * step(abs(fract(h.x / 2.4) - 0.5), 0.16) * step(abs(fract(h.z / 2.6) - 0.5), 0.38) : 0.22) : t == t3.z ? 0.62 + 0.25 * step(0.5, H1(floor(h.xy * vec2(0.9, 1.4)) + dr * 50.0)) - 0.35 * step(h.y, 1.0) : 0.48; inside *= deep; float blind = step(rh * (0.95 - 0.55 * r1 * step(0.55, fract(dr * 57.0))), o.y); inside = mix(inside, 0.50 + 0.10 * step(0.5, fract(o.y * 7.0)), blind * 0.8); inside = mix(inside, 0.30 + 0.62 * g.y, smoothstep(0.12, 0.22, wm));
+        float deep = exp(-h.z * 0.11), r1 = fract(dr * 13.1); inside = t == t3.y ? (d.y > 0.0 ? 0.55 + 1.9 * step(abs(fract(h.x / 2.4) - 0.5), 0.16) * step(abs(fract(h.z / 2.6) - 0.5), 0.38) : 0.22) : t == t3.z ? 0.62 + 0.25 * step(0.5, H1(floor(h.xy * vec2(0.9, 1.4)) + dr * 50.0)) - 0.35 * step(h.y, 1.0) : 0.48; inside *= deep; float blind = step(rh * (0.95 - 0.55 * r1 * step(0.55, fract(dr * 57.0))), o.y); inside = mix(inside, 0.50 + 0.10 * step(0.5, fract(o.y * 7.0)), blind * 0.8); inside = mix(inside, 0.30 + 0.62 * g.y, smoothstep(0.045, 0.085, wm));
       }
       glowing += lamp * (pane * on1 * wave * bright * inside * (glassy ? 0.75 : 1.0) * (fi == 9 ? 0.0 : 1.0));
     }
-    if (fi == 9) { glowing += vec3(1.0, 0.10, 0.05) * 0.9 * wave * step(abs(mod(row, 20.0) - 10.0), 0.5) * step(0.45, g.y) * step(g.y, 0.62) * smoothstep(0.9, 0.4, w.y); }      // (the Charter's: black, no lamp in it, a thin red line every twenty floors)
+    if (fi == 9) { float wide9 = vGrid.x * vGrid.z, e9 = N.z > 0.5 ? wide9 - vWall.x : N.x > 0.5 ? vWall.x : 99.0, px9 = max(fwidth(vWall.x), 0.02); glowing += vec3(1.0, 0.045, 0.02) * (3.0 * clamp((1.1 - e9) / px9 + 0.5, 0.0, 1.0) * min(1.0, 2.2 / px9)); }      // (the Charter's: black, no lamp in it, one thin red line up one corner, all the way)
     if (door > 0.0 && fi != 6 && fi != 12) {                                          // ---- the street floor: shops and a lobby
       float s1 = floor(vWall.x / 9.0), k1 = H1(vec2(s1, cs + 21.0)), x1 = fract(vWall.x / 9.0), p1 = step(0.06, x1) * step(x1, 0.94) * step(vWall.y, 4.7); vec3 sign1 = k1 < 0.25 ? vec3(1.0, 0.25, 0.30) : k1 < 0.5 ? vec3(0.25, 0.85, 1.0) : k1 < 0.75 ? vec3(1.0, 0.72, 0.30) : vec3(0.55, 1.0, 0.65); alb = mix(alb, mix(vec3(0.06), vec3(0.05, 0.055, 0.06), p1), door); gloss = mix(gloss, p1 * 0.7, door); glowing = mix(glowing, wave * mix(sign1 * 0.9 * step(4.9, vWall.y) * step(0.5, fract(k1 * 17.0)), vec3(1.0, 0.80, 0.55) * (0.35 + 0.8 * k1), p1), door);
     }
-    if (kind > 2.5 && kind < 3.5) glowing += (front > 9.5 ? vec3(0.85, 0.94, 1.0) : vec3(1.0, 0.80, 0.52)) * lit0 * (0.30 + 0.45 * smoothstep(0.0, vMid.w, vWall.y));
+    if (kind > 2.5 && kind < 3.5) { float h1 = fract(seed * 5.3); glowing += (front > 9.5 && front < 10.5 || h1 < 0.2 ? vec3(0.80, 0.92, 1.0) : h1 < 0.62 ? vec3(1.0, 0.68, 0.34) : h1 < 0.76 ? vec3(0.30, 0.62, 1.0) : h1 < 0.88 ? vec3(1.0, 0.30, 0.46) : vec3(0.40, 1.0, 0.72)) * lit0 * (0.10 + 0.34 * smoothstep(0.0, vMid.w, vWall.y)); }
     // ---- what the glass mirrors: sky and sun, and over the way the other towers with their own windows. No two panes hang quite alike
     if (gloss > 0.02) {
-      float near1 = 1.0 - smoothstep(0.12, 0.60, wm); vec2 id = floor(c * vec2(glassy && fi != 8 ? 2.0 : 1.0, 1.0)), tilt = (H2(id + cs) - 0.5) * (fi == 8 ? 0.030 : 0.045) * near1 + 0.012 * vec2(sin(vWall.y * 0.21 + seed * 40.0), sin(vWall.x * 0.17 + vWall.y * 0.09)) * (1.0 - 0.6 * smoothstep(0.3, 1.2, wm)); vec3 T = vec3(-N.z, 0.0, N.x), n1 = normalize(N + T * tilt.x + vec3(0.0, tilt.y, 0.0)), r = reflect(rd, n1); float flat1 = max(length(r.xz), 0.05), fres = f0 + (1.0 - f0) * pow(1.0 - clamp(-dot(rd, n1), 0.0, 1.0), 5.0);
+      float near1 = 1.0 - smoothstep(0.12, 0.60, wm); vec2 id = floor(c * vec2(glassy && fi != 8 ? 2.0 : 1.0, 1.0)), odd9 = H2(id + cs) - 0.5, tilt = odd9 * (fract(odd9.x * 91.0) < 0.035 ? 0.075 : fi == 8 ? 0.006 : 0.010) * near1 + 0.0035 * vec2(sin(vWall.y * 0.11 + seed * 40.0), sin(vWall.x * 0.13 + vWall.y * 0.05)) * (1.0 - 0.6 * smoothstep(0.3, 1.2, wm)); vec3 T = vec3(-N.z, 0.0, N.x), n1 = normalize(N + T * tilt.x + vec3(0.0, tilt.y, 0.0)), r = reflect(rd, n1); float flat1 = max(length(r.xz), 0.05), fres = f0 + (1.0 - f0) * pow(1.0 - clamp(-dot(rd, n1), 0.0, 1.0), 5.0);
       vec3 sky = skyLow(r.xz, asin(clamp(r.y, 0.015, 1.0))); float over = 165.0 + 60.0 * seed, t = over / flat1, hy = vP.y + r.y * t; vec2 q9 = vP.xz + r.xz * t; float a9 = dot(q9, abs(N.x) > 0.7 ? vec2(0.0, 1.0) : vec2(1.0, 0.0)), t9 = floor(a9 / 74.0), h9 = H1(vec2(t9, floor(N.x * 2.0 + N.z * 5.0))), roof9 = (0.55 + 0.75 * h9) * clamp(vMid.w + vMid.z, 40.0, 340.0), gap9 = step(0.07, fract(a9 / 74.0)), aa9 = max(dist * 0.004, 2.0), there9 = clamp((roof9 - hy) / aa9 + 0.5, 0.0, 1.0) * mix(0.55, 1.0, gap9);
-      vec3 ambG = mix(uAmbSky, vec3(dot(uAmbSky, vec3(0.25, 0.60, 0.15))), 0.5) * uAmbK, wall9 = mix(vec3(0.10, 0.12, 0.14), vec3(0.30, 0.27, 0.23), step(0.55, fract(h9 * 7.0))) * (ambG * 1.2 + mix(uSunLow, uSunHigh, 0.3) * uSunK * 0.10 * max(uSunDir.y, 0.0) * step(0.4, fract(h9 * 5.0))) * (0.72 + 0.28 * smoothstep(0.35, 0.65, abs(fract(hy / 4.0) - 0.5) * 2.0) * near1 + 0.14 * (1.0 - near1));
-      if (night > 0.01) { vec2 w9 = floor(vec2(a9 / 3.4, hy / 4.0)); wall9 += lampOf(H1(w9 + 7.0)) * uLamps * 0.16 * lit0 * mix(step(H1(w9 + t9), 0.26 * uAwake), 0.17 * uAwake, 1.0 - near1); wall9 += vec3(1.0, 0.55, 0.22) * uLamps * 0.10 * lit0 * exp(-max(hy - 10.0, 0.0) / 26.0); }
+      vec3 ambG = mix(uAmbSky, vec3(dot(uAmbSky, vec3(0.25, 0.60, 0.15))), 0.5) * uAmbK, wall9 = mix(vec3(0.10, 0.12, 0.14), vec3(0.30, 0.27, 0.23), step(0.55, fract(h9 * 7.0))) * (ambG * 1.2 + mix(uSunLow, uSunHigh, 0.3) * uSunK * 0.10 * max(uSunDir.y, 0.0) * step(0.4, fract(h9 * 5.0))) * mix(0.78, 1.0 - 0.52 * step(0.30, fract(a9 / 3.7)) * step(0.34, fract(hy / 3.9)), near1 * smoothstep(900.0, 250.0, dist));
+      if (night > 0.01) { vec2 w9 = floor(vec2(a9 / 3.4, hy / 4.0)); wall9 = wall9 * 0.25 + vec3(1.0, 0.66, 0.34) * uLamps * 0.030 * lit0 * uAwake * (0.35 + 1.3 * H1(vec2(t9, w9.y))) + vec3(1.0, 0.52, 0.20) * uLamps * 0.05 * lit0 * exp(-max(hy - 10.0, 0.0) / 22.0); }
       vec3 env = mix(sky, wall9, there9); float sun9 = max(dot(r, uSunDir), 0.0);
       // (and his own aircraft, going by in it)
       if (dist < 420.0) { vec3 m9 = uJet - vP; float t2 = dot(m9, r); if (t2 > 0.0 && t2 < 420.0) { vec3 o9 = r * t2 - m9; float al = dot(o9, uJetF), si = abs(dot(o9, uJetR)), up9 = abs(dot(o9, cross(uJetF, uJetR))), e9 = 0.35 + 0.006 * t2; float body = smoothstep(1.3 + e9, 1.3 - e9, length(vec2(si, up9 * 0.9))) * step(abs(al), 9.0), wing = smoothstep(e9, -e9, si - clamp((4.5 - al) * 0.62, 0.0, 6.2)) * smoothstep(0.6 + e9, 0.6 - e9, up9) * step(-7.5, al), fin = smoothstep(e9, -e9, abs(up9 - 1.6) - 1.5) * smoothstep(1.7 + e9, 1.7 - e9, si) * step(al, -4.5) * step(-9.0, al); env = mix(env, ambG * 0.10 + uSunLow * uSunK * 0.012, max(body, max(wing, fin)) * 0.92); vec2 b9 = vec2(al + 11.5, length(vec2(si, up9))); env += vec3(1.0, 0.62, 0.42) * uJetFire * 5.0 * exp(-b9.x * b9.x * 0.07 - b9.y * b9.y * 0.6); } }
@@ -113,9 +113,19 @@ void main() {
   vec2 sh = cityShade(vP.xz, vP.y + 9.0 * up, N.xz * (1.0 - up)); float sun = sh.x * vAir.y, open = mix(0.5, 1.0, sh.y); if (uBigAt.w > 0.0) { vec2 b1 = bigShade(vP + vec3(32768.0, 0.0, 32768.0), uSunDir); sun *= b1.x; open *= b1.y; }
   vec3 facing = min(skyLow(N.xz + 1e-4, 0.0997), vec3(0.4)), amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * low) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open); amb = dayShade(amb, sunE, up, open, vAir.y);
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb); if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vP + vec3(32768.0, 0.0, 32768.0), N) * 0.3183;
-  if (night > 0.001) { col *= 1.0 - 0.80 * smoothstep(2.5, 6.0, uLamps); col += alb * vec3(1.0, 0.60, 0.28) * (uLamps * 0.20 * lit0 * exp(-max(vP.y - 12.0, 0.0) / 34.0) * (1.0 - 0.7 * up)); }
-  col = mix(col, refl, clamp(rough, 0.0, 1.0)); col += glowing * uLamps * 0.34 * (1.0 - 0.6 * rough);
+  if (night > 0.001) { col *= 1.0 - 0.86 * smoothstep(2.0, 5.5, uLamps); col += alb * vec3(1.0, 0.60, 0.28) * (uLamps * 0.050 * lit0 * exp(-max(vP.y - vMid.z, 0.0) / 9.0) * (1.0 - 0.7 * up)); }
+  col = mix(col, refl, clamp(rough, 0.0, 1.0)); col += glowing * (fi == 9 ? max(uLamps, 1.4) * 0.5 : uLamps * 0.34 * (1.0 - 0.6 * rough));
   vec3 air = airColor(skyLow(rd.xz, 0.004), uAmbSky, dist, uSunDir.y); col = mix(air, col, airLeft(vAir.x * dist, thinAir(dist, cameraPosition.y)));
   gl_FragColor = vec4(col, 1.0);
 }`;
-export const SHADERS = [['houses', VERT, FRAG]];
+// the red lamps on the roofs (aHow: 0 steady, 1 on a mast: slow, 2 the Spire's, 3 the Charter's)
+export const LAMP_VERT = /* glsl */`
+precision highp float; precision highp int; attribute float aHow; uniform vec3 uEye; uniform vec2 uVeilRes; uniform float uTime, uLamps, uHazeB; varying vec3 vCol;
+${AIR_GLSL}${LIT_GLSL}
+void main() {
+  vec3 from = vec3(position.x - uEye.x, position.y - cameraPosition.y, position.z - uEye.z); float dist = length(from), lit = cityLit(position.xz) * min(uLamps, 5.0) * 0.2, on = aHow > 0.5 && aHow < 2.5 ? 0.12 + 0.88 * smoothstep(0.35, 0.8, sin(uTime * 3.4)) : 1.0; vCol = vec3(1.0, 0.075, 0.03) * lit * on * airLeft(uHazeB * dist * airShare(cameraPosition.y, position.y), dist).r * clamp(1500.0 / dist, 0.22, 1.0) * 2.2;
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from * 0.996, 1.0); if (lit < 0.004) gl_Position = vec4(0.0, 0.0, 2.0, 1.0); gl_PointSize = clamp((aHow > 1.5 ? 9.0 : 5.0) * projectionMatrix[1][1] * uVeilRes.y * 0.5 / dist, uVeilRes.y / 210.0, uVeilRes.y / 26.0);
+}`;
+export const LAMP_FRAG = /* glsl */`
+precision highp float; varying vec3 vCol; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; float a = 1.0 - r; gl_FragColor = vec4(vCol * (a * a * 0.6 + smoothstep(0.42, 0.2, r) * 1.6), 1.0); }`;
+export const SHADERS = [['houses', VERT, FRAG], ['roof lamps', LAMP_VERT, LAMP_FRAG]];

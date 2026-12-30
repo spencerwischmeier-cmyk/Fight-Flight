@@ -4,7 +4,7 @@
 //   solid(x, y, z)       is it inside a house?          between(a, b)      does a house stand between two points { x, y, z }?          among(x, y, z)      is he down between houses?
 //   hold(f, x, z)        what a wall does to his jet: pushed off, the nose turned along it (src/scrape.js says what it costs)
 //   fly(it, flight, S)   puts all of that round his jet while the country is up (src/areas/bring.js calls it)
-//   CHARTER_STANDS.value 1: One Charter Place stands; 0: it does not (mission 67)
+//   CHARTER_STANDS.value 1: One Charter Place stands; 0: all of it over its lowest ninety metres is gone (mission 67)
 import { towers } from './city-houses.js';
 import { game } from '../game.js';
 const X0 = -4200, Z0 = -6200, CELL = 100, NX = 98, NZ = 60, H = 9, MARGIN = 26, MID = 32768, wrap = d => d - 65536 * Math.round(d / 65536);

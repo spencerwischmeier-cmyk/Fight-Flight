@@ -2033,7 +2033,7 @@ export class Combat {
   // What a round does by where it strikes (a gunship is armoured below and thin on top), and the word for it.
   _side(e, dir, by = null) {
     const k = facing(e, dir);
-    if (k < 1 && !by && this.now >= (this.bellyT ?? 0)) { this.bellyT = this.now + 7; this.toast('Armor below: hit it from above', 'info'); this.emit('armoured', e); }
+    if (k < 1 && !by && this.now >= (this.bellyT ?? 0)) { this.bellyT = this.now + 7; if (e.k.armorSays !== null) this.toast(e.k.armorSays ?? 'Armor below: hit it from above', 'info'); this.emit('armoured', e); }
     return k;
   }
   // (by: the friend whose round it was, if it was not the player's)

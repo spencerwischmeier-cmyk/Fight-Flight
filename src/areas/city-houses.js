@@ -18,7 +18,7 @@ let list = [], lamps = [], tall = [], Q = 0;
 // one piece. cls: 0 it stands (seen from everywhere), 1 a small thing, seen from near only, 2 near by in place of 3, which is the same from afar
 function put(shape, x, z, a, y, h, w, d, front, tint, { kind = WALL, roof = 0, cls = 0, s = R(), hit = cls === 0 } = {}) { list.push({ shape, cls, hit, x, z, y, h, hw: w / 2, hd: d / 2, c: Math.cos(a), s: Math.sin(a), a, look: FRONT[front] + 16 * Q + 128 * roof + 512 * kind + 4096 * Math.floor(s * 255.99), tint }); }
 const at = (o, u, v) => [o.x + u * Math.cos(o.a) - v * Math.sin(o.a), o.z + u * Math.sin(o.a) + v * Math.cos(o.a)];
-const GLASS = [[0.62, 0.78, 0.86], [0.50, 0.70, 0.86], [0.66, 0.84, 0.80], [0.74, 0.80, 0.84], [0.42, 0.52, 0.62], [0.56, 0.72, 0.68], [0.80, 0.86, 0.90]], STONE = [[1.02, 0.99, 0.95], [0.88, 0.86, 0.82], [1.05, 0.96, 0.84], [0.78, 0.78, 0.78], [0.95, 0.86, 0.76]], BRICK = [[1, 1, 1], [0.86, 0.90, 0.95], [1.12, 1.16, 1.0], [0.70, 0.72, 0.76], [1.25, 1.35, 1.25]], BRONZE = [[1, 1, 1], [0.72, 0.78, 0.86], [0.55, 0.56, 0.60], [1.1, 1.02, 0.92]], CONCRETE = [[1, 1, 1], [1.16, 1.12, 1.06], [0.82, 0.84, 0.88], [1.2, 1.16, 1.12]], WHITE = [[1, 1, 1], [0.96, 0.93, 0.88], [0.86, 0.90, 0.94], [1.0, 0.95, 0.86]];
+const GLASS = [[0.62, 0.78, 0.86], [0.50, 0.70, 0.86], [0.66, 0.84, 0.80], [0.74, 0.80, 0.84], [0.42, 0.52, 0.62], [0.56, 0.72, 0.68], [0.80, 0.86, 0.90]], STONE = [[1.02, 0.99, 0.95], [0.88, 0.86, 0.82], [1.05, 0.96, 0.84], [0.78, 0.78, 0.78], [0.95, 0.86, 0.76]], BRICK = [[0.74, 0.70, 0.68], [0.62, 0.66, 0.70], [0.86, 0.90, 0.78], [0.50, 0.50, 0.52], [0.95, 1.05, 1.0]], BRONZE = [[1, 1, 1], [0.72, 0.78, 0.86], [0.55, 0.56, 0.60], [1.1, 1.02, 0.92]], CONCRETE = [[1, 1, 1], [1.16, 1.12, 1.06], [0.82, 0.84, 0.88], [1.2, 1.16, 1.12]], WHITE = [[1, 1, 1], [0.96, 0.93, 0.88], [0.86, 0.90, 0.94], [1.0, 0.95, 0.86]];
 const TINTS = { glass: GLASS, mirror: GLASS, fins: GLASS, ribbon: WHITE, bronze: BRONZE, stone: STONE, brick: BRICK, concrete: CONCRETE, balconies: WHITE, black: [[0.10, 0.105, 0.115]], oldtown: [[1, 1, 1]], plaster: WHITE }, GREY = [0.20, 0.20, 0.205], PALE = [0.42, 0.42, 0.41];
 
 // what lies on a roof: a stair's house, tanks, boxes with fans; seen from near
@@ -42,7 +42,7 @@ function tower(o, w, d, h, style) {
   if (front === 'stone' || front === 'brick') {      // steps back as it climbs, as they built in 1930
     const k = h > 260 ? 5 : h > 120 ? 3 + Math.floor(R() * 2) : h > 60 && chance(0.5) ? 2 : 1; let y0 = y, ww = w, dd = d, left = h;
     for (let i = 0; i < k; i++) { const hh = i === k - 1 ? left : left * among(0.40, 0.58); put(BOX, o.x, o.z, a, y0, hh, ww, dd, front, tint, T); y0 += hh; left -= hh; if (i < k - 1) { ww *= among(0.72, 0.86); dd *= among(0.72, 0.86); } }
-    if (h > 260) { put(BOX, o.x, o.z, a, y0, 16, ww * 0.55, dd * 0.55, front, tint, { ...T, kind: CROWN }); put(BOX, o.x, o.z, a, y0 + 16, 12, ww * 0.30, dd * 0.30, 'plaster', [0.12, 0.20, 0.17], { kind: PLAIN }); mast(o.x, o.z, y0 + 28, among(24, 52), 1.8); } else top(o.x, o.z, a, y0, ww, dd, front); return;
+    if (h > 260) { put(BOX, o.x, o.z, a, y0, 16, ww * 0.55, dd * 0.55, front, tint, { ...T, kind: chance(0.35) ? CROWN : WALL }); put(BOX, o.x, o.z, a, y0 + 16, 12, ww * 0.30, dd * 0.30, 'plaster', [0.12, 0.20, 0.17], { kind: PLAIN }); mast(o.x, o.z, y0 + 28, among(24, 52), 1.8); } else top(o.x, o.z, a, y0, ww, dd, front); return;
   }
   const form = big ? pickOf(front === 'balconies' ? { plain: 1 } : { plain: 30, twin: 18, taper: 16, round: front === 'bronze' || front === 'concrete' ? 0 : 13, notch: 20 }) : pickOf({ plain: 70, twin: 30 });
   let ty = y + h, tw = w, td = d, tx = o.x, tz = o.z;
@@ -52,13 +52,18 @@ function tower(o, w, d, h, style) {
   else if (form === 'notch') { put(BOX, o.x, o.z, a, y, h, w, d * 0.72, front, tint, T); put(BOX, o.x, o.z, a, y, h - 13, w * 0.72, d, front, tint, T); tw = w * 0.7; td = d * 0.7; }
   else put(BOX, o.x, o.z, a, y, h, w, d, front, tint, T);
   if (big) {      // the storey of machines on top, dark or lit from inside; some with a mast
-    const c = among(7, 16); put(BOX, tx, tz, a, ty, c, tw * 0.78, td * 0.78, front === 'balconies' ? 'plaster' : 'fins', tint.map(q => q * 0.8), { kind: chance(0.45) ? CROWN : PLAIN, roof: 1 }); ty += c; const o2 = { x: tx, z: tz, a }; beacon(o2, tw * 0.38, td * 0.38, ty); beacon(o2, -tw * 0.38, -td * 0.38, ty);
+    const c = among(7, 16); put(BOX, tx, tz, a, ty, c, tw * 0.78, td * 0.78, front === 'balconies' ? 'plaster' : 'fins', tint.map(q => q * 0.8), { kind: chance(0.13) ? CROWN : PLAIN, roof: 1 }); ty += c; const o2 = { x: tx, z: tz, a }; beacon(o2, tw * 0.38, td * 0.38, ty); beacon(o2, -tw * 0.38, -td * 0.38, ty);
     if (h > 380 && chance(0.6)) mast(tx, tz, ty, among(30, 85), among(1.6, 3)); else top(tx, tz, a, ty, tw * 0.78, td * 0.78, front);
   } else top(tx, tz, a, ty, tw, td, front);
 }
 // (the bridges' ramps come down to the streets: a strip of sixty metres, five hundred inland on either bank, stays free)
 const RAMPS = [-1100, -2200, -3500, -4900], ramp = (x, z, r) => { for (const q of RAMPS) if (Math.abs(z - q) < 30 + r) { const d = Math.abs(x - riverX(q)) - 230; if (d < 500 + r) return true; } return false; };
-function stacks(b) { if (b.kind === 'plaza' || ramp(b.x, b.z, b.d)) return; start(b); const w = 2 * b.w - among(3, 9), d = 2 * b.d - among(3, 9), h = Math.min(b.high, 612, Math.min(w, d) * 9.5); if (h > 90 && Math.min(w, d) > 24) tower(b, Math.min(w, 128), Math.min(d, 128), h); else tower(b, w, d, h); }
+// downtown is a mountain: round the Rond 450 to 600 m and slim, 90 to 200 at its edges, with sky between; along the avenues a wall all the same
+const peak = (x, z) => { const d = Math.hypot((x + 1500) * 0.92, z + 3000); return Math.exp(-((d / 1500) ** 2)); };
+function stacks(b) {
+  if (b.kind === 'plaza' || ramp(b.x, b.z, b.d)) return; start(b); let w = 2 * b.w - among(3, 9), d = 2 * b.d - among(3, 9); const k = peak(b.x, b.z), r = R(), h0 = b.kind === 'low' ? among(26, 70) : (105 + 400 * k) * (r < 0.16 ? among(0.34, 0.55) : r > 0.90 ? among(1.18, 1.34) : among(0.74, 1.16)), h = Math.min(h0, 612);
+  if (h > 340) { const q = Math.min(1, 62 / Math.min(w, d)); w = Math.min(w * Math.max(q, 0.62), 84); d = Math.min(d * Math.max(q, 0.62), 84); } if (h > 90 && Math.min(w, d) > 24) tower(b, Math.min(w, 128), Math.min(d, 128), Math.min(h, Math.min(w, d) * 9.8)); else tower(b, w, d, Math.min(h, Math.min(w, d) * 9.5));
+}
 function glasshouse(b) { if (b.kind === 'plaza' || ramp(b.x, b.z, Math.max(b.w, b.d))) return; start(b); const w = 2 * b.w - among(4, 14), d = 2 * b.d - among(4, 14); tower(b, Math.min(w, 122), Math.min(d, 122), Math.min(b.high, Math.min(w, d) * 9.5), pickOf({ mirror: 58, glass: 20, fins: 14, ribbon: 5, balconies: 5 })); }
 
 // houses in rows with tiled roofs; a deep lot has a yard in its middle. Seen from afar a lot is one low lump, or two
@@ -88,7 +93,7 @@ function known() {
   r1(0, 22, 170, 'glass', t, { roof: 3 }); r1(0, 300, 90, 'mirror', t); r1(300, 190, 76, 'mirror', t); r1(490, 120, 60, 'mirror', t); r1(610, 22, 88, 'ribbon', [1, 1, 1], { kind: CROWN }); r1(632, 78, 38, 'fins', t); r1(710, 14, 50, 'ribbon', [1, 1, 1], { kind: CROWN }); r1(724, 66, 16, 'plaster', [0.62, 0.64, 0.66], { kind: PLAIN }); r1(790, 90, 6, 'plaster', [0.5, 0.5, 0.52], { kind: MAST });
   for (const h of [300, 490, 632, 724, 800, 879]) for (let i = 0; i < (h > 750 ? 1 : 3); i++) lamps.push([s.x + (h > 750 ? 0 : Math.cos(i * 2.1) * 44 * (h < 600 ? 1 : 0.6)), y + h + 2, s.z + (h > 750 ? 0 : Math.sin(i * 2.1) * 44 * (h < 600 ? 1 : 0.6)), h > 850 ? 2 : 0]);
   tall.push({ x: s.x, z: s.z, h: y + 880, w: 90, d: 90, a: 0, q: Q, front: 'spire' });
-  Q = QUARTER.glasshouse; const c = CHARTER, k = [0.10, 0.105, 0.115], g = LEVEL.glasshouse - 1, from = list.length; put(BOX, c.x, c.z, 0, g, 640, c.w, c.d, 'black', k, { roof: 1, s: 0.2 }); put(BOX, c.x, c.z, 0, g + 640, 54, c.w * 0.82, c.d * 0.82, 'black', k, { roof: 1, s: 0.2 }); put(BOX, c.x, c.z, 0, g + 694, 26, c.w * 0.5, c.d * 0.5, 'black', k, { roof: 1, s: 0.2 }); for (const [u, v] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) lamps.push([c.x + u * 31, g + 722, c.z + v * 31, 3]);
+  Q = QUARTER.glasshouse; const c = CHARTER, k = [0.10, 0.105, 0.115], g = LEVEL.glasshouse - 1, CUT = 90; put(BOX, c.x, c.z, 0, g, CUT, c.w, c.d, 'black', k, { roof: 1, s: 0.2 }); const from = list.length, tier = (h0, h, w, d) => put(BOX, c.x + (c.w - w) / 2, c.z + (c.d - d) / 2, 0, g + h0, h, w, d, 'black', k, { roof: 1, s: 0.2 }); tier(CUT, 430 - CUT, c.w, c.d); tier(430, 190, c.w, 54); tier(620, 100, 44, 44); lamps.push([c.x + 38, g + 721, c.z + 38, 3], [c.x - 4, g + 721, c.z + 38, 3], [c.x + 38, g + 721, c.z - 4, 3]);      // (the lowest ninety metres are a piece of their own: they stay when it is felled, mission 67. Set back twice, and one corner sheer from the street to the top: the red line runs up it)
   for (const q of list.slice(from)) q.charter = true; tall.push({ x: c.x, z: c.z, h: g + 720, w: c.w, d: c.d, a: 0, q: Q, front: 'black' });
 }
 function packed() {
