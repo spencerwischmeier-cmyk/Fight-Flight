@@ -84,7 +84,7 @@ export class Seventy extends Halcyon {
       f.total = 6; f.done = Math.min(6, this.count('launcher')); f.complete = f.done >= 6 || at0 > 0 || falling;
       // (Dispatch says the way to the one he goes for, once for each)
       const t = this.C.target; if (t?.own === K && t.fortI < 6 && t !== this.told && !game.boss?.film && this.pt > 3) { this.told = t; this.wayT = 1.2; } if (this.told && (this.wayT = (this.wayT ?? 0) - dt) < 0 && this.wayT > -1) { this.wayT = -2; if (this.C.target === this.told && this.told.dist > 700) this.once(SITE[this.told.fortI][2], 6, 0, 5); }
-    } else if (n === 2) { f.total = 7; f.done = Math.min(7, this.count('engine')); f.complete = f.done >= 7 && K.phase === 'open' || at0 > 1 && K.phase === 'open' || falling; }
+    } else if (n === 2) { f.total = 6; f.done = Math.min(6, this.count('engine')); f.complete = f.done >= 6 && K.phase === 'open' || at0 > 1 && K.phase === 'open' || falling; }
     else if (n === 3) { f.total = 11; f.done = Math.min(11, K.lids ?? 0); f.complete = falling; }
     else this._morning(dt, f, K);
   }

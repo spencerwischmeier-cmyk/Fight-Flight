@@ -21,15 +21,13 @@ import { FOUNDERS, Founders } from './mission-foundersnight.js';
 import { CORD, Cord } from './mission-extensioncord.js';
 
 // ---- 65 Speed Limit: WORKS
-const SPEEDLIMIT = stub('speed-limit', 'Speed Limit', 75, { island: 'The Rond', place: 'Founders\' Avenue', sky: 'goldenhour', hour: 'Late sun', kind: 'duel', blurb: 'Jaybird wants a race. She cheats.' });
-const SpeedLimit = Stub;
+import { SPEEDLIMIT, SpeedLimit } from './mission-speedlimit.js';
 
 // ---- 66 Don't Wake It: CROWN
 import { DONTWAKE, Wake as DontWake } from './mission-dontwakeit.js';
 
 // ---- 67 Timber: TOWERS
-const TIMBER = stub('timber', 'Timber', 77, { island: 'One Charter Place', sky: 'leaden', hour: 'Gray noon', kind: 'strike', blurb: 'Seven hundred meters of tower, and it has to fall that way.' });
-const Timber = Stub;
+import { TIMBER, Timber } from './mission-timber.js';
 
 // ---- 68 Candlepower: LAMPS
 import { CANDLEPOWER, Candlepower } from './mission-candlepower.js';

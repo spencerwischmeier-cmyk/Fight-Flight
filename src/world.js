@@ -108,6 +108,7 @@ export class World {
       uCloudLook: { value: new THREE.Vector4(0, 0, 0, 0) },     // lift, thinning, fill: see setClouds() and shaders.js
       uCloudSea: { value: new THREE.Vector4(0, 0, 0, 0) },      // a sea of cloud in the valleys of a country: its foot, its top, how much it dims what lies under it, and 1 if there is one (areas/cloud-sea.js)
     };
+    this.field.uTear = { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 1, 0)) }; this.field.uTears = { value: 0 };      // (holes in the fog: areas/city-air.js)
     this.fullDense = 1; this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0; this.cloudBillow = DUSK_CLOUD.billow; this.pace = 1;   // the same three numbers, for cloudAt() below
 
     this.cloudPass = new Pass(MARCH + CLOUDS_FRAG, {
@@ -408,7 +409,7 @@ export class World {
     const i00 = (z0 & M) * N + (x0 & M), i10 = (z0 & M) * N + ((x0 + 1) & M), i01 = ((z0 + 1) & M) * N + (x0 & M), i11 = ((z0 + 1) & M) * N + ((x0 + 1) & M);
     // (read from the very bytes the picture reads. The tables they were made from, 2 MB a sky, need not be kept for this)
     const a = w.texture.image.data, k00 = (1 - tx) * (1 - tz) / 255, k10 = tx * (1 - tz) / 255, k01 = (1 - tx) * tz / 255, k11 = tx * tz / 255;
-    const cov = a[i00 * 4] * k00 + a[i10 * 4] * k10 + a[i01 * 4] * k01 + a[i11 * 4] * k11;
+    let cov = a[i00 * 4] * k00 + a[i10 * 4] * k10 + a[i01 * 4] * k01 + a[i11 * 4] * k11; if (this.field.uTears?.value > 0.5) for (const q of this.field.uTear.value) if (q.w > 0) cov *= 1 - q.w * (1 - ss(0.55 * q.z, q.z, Math.hypot(lx - q.x, lz - q.y)));
     if (cov < (this.cloudBillow > 0.84 && L.cloudFill < 0.31 ? 0.035 : 0.004)) return 0;      // (BARE in shaders.js)
     const g = a[i00 * 4 + 1] * k00 + a[i10 * 4 + 1] * k10 + a[i01 * 4 + 1] * k01 + a[i11 * 4 + 1] * k11 + (this.field.uCloudSea?.value.w > 0.5 ? (a[i00 * 4 + 2] * k00 + a[i10 * 4 + 2] * k10 + a[i01 * 4 + 2] * k01 + a[i11 * 4 + 2] * k11) / 255 : 0), hr = h / Math.max(g, 0.04);
     if (hr >= 1) return 0;

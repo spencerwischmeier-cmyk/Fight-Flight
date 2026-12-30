@@ -437,7 +437,7 @@ export class Combat {
     this._trailsOff(e);
   }
 
-  _clearFriend(f) { if (f.hulk) this.ends.letGo(f); f.end = ''; f.alive = false; f.pilot = null; f.fall = 0; f.home = false; f.dead = false; f.target = null; f.burn = 0; f.pull = 0; f.aoa = 0; f.hitT = 0; this._trailsOff(f); }
+  _clearFriend(f) { f.tint = null; if (f.hulk) this.ends.letGo(f); f.end = ''; f.alive = false; f.pilot = null; f.fall = 0; f.home = false; f.dead = false; f.target = null; f.burn = 0; f.pull = 0; f.aoa = 0; f.hitT = 0; this._trailsOff(f); }
 
   // ---------------------------------------------------------------- the arsenal's switches
   // How hard the fight is: 'easy', 'normal' or 'hard'. Missile agility, how often enemies fire, the damage the
@@ -2858,7 +2858,7 @@ export class Combat {
       if (mesh !== f.mesh && f.aircraft === 'transport') this.movingParts.fans(f, now);          // foes: end foes
       mesh.setMatrixAt(i, _m.compose(f.pos, f.quat, _one));
       const t = !f.alive ? 0.65 : now < f.hitT ? 2.6 : 1 - 0.3 * clamp(1 - f.hp / f.maxHp, 0, 1);
-      c[i * 3] = t; c[i * 3 + 1] = t > 1 ? t * 0.9 : t; c[i * 3 + 2] = t > 1 ? t * 0.7 : t;
+      c[i * 3] = t; c[i * 3 + 1] = t > 1 ? t * 0.9 : t; c[i * 3 + 2] = t > 1 ? t * 0.7 : t; if (f.tint) { const G = friendCoat(f.aircraft)?.gain; for (let k = 0; k < 3; k++) c[i * 3 + k] *= f.tint[k] * (G?.[k] ?? 1); }          // (one with a coat of its own: Jaybird, while she only races)
     }
     const D = this.drawn ??= { near: 0, far: 0 }; D.near = n; D.far = far;          // (how many jets were drawn from each shape this frame, for the tests)
   }

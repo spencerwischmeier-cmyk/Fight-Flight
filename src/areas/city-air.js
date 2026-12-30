@@ -20,6 +20,14 @@ export function* build(kit) {
   }));
   // the people's lights (src/people-lights.js): game.scenery.people(P) shows them, people(null) takes them away. Mission 68 makes them
   let crowd = null, asks = 0; kit.scenery.people = P2 => { const n = ++asks; crowd?.mesh && (crowd.mesh.visible = false); if (!P2) { crowd = null; return; } import('../people-lights-look.js').then(m => { if (n !== asks || !kit.group) return; crowd = new m.PeopleLook({ T: kit.THREE, group: kit.group, own: t => kit.use(t), P: P2 }); }).catch(e => console.warn('The people\'s lights did not come:', e)); }; kit.later(() => { asks++; crowd = null; });
+  // the fog of 69 can be torn (metres from the country's middle): game.scenery.fog.tear(x, z, r, k = 1): a hole that opens within half a second as long as somebody asks for it, and closes by itself in four; six at a time.
+  // fog.at(x, z, y): how thick it is there, 0 to 1 (0 under every other sky)
+  const holes = Array.from({ length: 6 }, () => ({ x: 0, z: 0, r: 100, k: 0, want: 0, asked: 9 })), W9 = game.world, tears = W9?.field?.uTears; kit.later(() => { if (tears) tears.value = 0; });
+  kit.scenery.fog = {
+    tear(x, z, r = 120, k = 1) { let h = null, bd = 1e9; for (const q of holes) if (q.k > 0.01 || q.asked < 0.5) { const d = Math.hypot(q.x - x, q.z - z); if (d < 0.8 * Math.max(r, q.r) && d < bd) { bd = d; h = q; } } h ??= holes.reduce((a, b) => (b.k - b.asked < a.k - a.asked ? b : a)); if (h.k < 0.03) { h.x = x; h.z = z; h.r = r; } h.x += (x - h.x) * 0.25; h.z += (z - h.z) * 0.25; h.r += (r - h.r) * 0.1; h.want = k; h.asked = 0; return h; },
+    at(x, z, y = 30) { return kit.lend.sky?.() === 'seafog' && W9?.cloudAt ? Math.min(1, 2.2 * W9.cloudAt(x + MID, Math.max(8, y), z + MID)) : 0; },
+  };
+  const tearing = dt => { let any = 0; for (let i = 0; i < 6; i++) { const h = holes[i]; h.asked += dt; if (h.asked > 0.25) h.want = 0; h.k += Math.max(-dt / 4, Math.min(dt / 0.6, h.want - h.k)); if (h.k > 0.004) any = 1; if (tears) W9.field.uTear.value[i].set(h.x + MID, h.z + MID, h.r, Math.max(0, h.k)); } if (tears) tears.value = any; };
   const share = [['stacks', 0.42], ['glasshouse', 0.22], ['oldwater', 0.12], ['ironside', 0.08], ['terraces', 0.06], ['suburbs', 0.10]];          // (who lights the cloud over the middle of it)
   let ticked = 0; kit.later(on('tick', dt => { ticked = 0; L.update(dt); F.update(dt); }) ?? (() => {}));
   kit.each((camera, time, dt) => {
@@ -28,7 +36,7 @@ export function* build(kit) {
     const sky = SKY[kit.lend.sky?.()], v = game.world?.cloudPass?.u?.uTownA?.value, g = sky?.cloud?.thin ? sky.cloud.glow : 0; if (v && g && !game.world.meet) v.w = 0.32 * g * glow;
     city.glow = glow; const c = camera.position; eye.x = c.x; eye.y = c.y; eye.z = c.z;
     for (let i = booms.length - 1; i >= 0; i--) if (F.t >= booms[i].at) { const b = booms[i]; booms.splice(i, 1); game.sound?.play?.('fireworkBig', { gain: b.g, pos: b }); }
-    look?.see(camera, game.renderer?.domElement?.height ?? 780);
+    tearing(dt); look?.see(camera, game.renderer?.domElement?.height ?? 780);
     crowd?.see(camera, game.renderer?.domElement?.height ?? 780);
     // (what lights roofs and walls: the two strongest)
     { let a = null, b = null; for (const l of F.lights) if (l.k > 0.02) { if (!a || l.k > a.k) { b = a; a = l; } else if (!b || l.k > b.k) b = l; } const f = L.flash, q = L.flashC; for (let i = 0; i < 2; i++) { const l = i ? b : a, o = i * 4, h = i * 3; f[o + 3] = l ? 0.5 * l.k : 0; if (l) { f[o] = near(l.x - MID); f[o + 1] = l.y; f[o + 2] = near(l.z - MID); q[h] = l.c[0]; q[h + 1] = l.c[1]; q[h + 2] = l.c[2]; } } }

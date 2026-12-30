@@ -73,8 +73,8 @@ function oldwater(b) {
   if (b.kind === 'plaza') return; start(b); const y = land(b.x, b.z) - 1, W = 2 * b.w, D = 2 * b.d, rows = D > 27 ? 2 : 1, deep = rows === 2 ? Math.min(13.5, D * 0.36) : D * 0.92, T0 = pick(TILE), H0 = b.high * 0.78, off = rows === 2 ? D / 2 - deep / 2 : 0;
   for (let r = 0; r < rows; r++) {
     const v = r ? off : -off; let t = 0; while (t < W - 4) { let l = among(15, 33); if (W - t - l < 9) l = W - t; const h = clamp(H0 + among(-3.5, 5) + (chance(0.05) ? 8 : 0), 10, 33), [x, z] = at(b, t + l / 2 - b.w, v); put(GABLE, x, z, b.a, y, h, l, deep, 'oldtown', pick(TILE).map((c, i) => (c + T0[i]) / 2 * among(0.85, 1.15)), { kind: TILES, cls: 2 }); t += l; }
-    const [x, z] = at(b, 0, v); put(GABLE, x, z, b.a, y, H0 + 1, W, deep, 'oldtown', T0, { kind: TILES, cls: 3 });
   }
+  put(GABLE, b.x, b.z, b.a, y, H0 + 1, W, rows === 2 ? D * 0.94 : deep, 'oldtown', T0, { kind: TILES, cls: 3 });      // (from afar: one)
   if (rows === 2 && W > 46) for (const s of [-1, 1]) { const [x, z] = at(b, s * (b.w - 5.5), 0); put(GABLE, x, z, b.a + Math.PI / 2, y, H0 - 2, D - 2 * deep, 10, 'oldtown', T0, { kind: TILES, cls: 2 }); }
 }
 // white houses in a row, in steps up the hill, a smaller one on the roof of some
@@ -93,7 +93,7 @@ function known() {
   r1(0, 22, 170, 'glass', t, { roof: 3 }); r1(0, 300, 90, 'mirror', t); r1(300, 190, 76, 'mirror', t); r1(490, 120, 60, 'mirror', t); r1(610, 22, 88, 'ribbon', [1, 1, 1], { kind: CROWN }); r1(632, 78, 38, 'fins', t); r1(710, 14, 50, 'ribbon', [1, 1, 1], { kind: CROWN }); r1(724, 66, 16, 'plaster', [0.62, 0.64, 0.66], { kind: PLAIN }); r1(790, 90, 6, 'plaster', [0.5, 0.5, 0.52], { kind: MAST });
   for (const h of [300, 490, 632, 724, 800, 879]) for (let i = 0; i < (h > 750 ? 1 : 3); i++) lamps.push([s.x + (h > 750 ? 0 : Math.cos(i * 2.1) * 44 * (h < 600 ? 1 : 0.6)), y + h + 2, s.z + (h > 750 ? 0 : Math.sin(i * 2.1) * 44 * (h < 600 ? 1 : 0.6)), h > 850 ? 2 : 0]);
   tall.push({ x: s.x, z: s.z, h: y + 880, w: 90, d: 90, a: 0, q: Q, front: 'spire' });
-  Q = QUARTER.glasshouse; const c = CHARTER, k = [0.10, 0.105, 0.115], g = LEVEL.glasshouse - 1, from = list.length; const tier = (h0, h, w, d) => put(BOX, c.x + (c.w - w) / 2, c.z + (c.d - d) / 2, 0, g + h0, h, w, d, 'black', k, { roof: 1, s: 0.2 }); tier(0, 430, c.w, c.d); tier(430, 190, c.w, 54); tier(620, 100, 44, 44); lamps.push([c.x + 38, g + 721, c.z + 38, 3], [c.x - 4, g + 721, c.z + 38, 3], [c.x + 38, g + 721, c.z - 4, 3]);      // (set back twice, and one corner sheer from the street to the top: the red line runs up it)
+  Q = QUARTER.glasshouse; const c = CHARTER, k = [0.10, 0.105, 0.115], g = LEVEL.glasshouse - 1, CUT = 90; put(BOX, c.x, c.z, 0, g, CUT, c.w, c.d, 'black', k, { roof: 1, s: 0.2 }); const from = list.length, tier = (h0, h, w, d) => put(BOX, c.x + (c.w - w) / 2, c.z + (c.d - d) / 2, 0, g + h0, h, w, d, 'black', k, { roof: 1, s: 0.2 }); tier(CUT, 430 - CUT, c.w, c.d); tier(430, 190, c.w, 54); tier(620, 100, 44, 44); lamps.push([c.x + 38, g + 721, c.z + 38, 3], [c.x - 4, g + 721, c.z + 38, 3], [c.x + 38, g + 721, c.z - 4, 3]);      // (the lowest ninety metres are a piece of their own: they stay when it is felled, mission 67. Set back twice, and one corner sheer from the street to the top: the red line runs up it)
   for (const q of list.slice(from)) q.charter = true; tall.push({ x: c.x, z: c.z, h: g + 720, w: c.w, d: c.d, a: 0, q: Q, front: 'black' });
 }
 function packed() {

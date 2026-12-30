@@ -4,7 +4,7 @@
 import standIn from './airframe-bw52.js';
 
 export default {
-  id: 'sq64', name: 'SQ-64 Squall', short: 'Squall', kind: 'Arsenal', price: Infinity, prize: 'act-7-third', serial: 'SQ 64-041',
+  id: 'sq64', name: 'SQ-64 Squall', short: 'Squall', kind: 'Arsenal', price: Infinity, prize: 'clear-the-crown', serial: 'SQ 64-041',
   act: 7, place: 'third',
   about: 'Look at them one after the other, then let go.',
   won: 'The Squall\'s yours. Twelve doors, Ember One. Count them shut.',

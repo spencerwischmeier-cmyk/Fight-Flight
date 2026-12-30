@@ -35,7 +35,7 @@ export class PeopleLook {
     this.mesh = new T.Mesh(g, m); this.mesh.name = 'people\'s lights'; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = 7; this.mesh.visible = false; group.add(this.mesh);
   }
   see(camera, tall = 390) {
-    const P = this.P, q = P.spread, on = P.k > 0 && q.r > 0; this.mesh.visible = on; if (!on) return; const U = this.u; this.g.instanceCount = PRE + Math.min(P.n, Math.ceil(P.k * P.n)); U.uSpread.value.set(q.x, q.z, q.r, P.k); U.uHow.value.set(P.t, 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(300, tall), P.bright, 1 / (1 + 0.55 * P.k));
+    const P = this.P, q = P.spread, on = P.k > 0 && q.r > 0; this.mesh.visible = on; if (!on) return; const U = this.u; this.g.instanceCount = PRE + Math.min(P.n, Math.ceil(P.k * P.n)); U.uSpread.value.set(q.x, q.z, q.r, P.k); U.uHow.value.set(P.t, 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(300, tall), P.bright, 1 / (1 + 1.1 * P.k));
     P.aims.forEach((a, i) => { U.uAims.value[i].set(a.x, a.y, a.z, a.on); U.uGlow.value[i >> 2].setComponent(i & 3, a.on * a.k); });
   }
 }
