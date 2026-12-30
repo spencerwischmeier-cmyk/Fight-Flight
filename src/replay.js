@@ -586,6 +586,7 @@ export class Reel {
       else { eye.copy(f.pos).addScaledVector(p, (24 + t * 1.2) * k).addScaledVector(_c, side * (9 + t) * k); eye.y += 3.5 * k; at.copy(f.pos).addScaledVector(p, -8); fov = 42; }
       this._raise(eye, 3);
     }
+    if (view === 'target') fov = this.greatIs?.filmed?.(eye, at) ?? fov;          // (one that has a film of its own end is looked at from there: src/crown.js)
     this.fresh = false;
     camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(at);
     if (lean) camera.quaternion.multiply(_r.setFromAxisAngle(_c.set(0, 0, 1), clamp(Math.abs(f.bank) > 1.6 ? 0 : lean, -0.35, 0.35)));
