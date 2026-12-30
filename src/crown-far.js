@@ -45,7 +45,7 @@ export function* standCrown(kit) {
     { const S = V.far.uSmokeSun?.value, A = V.far.uSmokeSky?.value; if (S && A) O.mistTone.set(0.30 * S.x + 1.0 * A.x, 0.30 * S.y + 1.0 * A.y, 0.30 * S.z + 1.0 * A.z); L.mist.value.set(O.mistTone.x, O.mistTone.y, O.mistTone.z, O.dense); }
     if (O.mist > 0.01) { V.dome ??= V.put(new Dome(V.far)); V.dome.lay(cam, _m.set(O.mistTone.x, O.mistTone.y, O.mistTone.z, 1), O.mist, now); } else V.dome?.hide();
     if (!seen) { L.hide(); V.beam.hide(); } else {
-      st.fold = O.fold; st.open = O.open; st.t = now; pose(L.bones, st); L.glow.value.set(O.cold, O.full, 0.3 + O.beam, now % 4000); L.heart.value.set(0.7, 0, 1, 0); L.city.value.set(0.7 * cityUnder(kit.scenery.city?.lights), show === 'cloud' ? 0.5 : 1, 0, 0); L.lens.value.fill(O.lens); for (const h of L.head.value) h.w = 0; L.pull.value.fill(0); L.thin.value = 0.6;
+      st.fold = O.fold; st.open = O.open; st.t = now; pose(L.bones, st); L.glow.value.set(O.cold, O.full, 0.3 + O.beam, now % 4000); L.heart.value.set(0.7, 0, 1, 0); L.city.value.set(0.7 * cityUnder(kit.scenery.city?.lights), show === 'cloud' ? 0.5 : 1, 0, 0); L.lens.value.fill(O.lens); for (let k = 0; k < 11; k++) L.jar.value[k].set(show === 'cloud' ? 1.9 : 1, -1); for (const h of L.head.value) h.w = 0; L.pull.value.fill(0); L.thin.value = 0.6;
       V.body.compose(O.at, _q.setFromEuler(_e.set(0, O.turn, 0)), _1); L.draw(V.body, d < NEAR && L.near, camera, tallOf());
       L.foot9 ??= new THREE.Vector3(); L.foot9.set(O.at.x, 14, O.at.z); if (O.beam > 0.01) V.beam.lay(_a.copy(O.at).setY(O.at.y - 148), L.foot9, 60, O.beam * 0.8, now); else V.beam.hide();
     }
