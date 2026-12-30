@@ -199,7 +199,7 @@ export class FollowLights extends Holm {
     if (n === 3) { this._find(dt); return; }
     if (n === 4) { f.complete = (c > GAPS[4][0] + 260 || this.next > 4 && c > GAPS[4][0] + 150) && !this.blind; return; }
     // out: behind a white moment the sun is there; then a look back at the wall they came out of
-    if (!this.lit) return; this.lit.t += dt; if (this.lit.t > 1.5 && !this.lit.air) { this.lit.air = true; if (this.S.ashes) { this.S.ashes.over = 0; this.S.ashes.ask(false); } }
+    if (!this.lit) return; this.lit.t += dt; if (this.lit.t > 1.5 && !this.lit.air) { this.lit.air = true; if (this.S.ashes) { this.S.ashes.over = 0; this.S.ashes.ask(false); } for (const q of this.banks) q.k = 0; }
     if (this.lit.t > 2.5 && !this.lit.shown) { this.lit.shown = true; this._look(); const h = this.tell.ship?.()?.pos; if (h) this.tell.boom?.(h.clone?.() ?? h, 1, 'shipHorn'); } if (this.S.ashWalls) { this.S.ashWalls.clear9 = 0.16; if (this.lit.t > 1.5) this.S.ashWalls.day = true; } f.complete = this.lit.t > 13;
   }
   _light() { this.lit = { t: 0 }; this.held = 0; this.blind = this.wait = false; this.once('d64Sun', 9, 2.6, 9); this.after3(9, () => this.once('a64Morrow', 6, 0, 8)); for (const e of this.foes) if (e.alive) this.home(e, 1, -1); }
