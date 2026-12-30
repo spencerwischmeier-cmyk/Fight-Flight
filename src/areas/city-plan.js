@@ -131,8 +131,11 @@ export function loopD(x, z) { let m = 1e9; for (let i = 0; i < LP.length; i++) {
 const made = {}, lanes = {};
 /** the four corners of a lot (`k`: so many metres farther out) */
 export const outline = (l, k = 0) => { const c = Math.cos(l.a), s = Math.sin(l.a), w = l.w + k, d = l.d + k; return [[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => [l.x + u * c - v * s, l.z + u * s + v * c]); };
+/** what else stays free of houses: the bridges' ramps, 60 m wide and 500 m inland on both banks; the places where the Crown's needles come down (70) */
+export const RAMPS = [-1100, -2200, -3500, -4900], NEEDLES = [[-1500, -1500], [-3000, -3000], [0, -4500], [2300, -3300], [-4600, -1900], [700, -3000]];
+const kept = (x, z) => { for (let i = 0; i < 4; i++) if (Math.abs(z - RAMPS[i]) < 31 && Math.abs(x - riverX(z)) < 770) return true; for (let i = 0; i < 6; i++) { const n = NEEDLES[i]; if (Math.abs(x - n[0]) < 62 && Math.abs(z - n[1]) < 62) return true; } return false; };
 const marked = (x, z) => { for (let i = 0; i < LANDMARKS.length; i++) { const m = LANDMARKS[i], dx = x - m.x, dz = z - m.z; if (dx * dx + dz * dz < m.r * m.r) return true; } return false; };
-const taken = (x, z, quay) => { const s = street(x, z); if (s > 0.5) return true; return (s > -quay && shore(x, z) > -quay) || (x > -4000 && x < 5500 && z < 0 && z > -6200 && loopD(x, z) < 38) || lake(x, z) > -20 || marked(x, z); };
+const taken = (x, z, quay) => { const s = street(x, z); if (s > 0.5) return true; return (s > -quay && shore(x, z) > -quay) || (x > -4000 && x < 5500 && z < 0 && z > -6200 && loopD(x, z) < 38) || lake(x, z) > -20 || marked(x, z) || kept(x, z); };
 // (a lot that touches something gives way on that side, six metres at a time; under `least` nothing is left of it)
 function fit(l, quay, least) {
   const c = Math.cos(l.a), s = Math.sin(l.a), P = (u, v) => (taken(l.x + u * c - v * s, l.z + u * s + v * c, quay) ? 1 : 0);
@@ -143,45 +146,48 @@ function fit(l, quay, least) {
 }
 const MAKE = {
   // downtown: every block between the avenues is cut in two, and each half again, never in the middle: two slots a man can fly, then alleys
-  stacks() { const r = dice(7001), out = [], L = lanes.stacks = [], X = [[-3700, -3100], [-2900, -1620], [-1380, -100], [100, 1260]], Z = [[-1400, -560], [-2900, -1600], [-4400, -3100], [-5520, -4600]];
-    const cut = (x0, z0, x1, z1, n) => { const w = x1 - x0, d = z1 - z0, long = Math.max(w, d), stop = n < 3 ? 230 : 112 + 78 * r();
+  * stacks() { const r = dice(7001), out = [], L = lanes.stacks = [], X = [[-3700, -3100], [-2900, -1620], [-1380, -100], [100, 1260]], Z = [[-1400, -560], [-2900, -1600], [-4400, -3100], [-5520, -4600]];
+    const cut = function* (x0, z0, x1, z1, n) { const w = x1 - x0, d = z1 - z0, long = Math.max(w, d), stop = n < 3 ? 230 : 112 + 78 * r();
       if (long <= stop || Math.min(w, d) < 40) { const l = fit({ q: 'stacks', x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: w / 2, d: d / 2, a: 0 }, 46, 40); if (!l || l.x > riverX(l.z) - 230) return;
         const heart = Math.max(Math.exp(-(((l.x + 1500) / 900) ** 2 + ((l.z + 3000) / 1100) ** 2)), 0.75 * Math.exp(-(((l.x + 1500) / 420) ** 2)), 0.6 * Math.exp(-((l.x / 380) ** 2 + ((l.z + 1500) / 700) ** 2))), size = Math.min(l.w, l.d) * 2, k = r();
         l.seed = r(); l.kind = k < 0.055 && size > 60 ? 'plaza' : k < 0.20 ? 'low' : k < 0.34 || size < 52 ? 'mid' : 'tower';
-        l.high = l.kind === 'plaza' ? 0 : l.kind === 'low' ? 18 + 26 * r() : l.kind === 'mid' ? 70 + 130 * r() : Math.min(640, 220 + (120 + 300 * heart) * Math.pow(r(), 0.8) + 170 * heart * smooth(60, 110, size) * r()); out.push(l); return; }
+        l.high = l.kind === 'plaza' ? 0 : l.kind === 'low' ? 18 + 26 * r() : l.kind === 'mid' ? 70 + 130 * r() : Math.min(640, 220 + (120 + 300 * heart) * Math.pow(r(), 0.8) + 170 * heart * smooth(60, 110, size) * r()); out.push(l); yield; return; }
       const g = n === 0 ? 58 + 12 * r() : n === 1 ? 50 + 10 * r() : n < 4 ? 30 + 10 * r() : 24, t = 0.40 + 0.20 * r();
-      if (w >= d) { const m = x0 + w * t; L.push([m, z0, m, z1, g]); cut(x0, z0, m - g / 2, z1, n + 1); cut(m + g / 2, z0, x1, z1, n + 1); } else { const m = z0 + d * t; L.push([x0, m, x1, m, g]); cut(x0, z0, x1, m - g / 2, n + 1); cut(x0, m + g / 2, x1, z1, n + 1); } };
-    for (const [x0, x1] of X) for (const [z0, z1] of Z) cut(x0, z0, x1, z1, 0);
+      if (w >= d) { const m = x0 + w * t; L.push([m, z0, m, z1, g]); yield* cut(x0, z0, m - g / 2, z1, n + 1); yield* cut(m + g / 2, z0, x1, z1, n + 1); } else { const m = z0 + d * t; L.push([x0, m, x1, m, g]); yield* cut(x0, z0, x1, m - g / 2, n + 1); yield* cut(x0, m + g / 2, x1, z1, n + 1); } };
+    for (const [x0, x1] of X) for (const [z0, z1] of Z) yield* cut(x0, z0, x1, z1, 0);
     return out; },
   // mirror towers on rings about the Crescent's middle, far apart; eight ways lead out like spokes. In the middle a round garden
-  glasshouse() { const r = dice(7002), out = [], L = lanes.glasshouse = [], C = CRESCENT, RINGS = [[330, 62], [600, 66], [880, 74], [1322, 78], [1545, 76], [1780, 74], [2020, 74], [2270, 72], [2520, 70]];
+  * glasshouse() { const r = dice(7002), out = [], L = lanes.glasshouse = [], C = CRESCENT, RINGS = [[330, 62], [600, 66], [880, 74], [1322, 78], [1545, 76], [1780, 74], [2020, 74], [2270, 72], [2520, 70]];
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.39; L.push([C.x + Math.cos(a) * 230, C.z + Math.sin(a) * 230, C.x + Math.cos(a) * 980, C.z + Math.sin(a) * 980, 56], [C.x + Math.cos(a) * 1220, C.z + Math.sin(a) * 1220, C.x + Math.cos(a) * 2300, C.z + Math.sin(a) * 2300, 60]); }
-    for (const [R, half] of RINGS) { const n = Math.floor(6.2832 * R / (half * 2 + 74)), off = r(); for (let i = 0; i < n; i++) { const a = (i + off) / n * 6.2832 + (r() - 0.5) * 0.02, x = C.x + Math.cos(a) * R, z = C.z + Math.sin(a) * R, u = r(), v = r(), k = r(); if (x < 1500 || x > 5200 || z < -5700 || z > -620) continue; let s = ((a - 0.39) / (Math.PI / 4) % 1 + 1) % 1; s = Math.min(s, 1 - s) * Math.PI / 4 * R; if (s < 58) continue;
+    for (const [R, half] of RINGS) { yield; const n = Math.floor(6.2832 * R / (half * 2 + 74)), off = r(); for (let i = 0; i < n; i++) { const a = (i + off) / n * 6.2832 + (r() - 0.5) * 0.02, x = C.x + Math.cos(a) * R, z = C.z + Math.sin(a) * R, u = r(), v = r(), k = r(); if (x < 1500 || x > 5200 || z < -5700 || z > -620) continue; let s = ((a - 0.39) / (Math.PI / 4) % 1 + 1) % 1; s = Math.min(s, 1 - s) * Math.PI / 4 * R; if (s < 58) continue;
         const l = fit({ q: 'glasshouse', x, z, w: half * (0.62 + 0.36 * u), d: half * (0.62 + 0.34 * v), a: a + Math.PI / 2 }, 46, 46); if (!l) continue; l.seed = r(); const near = Math.exp(-(((R - 1100) / 420) ** 2)); l.kind = k < 0.07 ? 'plaza' : k < 0.15 ? 'mid' : 'glass'; l.high = l.kind === 'plaza' ? 0 : l.kind === 'mid' ? 60 + 90 * r() : 200 + 320 * Math.pow(r(), 1.1) * (0.55 + 0.45 * near); out.push(l); } }
     return out; },
   // the old town: three lies of streets, one between each pair of canals; rows under one roof, courts, crooked lanes
-  oldwater() { const r = dice(7003), out = [], P = [-6200, -2300]; lanes.oldwater = [];
+  * oldwater() { const r = dice(7003), out = [], P = [-6200, -2300]; lanes.oldwater = [];
     const part = (x, z) => { const e = Math.hypot((x - P[0]) / 1.15, z - P[1]); return e < 1020 ? 0 : x > -5250 ? 1 : 2; };
-    [0.21, -0.09, 0.52].forEach((t, n) => { const c = Math.cos(t), s = Math.sin(t); let v = -3600; while (v < 3600) { const deep = 17 + 9 * r(), gap = r() < 0.22 ? 30 + 10 * r() : 15 + 7 * r(); let u = -3600 + 60 * r(); v += deep; while (u < 3600) { const w = 26 + 34 * r(); u += w; const x = -6250 + u * c - v * s, z = -2275 + u * s + v * c; u += w + (r() < 0.24 ? 22 + 10 * r() : 9); if (x < -8200 || x > -4100 || z < -4250 || z > 20 || part(x, z) !== n) continue;
-          const l = fit({ q: 'oldwater', x, z, w, d: deep, a: t + (r() - 0.5) * 0.05 }, 13, 18); if (!l) continue; l.seed = r(); l.kind = r() < 0.03 ? 'plaza' : 'tile'; l.high = l.kind === 'plaza' ? 0 : 20 + 15 * Math.pow(r(), 1.5); out.push(l); } v += deep + gap; } });
+    for (const [n, t] of [0.21, -0.09, 0.52].entries()) { const c = Math.cos(t), s = Math.sin(t); let v = -3600; while (v < 3600) { yield; const deep = 17 + 9 * r(), gap = r() < 0.22 ? 30 + 10 * r() : 15 + 7 * r(); let u = -3600 + 60 * r(); v += deep; while (u < 3600) { const w = 26 + 34 * r(); u += w; const x = -6250 + u * c - v * s, z = -2275 + u * s + v * c; u += w + (r() < 0.24 ? 22 + 10 * r() : 9); if (x < -8200 || x > -4100 || z < -4250 || z > 20 || part(x, z) !== n) continue;
+          const l = fit({ q: 'oldwater', x, z, w, d: deep, a: t + (r() - 0.5) * 0.05 }, 13, 18); if (!l) continue; l.seed = r(); l.kind = r() < 0.03 ? 'plaza' : 'tile'; l.high = l.kind === 'plaza' ? 0 : 20 + 15 * Math.pow(r(), 1.5); out.push(l); } v += deep + gap; } }
     return out; },
   // the docks: long sheds in the back rows, containers by the quays
-  ironside() { const r = dice(7004), out = []; lanes.ironside = [];
-    for (let z = -2560; z < 1900; z += 118) for (let x = 5700; x < 10400;) { const w = 60 + 70 * r(), d = 34 + 12 * r(), l = fit({ q: 'ironside', x: x + w, z: z + 44, w, d, a: 0 }, 62, 34); x += w * 2 + (r() < 0.3 ? 62 : 26); if (!l) continue; const s = shore(l.x, l.z); l.seed = r(); l.kind = s > -330 && l.x < 8200 ? 'boxes' : r() < 0.06 ? 'plaza' : 'shed'; l.high = l.kind === 'boxes' ? 8 + 10 * r() : l.kind === 'plaza' ? 0 : 11 + 12 * r(); out.push(l); }
+  * ironside() { const r = dice(7004), out = []; lanes.ironside = [];
+    for (let z = -2560; z < 1900; z += 118) for (let x = 5700; x < 10400;) { if (out.length % 8 === 0) yield; const w = 60 + 70 * r(), d = 34 + 12 * r(), l = fit({ q: 'ironside', x: x + w, z: z + 44, w, d, a: 0 }, 62, 34); x += w * 2 + (r() < 0.3 ? 62 : 26); if (!l) continue; const s = shore(l.x, l.z); l.seed = r(); l.kind = s > -330 && l.x < 8200 ? 'boxes' : r() < 0.06 ? 'plaza' : 'shed'; l.high = l.kind === 'boxes' ? 8 + 10 * r() : l.kind === 'plaza' ? 0 : 11 + 12 * r(); out.push(l); }
     return out; },
-  mercy() { const r = dice(7005), out = []; lanes.mercy = [];
+  * mercy() { const r = dice(7005), out = []; lanes.mercy = [];
     for (let k = 0; k < 9; k++) { const R = 330 + k * 118, n = Math.floor(6.2832 * R / 118); for (let i = 0; i < n; i++) { if (r() < 0.16) continue; const a = (i + 0.5 * (k & 1)) / n * 6.2832, l = fit({ q: 'mercy', x: -6300 + Math.cos(a) * R, z: -7800 + Math.sin(a) * R, w: 26 + 18 * r(), d: 13 + 8 * r(), a: a + Math.PI / 2 }, 20, 18); if (!l || quarterAt(l.x, l.z) !== 4) continue; l.seed = r(); l.kind = 'mercy'; l.high = 12 + 28 * r() * r(); out.push(l); } }
     return out; },
   // house over house up the hill: rows along it, bent as the hill is
-  terraces() { const r = dice(7006), out = []; lanes.terraces = [];
-    for (let j = 0; j < 62; j++) { let x = 3500 + 90 * r(); const z0 = -6260 - j * 100; while (x < 10500) { const w = 24 + 34 * r(), a = 0.16 * Math.sin(x / 900 + j * 0.05) + 0.05 * Math.sin(x / 310), z = z0 + 210 * Math.cos(x / 1300) - 60; x += w; if (r() < 0.86 && z > -12500) { const l = fit({ q: 'terraces', x, z, w, d: 9 + 5 * r(), a }, 20, 16); if (l && quarterAt(l.x, l.z) === 5) { l.seed = r(); l.kind = 'terrace'; l.high = 9 + 9 * r(); out.push(l); } } x += w + (r() < 0.2 ? 34 : 12); } }
+  * terraces() { const r = dice(7006), out = []; lanes.terraces = [];
+    for (let j = 0; j < 62; j++) { if (j % 4 === 0) yield; let x = 3500 + 90 * r(); const z0 = -6260 - j * 100; while (x < 10500) { const w = 24 + 34 * r(), a = 0.16 * Math.sin(x / 900 + j * 0.05) + 0.05 * Math.sin(x / 310), z = z0 + 210 * Math.cos(x / 1300) - 60; x += w; if (r() < 0.86 && z > -12500) { const l = fit({ q: 'terraces', x, z, w, d: 9 + 5 * r(), a }, 20, 16); if (l && quarterAt(l.x, l.z) === 5) { l.seed = r(); l.kind = 'terrace'; l.high = 9 + 9 * r(); out.push(l); } } x += w + (r() < 0.2 ? 34 : 12); } }
     return out; },
-  greenhead() { const r = dice(7007), out = []; lanes.greenhead = [];
+  * greenhead() { const r = dice(7007), out = []; lanes.greenhead = [];
     for (let z = -5900; z < 1900; z += 150) for (let x = -12500; x < -8500; x += 150) { if (r() < 0.45) continue; const l = fit({ q: 'greenhead', x: x + 90 * r(), z: z + 90 * r(), w: 9 + 9 * r(), d: 7 + 5 * r(), a: r() * 3.14 }, 40, 12); if (!l || quarterAt(l.x, l.z) !== 6) continue; l.seed = r(); l.kind = 'villa'; l.high = 7 + 5 * r(); out.push(l); }
     return out; },
-  suburbs() { lanes.suburbs = []; return []; },      // (the small houses out there are no list: `suburb` says where they stand, `parishTurn` how)
+  * suburbs() { lanes.suburbs = []; return []; },      // (the small houses out there are no list: `suburb` says where they stand, `parishTurn` how)
 };
-const lots = id => { if (!made[id]) { made[id] = MAKE[id](); made[id].forEach((l, n) => { l.n = n; if (l.a === 0) { l.x0 = l.x - l.w; l.x1 = l.x + l.w; l.z0 = l.z - l.d; l.z1 = l.z + l.d; } }); } return made[id]; };
+const making = {}, work = id => making[id] ??= MAKE[id](), kept1 = (id, L) => { made[id] = L; making[id] = null; made[id].forEach((l, n) => { l.n = n; if (l.a === 0) { l.x0 = l.x - l.w; l.x1 = l.x + l.w; l.z0 = l.z - l.d; l.z1 = l.z + l.d; } }); };
+const lots = id => { if (!made[id]) { const it = work(id); let r; do r = it.next(); while (!r.done); if (!made[id]) kept1(id, r.value); } return made[id]; };
+/** the same in small steps, for who makes a picture meanwhile: yield* prepare() before the first BLOCKS */
+export function* prepare() { for (const q of QUARTERS) while (!made[q.id]) { const r = work(q.id).next(); if (r.done) { if (!made[q.id]) kept1(q.id, r.value); } else yield; } }
 /** BLOCKS.stacks, BLOCKS.glasshouse ...: the lots of a quarter (worked out when first asked for: some hundredths of a second) */
 export const BLOCKS = {}; export const LANES = {};
 for (const q of QUARTERS) { Object.defineProperty(BLOCKS, q.id, { enumerable: true, get: () => lots(q.id) }); Object.defineProperty(LANES, q.id, { enumerable: true, get: () => (lots(q.id), lanes[q.id]) }); }

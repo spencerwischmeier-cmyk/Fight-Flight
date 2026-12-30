@@ -8,6 +8,7 @@
 //   (`weigh`: words of its own before any of it is painted, on w, how much there is of each of its four grounds, and how, the picture that says so)
 //   and to change: alb (its colour), N (the way it faces, with its small relief), gloss (0 to 1: how much it shines), rocky, open
 // `AREA.glsl.relief`: see delta-roof.js, BANK_GLSL. `AREA.glsl.mirror`: what a river mirrors (far9: the sky's light, r9: the way there, f9: how much of a mirror it is), before the trees of the bank are laid over it; `AREA.glsl.road`: the sun's road on it, road9.
+// `AREA.glsl.shade`: what else keeps the sun and the sky off (a city's towers): sun and open are to be made less.
 // `AREA.glsl.light` comes after the light is laid on and before the haze: there is col as well (the finished colour) and uLamps (how brightly lamps show under this sky).
 import { AIR_GLSL } from '../air.js';
 import { CLOUD_SUN, DAY_SHADE, ROCK_PARS } from '../land-worn.js';
@@ -390,7 +391,7 @@ ${TRAIL_GLSL}  vec3 sunE = vSunE; float shadow = 1.0;
   float round1 = dot(N.xz, uSunAz) / max(length(N.xz), 1e-3); vec3 facing = max(vSkyA + round1 * (vSkyB + round1 * vSkyC), 0.0);
   if (lowSun > 0.0) sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), (0.55 + 0.10 * rocky) * lowSun);
   open = mix(0.42, 1.0, open) * (1.0 + mix(0.30 * (1.0 - shadow), 0.55, lowSun)) * (1.0 + 0.65 * lowSun);
-  if (uBigAt.w > 0.0) { vec2 big1 = bigShade(vWorld, uSunDir); sun *= big1.x; open *= big1.y; }      // (a boss: castBig in src/moment.js)
+${A.glsl?.shade ?? ''}  if (uBigAt.w > 0.0) { vec2 big1 = bigShade(vWorld, uSunDir); sun *= big1.x; open *= big1.y; }      // (a boss: castBig in src/moment.js)
   vec3 amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * lowSun) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open);
   amb = ${over ? 'seaLit(dayShade(amb, sunE, up, open, vCloud), vUnder)' : 'dayShade(amb, sunE, up, open, vCloud) * vUnder'};${rivers ? ` amb *= mix(vec3(1.0), vec3(0.80, 0.97, 1.24), night9);
   // (under a closed sky there is still one side the light comes from: where the cloud is thinnest before the sun. Crowns and hills lean toward it or away from it, thin places go over the forest as pools of light, and all the land that way is paler)

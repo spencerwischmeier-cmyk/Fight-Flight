@@ -26,17 +26,17 @@ function* layFog(cov, top, N, nz, spec) {
 
 export const SKY = {
   // 61: a quarter to eight. The sun stands two hands over the roofs behind the towers, and everything between them is gold dust
-  rushhour: { el: 9, az: 38, E0: 15.5, mie: 2.0, ms: 1.6, dust: 0.62, dustTo: [1.30, 1.02, 0.80], belt: 0.2, sat: 1.02, tint: [1.04, 0.98, 0.94], sunTint: [1.18, 0.96, 0.70], disc: 260, stars: 0, air: 1.75, landSun: 1.45, landAmb: 2.3, env: 2.5, caps: NONE, under: [0, 0, 0.6],
+  rushhour: { el: 6.5, az: 24, E0: 15.5, mie: 2.0, ms: 1.6, dust: 0.80, dustTo: [1.40, 1.04, 0.74], belt: 0.1, sat: 1.04, tint: [1.07, 0.98, 0.90], sunTint: [1.18, 0.96, 0.70], disc: 260, stars: 0, air: 1.75, landSun: 1.45, landAmb: 2.3, env: 2.5, caps: NONE, under: [0, 0, 0.6],
     water: [0.014, 0.044, 0.058], glint: 1, sea: [0.45, 0], trails: 0.8, ice: 0.3, flakes: 0.8, veil: [0.50, 0.76, 0.40, 0.86], veilK: 0.32, veilTint: [1.08, 0.97, 0.90], cloudSun: 1.15, cloudAmb: 1.1, lamps: 0.35,
     cloud: { kind: 'sheet', family: 1, rags: 0.9, lift: 2700, dense: 0.5, fill: 0.2, billow: 0.7, clear: 0.55, whole: 0.92, cover: 0.6, thick: [0.05, 0.11] } },
   // 62: noon, hard and blue: every pane a mirror
   noon: { el: 52, az: 200, E0: 16.5, mie: 0.45, ms: 1.4, dust: 0, sat: 1.06, tint: [0.90, 0.96, 1.03], sunTint: [1.03, 1, 0.95], air: 0.75, landSun: 1.0, landAmb: 1.35, env: 2.2, caps: NONE, under: [0, 0, 0],
     water: [0.004, 0.034, 0.056], glint: 0.45, sea: [0.7, 0], trails: 0.9, ice: 0.1, veil: [0.60, 0.86, 0.50, 0.92], veilK: 0.24, veilTint: [1, 1, 1], cloudSun: 0.88, cloudAmb: 0.86, lamps: 0, cloud: { ...HEAPS, thick: [0.03, 0.18], bare: 0.05 } },
   // 63: a warm night with the last blue still along the horizon over the sea; no cloud to speak of: the sky is for the rockets. Warm haze over the roofs
-  festival: { el: 24, az: 238, E0: 1.55, mie: 1.1, ms: 1.6, dust: 0, sat: 0.95, tint: [1.02, 1.28, 1.95], sunTint: [0.55, 0.62, 0.80], disc: 0, stars: 0.55, air: 1.15, landSun: 1.4, landAmb: 17, env: 4.6, caps: NONE, under: [0, 0, 0],
-    water: [0.010, 0.016, 0.026], glint: 0.5, sea: [0.3, 0], trails: 0.3, ice: 0, veil: [0.56, 0.80, 0.44, 0.88], veilK: 0.16, veilTint: [1.05, 0.95, 0.98], cloudSun: 1.1, cloudAmb: 1.4, lamps: 1,
-    gap: { dark: 0.95, light: 1.5, over: 0.92, haze: 0.62, top: 9, torn: 0.15, wide: [70, 200], pale: [0.62, 0.86, 1.30], deep: [1.0, 1.0, 1.05] },
-    cloud: { kind: 'few', lift: 900, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.55, to: 0.95, family: 0.5, open: [MID - 1000, MID + 500, 9000], thin: LAMPLIT, glow: 0.8 } },
+  festival: { el: 24, az: 238, E0: 1.55, mie: 1.1, ms: 1.6, dust: 0, sat: 0.62, tint: [1.14, 1.26, 1.72], sunTint: [0.60, 0.62, 0.72], disc: 0, stars: 0.7, air: 1.15, landSun: 1.4, landAmb: 20, env: 4.6, caps: NONE, under: [0, 0, 0],
+    water: [0.010, 0.016, 0.026], glint: 0.5, sea: [0.3, 0], trails: 0.3, ice: 0, veil: [0.56, 0.80, 0.44, 0.88], veilK: 0.08, veilTint: [1.05, 0.95, 0.98], cloudSun: 1.1, cloudAmb: 1.4, lamps: 1,
+    gap: { dark: 0.95, light: 1.5, over: 0.92, haze: 0.62, top: 9, torn: 0.15, wide: [70, 200], pale: [0.95, 0.90, 1.05], deep: [1.03, 1.0, 1.0] },
+    cloud: { kind: 'few', lift: 900, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.78, to: 1.02, family: 0.3, open: [MID - 1000, MID + 500, 16000], thin: LAMPLIT, glow: 0.8 } },
   // 64: evening, and it comes down in sheets: a low lid with the whole city's lamps on it from below, orange over downtown, brown at the rim
   downpour: { el: 28, az: 250, E0: 3.2, mie: 1.1, ms: 1.6, dust: 0, sat: 0.60, tint: [0.92, 0.78, 0.74], lift: 0.8, sunTint: [0.070, 0.068, 0.072], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.80, 0.62, 0.52], air: 1.7, damp: 1.1,
     water: [0.018, 0.018, 0.021], glint: 0.6, sea: [0.55, 0.05], under: [1, 0, 0], cloudSun: 1.0, cloudAmb: 1.0, landSun: 1.0, landAmb: 11, env: 3.4, caps: NONE, trails: 0, ice: 0, lamps: 1, rains: 1, warm: 0.8, calm: 1,
@@ -61,15 +61,15 @@ export const SKY = {
   // 68: no lamp anywhere. A half moon high in the south, stars down to the roofs for the first time in a hundred years; roofs of silver, streets one cannot see the ground of
   candlepower: { el: 52, az: 196, E0: 1.75, mie: 0.65, ms: 1.5, dust: 0, sat: 0.62, tint: [1.10, 1.42, 2.0], sunTint: [0.84, 0.92, 1.0], disc: 15, discSize: [0.0100, 0.0118], stars: 1.6, air: 0.85, landSun: 5.2, landAmb: 13, env: 4.6, caps: NONE, under: [0, 0, 0],
     water: [0.010, 0.016, 0.024], glint: 1, sea: [0.35, 0], trails: 0.4, ice: 0.3, veil: [0.62, 0.84, 0.50, 0.90], veilK: 0.12, veilTint: [0.95, 1, 1.05], cloudSun: 1.5, cloudAmb: 1.2, lamps: 1,
-    cloud: { kind: 'few', lift: 1100, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.55, to: 0.95, family: 0.5, open: [MID - 1000, MID - 1500, 9000], thin: LAMPLIT, glow: 0.8 } },
+    cloud: { kind: 'few', lift: 1100, dense: 0.8, fill: 0.1, billow: 0.9, from: 0.80, to: 1.02, family: 0.3, open: [MID - 1000, MID - 1500, 17000], thin: LAMPLIT, glow: 0.8 } },
   // 69: white-gold: fog on every water, seventy metres of it, and towers, masts and bridges standing out of it into clean sun
   seafog: { el: 12, az: 104, E0: 15.5, mie: 0.8, ms: 1.55, dust: 0.42, dustTo: [1.18, 1.03, 0.92], belt: 0.3, sat: 0.98, tint: [1.02, 1.0, 1.0], sunTint: [1.08, 1.0, 0.86], disc: 320, stars: 0, air: 1.2, landSun: 1.3, landAmb: 2.2, env: 2.4, caps: NONE, under: [0, 0, 0],
     water: [0.018, 0.050, 0.062], glint: 0.9, sea: [0.15, 0], trails: 0.8, ice: 0.8, veil: [0.55, 0.80, 0.44, 0.88], veilK: 0.26, veilTint: [1.04, 0.98, 0.95], cloudSun: 1.15, cloudAmb: 1.15, lamps: 0.45,
     cloud: { kind: 'fog', lay: layFog, lift: -1396, dense: 0.35, fill: 0.42, billow: 0.7, drift: 0, cover: 0.97, thick: [0.014, 0.026] } },
   // 70: the last violet of the dusk, then night; clouds over it all, lit by the city it wants to put out
-  crownnight: { el: 20, az: 262, E0: 2.3, mie: 1.2, ms: 1.6, dust: 0, sat: 1.0, tint: [1.22, 0.98, 1.70], sunTint: [0.42, 0.36, 0.52], disc: 0, stars: 0.35, air: 1.15, landSun: 1.2, landAmb: 12.5, env: 4.2, caps: NONE, under: [0, 0, 0],
+  crownnight: { el: 20, az: 262, E0: 2.3, mie: 1.2, ms: 1.6, dust: 0, sat: 0.66, tint: [1.28, 1.08, 1.50], sunTint: [0.44, 0.38, 0.48], disc: 0, stars: 0.35, air: 1.15, landSun: 1.2, landAmb: 12.5, env: 4.2, caps: NONE, under: [0, 0, 0],
     water: [0.012, 0.014, 0.024], glint: 0.5, sea: [0.45, 0], trails: 0.3, ice: 0, veil: [0.46, 0.74, 0.36, 0.84], veilK: 0.40, veilTint: [1.12, 0.84, 1.02], cloudSun: 1.1, cloudAmb: 1.25, lamps: 1,
-    gap: { dark: 0.92, light: 1.7, over: 0.88, haze: 0.45, top: 8, torn: 0.35, wide: [40, 170], pale: [1.35, 0.62, 1.05], deep: [0.98, 0.95, 1.08] },
+    gap: { dark: 0.92, light: 1.7, over: 0.88, haze: 0.45, top: 8, torn: 0.35, wide: [40, 170], pale: [1.75, 0.72, 0.62], deep: [1.0, 0.97, 1.03] },
     cloud: { kind: 'deck', lift: 1500, dense: 0.95, fill: 0.4, ragged: 0.04, billow: 1, drift: 6, clear: 0.18, whole: 0.56, cover: 0.93, thick: [0.08, 0.16], thin: LAMPLIT, glow: 1.4 } },
   // (and the sunrise through the ring: game.scenery.changeSky('crownmorning', 40))
   crownmorning: { el: 6, az: 92, E0: 16, mie: 0.9, ms: 1.6, dust: 0.5, dustTo: [1.22, 0.99, 0.92], belt: 0.5, sat: 1.05, tint: [1.02, 0.98, 1.0], sunTint: [1.22, 0.94, 0.70], disc: 320, stars: 0, air: 1.15, landSun: 1.5, landAmb: 2.5, env: 2.5, caps: NONE, under: [0, 0, 0.3],

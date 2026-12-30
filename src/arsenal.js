@@ -53,6 +53,7 @@ export function install() {
 
   // ---- the land, for the fight: enemy jets, missiles and gun rounds keep out of it, and it blocks a lock
   combat.ground = (x, z, y) => game.scenery?.heightAt?.(x, z, y) ?? 0;      // (with a height, the gorge's arches count too)
+  combat.tops = (x, z) => game.scenery?.tops?.(x, z) ?? game.scenery?.heightAt?.(x, z) ?? 0;      // (with a city's roofs: whoever flies there flies over them. `e.street`: one who knows his way between them)
   combat.archNear = (x, z) => game.scenery?.archNear?.(x, z) ?? 0;
   combat.landBetween = (a, b) => game.scenery?.landBetween?.(a, b) ?? false;
   // (the natural arches in the gorge stand on nothing, so the ground's height does not know them: src/gorge.js does)

@@ -20,11 +20,11 @@ export function chartOf(it, land = null, n = 384) {
 }
 
 export function bringAreas(lend) {
-  const S = game.scenery, flight = game.flight, home = {}, names = ['islands', 'heightAt', 'landBetween', 'base', 'stoneAt', 'archNear', 'falls', 'lighthouses', 'harbour', 'towns', 'gorge', 'north', 'dust', 'area', 'walled'];
+  const S = game.scenery, flight = game.flight, home = {}, names = ['islands', 'heightAt', 'landBetween', 'base', 'stoneAt', 'archNear', 'falls', 'lighthouses', 'harbour', 'towns', 'gorge', 'north', 'dust', 'area', 'walled', 'tops'];
   for (const n of names) home[n] = Object.getOwnPropertyDescriptor(S, n);
   const ground = flight.ground, walls = flight.walls; let charted = null, scraped = -9, making = null, hurry = false; const extra = [];
   const answer = (it, land) => {
-    flight.wet = null; flight.leafy = false;
+    flight.wet = null; flight.leafy = false; flight.eye = null;
     for (const n of extra.splice(0)) delete S[n];
     for (const n of names) { delete S[n]; if (home[n]) Object.defineProperty(S, n, home[n]); }
     flight.ground = ground; flight.walls = walls; if (charted) charted.chart = null; charted = it; if (!it) return;
@@ -40,6 +40,7 @@ export function bringAreas(lend) {
       if (hit && game.started && !game.combat?.player?.dead) { const now = performance.now() / 1000; if (now - scraped > 0.55) { scraped = now; game.combat?.emit?.('skim', Math.round(f.speed * 0.1), 'land'); } }
       return hit;
     };
+    A.towers?.(it, flight, S);      // (a city: its walls hold him off, its roofs are ground: src/areas/city-solid.js)
     layRiver(it, flight, S);          // (and between the trees of its rivers they do: lower than on land, held off by the leaves. src/river-run.js)
   };
   const always = game.params?.get?.('area') || null;
