@@ -1,7 +1,7 @@
 // The autumn forest of the Charterlands and whatever else stands in rows: heads of trees that stand out of the painted roof of the wood (charter-ground.js), firs that stand higher, the bushes and trees of the hedges, poplars along the roads (LAND, round 45).
 // All of them are cards with photographs of trees (art/charter-trees.webp, tools/bakecharter.py: from the side, and from above for whoever looks down). The chip lays them itself (scatter.js); a hedge's bushes find the edge of their field by the same sum that
 // paints it on the ground (FIELD_GLSL), so they stand on it. The words here are plain text: the file runs in Node and in the threads; `poplars` alone needs a page.
-import { ROADS, taken, VILLAGES, shore, railD, outOf, OVERTIME, CARRY, SPOKES, SQUARES } from './charter-plan.js';
+import { ROADS, taken, VILLAGES, shore, railD, outOf, OVERTIME, CARRY, SPOKES, SQUARES, PARADE, BASE } from './charter-plan.js';
 
 /** which field a place lies in, to the metre, as fieldAt in charter-plan.js. Two pictures: uParish (28 x 28 parishes, two points each: x, z, cos, sin; strips' width, furlongs' length, its sort, 0), uNearPar (which parishes may be the nearest there), and uKinds (what lies on each strip) */
 export const FIELD_GLSL = /* glsl */`
@@ -36,6 +36,8 @@ void main() {
 #else
   if (!stands(at, wide, own)) return; float pick1 = fract(own.x * 7.13 + own.y * 3.71), ground;
 #if HOW == 2
+  // (none on an airfield: a hedge across the apron)
+  { vec2 e8 = at - vec2(${PARADE.x.toFixed(1)}, ${PARADE.z.toFixed(1)}), q8 = vec2(e8.x * 0.8660254 + e8.y * 0.5, e8.y * 0.8660254 - e8.x * 0.5); if (abs(q8.x) < 1575.0 && abs(q8.y) < 490.0 || abs(at.y - ${BASE.z.toFixed(1)}) < 70.0 && abs(at.x - ${BASE.x.toFixed(1)}) < 1530.0) return; }
   { Field8 F = field8(at); vec2 side = vec2(-F.up.y, F.up.x); float a = F.side + (1.0 - hedgeSide8(F)) * 1e3, b = F.end + (1.0 - hedgeEnd8(F)) * 1e3, c = F.border, m = min(a, min(b, c)); if (m > 0.62 * uCells.z) return;
     at -= m == a ? side * F.sideWay * a : m == b ? F.up * F.endWay * b : F.borderWay * c; at += (own.xy - 0.5) * 1.5; vec4 way8 = textureLod(uWays8, at / 40960.0 + 0.5 + 0.5 / 1024.0, 0.0); if (way8.a < 0.16 || way8.b > 0.55) return;      /* (ten metres of road or railway) */
     ground = landAt(at); bool tree = pick1 < 0.22; make1 = tree ? (pick1 < 0.06 ? 2 : pick1 < 0.11 ? 0 : pick1 < 0.15 ? 3 : pick1 < 0.185 ? 6 : 1) : 7; float k = smoothstep(1.0, 0.82, length(at - uEye.xz) / uReachOut); high = (tree ? mix(8.5, 15.0, own.z) : mix(3.4, 5.8, own.z)) * k; sink = tree ? 0.04 : 0.10; }
