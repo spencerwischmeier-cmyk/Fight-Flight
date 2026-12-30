@@ -22,12 +22,12 @@ export const BLACKSAND = {
   brief: ['a61Brief1', 'v61Brief2', 'a61Brief3'],
   expect: 'Batteries that lock on to anything over the sea. Low over the lava they can\'t see you, but you heat up: jump from one patch of lava to the next, and cool off in between.',
   suits: { by: 'turn', text: 'One that turns well: it\'s low, it\'s hot, and there\'s a battery every mile.' },
-  lives: 4, par: 270, ranks: { S: 9000, A: 7600, B: 5600, easy: { S: 7000, A: 6000, B: 4400 }, hard: { S: 11000, A: 9000, B: 6500 } },
+  lives: 4, par: 270, ranks: { S: 8800, A: 7500, B: 5200, easy: { S: 6700, A: 6100, B: 4600 }, hard: { S: 10800, A: 8800, B: 5800 } },
   hints: { down: 'Stay under five hundred feet and over the red. When your wings get hot, pull off for a few seconds.', boats: 'The batteries at both ends of the beach shoot at the boats. Take those first.' },
   whys: { boats: 'Too many boats were lost' },
   goal: { island: 'Black Strand', reach: 9000 },
   start: { at: { ...B(5500, 5700), y: 380, toward: B(2000, -360) } },
-  boats: 6, bear: { easy: 5, normal: 4, hard: 3 },          // (so many hits a boat takes)
+  boats: 6, bear: { easy: 5, normal: 4, hard: 4 },          // (so many hits a boat takes)
   calls: { win: 'a61Win' },
   phases: [
     {
@@ -68,7 +68,7 @@ export class BlackSand extends Holm {
   }
   // one battery: a launcher in the middle of its ring and a gun beside it; what's in the launcher takes the gun along
   _rings(list) {
-    const S = [Math.cos(0.24), Math.sin(0.24)]; return this.stand(list.flatMap(i => { const [x, z] = RINGS[i], a = B(x, z), b = B(x + S[0] * 44, z + S[1] * 44); return [{ kind: 'missile', ...a, h: Math.PI - 0.24, ring: i, k: { name: 'Coast battery', many: 'batteries', tag: 'BATTERY', chain: 75, chainHit: 400, blast: 2.2, mslMin: 900, mslRange: 6400, mslEvery: this.pick({ easy: 22, normal: 21, hard: 27 }), score: 350 } }, { kind: 'gun', ...b, h: Math.PI - 0.24, ring: i, k: { armour: 80, gunRange: this.pick({ easy: 1200, normal: 1350, hard: 1400 }), gunHit: this.pick({ easy: 1.8, normal: 1.5, hard: 0.75 }), flakRange: 2500, flakEvery: 2.3, flakHit: this.pick({ easy: 5, normal: 4, hard: 2 }) } }]; }));
+    const S = [Math.cos(0.24), Math.sin(0.24)]; return this.stand(list.flatMap(i => { const [x, z] = RINGS[i], a = B(x, z), b = B(x + S[0] * 44, z + S[1] * 44); return [{ kind: 'missile', ...a, h: Math.PI - 0.24, ring: i, k: { name: 'Coast battery', many: 'batteries', tag: 'BATTERY', armour: 88, chain: 75, chainHit: 400, blast: 2.2, mslMin: 900, mslRange: 6400, mslEvery: this.pick({ easy: 22, normal: 21, hard: 27 }), score: 350 } }, { kind: 'gun', ...b, h: Math.PI - 0.24, ring: i, k: { armour: 80, gunRange: this.pick({ easy: 1200, normal: 1350, hard: 1400 }), gunHit: this.pick({ easy: 1.8, normal: 1.5, hard: 0.75 }), flakRange: 2500, flakEvery: 2.3, flakHit: this.pick({ easy: 5, normal: 4, hard: 2 }) } }]; }));
   }
   // Their concrete faces the sea: from there a launcher takes two and a half times as much
   _concrete(list) {
@@ -135,7 +135,7 @@ export class BlackSand extends Holm {
       else if (b.state === 'sea' && (b.w = (b.w ?? 0) - dt) <= 0) { b.w = 0.35; C._spawn?.('foam', _v.copy(b.pos).setY(1), 0, 1, 3, 2.2, 3, 9); }
     }
     // the shells: four seconds in the air, and a white column where they come down; every third or so among the boats
-    for (const i of LAST) { if (this.shoots?.[i] == null) continue; const r = this.ends.find(r => r.ring === i && r.kind === 'missile'); if (!r || r.dead) { this.shoots[i] = null; continue; } if ((this.shoots[i] -= dt) <= 0) { this.shoots[i] = this.pick({ easy: 9, normal: 7, hard: 5.4 }); const b = this.boats.filter(b => b.state === 'sea').sort(() => Math.random() - 0.5)[0]; if (b) { this.shells.push({ b, t: 3.6, hit: Math.random() < this.pick({ easy: 0.3, normal: 0.42, hard: 0.5 }), dx: rnd(1) }); C._spawn?.('flash', _v.copy(r.e.pos).setY(r.e.pos.y + 8), 0, 0, 0, 0.12, 5, 12); this.tell.boom?.(r.e.pos, 0.6, 'gunFar'); } } }
+    for (const i of LAST) { if (this.shoots?.[i] == null) continue; const r = this.ends.find(r => r.ring === i && r.kind === 'missile'); if (!r || r.dead) { this.shoots[i] = null; continue; } if ((this.shoots[i] -= dt) <= 0) { this.shoots[i] = this.pick({ easy: 9, normal: 7, hard: 5.4 }); const b = this.boats.filter(b => b.state === 'sea').sort(() => Math.random() - 0.5)[0]; if (b) { this.shells.push({ b, t: 3.6, hit: Math.random() < this.pick({ easy: 0.3, normal: 0.42, hard: 0.45 }), dx: rnd(1) }); C._spawn?.('flash', _v.copy(r.e.pos).setY(r.e.pos.y + 8), 0, 0, 0, 0.12, 5, 12); this.tell.boom?.(r.e.pos, 0.6, 'gunFar'); } } }
     for (let i = this.shells.length - 1; i >= 0; i--) { const s = this.shells[i]; if ((s.t -= dt) > 0) continue; this.shells.splice(i, 1); const wide = s.hit ? 14 : 45 + 40 * Math.random(); _v.copy(s.b.pos); _v.x += Math.sign(s.dx) * wide; _v.z += rnd(wide * 0.6); C.groundBlast?.(_v, 0.9, true); if (s.hit) this._hurtBoat(s.b, 1); }
     if (this.jets2.some(r => r.e.alive && r.state === 'lava' && C.target === r.e && C.targetHot)) this.once('w61Gun', 6, 0, 7);
   }
