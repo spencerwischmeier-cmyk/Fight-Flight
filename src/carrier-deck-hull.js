@@ -2,7 +2,7 @@
 // hull (src/carrier-shape.js: his corners, his colours) while the close deck is on show; from further off his own paint does it, and
 // this one goes over into it. All of it is sums and the game's noise sheet: welded plates that dish between their frames, paint in
 // patches, rust that has run, salt, a wet band at the water, draught marks; on the island doors, portholes, pipes, louvres.
-import { DECK, portAt, starAt } from './carrier-shape.js';
+import { DECK, MAST_GLSL, portAt, starAt } from './carrier-shape.js';
 import { PARS } from './carrier-deck-look.js';
 
 const f = x => Number(x).toFixed(3);
@@ -10,8 +10,8 @@ const f = x => Number(x).toFixed(3);
 const Z = [-150, -146.5, -140, -104, -66, -59.5, -40, -8, 44, 62, 84, 116, 140, 150], outline = at => Z.slice(1).reduceRight((rest, z, i) => `z < ${f(z)} ? mix(${f(at(Z[i]))}, ${f(at(z - 0.001))}, (z - ${f(Z[i])}) / ${f(z - Z[i])}) : ${rest}`, f(at(150)));
 
 export const HULL_VERT = /* glsl */`
-attribute vec3 color; attribute vec2 aTag; varying vec3 vShip, vW, vN, vCol; varying float vGlow;
-void main() { vShip = position; vN = normal; vCol = color; vGlow = aTag.y; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+attribute vec3 color; attribute vec2 aTag; varying vec3 vShip, vW, vN, vCol; varying float vGlow; ${MAST_GLSL}
+void main() { vShip = position; vN = normal; vCol = color; vGlow = aTag.y; vec4 w = modelMatrix * vec4(mastDown(position), 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 
 export const HULL_FRAG = /* glsl */`${PARS}
 uniform mat3 uTurn; varying vec3 vN, vCol; varying float vGlow;

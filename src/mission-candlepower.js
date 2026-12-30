@@ -19,7 +19,7 @@ export const CANDLEPOWER = {
   whys: { quiet: 'Dispatch went off the air' },
   goal: { island: 'The Rond', reach: 9000 },
   start: { at: { ...R(-1500, 4600), y: 820, toward: R(-1500, -3000) } },
-  dark: { reach: { easy: 1600, normal: 1250, hard: 950 }, cost: { easy: 0.7, normal: 1.0, hard: 1.15 }, tough: { easy: 1.0, normal: 1.3, hard: 1.8 }, many: { easy: 2, normal: 3, hard: 3 } },
+  dark: { reach: { easy: 1600, normal: 1250, hard: 950 }, cost: { easy: 0.7, normal: 1.0, hard: 1.5 }, tough: { easy: 1.0, normal: 1.15, hard: 1.5 }, many: { easy: 2, normal: 3, hard: 3 } },
   calls: { win: 'a78Win' },
   phases: [
     {
@@ -53,7 +53,7 @@ export const CANDLEPOWER = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), COAT = [0.14, 0.14, 0.155];
 export class Candlepower extends Halcyon {
   constructor(...a) {
-    super(...a); const w = this.was; this.K = this.m.dark; this.hush.high = 6000; this.hush.reach = this.pick(this.K.reach); this.hush.marks = false; this.hush.told = 1; this.lit({ all: 0 }); this.lamps = new PeopleLights().first(-1760, -2560, 90); this.thing('people')?.(this.lamps); this.lamps.spread.x = -1760; this.lamps.spread.z = -2560;
+    super(...a); const w = this.was; this.K = this.m.dark; this.hush.high = 6000; this.hush.reach = this.pick(this.K.reach); this.hush.marks = false; this.hush.told = 1; this.lit({ all: 0 }); this.thing('tower')?.lamp?.(0); this.lamps = new PeopleLights().first(-1760, -2560, 90); this.thing('people')?.(this.lamps); this.lamps.spread.x = -1760; this.lamps.spread.z = -2560;
     this.men = []; this.she = w?.she ?? 100; this.litHits = w?.litHits ?? 0; this.share = 0; this.wide = 0; this.fly = (C, e, dt) => this._raid(e, dt); this.her = { pos: new THREE.Vector3(), vel: new THREE.Vector3() }; this.kNow = 0; this.rNow = 0; this.worst = this.she;
   }
   // how many lights burn, and how far out from the first of them: where it goes, and in how many seconds
@@ -110,7 +110,7 @@ export class Candlepower extends Halcyon {
     if (!this.won) L.follow(this._list()); const m = this.pick(this.K.many);
     if (n === 0) { f.total = 2; f.done = this.men.length ? 2 - left : 0; f.complete = this.men.length > 1 && left === 0; if (this.first1 && this.men.some(r => (r.e.shone ?? 0) > 0.5)) this.once('a78Lock', 8, 0.4, 6); }
     if (n === 1) {
-      const all = 6; if (this.sent < all && (this.waveT -= dt) <= 0 && left < m) { const i = this.sent++; this._send(i + 10, i === 3 || i === 5); this.waveT = 3; } f.total = all; f.done = this.sent - left; f.complete = this.sent >= all && left === 0; this._light(clamp(0.05 + 0.032 * f.done, 0, 0.27), 7000, 4);
+      const all = this.pick({ easy: 5, normal: 5, hard: 6 }); if (this.sent < all && (this.waveT -= dt) <= 0 && left < m) { const i = this.sent++; this._send(i + 10, i === 3 || i === 5); this.waveT = 3; } f.total = all; f.done = this.sent - left; f.complete = this.sent >= all && left === 0; this._light(clamp(0.05 + 0.032 * f.done, 0, 0.27), 7000, 4);
     }
     if (n === 2) { f.total = 0; f.complete = !!this.over; this.she = Math.max(this.she, 25); }
     if (n === 3) {
@@ -133,5 +133,5 @@ export class Candlepower extends Halcyon {
   rows() { return [...(this.litHits ? [['Hits in the light', String(this.litHits), this.litHits * 250]] : []), ['Dispatch on the air', `${Math.round(this.she)}%`, Math.round(this.she) * 15], ...this.mercy()]; }
   keep() { return { ...super.keep(), she: this.she, litHits: this.litHits }; }
   tellTest() { return `she ${Math.round(this.she)} k ${this.kNow.toFixed(4)} r ${Math.round(this.rNow)} ${this.men.filter(r => !r.dead).map(r => `${r.hunts ? 'ace' : 'raid'}${r.e.unseen ? '-' : '+'}${r.state} shone ${(r.e.shone ?? 0).toFixed(2)} ${Math.round(r.e.pos.y)}m ${Math.round(r.e.hp)}hp ${Math.round(r.e.dist)}`).join(', ')}`; }
-  release() { this.lamps.release(); this.thing('people')?.(null); for (const r of this.men) { r.e.unseen = false; r.e.shone = 0; if (!r.dead && r.e.alive) this.C.remove?.(r.e); } super.release(); this.men.length = 0; }
+  release() { this.thing('tower')?.lamp?.(1); this.lamps.release(); this.thing('people')?.(null); for (const r of this.men) { r.e.unseen = false; r.e.shone = 0; if (!r.dead && r.e.alive) this.C.remove?.(r.e); } super.release(); this.men.length = 0; }
 }

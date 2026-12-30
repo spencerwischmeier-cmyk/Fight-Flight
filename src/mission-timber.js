@@ -31,10 +31,10 @@ export const TIMBER = {
     { goal: 'Now the back cut', plan: 'And the back cut', objective: { type: 'job' }, at: { ...A(300, 700), y: 340, toward: A(CHARTER.x, CHARTER.z) }, start: { toast: 'Watch which way it leans', say: 't77Back' }, rest: 0.1, mood: 'boss' },
     { goal: 'Outrun the wave!', plan: 'Then get out of there', objective: { type: 'job' }, at: { ...A(1000, 300), y: 300, toward: A(1000, -4000) }, start: { toast: 'It\'s going!' }, rest: 2, mood: 'boss' },
   ],
-  plan: () => ({ centre: [-500, 1600], span: 8600, aims: ['1.0', '1.1', '1.0', '2.0'], lines: [
+  plan: () => ({ centre: [-600, 900], span: 11600, aims: ['1.0', '1.1', '1.0', '2.0'], lines: [
     [{ t: 0, ...me([p2(A(700, 4700)), [-60, 500]], 500), look: { at: [0, 0], d: 0.75, yaw: -26, pitch: 28 } }],
     [{ t: 0, side: 'goal', ring: { at: [0, 0], r: 260, name: 'One Charter Place' }, look: { at: [0, 200], d: 0.55, yaw: 20, pitch: 34 } }, { t: 0.4, side: 'goal', ring: { at: [0, 520], r: 330, name: 'That way' } }],
-    [{ t: 0.05, ...me([p2(A(1000, -500)), p2(A(1000, -2400)), p2(A(1400, -4400))], 200), look: { at: p2(A(1100, -2400)), d: 0.9, yaw: -18, pitch: 34 } }],
+    [{ t: 0, side: 'goal', ring: { at: p2(A(1400, -4400)), r: 380, name: 'Up the river' }, look: { at: p2(A(1100, -2400)), d: 0.9, yaw: -18, pitch: 34 } }, { t: 0.2, ...me([p2(A(1000, -500)), p2(A(1400, -4200))], 200) }],
   ] }),
 };
 
@@ -102,7 +102,7 @@ export class Timber extends Halcyon {
   _goes() {
     const C = this.C, P = C.player, fl = C.flight, l = Math.hypot(this.L.x, this.L.z) || 1; const dx = clamp(this.L.x / l, -0.3, 0.3); this.L.x = dx; this.L.z = Math.sqrt(1 - dx * dx); this.fall = { t: 0, a: 0.05, w: 0.055, hit: 0 }; this.C.landBetween && 0;
     for (const e of C.enemies) if (e.alive && !e.site && !e.ship && !this.leaving.has(e)) this.home(e, 1, 1);
-    if (fl && !P.dead) { const p = this.here(...Object.values(A(1600, 1240)), 0, _v), h = 0.16; fl.pos.set(p.x, 150, p.z); fl.heading = h; fl.pitch = 0.02; fl.bank = 0; fl.speed = Math.max(205, (fl.stallSpeed ?? 90) * 1.7); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); }
+    if (fl && !P.dead) { const p = this.here(...Object.values(A(1700, 1240)), 0, _v), h = 0.21; fl.pos.set(p.x, 84, p.z); fl.heading = h; fl.pitch = 0.02; fl.bank = 0; fl.speed = Math.max(205, (fl.stallSpeed ?? 90) * 1.7); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); }
     this.tell.boom?.(this.here(0, 0, 300, _v), 1, 'towerFalls'); this.once('t77Down', 9, 0.6, 6);
     const M = this.tell.boss?.(); if (M?.glimpse) { this.eyeV = new THREE.Vector3(); this.eyeA = new THREE.Vector3(); this._eye(0); if (M.glimpse({ s: 10.2, eye: this.eyeV, at: this.eyeA, fov: 62 })) this.film = M.film; }
   }
