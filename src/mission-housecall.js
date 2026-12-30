@@ -97,8 +97,8 @@ export class HouseCall extends Holm {
     f.complete = !!this.gone && !P.dead && this.t - this.when > 16.5 && d > 1500;
   }
   // The cough is behind him: for five seconds he sees it all the same, from before his own nose, himself in front of it. (Any press ends it; src/boss.js, `glimpse`)
-  _look() { const B = this.tell.boss?.(); if (!B?.glimpse) return; this.eyeV = new THREE.Vector3(); this.eyeA = new THREE.Vector3(); this._eye(0); if (B.glimpse({ s: 5.6, eye: this.eyeV, at: this.eyeA, fov: 46 })) this.film = B.film; }
-  _eye(t) { const p = this.C.player.pos, m = this.world(M.x, M.z, 2100, _w), dx = p.x - m.x, dz = p.z - m.z, l = Math.hypot(dx, dz) || 1, far = 34 + 4 * t; this.eyeV.set(p.x + dx / l * far - dz / l * 9, p.y + 5 - t, p.z + dz / l * far + dx / l * 9); this.eyeA.set(m.x, m.y + 350 + 150 * Math.min(7, t), m.z); this.film?.eye.copy(this.eyeV); }
+  _look() { const B = this.tell.boss?.(); if (!B?.glimpse) return; this.eyeV = new THREE.Vector3(); this.eyeA = new THREE.Vector3(); this._eye(0); if (B.glimpse({ s: 5.6, eye: this.eyeV, at: this.eyeA, fov: 54 })) this.film = B.film; }
+  _eye(t) { const p = this.C.player.pos, m = this.world(M.x, M.z, 2100, _w), dx = p.x - m.x, dz = p.z - m.z, l = Math.hypot(dx, dz) || 1, far = 34 + 4 * t; this.eyeV.set(p.x + dx / l * far - dz / l * 9, p.y + 5 - t, p.z + dz / l * far + dx / l * 9); this.eyeA.set(m.x, m.y + 60 + 125 * Math.min(7, t), m.z); this.film?.eye.copy(this.eyeV); }
   // The Kettle: puffs, all the while; white and quick, a dome that climbs out of its mouth
   _steam(dt) {
     const h = this.H[2], u = this.t % (PUFF.on + PUFF.off); this.kettle = u < PUFF.on ? smooth(0, 0.5, u) * smooth(PUFF.on, PUFF.on - 0.7, u) : 0; const V = this.thing('volcano');
