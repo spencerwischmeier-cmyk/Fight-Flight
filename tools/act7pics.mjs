@@ -1,5 +1,5 @@
 // The photographs behind the pages of act seven (after tools/firepics.mjs), taken in the missions themselves: steps for tools/act7real.chrome.mjs.
-//   SHOTS=./act7pics.mjs ONLY=all TAG=pp Q=best DPR=1 node tools/act7real.chrome.mjs 1600 800          -> shots/pp-<id>.jpg
+//   SHOTS=./act7pics.mjs ONLY=all TAG=pp Q=best DPR=2 JPG=95 node tools/act7real.chrome.mjs 1600 800          -> shots/pp-<id>.jpg (two points a point: far windows are soft and fat with one)
 //   node tools/act7pics.mjs save [ids,...]         writes art/pic2-<id>-2.webp (1600 x 800) and art/pic-<id>-2.webp (1040 x 520) out of them (both stand in ART, src/shell.js; TAG=pp; NEW=-3: a picture taken anew has another name)
 import { SKIES, flying } from './act7shots.mjs';
 export { SKIES };
@@ -16,8 +16,8 @@ const four = (id, step, ...set) => ['', 'b', 'c', 'd', 'e', 'f'].flatMap((n, i) 
 const L = {
   'rush-hour': [...to('rush-hour', 1), { pass: 1.5 }, { pilot: false }, put([-1530, 150, -1560], [-1490, 168, -3000], -16), eye(26, -10, 4, [-1465, 262, -3000], 56), ...snap('rush-hour', 12)],
   'window-cleaners': [...to('window-cleaners'), { pilot: false }, { pass: 7 }, { js: 'const c = J.climbers[0], p = c.r.e.pos, w = c.w, F = G.flight; F.pos.set(p.x + w.nx * 30 - w.nz * 12, p.y - 64, p.z + w.nz * 30 + w.nx * 12); F.heading = Math.atan2(w.nx, w.nz); F.pitch = 1.25; F.bank = 0.1; F.speed = 45; F._sync?.();' }, { cam: '(() => { const c = J.climbers[0], p = c.r.e.pos, w = c.w, q = G.flight.pos; return [[q.x + w.nx * 25 + w.nz * 14, q.y - 20, q.z + w.nz * 25 - w.nx * 14], [p.x + w.nx * 8, p.y - 26, p.z + w.nz * 8], 62]; })()' }, { rest: 900 }, { js: 'const c = J.climbers[0], p = c.r.e.pos, w = c.w, F = G.flight; F.pos.set(p.x + w.nx * 30 - w.nz * 12, p.y - 52, p.z + w.nz * 30 + w.nx * 12); F.heading = Math.atan2(w.nx, w.nz); F.pitch = 1.25; F.bank = 0.1; F.speed = 60; F._sync?.();' }, { pic: 'window-cleaners', k: 2 }, { until: ['J.climbers?.[0]?.r.e.pos.y > 150', 80, 'it is high up'] }, { js: 'const c = J.climbers[0], p = c.r.e.pos, w = c.w, F = G.flight; F.pos.set(p.x + w.nx * 30 - w.nz * 12, p.y - 64, p.z + w.nz * 30 + w.nx * 12); F.heading = Math.atan2(w.nx, w.nz); F.pitch = 1.25; F.bank = 0.1; F.speed = 45; F._sync?.();' }, { cam: '(() => { const c = J.climbers[0], p = c.r.e.pos, w = c.w, q = G.flight.pos; return [[q.x + w.nx * 25 + w.nz * 14, q.y - 20, q.z + w.nz * 25 - w.nx * 14], [p.x + w.nx * 8, p.y - 26, p.z + w.nz * 8], 62]; })()' }, { rest: 900 }, { js: 'const c = J.climbers[0], p = c.r.e.pos, w = c.w, F = G.flight; F.pos.set(p.x + w.nx * 30 - w.nz * 12, p.y - 66, p.z + w.nz * 30 + w.nx * 12); F.heading = Math.atan2(w.nx, w.nz); F.pitch = 1.25; F.bank = 0.1; F.speed = 60; F._sync?.();' }, { pic: 'window-cleaners-b', k: 2 }],
-  'founders-night': [...to('founders-night', 2), alone, { pilot: true }, { pass: 14 }, { pilot: false }, ...four('founders-night', 1.2, put([-1150, 300, 2950], [-700, 330, 1300], -20), eye(24, -10, 2, [-560, 440, 1500], 64))],
-  'extension-cord': [...to('extension-cord', 1), { pilot: true }, { until: ['J.state === "tow" && J.stateT > 5', 120, 'he tows'] }, ...four('extension-cord', 2.4, eye(-6, -31, 7, '[p.x - w[0] * 15, p.y - 6, p.z - w[1] * 15]', 60)).map((x, i) => (x.cam && i % 2 ? eye(-6, 31, 7, '[p.x - w[0] * 15, p.y - 6, p.z - w[1] * 15]', 60) : x))],
+  'founders-night': [...to('founders-night', 2), alone, { pilot: true }, { pass: 17 }, { pilot: false }, ...four('founders-night', 0.9, put([-1150, 300, 2950], [-700, 330, 1300], -20), eye(24, -10, 2, [-560, 440, 1500], 64))],
+  'extension-cord': [...to('extension-cord', 0), { pilot: true }, { until: ['J.state === "tow" && J.next >= 2', 120, 'he tows'] }, ...four('extension-cord', 2.2, eye(-5, -30, 3, '[p.x - w[0] * 13, p.y + 5, p.z - w[1] * 13]', 58))],
   'speed-limit': [...to('speed-limit'), { pilot: true }, { until: ['J.ps > 900 && J.js - J.ps > 45 && J.js - J.ps < 110', 70, 'she is close before him'] }, ...four('speed-limit', 0.35, eye(26, -13, 6, 'J.f.pos.toArray()', 57))],
   'dont-wake-it': [...to('dont-wake-it', 1), { pilot: true }, { until: ['J.i >= 3', 120, 'the third look'] }, { pilot: false }, ...four('dont-wake-it', 1.6, put([-1700, 2765, -2500], [-600, 2720, -2800], 16), eye(26, -11, 4, [-600, 2670, -2800], 60))],
   timber: [...to('timber', 3), alone, { pilot: false }, { pass: 5.2 }, ...four('timber', 0.7, put([1800, 150, -60], [2800, 200, -170], 24), view(25, -10, -2, [2230, 330, -760], 64))],
@@ -27,9 +27,9 @@ const L = {
 };
 export const chosen = only => (!only || only === 'all' ? Object.keys(L) : only.split(',')).flatMap(k => L[k] ?? []);
 // which of the frames of each is the picture (without a word: the first)
-const BEST = { 'window-cleaners': 'b', 'founders-night': 'c', 'extension-cord': 'f', 'speed-limit': 'e', candlepower: 'd', timber: 'e', 'the-crown': 'd' };
+const BEST = { 'window-cleaners': 'b', 'founders-night': 'c', 'extension-cord': 'd', 'speed-limit': 'e', candlepower: 'd', timber: 'd', 'the-crown': 'd' };
 if (globalThis.process?.argv?.[1]?.endsWith('act7pics.mjs') && process.argv[2] === 'save') {
   const { spawnSync } = await import('node:child_process'), fs = await import('node:fs');
   for (const id of (process.argv[3] ?? Object.keys(L).join()).split(',')) { const f = `shots/${process.env.TAG ?? 'pp'}-${id}${BEST[id] ? '-' + BEST[id] : ''}.jpg`, name = `${id}${process.env.NEW ?? '-2'}`; if (!fs.existsSync(f)) { console.log('no', f); continue; }
-    spawnSync('convert', [f, '-quality', '76', '-define', 'webp:method=6', `art/pic2-${name}.webp`]); spawnSync('convert', [f, '-resize', '1040x520', '-quality', '74', '-define', 'webp:method=6', `art/pic-${name}.webp`]); console.log(name); }
+    spawnSync('convert', [f, '-resize', '1600x800', '-quality', '76', '-define', 'webp:method=6', `art/pic2-${name}.webp`]); spawnSync('convert', [f, '-resize', '1040x520', '-quality', '74', '-define', 'webp:method=6', `art/pic-${name}.webp`]); console.log(name); }
 }

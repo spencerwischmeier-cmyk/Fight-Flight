@@ -21,7 +21,7 @@ export function walls() {
   take(3, 2500, -2700, 1300, 230); take(4, 4000, -3900, 1500, 260); take(5, -700, -1300, 1700, 330); return picked = out;
 }
 const WAVES = [[0, 3], [3, 7], [7, 12]], RING = 592;          // (which walls are whose; how high on the Spire its needle would go in)
-const CLIMBER = { id: 'climber', name: 'Climber', many: 'climbers', tag: 'CLIMBER', site: true, ship: true, armour: 95, score: 0, size: 1.6, radius: 18, aim: 0, burn: 0, blast: 1.1, gunRange: 0, gunEvery: 0.16, gunHit: 2, gunSpeed: 760, gunSpread: 0.045, flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0, mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false, shy: () => 0, belly: 0.45, back: 1, armorSays: 'Armored back: shoot from underneath' };
+const CLIMBER = { id: 'climber', name: 'Climber', many: 'climbers', tag: 'CLIMBER', site: true, ship: true, armour: 95, score: 0, size: 1.6, radius: 18, aim: 0, burn: 0, blast: 0.4, gunRange: 0, gunEvery: 0.16, gunHit: 2, gunSpeed: 760, gunSpread: 0.045, flakRange: 0, flakEvery: 0, flakHit: 0, flakNear: 0, mslMin: 0, mslRange: 0, mslEvery: 0, spoof: 0, flareAt: 0, evade: false, shy: () => 0, belly: 0.45, back: 1, armorSays: 'Armored back: shoot from underneath' };
 const JOINT = { ...CLIMBER, id: 'joint', name: 'Joint', many: 'joints', tag: 'JOINT', armour: 150, radius: 15, belly: 0.75, armorSays: null, gunHit: 2 };
 const S0 = A(SPIRE.x, SPIRE.z);
 export const CLEANERS = {
