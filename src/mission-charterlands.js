@@ -40,6 +40,8 @@ export class Charterlands extends Sand {
   // metres from the country's middle, of a place in the world; and the other way
   map(p, out = {}) { out.x = p.x - this.goal.x + this.mid[0]; out.z = p.z - this.goal.z + this.mid[1]; out.x -= 65536 * Math.round(out.x / 65536); out.z -= 65536 * Math.round(out.z / 65536); return out; }
   world(x, z, y = 0, out) { return this.here(x - this.mid[0], z - this.mid[1], y, out); }
+  // below their barrels is where he ought to be: the word TERRAIN comes only when he's truly going into the ground, two and a half seconds before (main.js asks)
+  get lowOk() { const P = this.C.player, v = P.vel?.y ?? 0, up = P.pos.y - this.land(P.pos.x, P.pos.z); return up > 14 && (v > -6 || up / -v > 2.5); }
   // what stands and moves there and has a name of its own in game.scenery, or null while it is missing: this.thing('signet')
   thing(name) { return this.tell.scenery?.()?.[name] ?? null; }
   // Ground targets of the class's own: [{ kind: 'gun' | 'missile' | 'radar' | 'fuel', x, z (metres from the goal), y (metres over the sea, a roof's; none said: on the ground), k: numbers in place of the usual ones, as: a kind with no picture, h: heading }].
