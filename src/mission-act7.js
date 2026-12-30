@@ -36,8 +36,7 @@ const TIMBER = stub('timber', 'Timber', 77, { island: 'One Charter Place', sky: 
 const Timber = Stub;
 
 // ---- 68 Candlepower: LAMPS
-const CANDLEPOWER = stub('candlepower', 'Candlepower', 78, { island: 'The Rond', place: 'The dark city', sky: 'candlepower', hour: 'Night, no lights', kind: 'duel', blurb: 'No radar, no lock, no lights. Then somebody finds a flashlight.' });
-const Candlepower = Stub;
+import { CANDLEPOWER, Candlepower } from './mission-candlepower.js';
 
 // ---- 69 Wide Load: WORKS
 const WIDELOAD = stub('wide-load', 'Wide Load', 79, { island: 'Founders\' Landing', place: 'The Lull', sky: 'seafog', hour: 'Morning fog', kind: 'escort', blurb: 'A carrier, a river, and six bridges that weren\'t built for it.' });

@@ -85,9 +85,33 @@ Object.assign(LINES_SEVEN, {
 
 // ======================================================================== 78: Candlepower (LAMPS)
 Object.assign(LINES_SEVEN, {
-  a78Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a78Brief2: a('Look around, and come home.'),
-  a78Win: a('That\'s it for today. Come on home.'),
+  a78Brief1: a('Halcyon\'s dark, Ember One. All of it. Four million people, and not one lamp.', 'quiet'),
+  v78Brief2: v('One voice is still on the air: Dispatch, on a battery, up in the Spire. So that\'s where they\'re going.'),
+  a78Brief3: a('You\'ll have no radar, no lock, and no lights. Just the gun and your eyes.'),
+  a78Go: a('No radar. No lock. From here on you\'re on your own, Ember One.', 'low'),
+  t78Hello: t('Evening, hon. Dispatch. I\'ve got a battery, a thermos, and a really good view of nothing.'),
+  w78Dark: w('I can see stars. I\'ve never seen stars over a city.', 'hushed'),
+  t78Shot: t('That\'s my window. Somebody\'s shooting at my window.', 'indignant, a little scared'),
+  w78Roof: w('There\'s a light. Somebody\'s on a roof with a flashlight. They\'re pointing it at him!', 'disbelieving'),
+  t78Light: t('That\'s Mrs. Okafor\'s building. That\'s... okay, now it\'s the whole block.', 'surprised, warm'),
+  a78Lock: a('He\'s in the light, and I\'ve got a lock! Take him!', 'sharp'),
+  w78Got: w('They got him! I mean, you got him. I mean, we all got him!', 'laughing'),
+  t78More: t('More roofs, hon. Folks are going through their kitchen drawers.', 'amused'),
+  t78Hot: t('Cab drivers are out on Market Street with their high beams pointed up. I trained half of them.', 'proud'),
+  b78Cute: b('Flashlights. That\'s adorable. Really, I mean that.'),
+  t78Roofs: t('Hear that? That\'s people banging pots, all the way down to the water.'),
+  a78Weak: a('Dispatch is breaking up. Keep them off the Spire!', 'sharp'),
+  t78Low: t('I\'m losing the... hon, if I drop out, it\'s been a pleasure.', 'breaking up, brave'),
+  b78Offer: b('Friends, this is a one-time offer. Whoever turns their light off tonight has power back tomorrow. Hot showers. Coffee.', 'velvet, patient'),
+  w78Going: w('They\'re... they\'re going out.', 'small'),
+  t78Figured: t('Yeah. ... I don\'t blame them. It\'s cold out there.', 'very quiet, after a pause'),
+  t78Who: t('Wait. ... Who\'s that? Who\'s still up?', 'barely a whisper'),
+  t78All: t('Oh. ... Oh, you beautiful, stubborn people.', 'choked up'),
+  v78Blind: v('They can\'t see a thing, Ember One. There\'s a city shining in their eyes.', 'something like joy'),
+  b78Hm: b('Well. That\'s... not in the projections.', 'smile slipping'),
+  e78Blind: e('I\'m blind! I can\'t see anything! I\'m going home!', 'rattled'),
+  t78End: t('That\'s all of them. Now they\'re pointing at you, hon. Say hi.', 'warm, laughing a little'),
+  a78Win: a('Ember One, I\'ve never seen anything like it. Come on home. Follow the lights.', 'moved, quiet'),
 });
 
 // ======================================================================== 79: Wide Load (WORKS)

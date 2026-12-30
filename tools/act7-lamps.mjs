@@ -9,5 +9,11 @@ export function pilots(T) {
     const g = J.last9; if (g && J.t - g.t < 5) { toward({ x: g.x + g.vx * (J.t - g.t), y: g.y, z: g.z + g.vz * (J.t - g.t) }); inp.boost = 0; hills(90); return; }
     const a = Math.atan2(P.z - mid.z, P.x - mid.x) + 0.7; toward({ x: mid.x + Math.cos(a) * 1700, y: 480, z: mid.z + Math.sin(a) * 1300 + (n === 2 ? 1200 : 0) }); hills(90);
   };
+  // round the Spire; at whoever he can see, best of all one with light on him; when there's nobody, toward whoever is shooting at her (tracers are to be seen)
+  by.candlepower = how => {
+    const J = M().job, n = M().run.phase, men = (J.men ?? []).filter(r => !r.dead && !r.home && r.e.alive), S = J.world(-1500, -3000); void how; if (n < 0) { go(S, 820); hills(); return; }
+    const seen = men.filter(r => !r.e.unseen).sort((a, b) => (a.e.dist - 1500 * (a.e.shone ?? 0)) - (b.e.dist - 1500 * (b.e.shone ?? 0)))[0], shot = men.find(r => r.shot && r.state === 'in' && r.e.pos.distanceTo(S) < 1700); const e = seen?.e ?? shot?.e;
+    if (e) { dog(e); hills(110); return; } const a = Math.atan2(P.z - S.z, P.x - S.x) + 0.8; toward({ x: S.x + Math.cos(a) * 1000, y: 820, z: S.z + Math.sin(a) * 1000 }); hills(110);
+  };
   return by;
 }
