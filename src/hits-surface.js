@@ -38,7 +38,7 @@ export function steelHit(C, e, at, how) {
   if (e.ship && !e.site) { struckAt(e, at === e.pos ? C.player.pos : at); noteShip(C, e); }          // (the hole stays: src/foe-worn.js)
   _a.copy(at); if (!e.site) { _a.lerp(e.pos, 0.55); _a.y = clamp(_a.y, 5, 16 * SHIP_SCALE); } else _a.lerp(e.pos, 0.6);          // (its fuse goes off a little short of the plating)
   _b.subVectors(C.player.pos, e.pos).normalize().multiplyScalar(26); _b.y += 24;          // (back the way it came from, and up)
-  C._spawn('boil', _a, _b.x * 0.4, _b.y * 0.7, _b.z * 0.4, 1.3, 4 * k, 17 * k);
+  if (C.cold?.near(_a)) C._spawn('flash', _a, 0, 0, 0, 0.09, 3 * k, 10 * k); else C._spawn('boil', _a, _b.x * 0.4, _b.y * 0.7, _b.z * 0.4, 1.3, 4 * k, 17 * k);          // (cold: on a tower's wall, src/cold-burst.js)
   if (far) return;
   sparks(C, _a, _b, how === 'rocket' ? 6 : 11, 62 * k, 2.2);
   for (let i = 0, n = how === 'rocket' ? 1 : 3; i < n; i++) plate(C, _a, _b.x + rnd(24), 26 + Math.random() * 34, _b.z + rnd(24), 1.6 * k, i === 0);
