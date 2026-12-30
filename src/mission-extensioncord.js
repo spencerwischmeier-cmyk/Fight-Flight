@@ -61,7 +61,7 @@ export class Rope {
   }
 }
 
-const _v = new THREE.Vector3(), _q = {};
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = {}, TAME = new Map();
 export class Cord extends Halcyon {
   constructor(...a) {
     super(...a); const w = this.was ?? {}; this.hush.reach = 2600; this.masts = []; this.run1 = -1; this.next = 0; this.state = 'reel'; this.pull = 0; this.snag = 0; this.lostN = w.lostN ?? 0; this.clean = w.clean ?? 0; this.cut = w.cut ?? 0; this.saws = []; this.sawn = w.sawn ?? 0; this.battery = w.battery ?? this.pick({ easy: 420, normal: 330, hard: 270 }); this.full = this.pick({ easy: 420, normal: 330, hard: 270 });
@@ -74,7 +74,7 @@ export class Cord extends Halcyon {
     if (n === 0 && !this.wing) { this.wing = this.C.spawnFriends?.(1, { bearing: 48, distance: 170, hold: 12, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } this.after3(6.5, () => this.once('w74Kidding', 7, 0, 6)); }
     // (what the runs before have laid hangs there, whether he laid it in this flight or before a checkpoint)
     for (let k = this.old.length; k < n; k++) { const R = RUNS[k], r = new Rope(this.rope.ground), f = R.from; r.a = [f[0], this._top(f[0], f[1], k ? TALL : 26), f[1]]; for (const m of R.masts) r.over([m[0], this._top(m[0], m[1]), m[1]]); r.live = 1; this.old.push({ hung: r.hung, live: 1 }); }
-    const R = RUNS[n]; this.run1 = n; this.masts = R.masts.map(([x, z], i) => ({ x, z, y: this._top(x, z), i, got: false, last: i === R.masts.length - 1 })); this.reel = { x: R.from[0], z: R.from[1], y: this._top(R.from[0], R.from[1], n ? TALL : 26) }; this.next = 0; this.state = 'reel'; this.rope.hung = []; this.rope.live = 0; this.rope.on = false; this.rope.fallT = null; this.pull = this.snag = 0; this.fell = false; this.wave = 0;
+    const R = RUNS[n]; this.run1 = n; this.stateT = this.mastT = 0; this.toldSaw = false; for (const s of this.saws) if (!s.done && s.e.alive) this.C.remove?.(s.e); this.saws.length = 0; this.sawing = null; this.sawsLeft = 0; this.masts = R.masts.map(([x, z], i) => ({ x, z, y: this._top(x, z), i, got: false, last: i === R.masts.length - 1 })); this.reel = { x: R.from[0], z: R.from[1], y: this._top(R.from[0], R.from[1], n ? TALL : 26) }; this.next = 0; this.state = 'reel'; this.rope.hung = []; this.rope.live = 0; this.rope.on = false; this.rope.fallT = null; this.pull = this.snag = 0; this.fell = false; this.wave = 0;
     if (n === 1) this.after3(7, () => this.once('b74Hello', 7, 0, 8)); if (n === 2) { this.after3(9, () => this.once('v74Beds', 6, 0, 7)); }
   }
   // his tail, metres of the map: the hook hangs some way under it
@@ -85,47 +85,55 @@ export class Cord extends Halcyon {
     S.on = true; S.battery = this.battery / this.full; S.tow = tow; if (P.dead) { if (tow) this._slip(false); return; }
     const near = q => Math.hypot(q.x - m.x, q.z - m.z);
     if (this.state === 'reel' || this.state === 'end') {
-      const q = this.state === 'reel' ? this.reel : { x: this.rope.end()[0], y: this.rope.end()[1], z: this.rope.end()[2] }, d = near(q), hi = P.pos.y - q.y, w = this.pick({ easy: 210, normal: 170, hard: 140 }), h = this.pick({ easy: 280, normal: 230, hard: 190 });
-      if (d < w && hi < h) { this.rope.hook([q.x, q.y, q.z], this._tail(m)); this.state = 'tow'; this.pull = 0; this.tell.boom?.(P.pos, 0.8, 'plugIn'); this.tell.toast(this.fell ? 'Got it again' : 'Hooked: no boost now', 'good'); this.once(['t74Hook', 't74Hook2', 't74Hook3'][this.run1], 7, 0.3, 7); this.towT = 0; }
+      const q = this.state === 'reel' ? this.reel : { x: this.rope.end()[0], y: this.rope.end()[1], z: this.rope.end()[2] }, d = near(q), hi = P.pos.y - q.y, more = clamp((this.stateT - 14) * 9, 0, 260), w = this.pick({ easy: 210, normal: 170, hard: 140 }) + more, h = this.pick({ easy: 280, normal: 230, hard: 190 }) + more * 0.5;      // (whoever circles round it without getting it finds it easier by and by)
+      if (d < w && hi < h) { this.rope.hook([q.x, q.y, q.z], this._tail(m)); this.state = 'tow'; this.stateT = 0; this.mastT = 0; this.pull = 0; this.tell.boom?.(P.pos, 0.8, 'plugIn'); this.tell.toast(this.fell ? 'Got it again' : 'Hooked: no boost now', 'good'); this.once(['t74Hook', 't74Hook2', 't74Hook3'][this.run1], 7, 0.3, 7); this.towT = 0; }
       else if (d < w * 1.6 && hi >= h) { this.once('t74Low', 6, 0, 4); if ((this.sayT ?? -9) < this.t - 6) { this.sayT = this.t; this.tell.toast('Lower: it\'s right under you', 'warn'); } }
     } else if (tow) this._tow(dt, P, m, K);
     this.rope.step(dt, this.state === 'tow' ? this._tail(m) : null); this._saws(dt, m);
+    this.stateT = (this.stateT ?? 0) + dt; if (this.state === 'plug') { if (!this.sawsLeft) { this.state = 'in'; if (this.run1 === 2) this.done9 = true; } else { this.once('t74Switch', 8, 0.3, 7); if (!this.toldSaw) { this.toldSaw = true; this.tell.toast('Clear the saws off the cable', 'warn'); } } }
     // (plugged in: the glow runs along the cable, and the quarter wakes from there)
-    if (this.state === 'in') { this.rope.live = Math.min(1, this.rope.live + dt / 2.2); if (this.rope.live >= 1 && !this.wave) { this.wave = 1; const R = RUNS[this.run1], k = K.at(-1); for (const q of R.lights) this.lights.set(q, 1, R.sec, [k.x, k.z]); this.tell.boom?.(this.world(k.x, k.z, 60, _v), 1, 'lightsOn'); this.once(['t74Lights', 't74Lights2', 't74Lights3'][this.run1], 8, 0.8, 8); this.waveT = this.t; } if (this.wave) f.complete = this.t - this.waveT > (this.run1 === 2 ? 11 : 3.2); }
+    if (this.state === 'in') { this.rope.live = Math.min(1, this.rope.live + dt / 2.2); if (this.rope.live >= 1 && !this.wave) { this.wave = 1; const R = RUNS[this.run1], k = K.at(-1); for (const q of R.lights) this.lights.set(q, 1, R.sec, [k.x, k.z]); this.tell.boom?.(this.world(k.x, k.z, 60, _v), 1, 'lightsOn'); this.once(['t74Lights', 't74Lights2', 't74Lights3'][this.run1], 8, 0.8, 8); this.waveT = this.t; if (this.run1 < 2) { const more = this.pick({ easy: 45, normal: 35, hard: 12 }); this.battery = Math.min(this.full, this.battery + more); this.tell.toast(`${more} more seconds for Mercy`, 'good'); } } if (this.wave) f.complete = this.t - this.waveT > (this.run1 === 2 ? 11 : 3.2); }
     S.pull = this.pull; S.low = this.snag; S.warn = tow ? (this.pull > 0.55 ? 'TOO FAST' : this.snag > 0.4 ? 'TOO LOW' : '') : '';
   }
   _tow(dt, P, m, K) {
     this.towT += dt; const F = this.C.flight, v = P.speed, q = K[this.next], held = F?.boost ?? 0, turn = F ? Math.max(0, Math.abs(F.g ?? 1) - 6.2) * 0.10 : 0;
     // it drags: he's slowed to some 350 knots by himself, and only a boost gets him over it
-    const to = Math.max(178, (F?.stallSpeed ?? 90) * 1.4); if (F && held < 0.15 && F.speed > to) F.speed = Math.max(to, F.speed - 75 * dt); if (this.towT < 2) return;
+    const to = Math.max(168, (F?.stallSpeed ?? 90) * 1.4); if (F && held < 0.15 && F.speed > to) F.speed = Math.max(to, F.speed - 75 * dt); if (this.towT < 2) return;
     const ok = this.pick({ easy: 236, normal: 218, hard: 208 }), most = ok + 55, want = clamp((v - ok) / (most - ok), 0, 1.3) + turn; this.pull += (want - this.pull) * Math.min(1, dt * 1.6); if (this.pull > 0.5 && !this.toldFast) { this.toldFast = true; this.tell.toast('Easy: it\'s slipping', 'warn'); this.once('t74Fast', 7, 0, 5); } if (this.pull > 0.98) { this._slip(true); return; }
     // too low: it lies on the roofs, catches on chimneys, and that costs him speed until he climbs
     const over = P.pos.y - this.rope.ground(m.x, m.z), low = over < this.pick({ easy: 48, normal: 56, hard: 64 }); this.snag = clamp(this.snag + (low ? dt / 1.6 : -dt / 0.9), 0, 1); if (this.snag > 0.45 && !this.toldLow) { this.toldLow = true; this.tell.toast('Too low: it\'s catching on the roofs', 'warn'); this.once('t74Snag', 7, 0, 5); } if (this.snag >= 1) { if (F) F.speed = Math.max(to * 0.72, F.speed - 60 * dt); if ((this.jerkT = (this.jerkT ?? 0) - dt) <= 0) { this.jerkT = 1.1; this.tell.boom?.(P.pos, 0.5, 'wallScrape'); this.C.shake?.(0.25); } }
     // the next mast: near enough, and it runs over its fork
-    if (!q) return; const d = Math.hypot(q.x - m.x, q.z - m.z), wide = q.last ? this.pick({ easy: 230, normal: 190, hard: 160 }) : this.pick({ easy: 260, normal: 220, hard: 180 }), high = P.pos.y - q.y; if (d < wide && high > -70 && high < 260) {
-      q.got = true; this.rope.over([q.x, q.y, q.z]); this.next++; if (d < 80) this.clean++; this.tell.beep?.(660 + 110 * this.next, 0.08, 0.15);
-      if (q.last) { this.state = 'in'; this.rope.on = false; this.rope.fallT = null; this.rope.p.fill(0); this.pull = this.snag = 0; this.tell.boom?.(this.world(q.x, q.z, q.y, _v), 1, 'plugIn'); this.tell.toast('Plugged in!', 'good'); if (this.run1 === 2) this.done9 = true; } else { this.tell.toast(d < 80 ? 'Right over the fork' : 'It\'s on the mast', 'good'); if (this.run1 && this.next === 1) this._send(); }
+    if (!q) return; this.mastT += dt; const more = clamp((this.mastT - 20) * 9, 0, 240), d = Math.hypot(q.x - m.x, q.z - m.z), wide = more + (q.last ? this.pick({ easy: 230, normal: 190, hard: 160 })   : this.pick({ easy: 260, normal: 220, hard: 180 })), high = P.pos.y - q.y; if (d < wide && high > -70 && high < 260 + more) {
+      q.got = true; this.mastT = 0; this.rope.over([q.x, q.y, q.z]); this.next++; if (d < 80) this.clean++; this.tell.beep?.(660 + 110 * this.next, 0.08, 0.15);
+      if (q.last) { this.state = 'plug'; this.stateT = 0; this.rope.on = false; this.rope.fallT = null; this.rope.p.fill(0); this.pull = this.snag = 0; this.tell.boom?.(this.world(q.x, q.z, q.y, _v), 1, 'plugIn'); this.tell.toast('Plugged in!', 'good'); } else { this.tell.toast(d < 80 ? 'Right over the fork' : 'It\'s on the mast', 'good'); if (this.run1 && this.next === 1) this._send(); }
     }
     // (past it without it: the next one takes it as well, unless that is the socket)
-    else if (!q.last && K[this.next + 1]) { const w = K[this.next + 1]; if (Math.hypot(w.x - m.x, w.z - m.z) < wide * 0.9) this.next++; }
+    else if (!q.last && K[this.next + 1]) { const w = K[this.next + 1]; if (Math.hypot(w.x - m.x, w.z - m.z) < wide * 0.9 && !w.last) this.next++; }
   }
   // it slips off: the end lies at the last mast that has it, and there he takes it up again
-  _slip(told) { this.lostN++; this.state = 'end'; this.fell = true; this.rope.drop(); this.pull = 0; if (told) { this.tell.boom?.(this.C.player.pos, 0.9, 'cableSnaps'); this.tell.toast('It slipped off. Pick up the end', 'bad'); this.once('t74Slipped', 8, 0.2, 7); } }
+  _slip(told) { this.lostN++; this.state = 'end'; this.stateT = 0; this.fell = true; this.rope.drop(); this.pull = 0; if (told) { this.tell.boom?.(this.C.player.pos, 0.9, 'cableSnaps'); this.tell.toast('It slipped off. Pick up the end', 'bad'); this.once('t74Slipped', 8, 0.2, 7); } }
   // four small drones with saws: past him and at the cable. Whoever gets there needs ten seconds to be through; it's cut at the last mast then
   _send() {
-    const N = this.pick({ easy: 2, normal: 3, hard: 4 }), a = this.masts[Math.min(this.masts.length - 1, this.next + 1)], b = this.masts[Math.max(0, this.next - 1)], dx = a.x - b.x, dz = a.z - b.z, l = Math.hypot(dx, dz) || 1, p = O(a.x + dx / l * 1500, a.z + dz / l * 1500); const list = this.come(N, 'drone', p.x, p.z, 330, O(b.x, b.z), { hold: 60, gap: 130, tough: 0.5 }); for (const e of list) this.saws.push({ e, at: 0, u: Math.random(), done: false }); this.once('w74Saws', 8, 0.2, 6); this.tell.toast('Saws, straight ahead', 'warn');
+    let k0 = 0; const last = this.run1 === 2, N = this.pick(last ? { easy: 2, normal: 3, hard: 4 } : { easy: 1, normal: 2, hard: 3 }), a = this.masts[Math.min(this.masts.length - 1, this.next + 1)], b = this.masts[Math.max(0, this.next - 1)], dx = a.x - b.x, dz = a.z - b.z, l = Math.hypot(dx, dz) || 1, p = O(a.x + dx / l * 1500, a.z + dz / l * 1500); const list = this.come(N, 'drone', p.x, p.z, 330, O(b.x, b.z), { hold: 60, gap: 130, tough: 0.5 }); for (const e of list) { let k = TAME.get(e.k); if (!k) TAME.set(e.k, k = { ...e.k, gunRange: 0, mslRange: 0, fireCone: 0 }); e.k = k; e.calm = true; this.saws.push({ e, at: 0, k: k0++, u: Math.random(), done: false, sits: false }); } this.once('w74Saws', 8, 0.2, 6); this.tell.toast('Saws, straight ahead', 'warn');
   }
   _saws(dt, m) {
-    let work = null; void m; for (const s of this.saws) { const e = s.e; if (s.done) continue; if (!e.alive) { s.done = true; this.cut++; this.once('t74Sawn', 5, 0.3, 5); continue; }
-      if (this.state !== 'tow') { s.at = Math.max(0, s.at - dt); }
-      const a = this.rope.end(), P = this.rope.p, i = Math.min(LINKS - 2, 2 + Math.floor(s.u * (LINKS * 0.5))) * 3, tx = this.state === 'tow' ? P[i] : a[0], tz = this.state === 'tow' ? P[i + 2] : a[2], ty = this.state === 'tow' ? P[i + 1] : a[1], w = this.world(tx, tz, ty + 7, _v), d = e.pos.distanceTo(w), v = 118; e.hold = 9; if (d > 24) { const k = Math.min(1, dt * v / d); e.pos.addScaledVector(_v.sub(e.pos), k); e.vel?.copy?.(_v).normalize?.().multiplyScalar?.(v); } else e.pos.copy(w);
-      if (d < 40 && this.state === 'tow') { s.at += dt; if (s.at > 1) this.once('t74Sawing', 8, 0, 5); work = s; if (s.at > this.pick({ easy: 16, normal: 11, hard: 8 })) { s.done = true; this.home(e, 0.3, -1); this.sawn++; this.tell.toast('They cut it. Pick up the end', 'bad'); this._slip(false); this.tell.boom?.(e.pos, 0.9, 'cableSnaps'); } } }
-    this.sawing = work; const w9 = this.wing?.pos ? this.wing : null; if (work && work.at > 4 && w9 && this.level !== 'hard' && !this.wing9) { this.wing9 = true; this.once('w74Mine', 7, 0, 5); this.after3(2.6, () => { if (work.e.alive) this.C._kill?.(work.e, 'missile', this.wing); }); }
+    // (each has a piece of the cable of his own, flies there, sits down on it and saws so that sparks fly: they light him up, and whoever is lit can be locked on, dark or not)
+    void m; const H = this.rope.hung, busy = this.state !== 'reel' && this.state !== 'in', long = this.pick({ easy: 46, normal: 36, hard: 27 }); let work = null, wd = 1e9, left = 0;
+    for (const s of this.saws) { const e = s.e; if (s.done) continue; if (!e.alive) { s.done = true; this.cut++; this.once('t74Sawn', 5, 0.3, 5); continue; } if (s.home) continue; left++;
+      e.hold = 9; const h = busy ? H[Math.min(H.length - 1, s.k)] : null, i = Math.floor((0.35 + 0.3 * s.u) * SPAN) * 3; let x, y, z; if (h) { x = h[i]; y = h[i + 1] + 3; z = h[i + 2]; } else { const a = this.rope.end(), t = this.t * 0.5 + s.u * 6.283; x = a[0] + Math.cos(t) * 160; z = a[2] + Math.sin(t) * 160; y = a[1] + 70; }
+      const w = this.world(x, z, y, _v), d = e.pos.distanceTo(w), v = this.pick({ easy: 120, normal: 140, hard: 165 }); if (d > 3) { const k = Math.min(1, dt * v / d); _w.subVectors(w, e.pos); e.pos.addScaledVector(_w, k); e.vel?.copy?.(_w).normalize?.().multiplyScalar?.(d > 40 ? v : 12); }
+      s.sits = !!h && d < 14; e.shone = s.sits ? 1 : 0.4; const pd = e.pos.distanceTo(this.C.player.pos); if (h && pd < wd) { wd = pd; work = s; }
+      if (s.sits) { s.at += dt; if (s.at > 1.2) this.once('t74Sawing', 8, 0, 5); if (s.at > 1.2 && !this.said1) { this.said1 = true; this.tell.toast('It\'s sawing: turn around, shoot it off', 'bad'); } if (s.at > long) { s.home = true; s.sits = false; e.shone = 0; this.home(e, 0.3, -1); this.sawn++; this._sawn(Math.min(H.length - 1, s.k)); return; } } }
+    this.sawing = work; this.sawsLeft = left; const mate = this.wing?.pos && this.level !== 'hard'; if (work?.sits && work.at > long * 0.4 && mate && (this.mine9 ?? 0) < (this.level === 'easy' ? 3 : 1)) { this.mine9 = (this.mine9 ?? 0) + 1; this.once('w74Mine', 7, 0, 5); const e = work.e; this.after3(2.2, () => { if (e.alive) this.C._kill?.(e, 'missile', this.wing); }); }
+  }
+  // it's through: from there on it lies in the street, and the end is at the mast before
+  _sawn(j) {
+    const H = this.rope.hung, h = H[j]; if (!h) return; H.length = j; this.rope.a = [h[0], h[1], h[2]]; this.next = j; for (const k of this.masts) if (k.i >= j) k.got = false; this.lostN++; this.state = 'end'; this.stateT = 0; this.fell = true; this.rope.on = false; this.rope.fallT = 9; this.pull = 0; this.tell.boom?.(this.world(h[0], h[2], h[1], _v), 0.9, 'cableSnaps'); this.tell.toast('They cut it. Pick up the end', 'bad'); this.once('t74Slipped', 7, 0.4, 7);
   }
   points(put) {
-    const k = this.masts[this.next]; if (this.state === 'reel') { const r = this.world(this.reel.x, this.reel.z, 0, _v); put(r.x, this.reel.y + 60, r.z, 'Reel'); } else if (this.state === 'end') { const a = this.rope.end(), r = this.world(a[0], a[2], 0, _v); put(r.x, a[1] + 40, r.z, 'End'); }
-    else if (k) { const r = this.world(k.x, k.z, 0, _v); put(r.x, k.y + 55, r.z, k.last ? 'Socket' : 'Mast'); }
-    for (const s of this.saws) if (!s.done && s.e.alive && this.far(s.e.pos) < 2600) put(s.e.pos.x, s.e.pos.y, s.e.pos.z, 'Saw');
+    if (!this.reel) return; const k = this.masts[this.next]; if (this.state === 'reel') { const r = this.world(this.reel.x, this.reel.z, 0, _v); put(r.x, this.reel.y + 60, r.z, 'Reel'); } else if (this.state === 'end') { const a = this.rope.end(), r = this.world(a[0], a[2], 0, _v); put(r.x, a[1] + 40, r.z, 'End'); }
+    else if (k && this.state === 'tow') { const r = this.world(k.x, k.z, 0, _v); put(r.x, k.y + 55, r.z, k.last ? 'Socket' : 'Mast'); }
+    const w = this.sawing; if (w && (w.sits || this.state === 'plug')) put(w.e.pos.x, w.e.pos.y, w.e.pos.z, 'Saw');
   }
   rows() { const n = this.run1 + (this.state === 'in' ? 1 : 0); return [['Plugged in', `${Math.min(3, n)} of 3`, Math.min(3, n) * 900], ...(this.clean ? [['Right over the fork', String(this.clean), this.clean * 120]] : []), ...(this.cut ? [['Saws stopped', String(this.cut), this.cut * 150]] : []), ...(this.battery > 0 ? [['Battery left', `${Math.round(this.battery)} s`, Math.round(this.battery * 6)]] : []), ...(this.lostN === 0 && n >= 3 ? [['Never let go', 'Yes', 700]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), battery: Math.max(this.battery, this.pick({ easy: 200, normal: 150, hard: 115 })), lostN: this.lostN, clean: this.clean, cut: this.cut, sawn: this.sawn }; }

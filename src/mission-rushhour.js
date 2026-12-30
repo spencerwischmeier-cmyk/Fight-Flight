@@ -30,7 +30,7 @@ export const RUSHHOUR = {
   words: {}, calls: { win: 'a71Win' },
   phases: [
     { goal: 'Fly in under the bridge', plan: 'In under the Long One', objective: { type: 'job' }, start: { say: 'a71Bridge' }, rest: 0.1, mood: 'low' },
-    { goal: 'Hit the four roof guns', plan: 'Down the avenues, four roofs from below', objective: { type: 'job' }, at: { ...B(-1500, 1300, 220), toward: O(-1500, -3000) }, start: { toast: 'Get down in the streets', say: 'a71Guns' }, rest: 0.6, mood: 'low' },
+    { goal: 'Hit the four roof guns', plan: 'Down the avenues, four roofs from below', objective: { type: 'job' }, at: { ...B(-1500, 2200, 220), toward: O(-1500, -3000) }, start: { toast: 'Get down in the streets', say: 'a71Guns' }, rest: 0.6, mood: 'low' },
     { goal: 'Lead them over the bay', plan: 'Then take their jets out over the bay', objective: { type: 'job' }, at: { ...B(-1500, -900, 420), toward: O(-1500, 3000) }, start: { toast: 'Eight jets over the avenues', say: 'v71Eight' }, rest: 0.6, mood: 'fight' },
     { goal: 'Listen to that', plan: false, objective: { type: 'job' }, rest: 1.5, mood: 'low' },
   ],
@@ -57,10 +57,10 @@ export class RushHour extends Halcyon {
     this.guns = this.stand(list); for (const g of this.guns) this.sleep(g); this.hits = hit.length;
   }
   begin(n) {
-    if (n === 0 && !this.wing) { this.wing = this.C.spawnFriends?.(1, { bearing: 62, distance: 180, hold: 14, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } this.after3(8, () => this.once('w71Wow', 5, 0, 6)); }
+    if (n === 0 && !this.wing) { this.wing = this.C.spawnFriends?.(1, { bearing: 62, distance: 180, hold: 14, quiet: true })?.[0] ?? {}; if (this.wing.pos) { this.wing.name = 'Ember Two'; this.wing.tag = this.wing.tagHit = null; } this.after3(4.2, () => this.once('w71Wow', 5, 0, 3)); }
     if (n <= 1) this._roofs();
-    if (n === 1) { this.tell.beep?.(620, 0.12, 0.2); this.after3(5.5, () => this.once('t71Down', 8, 0, 9)); this.after3(27, () => this.once('t71Speed', 4, 0, 6)); }
-    if (n === 2) { for (const g of this.guns) if (!g.dead) this.sleep(g); this.after3(0.4, () => this._send()); this.after3(6, () => this.once('t71Water', 9, 0, 9)); this.after3(15, () => this.once('w71Follow', 5, 0, 6)); }
+    if (n === 1) { this.tell.beep?.(620, 0.12, 0.2); this.after3(3.6, () => this.once('t71Down', 9, 0, 9)); this.after3(31, () => this.once('t71Speed', 4, 0, 4)); }
+    if (n === 2) { for (const g of this.guns) if (!g.dead) this.sleep(g); this.after3(0.4, () => this._send()); this.after3(4.5, () => this.once('t71Water', 9, 0, 9)); this.after3(13, () => this.once('w71Follow', 4, 0, 3)); }
     if (n === 3) { this.tell.boom?.(this.world(-1500, -900, 60, _v), 1, 'cityHorns'); this.after3(2.2, () => this.once('t71Horns', 8, 0, 9)); this.after3(9.5, () => this.once('b71Bye', 7, 0, 8)); }
   }
   // four at a time, from the north down over the avenues, high enough to be seen against the sky
@@ -87,10 +87,10 @@ export class RushHour extends Halcyon {
     const f = this.facts, C = this.C, P = C.player, m = this.map(P.pos, _q), wet = shore(m.x, m.z) > 0; this.cab.on = false; this.where.on = false; if (P.dead) return;
     if (n === 0) {
       const d = m.z - 3850; f.far = Math.max(0, d); if (!this.under && Math.abs(d) < 60 && P.pos.y < 78 && m.x > -4900 && m.x < 1500) { this.under = true; this.tell.toast('Under the bridge', 'good'); }
-      if (m.z < 2300) this.once('b71Hello', 8, 0, 9); f.complete = m.z < 900 || this.pt > 60; return;
+      if (m.z < 4700 && this.pt > 8) this.once('b71Hello', 8, 0, 9); f.complete = m.z < 2300 || this.pt > 60; return;
     }
     if (n === 1) {
-      f.total = 4; const left = this.fallen(this.guns, g => { const k = 4 - this.guns.filter(q => !q.dead).length + 0; this.tell.toast('Roof cleared', 'good'); this.once(['', 't71Roof1', '', 't71Roof3'][k], 7, 0.6, 6); void g; }); f.done = 4 - left;
+      f.total = 4; const left = this.fallen(this.guns, g => { const k = 4 - this.guns.filter(q => !q.dead).length + 0; this.tell.toast('Roof cleared', 'good'); this.once(['', 't71Roof1', '', 't71Roof3'][k], 5, 0.6, 2.5); void g; }); f.done = 4 - left;
       for (const g of this.guns) if (!g.dead) this.sleep(g, P.pos.y < g.y + 22);
       const over = P.pos.y > 300 && m.z < -500 && m.z > -5600 && m.x > -3900 && m.x < 1300; this.highT = over ? this.highT + dt : Math.max(0, this.highT - dt); if (over && this.highT > 3) { this.once('t71High', 7, 0, 6); if (!this.toldHigh) { this.toldHigh = true; this.tell.toast('Too high: below the roofs they can\'t see you', 'warn'); } }
       if (m.z < -550 && P.pos.y < 200) this.low += dt; this._drive(dt, m); f.complete = left === 0 && this.pt > 4; if (f.complete) this.once('t71Roofs', 8, 0.4, 7); return;
@@ -104,8 +104,9 @@ export class RushHour extends Halcyon {
   }
   // where they come down
   kill(e, how) {
-    super.kill(e, how); const i = this.eight.indexOf(e); if (i < 0 || e.counted) return; e.counted = true; const m = this.map(e.pos, {}), wet = shore(m.x, m.z) > -30;
-    if (wet) { this.splash++; this.tell.toast('Splash', 'good'); if (this.splash === 1) this.once('t71Splash', 6, 0.5, 6); } else { this.fell++; this.tell.toast('That came down in the streets', 'bad'); this.once(this.fell === 1 ? 't71Land' : 't71Land2', 7, 0.3, 7); }
+    super.kill(e, how); const i = this.eight.indexOf(e); if (i < 0 || e.counted) return; e.counted = true; if (how === 'friend') return;      // (what Ember Two does is not on his bill)
+    const m = this.map(e.pos, {}), wet = shore(m.x, m.z) > -30;
+    if (wet) { this.splash++; this.tell.toast('Splash', 'good'); if (this.splash === 1) this.once('t71Splash', 6, 0.5, 4); } else { this.fell++; this.tell.toast('That came down in the streets', 'bad'); this.once(this.fell === 1 ? 't71Land' : 't71Land2', 7, 0.3, 5); }
   }
   points(put, n) {
     const P = this.C.player, W = this.m.words; if (n <= 0) { const p = this.world(-1650, 3780, 0, _v); W.Bridge = 'UNDER'; put(p.x, 48, p.z, 'Bridge'); return; }
