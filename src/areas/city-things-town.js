@@ -22,7 +22,7 @@ export function* hall(kit) {
 }
 
 export function* tower(kit) {
-  const O = TOWER, T = shapes(kit), y = O.room; T.put(O.x, O.z, 0, 0, 0); kit.scenery.tower = { x: O.x, y: y + 4, z: O.z };
+  const O = TOWER, T = shapes(kit), y = O.room; T.put(O.x, O.z, 0, 0, 0); kit.scenery.tower = { x: O.x, y: y + 4, z: O.z, lamp(k) { if (kit.cityNow) kit.cityNow.uHers.value = k; } }; kit.later(() => { if (kit.cityNow) kit.cityNow.uHers.value = 1; });
   T.lathe(0, 0, [[O.y - 3, 15], [O.y + 5, 14.5], [O.y + 5.3, 9], [O.y + 20, 6.4], [90, 4.9], [y - 16, 4.4], [y - 6, 6.5], [y, O.r]], 26, mul(CONCRETE, 1.1), 12.4, 1).lathe(0, 0, [[y, O.r], [y + 0.9, O.r + 0.8], [y + 1.4, O.r + 0.8]], 26, WHITE, STEEL + 0.1, 30).lathe(0, 0, [[y + 7.6, O.r + 2.4], [y + 8.6, O.r + 2.6], [y + 9.4, O.r + 1.6], [y + 11, 5], [O.high + 1, 4.6], [O.high + 1.2, 0.02]], 26, WHITE, STEEL + 0.1, 30);
   // her room: glass that leans out, all round; a desk's lamps behind it, a lamp of her own that never goes out
   for (let k = 0; k < 22; k++) { const a = k / 22 * TAU, b = (k + 1) / 22 * TAU, P = (q, r, h) => [Math.cos(q) * r, h, Math.sin(q) * r]; T.solid(0, y, 0).face([P(a, O.r + 0.6, y + 1.4), P(b, O.r + 0.6, y + 1.4), P(b, O.r + 2.2, y + 7.6), P(a, O.r + 2.2, y + 7.6)], [0.055, 0.070, 0.080], 0, [[0, 0], [3.4, 0], [3.4, 6.4], [0, 6.4]], 1, 14.4); T.bar(P(a, O.r + 0.65, y + 1.4), P(a, O.r + 2.3, y + 7.6), 0.13, WHITE); T.solid(0, y + 9, 0).face([P(a, O.r - 2, y + 7.3), P(b, O.r - 2, y + 7.3), P(b, O.r + 1.9, y + 7.35), P(a, O.r + 1.9, y + 7.35)], mul(WARM, 0.45), 0, [[0, 0], [3, 0], [3, 4], [0, 4]], 3, SHINES + 0.1); }
