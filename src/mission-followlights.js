@@ -9,8 +9,8 @@ const G = at('Greyling');
 // The country of this mission: metres across the walls (c, to the south-south-east) and along them, the way the wind goes (w), from where the boats lie before the mole. Every wall lies along the wind and has one gap
 const H0 = [-12042, 13107], W = [0.929, -0.370], C1 = [0.370, 0.929];
 export const cw = (c, w) => [H0[0] + C1[0] * c + W[0] * w, H0[1] + C1[1] * c + W[1] * w];
-export const GAPS = [[2100, 500], [4000, 3300], [6000, 3900], [8000, 7300], [9900, 7900]];          // the gap of each wall
-const OUT = [12600, 9100], WALL = { long: 4300, high: 900, wide: 520 }, LID = [640, 860];          // the lid: over it there's nothing but ash
+export const GAPS = [[1800, 350], [4400, 3300], [6400, 3900], [8300, 7300], [10100, 7900]];          // the gap of each wall
+const OUT = [12800, 9100], WALL = { long: 4300, high: 900, wide: 520 }, LID = [640, 860];          // the lid: over it there's nothing but ash
 const NAMES = ['Drover One', 'Drover Two', 'Drover Three'], BACK = [430, 760, 1090];
 const g2 = ([x, z]) => G(x, z), gap = (i, y) => { const [x, z] = cw(...GAPS[i]); return G(x, z, y); };
 
@@ -57,12 +57,12 @@ export const FOLLOWLIGHTS = {
     },
     {
       goal: 'Out into the light', plan: false, mood: 'home', sky: 'noon',
-      objective: { type: 'job' }, at: { ...G(...cw(10300, 8000), 260), toward: g2(cw(...OUT)) }, rest: 1.5,
+      objective: { type: 'job' }, at: { ...G(...cw(10500, 8000), 260), toward: g2(cw(...OUT)) }, rest: 1.5,
     },
   ],
-  plan: () => ({ centre: p2(g2(cw(5600, 4200))), span: 17500, aims: ['0.0', '0.1', '1.0', '1.1', '2.0'], lines: [
+  plan: () => ({ centre: p2(g2(cw(5800, 4200))), span: 17500, aims: ['0.0', '0.1', '1.0', '1.1', '2.0'], lines: [
     [{ t: 0, side: 'friend', ring: { at: p2(G(-12155, 12703)), r: 700, name: 'Greyling' }, look: { at: p2(G(-12155, 12703)), d: 1.0, yaw: -18, pitch: 30 } }, { t: 0.4, ...pal('transport', 3, 'Drover', p2(g2(cw(0, 0))), p2(gap(0)), 500) }],
-    [{ t: 0, ...me([p2(g2(cw(0, 0))), ...GAPS.map((q, i) => p2(gap(i))), p2(g2(cw(...OUT)))], 500), look: { at: p2(g2(cw(5000, 3600))), d: 1.7, yaw: 10, pitch: 40 } }, { t: 0.5, side: 'foe', ring: { at: p2(g2(cw(4900, 4300))), r: 900, name: 'Ash' } }],
+    [{ t: 0, ...me([p2(g2(cw(0, 0))), ...GAPS.map((q, i) => p2(gap(i))), p2(g2(cw(...OUT)))], 500), look: { at: p2(g2(cw(5200, 3600))), d: 1.7, yaw: 10, pitch: 40 } }, { t: 0.5, side: 'foe', ring: { at: p2(g2(cw(5300, 4300))), r: 900, name: 'Ash' } }],
     [{ t: 0.1, ...foe('fighter', 2, 'After the lights', p2(g2(cw(4400, 9000))), p2(gap(2)), 1500), look: { at: p2(gap(2)), d: 1.3, yaw: 30, pitch: 32 } }, { t: 0.6, side: 'goal', ring: { at: p2(g2(cw(12300, 10900))), r: 700, name: 'Out' } }],
   ] }),
 };
@@ -112,7 +112,7 @@ export class FollowLights extends Holm {
     // the ash: it eats their engines
     const a = this.ash(m, f.pos.y); b.ash = a > 0.35 ? b.ash + dt : Math.max(0, b.ash - 0.7 * dt); if (b.ash > 2.5 && !this.wait) { f.hp -= f.maxHp * this.pick({ easy: 0.014, normal: 0.020, hard: 0.026 }) * a * dt; if ((b.sm = (b.sm ?? 0) - dt) <= 0) { b.sm = 0.25; this.smoke(_w.copy(f.pos), 0.6, 2); } if (b.state !== 'stray') this.once('d64Ash', 7, 0, 7); }
     let v = 190, to = _a;
-    if (b.state === 'up') { const [x, z] = cw(3400, 60 * (b.i - 1)); this.world(x, z, 230 + 16 * b.i, to); v = clamp(b.t * 9 + 70, 70, 180); if (b.t > 14 && !this.seen) v = 150; }
+    if (b.state === 'up') { const [x, z] = cw(3000, 60 * (b.i - 1)); this.world(x, z, 230 + 16 * b.i, to); v = clamp(b.t * 9 + 70, 70, 180); if (b.t > 14 && !this.seen) v = 150; }
     else if (b.state === 'stray') { const o = this.lost, q = b.t * 0.10; this.world(o.x + Math.cos(q) * 520, o.z + Math.sin(q) * 420, 330 + 40 * Math.sin(b.t * 0.3), to); v = b.t < 16 ? 250 : 150; f.hp = Math.max(f.hp, f.maxHp * 0.25); }
     else if (this.held > 0 || this.blind) {
       if (b === this._ln?.[0] || !this._ln?.[0]) { if (this.wait) { const q = b.t * 0.16 + b.i, o = this.calm; this.world(o.x + Math.cos(q) * 720, o.z + Math.sin(q) * 420, 260 + 20 * b.i, to); v = 160; } else if (this.blind) { const q = (b.q = (b.q ?? Math.atan2(f.fwd.z, f.fwd.x)) + 0.16 * dt); to.set(f.pos.x + Math.cos(q) * 900, 250, f.pos.z + Math.sin(q) * 900); v = 150; } else { b.q = Math.atan2(this.head?.z ?? f.fwd.z, this.head?.x ?? f.fwd.x); to.set(f.pos.x + Math.cos(b.q) * 1200, 250, f.pos.z + Math.sin(b.q) * 1200); v = 172; } }
@@ -157,15 +157,15 @@ export class FollowLights extends Holm {
   begin(n, run) {
     void run; if (!this.lines) { this._walls(); this._lanterns(true); } const from = this.was?.at ?? 0; if (!this.boats.length) this._call(Math.max(n, from)); if (n < from) return;          // (taken up again, the run stands two seconds in the part before)
     if (n === 0) { this.after3(2.2, () => this._go(0)); this.after3(4.4, () => this._go(1)); this.after3(6.8, () => this._go(2)); this.after3(5, () => this.once('d64Up', 6, 0, 8)); }
-    if (n === 1) { this.after3(3, () => this.once('d64Kid', 5, 0, 9)); this.after3(9, () => this._strike(3400, 3350)); }
+    if (n === 1) { this.after3(3, () => this.once('d64Kid', 5, 0, 9)); this.after3(9, () => this._strike(3750, 2500)); }
     if (n === 2) { this.after3(1, () => this._foes(this.pick({ easy: 1, normal: 2, hard: 2 }), 5200, 9400)); this.after3(this.pick({ easy: 26, normal: 20, hard: 15 }), () => this._foes(this.pick({ easy: 1, normal: 1, hard: 2 }), 7200, -200)); this.sent = 0; }
-    if (n === 3) this._stray(); if (n === 5) this._light(); if (n === 4) { this.S.prepareSky?.('noon'); this.after3(4, () => this.once('t64Quiet', 5, 0, 9)); this.after3(6, () => this._strike(8900, 7500)); }
+    if (n === 3) this._stray(); if (n === 5) this._light(); if (n === 4) { this.S.prepareSky?.('noon'); this.after3(4, () => this.once('t64Quiet', 5, 0, 9)); this.after3(6, () => this._strike(9150, 7650)); }
   }
   _go(i) { const b = this.boats[i]; if (b?.state === 'moored') { b.state = 'run'; b.t = 0; b.v = 0; } }
   _foes(n, c, w) { this.sent = (this.sent ?? 0) + 1; const [x, z] = cw(c, w), l = this._line(), prey = l[l.length - 1]?.f ?? null, p = l[0] ? this.map(l[0].f.pos, {}) : { x, z }, a = G(x, z), b = G(p.x, p.z), list = this.come(n, 'fighter', a.x, a.z, 420, b, { hold: 6, prey }); for (const e of list) { e.low = 90; this.foes.push(e); } this.tell.toast(n > 1 ? 'Two of them, for the lights' : 'Another one, for the lights', 'bad'); this.once('v64Lights', 7, 0.3, 9); }
   // the third one is hit by lightning: no lamps, no compass; she goes off down the wind, into the thick of it, and fires a flare when she can
   _stray() {
-    const b = this.boats[2]?.state !== 'down' && !this.gone[2] ? this.boats[2] : this._line().at(-1); if (!b || this._line().length < 2) { this.found = true; return; } const m = this.map(b.f.pos, {}); this._bolt([m.x + 60, m.z], 1); const [x, z] = cw(7760, 4700); this.lost = { x, z }; b.state = 'stray'; b.t = 0; b.lamp = 0; b.f.hp = Math.max(b.f.hp, b.f.maxHp * 0.7); this.strayB = b; this.flareT = 2.5; this.flare = null; this.left = this.pick({ easy: 95, normal: 78, hard: 64 }); this.once('d64Third', 8, 0.5, 8); this.after3(7, () => this.once('a64Flare', 7, 0, 9));
+    const b = this.boats[2]?.state !== 'down' && !this.gone[2] ? this.boats[2] : this._line().at(-1); if (!b || this._line().length < 2) { this.found = true; return; } const m = this.map(b.f.pos, {}); this._bolt([m.x + 60, m.z], 1); const [x, z] = cw(8040, 4700); this.lost = { x, z }; b.state = 'stray'; b.t = 0; b.lamp = 0; b.f.hp = Math.max(b.f.hp, b.f.maxHp * 0.7); this.strayB = b; this.flareT = 2.5; this.flare = null; this.left = this.pick({ easy: 95, normal: 78, hard: 64 }); this.once('d64Third', 8, 0.5, 8); this.after3(7, () => this.once('a64Flare', 7, 0, 9));
     // the others wait: round and round where they are
     { const l = this._line()[0]; let c = 7000, w = 4600; if (l) { const q = this.map(l.f.pos, {}), dx = q.x - H0[0], dz = q.z - H0[1], c1 = dx * C1[0] + dz * C1[1], g = GAPS.reduce((a, b) => (Math.abs(b[0] - c1) < Math.abs(a[0] - c1) ? b : a)); c = c1 > g[0] ? g[0] + 1000 : g[0] - 1000; w = dx * W[0] + dz * W[1]; } const [x, z] = cw(c, w); this.calm = { x, z }; }          // (between two walls, where the air is clear)
     this.wait = true; this.blind = true; this.held = 0; this.blindT = -200;
