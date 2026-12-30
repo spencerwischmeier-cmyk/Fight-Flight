@@ -146,7 +146,7 @@ function* villages() {
 // (in steps: a second of a phone's time otherwise)
 function* fill() { count = 0; yield* prepare(); yield* capital(); yield* rows(); yield* villages(); }
 export function* housesIn(ground) {
-  land = ground; P = new Float32Array(200000 * N); tag = new Uint32Array(200000); n = 0; hits = null; yield* fill(); const P0 = P, tag0 = tag, m = n; P = tag = null; yield;
+  land = ground; P = new Float32Array(228000 * N); tag = new Uint32Array(228000); n = 0; hits = null; yield* fill(); const P0 = P, tag0 = tag, m = n; P = tag = null; yield;
   // (into order, place by place and shape by shape: counted, not sorted, so that it can stop for breath)
   const keys = new Set(); for (let i = 0; i < m; i++) { keys.add(tag0[i] >>> 7); if (i % 30000 === 29999) yield; } yield; const list9 = [...keys].sort((p, q) => p - q), id9 = new Map(list9.map((k, i) => [k, i])), many9 = new Uint32Array(list9.length * 128 + 1); yield; const own9 = new Uint32Array(m); yield;
   for (let i = 0; i < m; i++) { const v = id9.get(tag0[i] >>> 7) * 128 + (tag0[i] & 127); own9[i] = v; many9[v + 1]++; if (i % 20000 === 19999) yield; } yield; for (let i = 1; i < many9.length; i++) { many9[i] += many9[i - 1]; if (i % 90000 === 89999) yield; } yield; const order = new Uint32Array(m); for (let i = 0; i < m; i++) { order[many9[own9[i]]++] = i; if (i % 30000 === 29999) yield; } yield;
