@@ -6,7 +6,7 @@ import { EXTRAS } from '../src/mission-needle.js';
 import { DUELS } from '../src/mission-rivals.js';
 import { dailyFor, dayKey } from '../src/mission-daily.js';
 import { LINES } from '../src/mission-lines.js';
-for (const a of acts.ACTS) if (a.missions.some(m => !m.phases)) await acts.whole(a.act);          // (an act whose missions are only cards when the game starts)
+for (const a of acts.ACTS) if (a.cards?.length) await acts.rough(a.act); else if (a.missions.some(m => !m.phases)) await acts.whole(a.act);          // (an act whose missions are only cards when the game starts; one in the making is tried as well)
 let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); };
 const KINDS = ['fighter', 'ace', 'drone', 'heavy', 'bomber', 'gunship', 'jammer', 'heli'], days = Array.from({ length: 60 }, (_, i) => { const d = new Date(2026, 11, 20 + i), key = dayKey(d); return { ...dailyFor(key, KINDS), id: `daily ${key}` }; });
 const all = [...acts.story(), ...EXTRAS], drawn = [...DUELS, ...days];

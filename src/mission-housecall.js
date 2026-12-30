@@ -41,7 +41,7 @@ export const HOUSECALL = {
     fly('Down into Old Smoke', 'Drop the last one into Old Smoke', M, { ...O5(-3000, -2600), y: 2500, toward: O5(M.x, M.z) }, 't62Old', { mood: 'low' }),
     { goal: 'Get out of there!', plan: 'Get out from under it', objective: { type: 'job' }, at: { ...O5(-3800, -5200), y: 2700, toward: O5(-3800, 3000) }, start: { toast: 'She\'s going to cough: get out' }, rest: 2, mood: 'boss' },
   ],
-  plan: () => ({ centre: [-2200, 3200], span: 17000, aims: ['1.0', '1.1', '1.2', '1.3', 'Clinker', '2.0', '2.0'], lines: [
+  plan: () => ({ centre: [-3300, 3400], span: 21500, aims: ['1.0', '1.1', '1.2', '1.3', 'Clinker', '2.0', '2.0'], lines: [
     [{ t: 0, ...me([p2(O5(-12300, -10200)), p2(W(T))], 1500), look: { at: p2(W(T)), d: 1.2, yaw: -30, pitch: 26 } }],
     [{ t: 0, side: 'goal', ring: { at: p2(W(T)), r: 420, name: 'Old crater' }, look: { at: p2(O5(-6000, -2800)), d: 1.3, yaw: 10, pitch: 36 } }, { t: 0.18, side: 'goal', ring: { at: p2(W(S)), r: 420, name: 'Slot' } }, { t: 0.36, side: 'goal', ring: { at: p2(W(K)), r: 420, name: 'Kettle' } }, { t: 0.54, side: 'goal', ring: { at: p2(W(A)), r: 420, name: 'Arch' } }],
     [{ t: 0.05, side: 'goal', ring: { at: p2(W(M)), r: 900, name: 'Old Smoke' }, look: { at: p2(W(M)), d: 0.95, yaw: -28, pitch: 24 } }, { t: 0.5, side: 'foe', units: { shape: 'fighter', n: 3, name: 'Clinker', at: p2(O5(-1200, -7800)), to: p2(O5(-2600, -4600)), h: 2300 }, path: [p2(O5(-1200, -7800)), p2(O5(-2600, -4600))], h: 2300 }],
