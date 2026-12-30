@@ -11,7 +11,7 @@ export const NAME = 'The Countinghouse', HALF = 750, TOP = 240, ROOF = 575, LIFT
 // how far out the wall stands at a height
 export const wallAt = y => HALF - (HALF - ROOF) * clamp(y / TOP);
 // what a corner is made of
-export const STONE = 0, WALL = 1, SLATE = 2, PAVE = 3, BRASS = 4, IRON = 5, DIGIT = 6, BEAD = 7, LAMP = 8, TREE = 9, ARCADE = 10, LEDGER = 11, SPINE = 12, HOT = 13, PANE = 14, LANTERN = 15;
+export const STONE = 0, WALL = 1, SLATE = 2, PAVE = 3, BRASS = 4, IRON = 5, DIGIT = 6, BEAD = 7, LAMP = 8, TREE = 9, ARCADE = 10, LEDGER = 11, SPINE = 12, HOT = 13, PANE = 14, LANTERN = 15, WAYIN = 16;
 export const TOWERS = [[-496, -496], [496, -496], [-496, 496], [496, 496]], PIVOT = 312;          // (its gun towers on the roof; how high the barrels are hinged)
 export const HIPS = [[-345, -300], [345, -300], [-345, 60], [345, 60], [-345, 420], [345, 420]], GAUGE = 430, HIP = 46, BONE = 365, ANKLE = 84;          // (where its legs hang, how high; its feet stand further apart than its hips: so far to each side; how long thigh and shin are; how high the ankle is over the ground)
 export const LEAF = { x: 330, z: -HALF + 4, wide: 328, y0: 4, y1: 230 }, DOOR = { x: 318, y: 226 };          // (the two leaves of its front: their hinges)
@@ -119,6 +119,7 @@ function* roof(G, simple) {
     G.kind = lid; const y = rows.at(-1)[1], o = rows.at(-1)[3]; face(G, [[-X - o, y, -Z - o], [X + o, y, -Z - o], [X + o, y, Z + o], [-X - o, y, Z + o]], [[-X, -Z], [X, -Z], [X, Z], [-X, Z]], [0, 1, 0]); };
   ring(P.tx, P.tz, simple ? [[TOP, T2, 14, 4, WALL]] : [[TOP, TOP + 34, 6, 2, WALL], [TOP + 34, TOP + 38, 7, 7, STONE], [TOP + 38, T2 + 4, 3, 3, STONE]], PAVE);
   ring(P.x, P.deep, simple ? [[T2, T3, 0, 0, WALL]] : [[T2, T2 + 8, 5, 5, STONE], [T2 + 8, T2 + 28, 0, 0, ARCADE], [T2 + 28, T2 + 32, 4, 4, STONE], [T2 + 32, T3 - 8, 0, 0, WALL], [T3 - 8, T3, 5, 5, STONE]], SLATE); G.at(); yield;
+  if (!simple) { G.at(0, 0, P.z).as(PANE, B.body); G.lathe([[96, T3 + 0.6, PANE], [0.1, T3 + 0.7, PANE]], 20, { keep: true }); G.at(); }          // (light from the hall under them: seen when they lean apart)
   // (the spires in five sheaves, which lean apart at the end: a middle one and four round it)
   let i = 0; for (const [x, z, w, h, t, g] of SPIRES) { if (simple && w < 54) continue; G.at().as(WALL, B.palace + g); tower(G, x, P.z + z, T3 - 10, w, h - P.high, simple ? 2 : t, simple); if (++i % 5 === 4) yield; } G.at();
 }
@@ -211,7 +212,7 @@ export const halfAt = z => lerp(300, HALL.half, smooth(HALL.z0, -640, z));
 export const beadAt = (g, t) => { const u = ((t / 3.2 - g * 0.5) % 2 + 2) % 2, k = u < 1 ? smooth(0, 0.36, u) : 1 - smooth(0, 0.36, u - 1); return k * 2 - 1; }, ROW = 4, REACH = HALL.half - ROW * BEADR - 4;
 function drum(G, at, out, wide, R, i, A = 0.95, seg = 6) { const mid = at, along = [out[2], 0, -out[0]]; G.kind = DIGIT; G.ex = i; for (let j = 0; j < seg; j++) { const a = lerp(-A, A, j / seg), b = lerp(-A, A, (j + 1) / seg), P = (u, w) => [mid[0] + along[0] * u + out[0] * (Math.cos(w) * R - R * 0.62), mid[1] + Math.sin(w) * R, mid[2] + along[2] * u + out[2] * (Math.cos(w) * R - R * 0.62)], sh = w => 0.3 + 0.7 * Math.cos(w); face(G, [P(-wide / 2, a), P(wide / 2, a), P(wide / 2, b), P(-wide / 2, b)], [[0, a / A], [1, a / A], [1, b / A], [0, b / A]], [out[0], Math.sin((a + b) / 2), out[2]], [sh(a), sh(a), sh(b), sh(b)]); } G.ex = 0; }
 export function* hallSteps() {
-  const G = new Bag(), H = HALL; G.at().as(LEDGER, 0); const zs = [H.z0, -690, -640, -540, -430, -320, -210, H.z1 - 24]; let n = 0;
+  const G = new Bag(), H = HALL; G.at().as(LEDGER, 0); const zs = [H.z0, -690, -640, -540, -430, -320, -210, H.z1 + 46]; let n = 0;
   // (floor: ruled, like a page; ceiling; walls: drums of numbers between pilasters, books as high as houses at their feet, lamps)
   for (let i = 0; i < zs.length - 1; i++) { const a = zs[i], b = zs[i + 1], p = halfAt(a), q = halfAt(b); G.kind = LEDGER; face(G, [[-p, H.y0, a], [p, H.y0, a], [q, H.y0, b], [-q, H.y0, b]], [[-p, a], [p, a], [q, b], [-q, b]], [0, 1, 0]); G.kind = IRON; face(G, [[-p, H.y1, a], [p, H.y1, a], [q, H.y1, b], [-q, H.y1, b]], [[-p, a], [p, a], [q, b], [-q, b]], [0, -1, 0], [0.7, 0.7, 0.7, 0.7]); for (const s of [-1, 1]) { G.kind = SPINE; face(G, [[s * (p + 14), H.y0, a], [s * (q + 14), H.y0, b], [s * (q + 14), H.y1, b], [s * (p + 14), H.y1, a]], [[a, 0], [b, 0], [b, 220], [a, 220]], [-s, 0, 0], [0.5, 0.5, 0.7, 0.7]); } }
   yield;
@@ -224,6 +225,8 @@ export function* hallSteps() {
     G.as(IRON, 0); const A = 7, W = w - 6; for (let j = 0; j < A; j++) { const a = Math.PI * j / A, b = Math.PI * (j + 1) / A, P = (t, e) => [Math.cos(t) * W, 186 + Math.sin(t) * 36, z - 49 + e]; face(G, [P(a, -6), P(b, -6), P(b, 6), P(a, 6)], [[0, 0], [40, 0], [40, 12], [0, 12]], [0, -1, 0]); face(G, [P(a, -6), P(b, -6), [P(b, 0)[0], H.y1, z - 55], [P(a, 0)[0], H.y1, z - 55]], [[0, 0], [40, 0], [40, 20], [0, 20]], [0, 0, -1]); } yield; }
   // rods across his way, and the beads on them
   GATE.forEach((q, g) => { q.rods.forEach((y, r) => { G.at(0, y, q.z, 0, 0, Math.PI / 2).as(BRASS, 0); G.lathe([[3.4, -H.half - 8, BRASS], [3.4, H.half + 8, BRASS]], 6); for (let j = 0; j < ROW; j++) { G.at((j - (ROW - 1) / 2) * 2 * BEADR, y, q.z, 0, 0, Math.PI / 2).as(BEAD, 0, 0, 512 + g * 32 + j); round(G, 29, BEADR - 1, 16, 8); } void r; }); G.at(); }); yield;
+  // the way in, and past each row of beads: a green frame on the side that's free (its side is turned over by the chip: uSide), as in the works of 72
+  { const bar = (x0, x1, y0, y1, z, g, t = 2.6) => { for (const [a, b, c, d] of [[x0, x1, y0, y0 + 2 * t], [x0, x1, y1 - 2 * t, y1], [x0, x0 + 2 * t, y0, y1], [x1 - 2 * t, x1, y0, y1]]) { G.at().as(WAYIN, 0, 0, g); face(G, [[a, c, z], [b, c, z], [b, d, z], [a, d, z]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, -1]); face(G, [[a, d, z - 5], [b, d, z - 5], [b, d, z + 5], [a, d, z + 5]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 1, 0]); face(G, [[a, c, z - 5], [b, c, z - 5], [b, c, z + 5], [a, c, z + 5]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, -1, 0]); } }; GATE.forEach((q, g) => bar(12, H.half - 12, 16, 210, q.z - 30, g)); bar(-292, 292, 14, 218, H.z0 + 4, 9, 4); } yield;
   // the great hall: a round of galleries, drums and windows of light, floor over floor; its dome; the hole in it through which he leaves
   const R = H.r, cz = HALLMID[1], N = 46, pt = (a, r, y) => [Math.sin(a) * r, y, cz - Math.cos(a) * r], gap = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * R < H.half + 4;
   G.as(LEDGER, 0); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, b = (i + 1) / 24 * TAU, p = pt(a, R + 20, 6), q = pt(b, R + 20, 6); face(G, [[0, 6, cz], p, q, [0, 6, cz]], [[0, cz], [p[0], p[2]], [q[0], q[2]], [0, cz]], [0, 1, 0]); }
@@ -301,7 +304,7 @@ export function inDoor(x, y, z, pad = 0) { return z < HALL.z1 && Math.abs(x) < D
 export function inHall(x, y, z, t, out, st = null) {
   let d = 1e9; const take = (v, nx, ny, nz, what) => { if (v < d) { d = v; out.x = nx; out.y = ny; out.z = nz; out.what = what; } }, H = HALL, dz = z - HALLMID[1], r = Math.hypot(x, dz), inRoom = z > H.z1 - 6 || r < H.r - 30;
   take(y - H.y0, 0, 1, 0, 'floor');
-  if (!inRoom) { const w = halfAt(z); take(w - 14 - Math.abs(x), x > 0 ? -1 : 1, 0, 0, 'wall'); take(H.y1 - 14 - y, 0, -1, 0, 'roof'); for (let g = 0; g < GATE.length; g++) { const q = GATE[g], zz = z - q.z; if (Math.abs(zz) > 60) continue; const m = beadAt(g, t) * REACH; for (const ry of q.rods) { const u = clamp(x - m, -ROW * BEADR, ROW * BEADR), e = Math.hypot(x - m - u, y - ry, zz), n = e || 1; take(e - 27, (x - m - u) / n, (y - ry) / n || 0.3, 0, 'bead'); } } return d; }
+  if (!inRoom) { const w = halfAt(z); take(w - 14 - Math.abs(x), x > 0 ? -1 : 1, 0, 0, 'wall'); take(H.y1 - 14 - y, 0, -1, 0, 'roof'); for (let g = 0; g < GATE.length; g++) { const q = GATE[g], zz = z - q.z; if (Math.abs(zz) > 60) continue; const m = (typeof t === 'number' ? beadAt(g, t) : t[g]) * REACH; for (const ry of q.rods) { const u = clamp(x - m, -ROW * BEADR, ROW * BEADR), e = Math.hypot(x - m - u, y - ry, zz), n = e || 1; take(e - 27, (x - m - u) / n, (y - ry) / n || 0.3, 0, 'bead'); } } return d; }
   const door = z < H.z1 + 60 && Math.abs(x) < H.half + 30 && y < H.y1; if (!door) { const w = H.r - 44 - Math.max(0, y - 236) * 0.45 - (y > 350 ? (y - 350) * 1.0 : 0); take(w - r, -x / (r || 1), y > 250 ? -0.5 : 0, -dz / (r || 1), 'wall'); } else take(H.half + 16 - Math.abs(x), x > 0 ? -1 : 1, 0, 0, 'wall');
   if (!(st?.fold > 0.5 && r < H.eye - 10)) take(H.dome - 24 - y, 0, -1, 0, 'roof');
   // the Balance: its pillar and its stair; the beam and the pans are given to him (they swing away)

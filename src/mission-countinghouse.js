@@ -5,7 +5,7 @@ import { game, on } from './game.js';
 import { Charterlands, CHARTER, at, p2, me, foe } from './mission-charterlands.js';
 import { behind, wantBehind } from './behind.js';
 
-const H = at('The Plinth'), M = CHARTER['The Plinth'], FIELD = [2100, -1170], NEAR = 5600, HOLD = 6.5;          // (FIELD: about where it kneels and stays; NEAR: from here on it has seen him; HOLD: seconds of not shooting)
+const H = at('The Plinth'), M = CHARTER['The Plinth'], FIELD = [2700, -1240], NEAR = 5600, HOLD = 6.5;          // (FIELD: about where it kneels and stays; NEAR: from here on it has seen him; HOLD: seconds of not shooting)
 export const COUNTINGHOUSE = {
   id: 'the-countinghouse', name: 'The Countinghouse', place: 'Ledger Square', sky: 'laststorm', hour: 'Dusk, a storm', kind: 'last battle', act: 8, area: 'charter',
   blurb: 'She\'d like to go over the numbers with you. In person.',
@@ -23,7 +23,7 @@ export const COUNTINGHOUSE = {
     { goal: 'Closing time', plan: 'Fly up the river to the Plinth', mood: 'charter', objective: { type: 'job' }, start: { toast: 'It\'s the last one', say: 'a90Go' }, done: { toast: 'It\'s seen you' }, rest: 0 },
     { goal: 'Gun towers', plan: 'Take out its four gun towers', mood: 'count', boss: true, objective: { type: 'job' }, at: { ...H(5200, -1900), y: 700, toward: H(M[0], M[1]) }, done: { toast: 'All four are down' }, rest: 0 },
     { goal: 'Its knees', plan: 'It gets up. Go for its knees', mood: 'count', boss: true, objective: { type: 'job' }, at: { ...H(4300, -1000), y: 620, toward: H(M[0], M[1]) }, done: { toast: 'It opened its front' }, rest: 0 },
-    { goal: 'The books', plan: 'Fly in and shoot the pins', mood: 'count', boss: true, objective: { type: 'job' }, at: { ...H(500, -1050), y: 260, toward: H(...FIELD) }, done: { toast: 'It\'s stopped counting' }, rest: 0 },
+    { goal: 'The books', plan: 'Fly in and shoot the pins', mood: 'count', boss: true, objective: { type: 'job' }, at: { ...H(500, -1000), y: 260, toward: H(...FIELD) }, done: { toast: 'It\'s stopped counting' }, rest: 0 },
     { goal: 'Hold your fire', plan: false, mood: null, objective: { type: 'job' }, at: { ...H(-600, -900), y: 420, toward: H(...FIELD) } },
   ],
   plan: () => ({ centre: [-3600, 500], span: 11800, aims: ['0.0', '1.0', '1.1', '2.0'], lines: [
@@ -95,8 +95,8 @@ export class Eighty extends Charterlands {
     for (const [s, k] of [[11.5, 'v90Knew'], [17, 'f90Paid'], [22.5, 'b90Quiet']]) if (q > s && !this.heard.has(k)) { this.once(k, 7, 0, 12); break; } f.complete = q > 28;
   }
   // a door opens at the foot of it, a small light, somebody small sits down on the steps
-  _look(K) { const G = game.boss, P = this.C.player; this.eye9 = new THREE.Vector3(); this.at9 = new THREE.Vector3(); this._doorEye(K, 0); if (!G?.glimpse || P.dead) return; G.glimpse({ s: 8.6, eye: this.eye9, at: this.at9, fov: 24 }); }
-  _doorEye(K, q) { const k = Math.min(1, q / 8.6), e = k * k * (3 - 2 * k), D = K.doorAt(_v); this.eye9.set(D.x - 40 + 21 * e, D.y + 5.5 - 2.6 * e, D.z + 11 - 7 * e); this.eye9.y = Math.max(this.eye9.y, this.land(this.eye9.x, this.eye9.z) + 1.6); this.at9.set(D.x, D.y + 2.6 - 0.9 * e, D.z - 0.5 * e); }
+  _look(K) { const G = game.boss, P = this.C.player; this.eye9 = new THREE.Vector3(); this.at9 = new THREE.Vector3(); this._doorEye(K, 0); if (!G?.glimpse || P.dead) return; G.glimpse({ s: 8.6, eye: this.eye9, at: this.at9, fov: 28 }); }
+  _doorEye(K, q) { const k = Math.min(1, q / 8.6), e = k * k * (3 - 2 * k), D = K.doorAt(_v); this.eye9.set(D.x - 34 + 22.5 * e, D.y + 4.6 - 2.5 * e, D.z + 8 - 5.6 * e); this.eye9.y = Math.max(this.eye9.y, this.land(this.eye9.x, this.eye9.z) + 1.6); this.at9.set(D.x, D.y + 2.9 - 1.1 * e, D.z - 0.3 * e); }
   // Round it the air is thick: with the throttle left alone the jet eases off, so that there is time to look. (Boost is boost as ever)
   _near(dt, K, P) { const F = game.flight; if (!F || !K.busy || game.boss?.film || P.dead || K.inn || (F.boost ?? 0) > 0.15) return; if (K.dist > 5200) return; const v = Math.max(K.phase === 'open' ? 165 : 182, (F.stallSpeed ?? 90) * 1.4); if (F.speed > v) F.speed = Math.max(v, F.speed - 55 * dt); }
   points(put, n) {
