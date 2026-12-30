@@ -32,7 +32,7 @@ export const FALLING = {
     { goal: 'The big one', plan: 'Break the last one, crack by crack', mood: 'boss', objective: { type: 'job' }, at: { ...S(3000, 6400), y: 1100, toward: S(4600, -2500) }, start: { toast: 'That one\'s a hill' }, done: { toast: 'It\'s raining gravel' }, rest: 0 },
     { goal: 'Stand clear', plan: false, mood: null, objective: { type: 'job' }, at: { ...S(3000, 6400), y: 1100, toward: S(4600, -2500) }, rest: 0 },
   ],
-  plan: () => ({ centre: p2(S(4200, 1800)), span: 19500, aims: ['0.0', '1.0', '2.0', '2.1'], lines: [
+  plan: () => ({ centre: p2(S(4200, 1800)), span: 19500, aims: ['0.0', '1.0', '2.1', '2.0'], lines: [
     [{ t: 0, side: 'foe', path: [p2(S(...GUN)), p2(S(4300, 1500)), p2(S(...SHIP))], h: 1500, note: 'A rock', at: p2(S(4300, 1500)), look: { at: p2(S(3600, 4000)), d: 1.2, yaw: -22, pitch: 28 } }],
     [{ t: 0.1, side: 'goal', ring: { at: p2(S(...GUN)), r: 1600, name: 'The Hearth' }, look: { at: p2(S(5000, -4000)), d: 0.9, yaw: 16, pitch: 30 } }, { t: 0.3, ...me([p2(S(3600, 3600)), p2(S(...RIM))], 950) }],
     [{ t: 0, side: 'mine', ring: { at: p2(S(...SHIP)), r: 900, name: 'The Morrow' }, look: { at: p2(S(2700, 8000)), d: 1.1, yaw: -30, pitch: 26 } }, { t: 0.4, side: 'foe', path: [p2(S(...GUN)), p2(S(...SHIP))], h: 2200, note: 'More of them', at: p2(S(3500, 4200)) }],

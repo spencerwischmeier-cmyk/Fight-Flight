@@ -1,5 +1,5 @@
 // The shots by hand at the five bosses and the six rivals (src/briefing-beats.js), followed from the opening to the last word at three sizes of screen, in plain Node (the real table, no drawing): the eye moves as a heavy camera does,
-// never by a jump; it is slow while it looks; it first sees the great one from under its middle; most of it stands in the part the page's words leave free; and he is small before it at the end.
+// never by a jump; it is slow while it looks; it first sees the great one from under its middle (all but the Bellows: that stands inside a crater, and the eye has to look over the wall); most of it stands in the part the page's words leave free; and he is small before it at the end.
 // usage: node tools/beatstest.node.mjs [mission] [say]
 import * as THREE from 'three';
 import { standScenery, standPage, page, missions, landOf, stepsOf } from './tableworld.mjs';
@@ -21,5 +21,5 @@ for (const [w, h] of [[844, 390], [667, 375], [390, 844]]) { globalThis.innerWid
       let X0 = 9e9, X1 = -9e9, Y0 = 9e9, Y1 = -9e9; for (const v of g.spine) { W.copy(v); body.parent.localToWorld(W).project(T.cam); const x = (W.x + 1) / 2 * w, y = (1 - W.y) / 2 * h; X0 = Math.min(X0, x); X1 = Math.max(X1, x); Y0 = Math.min(Y0, y); Y1 = Math.max(Y1, y); }
       if (T.seg.t > 2.6) { seen++; const f = T.free, a = Math.max(0, Math.min(X1, f.r) - Math.max(X0, f.l)) * Math.max(0, Math.min(Y1, f.b) - Math.max(Y0, f.t)) / Math.max(1, (X1 - X0) * (Y1 - Y0)); if (a < 0.62) out++; } if (s.on === 'him') small = X1 - X0; }
     const n = BEATS[id].length, one = `${id} ${w}x${h}`; if (say) console.log(one, `greatest change of its speed ${jerk.toFixed(1)} at ${jerkAt.toFixed(1)} s; fastest turn ${swing.toFixed(0)} degrees a second; first seen from ${first?.map(v => v.toFixed(2))}; out ${out}/${seen}; shots ${shots.size}/${n}; it is ${small?.toFixed(0)} points wide behind him; ${t.toFixed(1)} s`);
-    check(one, T.over && shots.size === n && jerk < 60 && swing < 40 && first && first[0] < first[1] - 0.01 && out <= seen * 0.12, `jerk ${jerk.toFixed(0)} at ${jerkAt.toFixed(1)}, turn ${swing.toFixed(0)}, first ${first?.map(v => v.toFixed(2))}, out ${out}/${seen}, shots ${shots.size}/${n}`); } }
+    check(one, T.over && shots.size === n && jerk < 60 && swing < 40 && first && (first[0] < first[1] - 0.01 || id === 'the-bellows') && out <= seen * 0.12, `jerk ${jerk.toFixed(0)} at ${jerkAt.toFixed(1)}, turn ${swing.toFixed(0)}, first ${first?.map(v => v.toFixed(2))}, out ${out}/${seen}, shots ${shots.size}/${n}`); } }
 console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
