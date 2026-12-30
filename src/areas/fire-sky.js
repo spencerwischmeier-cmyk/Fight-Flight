@@ -52,9 +52,9 @@ export const SKY = {
     gap: { dark: 0.62, light: 1.9, over: 0.66, haze: 0.12, top: 4.4, torn: 0.35, wide: [60, 165], pale: [2.05, 0.92, 0.34], deep: [1.02, 0.98, 1.02] }, snows: [0.45, 0, 0.03, 0.25, [0.70, 0.60, 0.54]],
     cloud: { kind: 'deck', lift: 1150, dense: 1, fill: 0.44, ragged: 0.05, billow: 1, drift: 7, clear: 0.0, whole: 0.13, cover: 0.99, thick: [0.10, 0.18] } },
   // 60: the night of the Bellows: a lid of smoke, lit red from under it as a city lights its clouds
-  forge: { el: 36, az: 150, E0: 1.5, mie: 1.3, ms: 1.6, dust: 0, sat: 0.85, tint: [1.65, 1.10, 1.10], lift: 0.5, sunTint: [0.42, 0.24, 0.18], disc: 0, stars: 0.2, air: 1.5, landSun: 3.0, landAmb: 26, env: 5.0, caps: NONE, under: [0, 0, 0],
-    water: [0.022, 0.014, 0.013], glint: 0.6, sea: [0.7, 0], trails: 0, ice: 0, veil: [0.30, 0.60, 0.16, 0.60], veilK: 0.80, veilTint: [1.35, 0.72, 0.58], cloudSun: 1.6, cloudAmb: 1.7, lamps: 1,
-    gap: { dark: 0.90, light: 2.3, over: 0.85, haze: 0.55, top: 8, torn: 0.25, wide: [190, 220], pale: [1.85, 0.60, 0.30], deep: [1.08, 0.95, 0.95] },
+  forge: { el: 36, az: 150, E0: 1.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.95, tint: [0.62, 0.84, 1.30], lift: 0.4, sunTint: [0.52, 0.66, 0.92], disc: 0, stars: 0.55, air: 1.1, landSun: 1.6, landAmb: 12, env: 4.6, caps: NONE, under: [0, 0, 0],
+    water: [0.012, 0.014, 0.020], glint: 0.6, sea: [0.7, 0], trails: 0, ice: 0, veil: [0.30, 0.60, 0.16, 0.60], veilK: 0.70, veilTint: [0.95, 0.70, 0.66], cloudSun: 1.0, cloudAmb: 1.35, lamps: 1,
+    gap: { dark: 0.95, light: 0.95, over: 0.85, haze: 0.16, top: 10, torn: 0.5, wide: [190, 220], pale: [1.25, 0.56, 0.42], deep: [0.94, 0.98, 1.10] },
     cloud: { kind: 'deck', lift: 1500, dense: 0.95, fill: 0.4, ragged: 0.05, billow: 1, drift: 7, clear: 0.10, whole: 0.42, cover: 0.95, thick: [0.09, 0.18] } },
   // (and the morning after it, which it turns into in flight: game.scenery.changeSky('forgemorning', 40)). White, clean, cold: the first day without any smoke in it
   forgemorning: { el: 13, az: 104, E0: 15.5, mie: 0.6, ms: 1.6, dust: 0.25, dustTo: [1.08, 1.0, 0.98], sat: 0.72, tint: [0.99, 1.0, 1.02], lift: 0.3, sunTint: [1.06, 1.0, 0.92], disc: 320, stars: 0, air: 1.1, landSun: 1.4, landAmb: 2.3, env: 2.3, caps: NONE, under: [0, 0, 0.2],

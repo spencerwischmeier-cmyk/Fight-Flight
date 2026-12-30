@@ -15,7 +15,7 @@ export const BELLOWS = {
   brief: ['a70Brief1', 'v70Brief2', 't70Brief3'],
   expect: 'Guns on its cranes first. Then its four lungs: hit them when it breathes in and the plates stand up. Then it looks at you. Shoot down its throat.',
   suits: { by: 'missiles', text: 'One that carries many missiles, and climbs well.' },
-  lives: 7, par: 390, ranks: { S: 11300, A: 9000, B: 5800, easy: { S: 9150, A: 7200, B: 4600 }, hard: { S: 14100, A: 11400, B: 7200 } },
+  lives: 3, par: 390, ranks: { S: 11300, A: 9000, B: 5800, easy: { S: 9150, A: 7200, B: 4600 }, hard: { S: 14100, A: 11400, B: 7200 } },
   hints: { down: 'Do what the words across the picture say, right away. After every big shot it\'s out of breath, and that\'s when it\'s soft.' },
   goal: { island: 'The Hearth', reach: 2600 },
   start: { at: { ...H(4700, 700), y: 620, toward: H(5250, -4350) } },
@@ -79,7 +79,7 @@ export class Sixty extends Holm {
     const e = K.slots.find(e => e.alive && K.left[e.fortI] !== false && e !== C.target && (n === 1 ? GUNS.includes(e.fort?.kind) : e.fort?.kind === 'engine' && !e.shut)); if (!e) return; this.helpT = 26; this.helped++; this.theirs.add(e.fortI); C._kill(e, 'missile', by); this.tell.toast(`${by.name} took that one`, 'good');
   }
   step(dt, n, run) {
-    void run; if (!this.K) this._send(); const f = this.facts, K = this.K, P = this.C.player;
+    void run; if (!this.K) this._send(); this.K?.more?.(); const f = this.facts, K = this.K, P = this.C.player;
     if (n === 0) {
       this.world(M[0], M[1], 400, _v); const d = this.far(_v); f.far = Math.max(0, d - 1500); if (this.omen == null && (d < 3700 || this.pt > 34) && this.pt > 6) this.omen = 0; if (d < 2500) this._thick(dt, P, 178);
       if (this.omen != null) { this.omen += dt; const k = Math.min(1, this.omen / SEEN); if (K) K.omen?.(k); else game.boss?.omen?.(k); if (this.omen > 1.5) this.once('t70Lean', 7, 0, 7); if (this.omen > 7) this.once('w70Chimney', 7, 0, 4); if ((this.omen >= SEEN || d < 1020) && !P.dead && K) { this.shown = true; this.C.spawnBellows?.({ film: true }); f.complete = true; } }
