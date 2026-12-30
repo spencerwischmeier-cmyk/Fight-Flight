@@ -79,10 +79,28 @@ Object.assign(LINES_EIGHT, {
 });
 
 // ======================================================================== 90: The Countinghouse (COUNT)
+// (what the thing itself is answered with, and the Comptroller's words in the fight, are in src/count-says.js: keys ct...)
 Object.assign(LINES_EIGHT, {
-  a90Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a90Brief2: a('Look around, and come home.'),
-  a90Win: a('That\'s it for today. Come on home.'),
+  a90Brief1: a('That\'s the Plinth. Four gun towers, one front door, and she\'s home.'),
+  v90Brief2: v('I worked under that square for nine years. I never saw the plans.', 'quiet, uneasy'),
+  b90Brief3: b('City\'s empty. Everybody\'s down in the cellars. So go on, knock.', 'loud, but gentle'),
+  a90Go: a('Every light in that place is on. Go say hello, Ember One.'),
+  c90Hi: c('Good evening, Ember One. You\'re just in time. We close at six.'),
+  b90Lamps: b('See all them lamps out there? That\'s us. We ain\'t going anywhere.', 'loud, warm'),
+  f90Empty: f('Fence Three. Nobody\'s left in those streets. I checked twice.', 'tired, serious for once'),
+  w90Two: w('Two\'s here. I brought missiles and some very bad feelings.'),
+  c90Cost: c('Do you know what one jet costs? I do. To the penny.'),
+  a90Jets: a('Her last two pilots, coming in from the southwest.', 'quick, level'),
+  v90Pipes: v('I used to hear it at night, under the floor. I thought it was the pipes.', 'very quiet'),
+  d90Hill: d('I\'ve lived beside hills all my life. They mostly stay put.', 'slow, awed'),
+  c90Penny: c('Eleven cities, and I\'m still off by one. It\'s always one.', 'flat, to herself'),
+  a90Gun: a('One gun\'s still on you. Don\'t shoot. Just... don\'t.', 'very quiet'),
+  a90Had: a('You didn\'t have to do that.', 'quiet, not angry'),
+  c90Never: c('I never got to the end of it. ...The counting, I mean.', 'small, tired, human'),
+  v90Knew: v('She\'s just sitting there. She looks like my aunt.', 'quiet, surprised'),
+  f90Paid: f('Fence Three, all guns down. Did anybody hear anything about August?', 'tired, almost smiling'),
+  b90Quiet: b('Listen to that. Nine years, and it\'s quit ticking.', 'quiet, for him'),
+  a90Win: a('That was the last one, Ember One. Come on home.', 'warm, tired'),
 });
 
 // ======================================================================== the page at the end of the act, the last there is (SKIES; LAND has the signature and the good night)

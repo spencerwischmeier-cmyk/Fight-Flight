@@ -45,8 +45,7 @@ const EVERYBODY = stub('everybody', 'Everybody', 89, { island: 'Signet', place: 
 const Everybody = Stub;
 
 // ---- 80 The Countinghouse: COUNT
-const COUNTINGHOUSE = stub('the-countinghouse', 'The Countinghouse', 90, { island: 'The Plinth', place: 'Ledger Square', sky: 'laststorm', hour: 'Dusk, a storm', kind: 'last battle', blurb: 'She\'d like to go over the numbers with you. In person.', from: [-2000, 3500], high: 1400 });
-const Countinghouse = Stub;
+import { COUNTINGHOUSE, Eighty as Countinghouse } from './mission-countinghouse.js';
 
 export const ACT_EIGHT = [FRONTDOOR, OVERTIME, JUNKMAIL, TORNADOWATCH, LOOSECHANGE, CLASSREUNION, HOLDFIRE, WAKEUP, EVERYBODY, COUNTINGHOUSE];
 export const JOBS_EIGHT = {

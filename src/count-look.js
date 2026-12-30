@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { withFar, FAR_PARS } from './effects.js';
 import { AIR_GLSL } from './air.js';
 import { PART_SLOTS } from './fortress-look.js';
-import { BONES, PUSH, SINK, RODS, BEADS, REGISTER, CORE, KNEE1, countSteps, hallSteps, makeBones } from './count-shape.js';
+import { BONES, PUSH, SINK, HID, RODS, BEADS, REGISTER, CORE, KNEE1, countSteps, hallSteps, makeBones } from './count-shape.js';
 
 const VERT = `#include <common>
   attribute vec4 aLook; attribute vec3 aWho; uniform vec4 uBone[${BONES * 3}]; uniform vec4 uBead[4]; uniform vec4 uGate, uOut; varying vec4 vLook; varying vec3 vWho; varying vec3 vOwn;`;
@@ -12,6 +12,7 @@ const PLACE = `vec3 own9, face9; vWho = aWho; vLook = aLook;
   { int i = int(aWho.x + 0.5) * 3; vec4 p = vec4(position, 1.0);
     if (aWho.y > ${PUSH - 0.5} && aWho.y < ${PUSH + 0.5}) p.z += (1.0 - uOut.x) * 60.0;          // (its number wheels stand behind the stone until it wakes, and some of the stone makes way)
     if (aWho.y > ${SINK - 0.5} && aWho.y < ${SINK + 0.5}) p.z += uOut.x * 70.0;
+    if (aWho.y > ${HID - 0.5} && aWho.y < ${HID + 0.5}) p.xyz *= 1.0 - uOut.y;
     if (aLook.x > 6.5 && aLook.x < 7.5) {          // (beads: those under its belly slide along their rods one after another, those inside cross his way together)
       float e = floor(aWho.z + 0.5); if (e < 511.0) { float r = floor(e / 32.0), j = e - r * 32.0; int q = int(r) / 4; float v = uBead[q][int(r) - q * 4]; p.z += 548.0 * smoothstep(0.0, 1.0, clamp(v * ${(BEADS + 0.01).toFixed(2)} - (${(BEADS - 1).toFixed(1)} - j), 0.0, 1.0)); } else { float g = floor((e - 512.0) / 32.0); p.x += uGate[int(g)]; } }
     if (aLook.x > 14.5) p.y += uOut.w * (0.6 + 0.4 * fract(aWho.z * 0.37)) + 3.0 * uOut.w * 0.02 * sin(uOut.z * 1.3 + aWho.z);          // (eleven lamps that weigh nothing: at the end they rise)
@@ -174,3 +175,19 @@ export class Tape extends One {
   lay(body, out, now, light) { this.mesh.visible = out > 2; if (!this.mesh.visible) return; this.u.uOut.value.set(out, now % 4000, 0, 0); this.u.uLight.value.set(light[0], light[1], light[2], 0); this.u.uClock.value = now % 4000; this.mesh.matrixWorld.copy(body); this.mesh.matrixWorldAutoUpdate = false; }
 }
 void RODS; void KNEE1;
+
+// A door at the foot of it, three steps, a lamp; and on the steps, very small, somebody sits. lay(body, how far the door is open, now, light)
+export class Porch extends One {
+  constructor(far) {
+    const P = [], N = [], C = [], E = [], tri = (a, b, c, col, e = 0) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1; for (const p of [a, b, c]) { P.push(...p); N.push(n[0] / l, n[1] / l, n[2] / l); C.push(...col); E.push(e); } }, quad = (a, b, c, d, col, e) => { tri(a, b, c, col, e); tri(a, c, d, col, e); };
+    const box = (x0, x1, y0, y1, z0, z1, col, e) => { quad([x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0], col, e); quad([x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [x0, y0, z1], col, e); quad([x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], col, e); quad([x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [x0, y0, z0], col, e); quad([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], col, e); };
+    const turned = (x, y, z, rows, col, lean = 0, seg = 9) => { for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < seg; k++) { const p = (r, a, s = 1) => { const w = a / seg * 6.28319; return [x + Math.sin(w) * r[0] * s, y + r[1], z + Math.cos(w) * r[0] * (r[2] ?? 1) + lean * r[1]]; }; quad(p(rows[i], k), p(rows[i], k + 1), p(rows[i + 1], k + 1), p(rows[i + 1], k), col); } };
+    const stone = [0.22, 0.21, 0.195]; for (let i = 0; i < 3; i++) box(-4.4 + i * 0.5, 4.4 - i * 0.5, -3, 0.22 * (i + 1), -3.4 + i * 0.75, 0.6, stone); box(-2.0, -1.45, 0.6, 5.2, -0.5, 0.6, stone); box(1.45, 2.0, 0.6, 5.2, -0.5, 0.6, stone); box(-2.3, 2.3, 5.2, 5.9, -0.8, 0.6, stone); quad([1.45, 0.66, -0.05], [-1.45, 0.66, -0.05], [-1.45, 5.2, -0.05], [1.45, 5.2, -0.05], [1.0, 0.62, 0.26], 1); box(-0.16, 0.16, 5.95, 6.4, -0.95, -0.65, [1.0, 0.66, 0.3], 2);
+    // (she sits on the second step, her hands on her knees: gray hair in a knot, a cardigan, a long dark skirt)
+    const x = 0.75, y = 0.44, z = -2.1; turned(x, y, z - 0.16, [[0.42, -0.02, 1.25], [0.40, 0.30, 1.2], [0.24, 0.42, 1.0]], [0.055, 0.050, 0.060]); turned(x, y + 0.36, z + 0.10, [[0.22, 0, 0.8], [0.25, 0.22, 0.75], [0.21, 0.44, 0.7], [0.08, 0.56, 0.8]], [0.17, 0.10, 0.075], -0.10); turned(x, y + 0.92, z + 0.02, [[0.05, 0], [0.105, 0.06], [0.125, 0.15], [0.10, 0.25], [0.02, 0.30]], [0.42, 0.27, 0.20]); turned(x, y + 1.0, z + 0.08, [[0.115, 0.0], [0.135, 0.10], [0.11, 0.20], [0.03, 0.26]], [0.34, 0.33, 0.33]); turned(x, y + 1.14, z + 0.17, [[0.02, -0.02], [0.065, 0.03], [0.02, 0.09]], [0.34, 0.33, 0.33]); for (const s of [-1, 1]) turned(x + s * 0.20, y + 0.40, z - 0.22, [[0.06, -0.02], [0.065, 0.20], [0.06, 0.40]], [0.17, 0.10, 0.075], 0.55, 6);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); g.setAttribute('aTone', new THREE.BufferAttribute(new Float32Array(C), 3)); g.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(E), 1));
+    super('porch', g, { ...own(far), uLight: v4(), uSun9: v4(), uDoor: v4() }, 'attribute vec3 aTone; attribute float aGlow; uniform vec4 uDoor; varying vec3 vN, vC, vP, vO; varying float vE; void main() { vec3 p = position; if (aGlow > 0.5 && aGlow < 1.5) p.x = 1.45 - (1.45 - p.x) * uDoor.x; vO = p; vC = aTone; vE = aGlow; vN = mat3(modelMatrix) * normal; vec4 w = modelMatrix * vec4(p, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      `${AIR} uniform vec4 uLight, uSun9, uDoor; varying vec3 vN, vC, vP, vO; varying float vE; void main() { float d = length(vP - cameraPosition); vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), c = vC * (uLight.rgb * (0.30 + 0.30 * n.y) + uSun9.rgb * max(dot(n, vec3(-0.80, 0.42, 0.42)), 0.0)); vec3 toDoor = vec3(0.0, 2.4, 0.0) - vO; float near = 1.0 / (1.0 + dot(toDoor, toDoor) * 0.28); c += vC * vec3(1.0, 0.60, 0.26) * near * 3.4 * uDoor.x * (0.45 + 0.55 * max(0.0, -toDoor.z * 0.0 + 0.6)); if (vE > 1.5) c = vec3(1.0, 0.66, 0.30) * 2.4 * uDoor.x; else if (vE > 0.5) c = mix(vec3(1.0, 0.60, 0.24), vec3(1.0, 0.78, 0.48), clamp(1.0 - abs(vO.y - 2.4) * 0.35, 0.0, 1.0)) * 1.05; c = mix(uHaze, c, airLeft(uHazeB * 0.6 * d * airShare(cameraPosition.y, vP.y), d)); gl_FragColor = vec4(c, 1.0); }`, { side: THREE.DoubleSide }, 0);
+  }
+  lay(body, open, now, light) { this.mesh.visible = open > 0.01; if (!this.mesh.visible) return; this.u.uDoor.value.set(open, 0, 0, 0); this.u.uLight.value.set(light[0], light[1], light[2], 0); this.u.uSun9.value.set(light[0] * 1.3, light[1] * 1.1, light[2] * 0.8, 0); this.u.uClock.value = now % 4000; this.mesh.matrixWorld.copy(body); this.mesh.matrixWorldAutoUpdate = false; }
+}
