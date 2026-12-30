@@ -1478,7 +1478,7 @@ export class Combat {
     // (the bomb and the beam find their own: nothing to lock)
     // a lock needs the target in front, in range, and not hidden by cloud; how far and how wide is up to the
     // weapon the fire control is set to (unguided rockets do not lock at all)
-    const A = this.aim, reach = A.lock === 'multi' || A.lock === 'single' || A === MSL ? Math.min(A.range * this.reach, t.k.lockFrom ?? 1e9) : 0;          // (lockFrom: a boss is fought from near by: src/fortress.js)
+    const A = this.aim, reach = A.lock === 'multi' || A.lock === 'single' || A === MSL ? Math.min(A.range * this.reach, t.k.lockFrom ?? 1e9) * (1 - 0.67 * (this.ash ?? 0)) : 0;          // (lockFrom: a boss is fought from near by: src/fortress.js)
     // (targetHidden is cloud, which the display and the radio call by name; targetLand is a hill in the way)
     const near = dist < reach * 1.5;
     this.targetHidden = near && !t.bright && !this.trait?.sees && this.world.cloudBetween(P.pos, t.pos) > 1.1;          // (bright: Mission 10's burning core shows through the cloud)

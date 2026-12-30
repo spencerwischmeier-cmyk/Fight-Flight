@@ -7,7 +7,9 @@
 import { AIR_GLSL } from './air.js';
 import { FAR_PARS, lights } from './effects.js';
 import { wantBoil } from './boil-picture.js';
-import { BOMBS, G, near, riseOf, driftOf, QUIET, SMOKE, SOUND } from './eruption.js';
+import { BOMBS, G, near, QUIET } from './eruption.js';
+import { BOLT_VERT, BOLT_FRAG, flashAt } from './storm.js';
+const BOLT = 64;
 
 const PLUME_VERT = /* glsl */`
 attribute vec4 aFoot, aRise, aBlow, aAge, aLook;      // foot, half its width there; how high, how soon (s), wider for each metre risen, for each metre blown; the wind (x, z), seconds before it has it, seed; age of its head, of its last, how old it gets, the eye's bearing; how pale, how hot, how much, how soft
@@ -34,7 +36,7 @@ void main() {
   float rate = (aRise.x / aRise.y + length(aBlow.xy)) / (2.3 * aFoot.w), M = V / rate, big = clamp(log2(2.3 * w / M), 0.0, 7.0), L = floor(big), fr = smoothstep(0.15, 0.85, big - L);
   vAt = vec4((th * turn + az * along.y * along.y) * w / M * turn, (aAge.x - age) * rate, big, aBlow.w * 3.0);
   float k = exp2(-L), h = textureLod(uBoil, vAt.xy * k + vec2(0.37, 0.61) * L + vAt.w, 4.0).a, h2 = textureLod(uBoil, vAt.xy * k * 0.5 + vec2(0.37, 0.61) * (L + 1.0) + vAt.w, 4.0).a; h = mix(h, h2, fr);
-  float foot1 = smoothstep(0.0, 1.2, run / aFoot.w); p += N * w * (1.0 + (h - 0.44) * mix(0.95, 0.70, aLook.w) * foot1);
+  float foot1 = smoothstep(0.0, 1.2, run / aFoot.w); p += N * w * (1.0 + (h - 0.44) * mix(0.95, 0.40, aLook.w) * foot1);
   vDist = length(cameraPosition - p); vec3 eye = (cameraPosition - p) / vDist; float old = smoothstep(0.30, 1.0, age / aAge.z);
   vHow = vec4(dot(N, eye), old, aLook.x, aLook.z * smoothstep(0.5, 1.6, vDist / w) * (aAge.y > 0.0 ? smoothstep(-6.0, 14.0, age - B) : 1.0));
   vEnd = vec4(run / (aFoot.w * 3.4), aLook.y, aLook.w, risen / (0.4 * aFoot.w));
@@ -114,6 +116,48 @@ void main() {
   gl_FragColor = vec4(mix(uHaze, col, vLeft) * a + fire * T * T * vLeft * a, a) * (1.0 - cloudInFront(vDist));
 }`;
 
+// ---- lava that flies: every lump goes round and round on its own way, worked out on the chip from its number
+const CLOTS = 1000, FOUNT = 8, PATH = 14, GAPS = 8, HOT_GLSL = /* glsl */`
+// what lava looks like from the hottest (1) to a dull red (0); the eye is wide open by night
+vec3 hotAs(float k, float fireK) { return mix(vec3(1.6, 0.10, 0.015), vec3(11.0, 5.2, 1.25), k * k) * (0.35 + 0.65 * k) * vec3(1.0, 0.45 + 0.55 * fireK, fireK * fireK) * fireK; }`;
+const PATH_GLSL = /* glsl */`
+uniform vec4 uPath[${PATH}]; uniform vec2 uGap[${GAPS}]; uniform vec4 uWall;      // x, y, z of its points and metres along; the gaps (metres along, half the width); how high, how it stands (0 to 1), how long, seed
+vec3 along1(float s, out vec2 dir) { int i = 1; for (int k = 1; k < ${PATH - 1}; k++) if (s > uPath[k].w) i = k + 1; vec4 a = uPath[i - 1], b = uPath[i]; dir = normalize(b.xz - a.xz + 1e-4); return mix(a.xyz, b.xyz, clamp((s - a.w) / max(b.w - a.w, 1.0), 0.0, 1.0)); }
+float wallAt(float s) { float h = uWall.y; for (int k = 0; k < ${GAPS}; k++) if (uGap[k].y > 0.0) h *= smoothstep(uGap[k].y * 0.82, uGap[k].y * 1.12, abs(s - uGap[k].x)); return h * smoothstep(0.0, 60.0, s) * smoothstep(0.0, 60.0, uWall.z - s); }`;
+const CLOT_VERT = /* glsl */`
+attribute vec4 aSeed; uniform float uNow, uHazeB; uniform vec4 uFount[${FOUNT}], uHow[${FOUNT}]; uniform vec2 uShare;      // a fountain's place and height; its breadth, strength, when it began, when it ends; how many lumps fly on fountains, how many fountains
+varying vec2 vAt; varying float vHot, vDist, vFade; varying vec3 vLeft;
+${AIR_GLSL}${PATH_GLSL}
+void main() {
+  gl_Position = vec4(0.0, 0.0, 2.0, 1.0); int id = gl_InstanceID; float n = float(id), g = 13.0, high, k = 1.0, born = -1e6, dies = 1e9, thick; vec3 o, v; vec4 q = aSeed;
+  if (n < uShare.x) { int f = int(mod(n, uShare.y)); vec4 F = uFount[f], H = uHow[f]; o = F.xyz; high = F.w * (0.30 + 0.75 * q.x * q.x); born = H.z; dies = H.w; k = H.y; float a = q.y * 6.2832; o.xz += vec2(cos(a), sin(a)) * H.x * 0.35 * q.w; float up = sqrt(2.0 * g * high), out1 = up * (0.03 + 0.20 * q.z * q.z); v = vec3(cos(a) * out1, up, sin(a) * out1); thick = 1.2 + 0.020 * F.w * (0.5 + q.w); }
+  else { if (uWall.y <= 0.0) return; float s = fract(q.y + n * 0.61803) * uWall.z; vec2 d; o = along1(s, d); float h = wallAt(s); if (h < 0.05) return; high = uWall.x * h * (0.30 + 0.85 * q.x * q.x); float up = sqrt(2.0 * g * high); vec2 c = vec2(-d.y, d.x); v = vec3(c.x, 0.0, c.y) * up * 0.34 * (q.z - 0.5) + vec3(0.0, up, 0.0); thick = 3.0 + 0.016 * uWall.x * (0.5 + q.w); }
+  float T = 2.0 * v.y / g * 1.04, t0 = uNow + q.w * 97.0, t = mod(t0, T), left = uNow - t; if (left < born || left > dies || k < 0.02) return;
+  vec3 p = o + v * t - vec3(0.0, 0.5 * g * t * t, 0.0), go = v - vec3(0.0, g * t, 0.0); float speed = length(go), e = t / T; go /= max(speed, 0.1); vDist = length(cameraPosition - p); vec3 to = (cameraPosition - p) / vDist, side = normalize(cross(go, to) + 1e-4);
+  float w = max(thick * (0.7 + 0.5 * e), vDist * 0.0010), l = w * (1.3 + speed * 0.035); p += side * position.x * w + go * position.y * l; vAt = position.xy; vHot = k * (1.0 - 0.80 * smoothstep(0.05, 0.85, e)) * (0.75 + 0.5 * fract(q.x * 7.0)); vFade = 1.0 - smoothstep(0.88, 1.0, e);
+  vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), thinAir(vDist, cameraPosition.y)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+}`;
+const CLOT_FRAG = /* glsl */`
+uniform vec3 uHaze; uniform float uFireK; varying vec2 vAt; varying float vHot, vDist, vFade; varying vec3 vLeft;
+${FAR_PARS}${HOT_GLSL}
+void main() { float r = dot(vAt, vAt); if (r > 1.0) discard; float a = smoothstep(1.0, 0.35, r) * vFade; vec3 c = hotAs(clamp(vHot * (1.1 - 0.5 * r), 0.0, 1.0), uFireK); gl_FragColor = vec4((c * vLeft + uHaze * (1.0 - vLeft)) * a, a * 0.85) * (1.0 - cloudInFront(vDist)); }`;
+// the wall of fire itself, behind its lumps: a net along the line, white at its foot, red and torn at its top
+const WALL_VERT = /* glsl */`
+uniform float uNow, uHazeB; varying vec4 vAt; varying float vDist; varying vec3 vLeft;
+${AIR_GLSL}${PATH_GLSL}
+void main() {
+  float s = position.x * uWall.z, h = wallAt(s); vec2 d; vec3 p = along1(s, d); float high = uWall.x * h * 1.05; p.y += position.y * high - 4.0; vec2 c = vec2(-d.y, d.x); p.xz += c * (position.z * (10.0 + 16.0 * position.y) + 14.0 * position.y * sin(s * 0.013 + uNow * 0.7));
+  vAt = vec4(s, position.y, h, high); vDist = length(cameraPosition - p); vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), thinAir(vDist, cameraPosition.y)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+}`;
+const WALL_FRAG = /* glsl */`
+uniform sampler2D uBoil; uniform vec3 uHaze; uniform float uFireK, uNow; varying vec4 vAt; varying float vDist; varying vec3 vLeft;
+${FAR_PARS}${HOT_GLSL}
+void main() {
+  if (vAt.z < 0.03) discard; float y = vAt.y, up = y * vAt.w; vec4 a1 = texture2D(uBoil, vec2(vAt.x / 210.0, up / 420.0 - uNow * 0.21)), b1 = texture2D(uBoil, vec2(vAt.x / 74.0 + 0.4, up / 190.0 - uNow * 0.47)); float n = a1.a * 0.55 + b1.a * 0.45, top = 0.30 + 0.95 * n;
+  float a = smoothstep(top, top - 0.42, y) * smoothstep(0.03, 0.25, vAt.z), k = clamp((1.0 - y / max(top, 0.05)) * 0.85 + (b1.b - 0.5) * 0.9 - 0.10, 0.0, 1.0); if (a < 0.01) discard;
+  vec3 c = hotAs(k * k * 0.95, uFireK) * (0.45 + 0.75 * k); gl_FragColor = vec4((c * vLeft + uHaze * (1.0 - vLeft)) * a, a * 0.90) * (1.0 - cloudInFront(vDist));
+}`;
+
 const OVER = T => ({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
 
 export class EruptionLook {
@@ -126,7 +170,16 @@ export class EruptionLook {
     this.small = tube(T, 18, 36, 26); this.smallMesh = add('steam and smoke', this.small.g, PLUME_VERT, PLUME_FRAG, 3.3);
     const g = new T.InstancedBufferGeometry(), P = [], X = []; for (let j = 0; j <= SEG; j++) for (const i of [-1, 1]) P.push(i, Math.pow(j / SEG, 1.4), 0); for (let j = 0; j < SEG; j++) { const a = j * 2; X.push(a, a + 1, a + 3, a, a + 3, a + 2); } const o = P.length / 3; P.push(-1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1); X.push(o, o + 1, o + 2, o, o + 2, o + 3);
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setIndex(X); this.tails = new T.InstancedInterleavedBuffer(new Float32Array(TAILS * 12), 12).setUsage(T.DynamicDrawUsage); ['aFrom', 'aWay', 'aHow'].forEach((k, i) => g.setAttribute(k, new T.InterleavedBufferAttribute(this.tails, 4, i * 4))); g.instanceCount = 0;
-    this.tailMesh = add('rocks and their tails', g, TAIL_VERT, TAIL_FRAG, 3.4, { side: T.DoubleSide }); this.rows = [];
+    this.tailMesh = add('rocks and their tails', g, TAIL_VERT, TAIL_FRAG, 3.4, { side: T.DoubleSide });
+    const four = n => Array.from({ length: n }, () => new T.Vector4(0, 0, 0, 0)); Object.assign(base, { uFount: { value: four(FOUNT) }, uHow: { value: four(FOUNT) }, uShare: { value: new T.Vector2(0, 1) }, uPath: { value: four(PATH) }, uGap: { value: Array.from({ length: GAPS }, () => new T.Vector2(0, 0)) }, uWall: { value: new T.Vector4(0, 0, 1, 0) } }); this.u = base;
+    const cg = new T.InstancedBufferGeometry(); cg.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); cg.setIndex([0, 1, 2, 0, 2, 3]); const seeds = new Float32Array(CLOTS * 4); let q = 11; for (let i = 0; i < seeds.length; i++) { q = (q * 16807) % 2147483647; seeds[i] = q / 2147483647; } cg.setAttribute('aSeed', new T.InstancedBufferAttribute(seeds, 4)); cg.instanceCount = 0;
+    this.clots = add('lava that flies', cg, CLOT_VERT, CLOT_FRAG, 3.6, { side: T.DoubleSide });
+    const wg = new T.BufferGeometry(), WP = [], WX = [], ACROSS = 220, ROWS = 5; for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= ACROSS; i++) WP.push(i / ACROSS, j / ROWS, 0); for (let j = 0; j < ROWS; j++) for (let i = 0; i < ACROSS; i++) { const o1 = j * (ACROSS + 1) + i; WX.push(o1, o1 + 1, o1 + ACROSS + 2, o1, o1 + ACROSS + 2, o1 + ACROSS + 1); }
+    wg.setAttribute('position', new T.BufferAttribute(new Float32Array(WP), 3)); wg.setIndex(WX); this.wall = add('the wall of fire', wg, WALL_VERT, WALL_FRAG, 3.5, { side: T.DoubleSide });
+    // the bolt: src/storm.js draws its own the same way
+    const bg = new T.InstancedBufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); bg.setIndex([0, 1, 2, 0, 2, 3]); this.bA = new T.InstancedBufferAttribute(new Float32Array(BOLT * 3), 3).setUsage(T.DynamicDrawUsage); this.bB = new T.InstancedBufferAttribute(new Float32Array(BOLT * 3), 3).setUsage(T.DynamicDrawUsage); this.bW = new T.InstancedBufferAttribute(new Float32Array(BOLT), 1).setUsage(T.DynamicDrawUsage); bg.setAttribute('aA', this.bA); bg.setAttribute('aB', this.bB); bg.setAttribute('aW', this.bW); bg.instanceCount = BOLT;
+    this.boltU = { uAt: { value: new T.Vector3() }, uRes: far.uVeilRes, uVeilRes: far.uVeilRes, uCloudTex: far.uCloudTex, uGlow: { value: 0 }, uLow: { value: 1e6 } };
+    this.boltMesh = add('lightning in the ash', bg, BOLT_VERT, BOLT_FRAG, 3.7, { side: T.DoubleSide, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: this.boltU }); this.boltMesh.frustumCulled = false; this.drawn = null; this.flash = 0;
   }
   _plume(S, c, x, y, z, P, wx, wz, seed, head, last, life, pale, heat, much, soft) {
     if (S.n >= S.most || much < 0.02 || head <= last) return; const a = S.data.array, o = S.n++ * 20, X = c.x + near(x - c.x), Z = c.z + near(z - c.z); let az = Math.atan2(c.z - Z, c.x - X);
@@ -137,7 +190,7 @@ export class EruptionLook {
   see(camera) {
     const V = this.V, t = V.t, c = camera.position, W = V.wind, S = this.great, s = this.small; this.now.value = t % 4096; const lap = t - this.now.value; S.n = s.n = 0;
     // the great ones: Old Smoke's own quiet plume, which stands over the island on every day, and what blows out of it. When it blows, the quiet one is cut off at the vent and drifts away
-    let since = 1e9, high = 0; for (const B of V.blows) { const q = t - B.t0; if (q > -1.5 && B.x === V.vent.x) since = Math.min(since, q + 1.5); }
+    let since = 1e9; for (const B of V.blows) { const q = t - B.t0; if (q > -1.5 && B.x === V.vent.x) since = Math.min(since, q + 1.5); }
     const v = V.vent; if (V.quiet > 0) { const back = V.blows.length ? since : 1e9; this._plume(S, c, v.x, v.y - 170, v.z, QUIET, W.x, W.z, 0.31, 4000 + t, back < 1e8 ? back : 0, 260, V.quietPale ?? 0.42, 0.55, V.quiet, 0.85); }
     for (const B of V.blows) { const q = t - B.t0; if (q <= -1.5) continue;
       if (q < 9) this._plume(s, c, B.x, B.y - 60, B.z, { high: 520 * B.k, slow: 5, wind: 14, hold: 9, r0: B.r * 0.5, grow: 0.42, spread: 0.2 }, W.x, W.z, B.seed, q + 1.5, Math.max(0, q), 11, 0.80, 0, 1, 0.7);      // (the white puff before it)
@@ -151,9 +204,20 @@ export class EruptionLook {
     const a = this.tails.array; let n = 0; const put = (x, y, z, t0, vx, vy, vz, fly, r, tail, g, kind) => { if (n >= TAILS) return; const o = n++ * 12; a[o] = c.x + near(x - c.x); a[o + 1] = y; a[o + 2] = c.z + near(z - c.z); a[o + 3] = t0 - lap; a[o + 4] = vx; a[o + 5] = vy; a[o + 6] = vz; a[o + 7] = fly; a[o + 8] = r; a[o + 9] = tail; a[o + 10] = g; a[o + 11] = kind; };
     for (const b of V.bombs) if (t > b.t0) put(b.x0, b.y0, b.z0, b.t0, b.vx, b.vy, b.vz, b.t1 - b.t0, b.r, 9, G, Math.min(0.98, b.seed));
     for (const j of V.jets) if (t > j.t0) for (let i = 0; i < 18; i++) { const h = k => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233 + j.seed * 311.7) * 43758.5453; return v - Math.floor(v); }, up = Math.sqrt(2 * 34 * j.high * (0.45 + 0.6 * h(1))), an = h(2) * 6.2832, out = up * (0.04 + 0.34 * h(3) * h(3) + 0.1 * h(4)); put(j.x + Math.cos(an) * j.r * 0.25, -5, j.z + Math.sin(an) * j.r * 0.25, j.t0 + 1.6 * h(5) * h(5) + 0.4 * h(6), Math.cos(an) * out, up, Math.sin(an) * out, 2 * up / 34, 20 + 26 * h(7), 7, 34, 1 + Math.min(0.98, h(8))); }
+    // the fountains, six pointed marks of light in all, and the wall
+    const F = V.fountains, U = this.u, nf = Math.min(FOUNT, F.length), wall = V.curtains[0], walled = wall && wall.k > 0.02 && wall.points.length > 1; for (let i = 0; i < nf; i++) { const f = F[i]; U.uFount.value[i].set(c.x + near(f.x - c.x), f.y, c.z + near(f.z - c.z), f.high); U.uHow.value[i].set(f.wide, f.k, f.t0 - lap, f.t1 > 1e8 ? 1e9 : f.t1 - lap); }
+    const clots = nf || walled; this.clots.visible = !!clots; this.wall.visible = !!walled; if (clots) { const own1 = walled ? (nf ? 300 : 0) : Math.min(CLOTS, nf * 230); U.uShare.value.set(own1, Math.max(1, nf)); this.clots.geometry.instanceCount = walled ? CLOTS : own1; if (!walled) U.uWall.value.y = 0; }
+    if (walled) { const S = V.constructor.lengths(wall), P = wall.points, m = Math.min(PATH, P.length); for (let i = 0; i < PATH; i++) { const j = Math.min(i, m - 1), p = P[j]; U.uPath.value[i].set(c.x + near(p[0] - c.x), p[2] ?? 0, c.z + near(p[1] - c.z), i < m ? S[j] : S[m - 1] + 1e6 + i); } for (let i = 0; i < GAPS; i++) { const q1 = wall.gaps[i]; U.uGap.value[i].set(q1 ? q1[0] : 0, q1 ? q1[1] : 0); } U.uWall.value.set(wall.high, wall.k, S[m - 1], wall.seed); }
+    // lightning: the newest stroke
+    const b1 = V.bolts.at(-1); if (b1 && b1 !== this.drawn) this._crook(b1); const fl = b1 ? flashAt(t - b1.t0) : 0; this.flash = fl; this.boltMesh.visible = fl > 0.01; if (b1) { const x = c.x + near(b1.a.x - c.x), z = c.z + near(b1.a.z - c.z), mx = near(b1.b.x - b1.a.x) / 2, mz = near(b1.b.z - b1.a.z) / 2; this.boltU.uAt.value.set(x, b1.a.y, z); this.boltU.uGlow.value = 26 * fl; this.boltAt.value.set(x + mx, (b1.a.y + b1.b.y) / 2, z + mz, 9 * fl); } else this.boltAt.value.w = 0;
     this.tailMesh.visible = n > 0; this.tailMesh.geometry.instanceCount = n; if (n) { this.tails.clearUpdateRanges(); this.tails.addUpdateRange(0, n * 12); this.tails.needsUpdate = true; }
-    void high; void riseOf; void driftOf; void SMOKE; void SOUND;
+  }
+  // a stroke from a to b: it wanders, each piece going on from where the last had strayed to, and is drawn home at the end; a few arms that give out in the air
+  _crook(s) {
+    this.drawn = s; const A = this.bA, B = this.bB, Wd = this.bW, R = () => Math.random() - 0.5, tx = near(s.b.x - s.a.x), ty = s.b.y - s.a.y, tz = near(s.b.z - s.a.z), long = Math.hypot(tx, ty, tz) || 1; let n = 0; const put = (x, y, z, u, v, w, k) => { if (n < BOLT) { A.setXYZ(n, x, y, z); B.setXYZ(n, u, v, w); Wd.setX(n, 10 + k); n++; } };
+    const run = (px, py, pz, ex, ey, ez, pieces, wide, thin, forks) => { const fx = px, fy = py, fz = pz, j = Math.hypot(ex - px, ey - py, ez - pz) / pieces * 0.8; let wx = 0, wy = 0, wz = 0; for (let i = 1; i <= pieces; i++) { const q = i / pieces, home = i === pieces ? 0 : 1; wx = (wx * 0.82 + R() * 2 * j) * home; wy = (wy * 0.82 + R() * j) * home; wz = (wz * 0.82 + R() * 2 * j) * home; const x = fx + (ex - fx) * q + wx, y = fy + (ey - fy) * q + wy, z = fz + (ez - fz) * q + wz; put(px, py, pz, x, y, z, wide * (1 - thin * q)); px = x; py = y; pz = z; if (forks && (i === 6 || i === 12 || i === 19)) run(px, py, pz, px + tx * 0.25 + R() * long * 0.6, py + ty * 0.25 + R() * long * 0.3, pz + tz * 0.25 + R() * long * 0.6, 8, 0.45, 0.8, false); } };
+    run(0, 0, 0, tx, ty, tz, 28, 1, 0.2, true); for (; n < BOLT; n++) { A.setXYZ(n, 0, 0, 0); B.setXYZ(n, 0, 0, 0); Wd.setX(n, 0); } A.needsUpdate = B.needsUpdate = Wd.needsUpdate = true;
   }
   warm(on) { for (const m of this.meshes) m.visible = on; }
 }
-export const SHADERS = [['column of ash', PLUME_VERT, PLUME_FRAG], ['rocks and their tails', TAIL_VERT, TAIL_FRAG]];
+export const SHADERS = [['column of ash', PLUME_VERT, PLUME_FRAG], ['rocks and their tails', TAIL_VERT, TAIL_FRAG], ['lava that flies', CLOT_VERT, CLOT_FRAG], ['the wall of fire', WALL_VERT, WALL_FRAG]];
