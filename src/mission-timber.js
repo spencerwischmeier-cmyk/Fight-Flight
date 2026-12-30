@@ -106,7 +106,7 @@ export class Timber extends Halcyon {
     this.tell.boom?.(this.here(0, 0, 300, _v), 1, 'towerFalls'); this.once('t77Down', 9, 0.6, 6);
     const M = this.tell.boss?.(); if (M?.glimpse) { this.eyeV = new THREE.Vector3(); this.eyeA = new THREE.Vector3(); this._eye(0); if (M.glimpse({ s: 10.2, eye: this.eyeV, at: this.eyeA, fov: 62 })) this.film = M.film; }
   }
-  _eye(t) { const q = this.here(...Object.values(A(1575 + 4 * t, 110 + 10 * t)), 0, _w); this.eyeV.set(q.x, 33 + 3 * t, q.z); const k = smooth(2.5, 9, t), p = this.here(0, 40 + 300 * k, 0, _v); this.eyeA.set(p.x, 340 - 240 * k, p.z); this.film?.eye?.copy?.(this.eyeV); this.film?.at3?.copy?.(this.eyeA); }
+  _eye(t) { const q = this.here(...Object.values(A(1575 + 4 * t, 110 + 10 * t)), 0, _w); this.eyeV.set(q.x, 33 + 3 * t, q.z); const k = smooth(2.5, 9, t), h = smooth(4.6, 9, t), p = this.here(0, 40 + 330 * k, 0, _v); this.eyeA.set(p.x, 385 - 285 * h, p.z); this.film?.eye?.copy?.(this.eyeV); this.film?.at3?.copy?.(this.eyeA); }
   _falling(dt) {
     const F = this.fall, f = this.facts, C = this.C, P = C.player; if (!F) return; F.t += dt;
     if (!F.hit) { F.w += 0.16 * Math.sin(F.a) * (0.55 + 1.5 * F.a) * dt; F.a += F.w * dt; if (F.a >= 1.563) { F.a = 1.563; F.hit = F.t; this.tell.boom?.(this.here(0, 420, 0, _v), 1, 'riverWave'); this._splash(); this.wave = { t: 0, u: -440 }; } }
