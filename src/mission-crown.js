@@ -27,8 +27,8 @@ export const THECROWN = {
     { goal: 'The lids', plan: 'Shoot the lids off the eleven jars', mood: 'boss', boss: true, objective: { type: 'job' }, at: { ...H(-1900, -900), y: 1120, toward: H(...M) }, done: { toast: 'Everything went dark' }, rest: 0 },
     { goal: 'Sunrise', plan: false, mood: null, objective: { type: 'job' }, at: { ...H(-3600, 900), y: 640, toward: H(-500, 1900) } },
   ],
-  plan: () => ({ centre: [-300, 900], span: 9200, aims: ['0.0', '1.0', '1.1', '2.0'], lines: [
-    [{ t: 0, side: 'goal', ring: { at: p2(H(...M)), r: 1500, name: 'The Stacks' }, look: { at: p2(H(-900, -1800)), d: 1.1, yaw: -16, pitch: 32 } }, { t: 0.3, ...me([p2(H(-1500, 4600)), p2(H(-1500, 600)), p2(H(-1500, -900))], 700), draws: 3 }],
+  plan: () => ({ centre: [-300, 900], span: 9800, aims: ['0.0', '1.0', '1.1', '2.0'], lines: [
+    [{ t: 0, side: 'goal', ring: { at: p2(H(...M)), r: 1500, name: 'The Stacks' }, look: { at: p2(H(-900, -1800)), d: 1.1, yaw: -16, pitch: 32 } }, { t: 0.3, ...me([p2(H(-1500, 2300)), p2(H(-1500, 600)), p2(H(-1500, -900))], 700), draws: 3 }],
     [{ t: 0.05, ...foe('fort', 1, 'The Crown', p2(H(...M)), p2(H(...M)), 1000), look: { at: p2(H(...M)), d: 0.75, yaw: 30, pitch: 34 } }, ...SITE.map(([x, z], i) => ({ t: 0.3 + 0.08 * i, side: 'foe', ring: { at: p2(H(x, z)), r: 260 } }))],
     [{ t: 0.05, side: 'foe', beacon: { at: p2(H(...M)), r: 200 }, look: { at: p2(H(...M)), d: 0.55, yaw: 120, pitch: 26 } }],
   ] }),
