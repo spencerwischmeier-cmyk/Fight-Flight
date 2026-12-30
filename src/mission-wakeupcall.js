@@ -1,6 +1,6 @@
 // "Wake-Up Call", the seventy-eighth. The blue hour, lamps on the quays, mist on the river. Tomorrow there's a fight over Signet, and four hundred thousand people have to be in their cellars; nobody can tell them: the Charter has locked the bells, nine years
 // ago. But you don't need a rope to ring a bell: past it, close, faster than sound, and it rings. That's what is new in his hands: at a tower as near as he dares and as fast as he can, then slow, turn, find the next. Seven bells, and they don't go in a row:
-// it's a tune (`TUNE`). Low over the slates he's safe; higher up the searchlights of the Middle Wall have him, and then the guns. The last one, Big Margaret, weighs eleven tons: she wants him twice, the second time while she's still swinging.
+// it's a tune (`TUNE`). Low over the slates he's safe; higher up the searchlights of the Middle Wall have him, and then the guns. The last one, Big Margaret, weighs eleven tons: she wants him three times, each time while she's still swinging.
 // Wherever a bell has rung a ring runs out over the roofs, the windows light up behind it, and some seconds later the lamps go down the stairs into the cellars (scenery.charter.wake: src/areas/charter-city.js). Then every small bell rings by itself, and it gets light.
 // `WakeUp` runs it. No page in it: it runs in Node. What is seen of it (beams, the ring in the air, pigeons, the tuning mark): src/wakeup-show.js.
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ import { game } from './game.js';
 const G0 = CHARTER.Signet, A = at('Signet');
 // The tune: which tower comes when (numbers in BELLS), and what he's asked for in each part. The note is the step's: bell1 to bell7
 export const TUNE = [0, 3, 1, 4, 2, 5, 6], PARTS = [[0, 2], [2, 5], [5, 7]];
-const T = i => BELLS[TUNE[i]], NEAR = { easy: 125, normal: 100, hard: 80 }, OVER = 45;      // (metres from a tower's wall that are near enough; so many over its top still count)
+const KNOCKS = 3, T = i => BELLS[TUNE[i]], NEAR = { easy: 125, normal: 100, hard: 80 }, OVER = 45;      // (metres from a tower's wall that are near enough; so many over its top still count)
 const start = { x: 1700, z: -1250 }, lead = (i, back) => { const a = T(i), b = i ? T(i - 1) : start, d = Math.hypot(a.x - b.x, a.z - b.z); return { x: a.x - (a.x - b.x) / d * back, z: a.z - (a.z - b.z) / d * back }; };
 export const WAKEUP = {
   id: 'wake-up-call', name: 'Wake-Up Call', place: 'Signet', sky: 'curfew', hour: 'Before sunrise', kind: 'low run', act: 8, area: 'charter',
@@ -21,7 +21,7 @@ export const WAKEUP = {
   brief: ['a88Brief1', 'v88Brief2', 'a88Brief3'],
   expect: 'Pass each marked tower close, and faster than sound: hold the burner, or dive. Slow down to turn. Stay low over the roofs and the searchlights can\'t find you.',
   suits: { by: 'fast', text: 'Something quick that turns well. Any of them can do it.' },
-  lives: 4, par: 260, ranks: { S: 9000, A: 7400, B: 4600, easy: { S: 7800, A: 6200, B: 3800 }, hard: { S: 10200, A: 8600, B: 5600 } },
+  lives: 4, par: 260, ranks: { S: 7300, A: 6000, B: 4200, easy: { S: 6000, A: 4900, B: 3300 }, hard: { S: 9400, A: 7900, B: 5200 } },
   hints: { late: 'Burner on the straight, brakes for the turn. You\'ve only got to be fast right at the tower.', down: 'Go past a tower with half its width between you. Low over the roofs the lights can\'t find you.' },
   goal: { island: 'Signet', reach: 9000 },
   start: { at: { ...A(start.x, start.z), y: 330, toward: A(T(0).x, T(0).z) } },
@@ -55,7 +55,7 @@ export class WakeUp extends Charterlands {
     const [a, b] = PARTS[n]; this.next = a; this.clock = this.pick([{ easy: 175, normal: 135, hard: 108 }, { easy: 230, normal: 178, hard: 142 }, { easy: 235, normal: 185, hard: 150 }][n]); void b; this.margaret = 0; this.swing = 0; this.tries = 0; this.passed = 1e9;
     for (let i = 0; i < a; i++) if (!this.rung[i]) { this.rung[i] = true; this.at7[TUNE[i]] = 9000; this.city?.wake?.(TUNE[i], 9000, 4700); }      // (taken up again: whoever is awake is down in the cellar already)
     if (n === 0) { for (let i = 0; i < 7; i++) this.city?.wake?.(i, -1, 0); const c = this.city?.city; if (c) c.awake = 1; this.after3(8, () => this.once('a88How', 7, 0, 9)); this.after3(1.5, () => { if (!this.rung[0]) this.tell.toast('Hold the burner. Go close.', 'info'); }); }
-    if (n === 1) { this.after3(15, () => this.once('c88Noise', 5, 0, 10)); if (this.level !== 'easy') this.after3(34, () => { if (this.next >= PARTS[1][1]) return; this.guards = this.come(this.level === 'hard' ? 3 : 2, 'fighter', -4600, 2600, 700, { x: 0, z: -2600 }, { hold: 7, gap: 110 }); this.once('e88Who', 6, 0, 8); }); }
+    if (n === 1) { this.after3(15, () => this.once('c88Noise', 5, 0, 10)); this.after3(30, () => this.once('e88Who', 6, 0, 8)); if (this.level === 'hard') this.after3(34, () => { if (this.next >= PARTS[1][1]) return; this.guards = this.come(2, 'fighter', -4600, 2600, 700, { x: 0, z: -2600 }, { hold: 7, gap: 110 }); }); }
     if (n === 2) this.after3(9, () => this.once('x88Cellar', 5, 0, 9));
   }
   need() { const f = this.C.flight, top = 500 * (f?.tune?.top ?? 1) / 340; return Math.min(1, 0.90 * top) * this.pick({ easy: 0.96, normal: 1, hard: 1 }); }      // (the speed of sound; for who can hardly reach it a little less)
@@ -63,26 +63,26 @@ export class WakeUp extends Charterlands {
   _off(b, m, y) { const d = Math.max(0, Math.hypot(m.x - b.x, m.z - b.z) - b.half), up = y - (b.level + b.high); return up > 0 ? Math.hypot(d, up > OVER ? up * 3 : up) : d; }
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player, [a, b] = PARTS[n]; const m = this.map(P.pos, _m), mach = (C.flight?.mach ?? P.vel.length() / 340), need = this.need(), R = NEAR[this.level]; this.m9 = m;
-    this._wake(dt); this._beams(dt, n, m); f.total = b - a + (n === 2 ? 1 : 0); f.done = this.next - a + (n === 2 ? this.margaret : 0);
+    this._wake(dt); this._beams(dt, n, m); f.total = b - a + (n === 2 ? KNOCKS - 1 : 0); f.done = Math.min(f.total, this.next - a + (n === 2 ? this.end ? KNOCKS - 1 : this.margaret : 0));
     if (this.end) { this._dawn(dt); return; }
     const i = this.next, t = T(i), d = this._off(t, m, P.pos.y); this.d = d; this.near = clamp(1.12 - Math.max(0, d - R) / 900, 0, 1); if (d <= R) this.near = 1; this.fast = clamp(mach / need, 0, 1.15); this.clock -= P.dead ? 0 : dt;
-    if (this.swing > 0 && (this.swing -= dt) <= 0) { this.margaret = 0; this.swing = 0; this.tell.toast('She\'s stopped swinging: twice more', 'bad'); this.once('a88Stop', 7, 0, 8); }
+    if (this.swing > 0 && (this.swing -= dt) <= 0) { this.margaret = 0; this.swing = 0; this.tell.toast('She\'s stopped swinging: start over', 'bad'); this.once('a88Stop', 7, 0, 8); }
     f.left = this.swing > 0 ? this.swing : this.clock < 50 ? Math.max(0, this.clock) : undefined; if (this.clock <= 0) { f.failed = 'late'; this.once('a88Late', 9, 0, 9); return; }
     if (P.dead) { this.passed = 1e9; return; }
     // the right one: near enough and fast enough at the same time, and it rings
     if (d <= R && mach >= need && !(this.swing > 0 && this.pt - this.markT < 3.5)) { this._ring(i, n); return; }
     // past it: what was missing?
     if (d < this.passed) { this.passed = d; if (d < 260) this.best9 = Math.max(this.best9 ?? 0, mach); } else if (this.passed < 420 && d > this.passed + 120) {
-      const near1 = this.passed <= R; this.tries++; const fast1 = (this.best9 ?? 0) >= need, high = P.pos.y > t.level + t.high + OVER; this.passed = 1e9; this.best9 = 0; if (this.pt - (this.markT ?? -9) > 4) { if (near1) { this.tell.toast('Close enough, but too slow', 'info'); this.once('a88Slow', 7, 0, 6); this.tell.boom?.(P.pos, 0.25, 'bellSour'); } else { this.tell.toast(high ? 'Too high: she can\'t hear you up here' : fast1 ? 'Fast enough, but too far out' : 'Closer, and faster', 'info'); if (fast1) this.once('a88Wide', 7, 0, 6); } }
+      const near1 = this.passed <= R, fast1 = (this.best9 ?? 0) >= need, high = P.pos.y > t.level + t.high + OVER; this.passed = 1e9; this.best9 = 0; if (this.pt - (this.markT ?? -9) > 4) { this.tries++; if (near1) { this.tell.toast('Close enough, but too slow', 'info'); this.once('a88Slow', 7, 0, 6); this.tell.boom?.(P.pos, 0.25, 'bellSour'); } else { this.tell.toast(high ? 'Too high: she can\'t hear you up here' : fast1 ? 'Fast enough, but too far out' : 'Closer, and faster', 'info'); if (fast1) this.once('a88Wide', 7, 0, 6); } }
     } else if (d > 900) { this.passed = 1e9; this.best9 = 0; }
     // the wrong one: a sour note, and some seconds gone
     if ((this.sourT -= dt) <= 0 && mach >= need) for (let k = i + 1; k < 7; k++) if (this._off(T(k), m, P.pos.y) < 60) { this.sourT = 7; this.sour++; this.clock -= 6; this.city?.ring?.(TUNE[k], 0.35); this.tell.boom?.(this._where(k), 0.9, 'bellSour'); this.tell.toast('Not that one yet', 'bad'); this.once('a88Wrong', 7, 0, 8); break; }
   }
   _where(i, y = 0) { const t = T(i); return this.world(t.x, t.z, t.level + t.high * 0.7 + y, _v); }
   _ring(i, n) {
-    const P = this.C.player, t = T(i), k = TUNE[i]; this.markT = this.pt; this.passed = 1e9; this.best9 = 0; const last = i === 6, first = last && !this.margaret;
-    this.city?.ring?.(k, first ? 0.6 : 1); const p = this._where(i); this.tell.boom?.(p, 1, `bell${i + 1}`); this.tell.boom?.(P.pos, 1, 'soundBarrier'); this.tell.boom?.(p, 0.8, 'pigeonsUp'); this.waves.push({ i: k, t: 0, x: t.x, z: t.z }); this.show?.rang?.(k, P, this); this.tell.shake?.(0.5);
-    if (first) { this.margaret = 1; this.swing = this.pick({ easy: 46, normal: 36, hard: 28 }); this.tell.toast('She\'s swinging: turn around, once more!', 'good'); this.once('a88Twice', 8, 0.4, 8); return; }
+    const P = this.C.player, t = T(i), k = TUNE[i]; this.markT = this.pt; this.passed = 1e9; this.best9 = 0; const last = i === 6, first = last && this.margaret < KNOCKS - 1;
+    this.city?.ring?.(k, first ? 0.3 + 0.3 * this.margaret : 1); const p = this._where(i); this.tell.boom?.(p, 1, `bell${i + 1}`); this.tell.boom?.(P.pos, 1, 'soundBarrier'); this.tell.boom?.(p, 0.8, 'pigeonsUp'); this.waves.push({ i: k, t: 0, x: t.x, z: t.z }); this.show?.rang?.(k, P, this); this.tell.shake?.(0.5);
+    if (first) { this.margaret++; this.swing = this.pick({ easy: 48, normal: 38, hard: 29 }); this.tell.toast(this.margaret === 1 ? 'She\'s swinging: turn around, again!' : 'Higher! Once more!', 'good'); this.once('a88Twice', 8, 0.4, 8); return; }
     if (!this.tries) this.clean++; this.tries = 0; this.rung[i] = true; this.at7[k] = 0; this.next++;
     const left = PARTS[n][1] - this.next; if (i < 6) this.tell.toast(['That\'s one', 'Two', 'Three', 'Four', 'Five', 'Six. One to go'][i], 'good');
     const say = [['v88One', 'a88Turn'], ['w88Windows'], ['v88Three'], ['w88Tune', 'v88Words'], ['v88Street'], ['v88Marg'], []][i]; say.forEach((q, j) => this.once(q, 6, 1.2 + j * 3.6, 12 + j * 4));
@@ -111,7 +111,7 @@ export class WakeUp extends Charterlands {
     if (c) c.awake = clamp(1 - (e - 4) / 8, 0, 1); if (e > 15 && !this.C.player.dead) this.facts.complete = true;
   }
   points(put, n) { if (this.end || n < 0) return; const i = this.next; if (i > 6) return; const t = T(i), p = this.world(t.x, t.z, 0, _v); put(p.x, t.level + t.high * 0.68, p.z, this.swing > 0 ? 'Again' : 'Bell'); }
-  rows() { const free1 = Math.round(this.seenT) === 0; return [...super.rows(), ['Bells on the first pass', `${this.clean} of 7`, this.clean * 260], ...(this.sour ? [['Sour notes', String(this.sour), 0]] : [['No sour note', '', 500]]), ...(free1 ? [['Never in the light', '', 700]] : [])]; }
+  rows() { const free1 = Math.round(this.seenT) === 0; return [...super.rows(), ['Bells on the first pass', `${this.clean} of 7`, this.clean * 400], ...(this.sour ? [['Sour notes', String(this.sour), 0]] : [['No sour note', '', 700]]), ...(free1 ? [['Never in the light', '', 1000]] : [])]; }
   keep() { return { ...super.keep(), sour: this.sour, clean: this.clean, seenT: this.seenT }; }
   release() { this.released = true; super.release(); this.show?.release?.(); const c = this.city; for (let i = 0; i < 7; i++) c?.wake?.(i, -1, 0); if (c?.city) c.city.awake = 1; }
 }
