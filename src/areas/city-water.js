@@ -22,15 +22,15 @@ vec3 cityMirror(vec2 at, vec3 R, float sd, float own, vec3 far, vec3 wall) {
   float wide = d * (0.012 + 1.5 * sd), y0 = d * up, lod = clamp(log2(wide / 26.0), 0.0, 3.0); y0 += own * wide * 0.9; vec4 s = vec4(0.0);
   s += 0.34 * cityStrip(u, abs(y0), row, lod); s += 0.24 * cityStrip(u, abs(y0 + 0.75 * wide), row, lod); s += 0.24 * cityStrip(u, abs(y0 - 0.75 * wide), row, lod); s += 0.18 * cityStrip(u, abs(y0 + 1.6 * wide), row, lod);
   // (the lamps along the foot of the wall: the lowest line of the strip, seen in the water far up toward him)
-  float foot = exp(-abs(y0) / (18.0 + 1.6 * wide)); s.rgb += 0.7 * foot * textureLod(uCityRef, vec2(u, (row + 0.012) / ${f(ROWS)}), 0.0).rgb;
+  float foot = exp(-abs(y0) / (14.0 + 1.3 * wide)) * 22.0 / (22.0 + 0.55 * wide); s.rgb += 0.62 * foot * textureLod(uCityRef, vec2(u, (row + 0.012) / ${f(ROWS)}), 0.0).rgb;
   vec3 day = wall * mix(0.10, 0.30, clamp(dot(s.rgb, vec3(0.5)) / max(s.a, 0.05), 0.0, 1.0)); vec3 lit = s.rgb * s.rgb * uCityAt.y * dim; float fog = exp(-d * uHazeB * 0.9), a = min(s.a, 1.0) * (row > 2.5 ? 0.75 : 0.94);
-  return mix(far, mix(day, far * 0.16, uCityAt.y), a * uCityAt.x * mix(0.35, 1.0, fog)) + lit * 5.0 * uCityAt.x * fog;
+  return mix(far, mix(day, far * 0.16, uCityAt.y), a * uCityAt.x * mix(0.35, 1.0, fog)) + lit * 3.0 * uCityAt.x * fog;
 }
 `;
 export const patched = s => {
   const put = (a, b) => { if (!s.includes(a)) throw new Error('the sea has no place for the city: ' + a); s = s.replace(a, () => b); };
   put('vec3 ocean(vec3 ro, vec3 rd) {', CITY_SEA + 'vec3 ocean(vec3 ro, vec3 rd) {'); put('float calm = 0.0, floorK = 0.0;', 'steep *= mix(1.0, cityCalm(P), uCityAt.x); float calm = 0.0, floorK = 0.0;');
-  put('float smooth1 = 1.0, gusts', 'if (uCityAt.x > 0.0 && t < 30000.0) skyR = cityMirror(P, R, sd, dice(floor(P / max(0.4, exp2(floor(far + 1.0)))) + floor(uTime * 3.0)) - 0.5, skyR, uFoamA + 0.5 * uFoamB); float smooth1 = 1.0, gusts'); return s;
+  put('float smooth1 = 1.0, gusts', 'if (uCityAt.x > 0.0) { float in8 = uCityAt.x * smoothstep(9000.0, 4500.0, P.y - 32768.0); body = mix(body, vec3(dot(body, vec3(0.25, 0.60, 0.15))) * vec3(0.62, 0.95, 0.92), 0.55 * in8) * (1.0 - 0.42 * in8); } if (uCityAt.x > 0.0 && t < 30000.0) skyR = cityMirror(P, R, sd, dice(floor(P / max(0.4, exp2(floor(far + 1.0)))) + floor(uTime * 3.0)) - 0.5, skyR, uFoamA + 0.5 * uFoamB); float smooth1 = 1.0, gusts'); return s;
 };
 
 // the strips: every house as it stands behind that edge, the far ones first, lower the farther back they are
@@ -60,6 +60,6 @@ export function* build(kit) {
   // (made beside the game where the browser can; until it is there the water is as it was)
   let dead = false; const R = kit.land.lend.renderer; for (const w of used) { const probe = new T.Mesh(w.mesh.geometry, w.m); probe.frustumCulled = false; const s = new T.Scene(); s.add(probe); const was = R.getRenderTarget(); if (world.hdr) R.setRenderTarget(world.hdr); try { const p = R.compileAsync?.(s, kit.land.lend.camera, s); (p ?? Promise.resolve()).then(() => { if (!dead) { w.mesh.material = w.m; w.on = true; } }, e => console.warn('The city is not in the water:', e.message)); } finally { R.setRenderTarget(was); } yield; }
   kit.later(() => { dead = true; for (const w of ways) { if (w.mesh.material === w.m) w.mesh.material = w.old; w.m.dispose(); } delete U.uCityRef; delete U.uCityAt; delete U.uCityDim; });
-  const L = C.lights; kit.each(() => { at.set(1, L.night, 0, 0); dim.set(L.of('oldwater') * L.all, L.of('stacks') * L.all, L.of('glasshouse') * L.all, L.of('ironside') * L.all); });
+  const L = C.lights; kit.each(() => { at.set(1, Math.min(1, Math.max(0, (L.night - 0.2) / 0.7)), 0, 0); dim.set(L.of('oldwater') * L.all, L.of('stacks') * L.all, L.of('glasshouse') * L.all, L.of('ironside') * L.all); });
 }
 function* fetched(p) { let m = null; yield p.then(v => { m = v; }); return m; }
