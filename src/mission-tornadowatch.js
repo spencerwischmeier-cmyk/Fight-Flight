@@ -13,7 +13,7 @@ export const TORNADOWATCH = {
   medal: { name: 'Tornado Watch', text: 'Let the weather win one for you.' },
   checkpoints: true,
   brief: ['a84Brief1', 'v84Brief2', 'b84Brief3'],
-  expect: 'Twelve is too many. Fly around the tornado the way it turns: keep it on your left. It throws you faster, and it takes whoever follows too close.',
+  expect: 'Twelve is too many. Fly around the tornado the way it turns: keep it on your left, half a mile off. It throws you faster, and takes whoever follows too close.',
   suits: { by: 'speed', text: 'Anything. The faster ones come around quicker.' },
   lives: 4, par: 250, ranks: { S: 12000, A: 10000, B: 7400, easy: { S: 10600, A: 8800, B: 6400 }, hard: { S: 13200, A: 11000, B: 8000 } },
   hints: { down: 'Get to the tornado and stay by it, a few hundred meters off. Missiles go blind there.', job: 'Keep it on your left and keep turning. They\'ll cut the corner. It\'ll take them.' },
@@ -47,13 +47,13 @@ export class TornadoWatch extends Charterlands {
     super(...a); const w = this.was; this.eaten = w?.eaten ?? 0; this.others = w?.others ?? 0; this.barnGone = w?.barnGone ?? 0; this.men = []; this.trail = []; this.pack = (C, e, dt) => this._pack(e, dt); this.tw = this.thing('twister'); this.barn = { x: BARN[0], y: this.ground9(...BARN), z: BARN[1], gone: this.barnGone, to: EYE }; if (this.tw) this.tw.barn = this.barn; this._storm(EYE, true); this.all = 12;
   }
   ground9(x, z) { return this.land(x + 32768, z + 32768); }
-  _storm(p, now = false) { if (this.tw) this.tw.storm = { x: p[0], z: p[1], k: 1, y: 1000, now }; }
+  _storm(p, now = false) { if (this.tw) this.tw.storm = { x: p[0], z: p[1], k: 1, y: 1340, now }; }
   // a tornado of ours: it takes, it throws, it tells
   _twister(x, z, k, thick = 1, seed = 0.37) {
     const N = new Tornado({ C: this.C, tell: this.tell, level: this.level, x, z, k, thick, seed }); this.tw?.list.push(N); (this.storms ??= []).push(N);
-    N.spare = () => this.t - (this.lastT ?? -9) < this.pick({ easy: 4.5, normal: 6, hard: 7.5 }); N.on = { taken: e => this._taken(e), hurled: () => { this.hurls = (this.hurls ?? 0) + 1; this.tell.toast('It threw you out', 'bad'); this.once('w84Thrown', 9, 0.6, 6); }, sling: () => { this.once('x84Sling', 8, 0, 6); if ((this.slings = (this.slings ?? 0) + 1) < 3) this.tell.toast('It\'s slinging you around', 'good'); }, missile: () => { if (!this.missed) { this.missed = true; this.once('v84Missile', 7, 0.3, 7); } } }; return N;
+    N.spare = () => this.t - (this.lastT ?? -9) < this.pick({ easy: 4.5, normal: 6, hard: 7.5 }); N.on = { takes: e => { if (!this.eaten && !this.sent1) { this.sent1 = true; this.once('e84Taken', 9, 0.4, 5); } this.lastT = this.t; }, taken: e => this._taken(e), hurled: () => { this.hurls = (this.hurls ?? 0) + 1; this.tell.toast('It threw you out', 'bad'); this.once('w84Thrown', 9, 0.6, 6); }, sling: () => { this.once('x84Sling', 8, 0, 6); if ((this.slings = (this.slings ?? 0) + 1) < 3) this.tell.toast('It\'s slinging you around', 'good'); }, missile: () => { if (!this.missed) { this.missed = true; this.once('v84Missile', 7, 0.3, 7); } } }; return N;
   }
-  _taken(e) { this.eaten++; this.lastT = this.t; this.tell.boom?.(e.pos, 0.9, 'tornadoThrows'); const r = this.men.find(x => x.e === e && !x.dead); if (r) { r.dead = true; r.how = 'storm'; } this.C.chutes?.send?.(e, 0.6); if (this.eaten === 1) this.once('e84Taken', 9, 0.1, 5); if (this.eaten === 2) this.once('w84Gone', 7, 0.8, 7); if (this.eaten === 4) this.once('b84Bill', 6, 0.8, 8); }
+  _taken(e) { this.eaten++; this.lastT = this.t; this.tell.boom?.(e.pos, 0.9, 'tornadoThrows'); const r = this.men.find(x => x.e === e && !x.dead); if (r) { r.dead = true; r.how = 'storm'; } this.C.chutes?.send?.(e, 0.6); if (this.eaten === 1) this.once('w84Gone', 8, 0.5, 8); if (this.eaten === 4) this.once('b84Bill', 6, 0.8, 8); }
   begin(n) {
     if (n === 0 || !this.men.length) { for (const r of this.men) if (!r.dead && r.e.alive) this.C.remove?.(r.e); this.men.length = 0; }
     if (n === 0) { this.after3(0.2, () => this._come(12, 1900)); this.after3(21, () => { const N = this.N = this._twister(EYE[0], EYE[1], 0.02); N.pace = 9; N.to = [EYE[0] + 500, EYE[1] - 500]; this.tell.boom?.(this.world(...EYE, 300, _v), 1, 'tornadoTouches'); this.once('w84What', 9, 1.2, 7); this.after3(6, () => this.once('b84Weather', 10, 0, 9)); this.after3(13, () => this.once('x84Close', 7, 0, 8)); }); }
@@ -76,16 +76,16 @@ export class TornadoWatch extends Charterlands {
   }
   _pack(e, dt) {
     const r = this.men.find(x => x.e === e && !x.dead), C = this.C, P = C.player; if (!r) return; e.dist = e.pos.distanceTo(P.pos); e.low = 90; const L = this.trail, back = 8 + (r.i * 5) % 11, q = L[Math.max(0, L.length - back)] ?? [P.pos.x, P.pos.y, P.pos.z], N = this.N;
-    _w.set(q[0], q[1] + 30 + 22 * (r.i % 5), q[2]); if (N && N.k > 0.5 && N.d < 1500) { const c = this.world(N.x, N.z, 0, _v), k = 0.24 + 0.05 * (r.i % 5); _w.x += (c.x - _w.x) * k; _w.z += (c.z - _w.z) * k; } else { _w.x += r.side * (90 + 40 * r.i) * -P.fwd.z; _w.z += r.side * (90 + 40 * r.i) * P.fwd.x; }
+    _w.set(q[0], q[1] + 30 + 22 * (r.i % 5), q[2]); if (N && N.k > 0.5 && N.d < 1900) { const c = this.world(N.x, N.z, 0, _v), k = 0.26 + 0.06 * (r.i % 5); _w.x += (c.x - _w.x) * k; _w.z += (c.z - _w.z) * k; } else { _w.x += r.side * (90 + 40 * r.i) * -P.fwd.z; _w.z += r.side * (90 + 40 * r.i) * P.fwd.x; }
     const f = Math.hypot(_w.x - e.pos.x, _w.z - e.pos.z); C._fly(e, _w, e.turn * 1.25, clamp(210 + f * 0.09, 220, 400), dt); C._wear(e);
   }
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player; for (const N of this.storms ?? []) N.update(dt); this._hunt(dt); const N = this.N; this.idle = (this.idle ?? 0) + dt; if (this.tw?.storm && N) { this.tw.storm.x = N.x; this.tw.storm.z = N.z; }
-    const d = N ? N.off(P.pos) : 9e9; if (n === 0) { f.total = 0; f.far = N ? Math.max(0, d - 750) : undefined; f.complete = !!N && N.k > 0.75 && d < 800 && !P.dead; }
+    const d = N ? N.off(P.pos) : 9e9; if (n === 0) { f.total = 0; f.far = N ? Math.max(0, d - 1100) : undefined; f.complete = !!N && N.k > 0.75 && d < 1150 && !P.dead; }
     if (n === 1) {
       const need = this.pick({ easy: 5, normal: 7, hard: 8 }), got = this._gone() - this.gone0; f.total = need; f.done = Math.min(need, got); f.complete = got >= need || this._left() <= 3;
       // (he circles and circles and nobody's near enough: the one who hangs on closest is drawn in)
-      if (this.idle > this.pick({ easy: 14, normal: 20, hard: 30 }) && N.near > 0.3) { const r = this.men.filter(x => !x.dead && !x.home && x.e.alive && N.off(x.e.pos) < 1300).sort((p, q) => N.off(p.e.pos) - N.off(q.e.pos))[0]; if (r) { this.idle = 0; r.e.pos.x += 0; this._sweep(r.e); } }
+      if (this.idle > this.pick({ easy: 14, normal: 20, hard: 30 }) && N.near > 0.3) { const r = this.men.filter(x => !x.dead && !x.home && x.e.alive && N.off(x.e.pos) < 1700).sort((p, q) => N.off(p.e.pos) - N.off(q.e.pos))[0]; if (r) { this.idle = 0; this._sweep(r.e); } }
     }
     if (n === 2) {
       const M = this.M, left = this.fallen(this.stove, r => { this.lit1 = (this.lit1 ?? 0) + 1; if (this.lit1 === 1) this.once('b84One', 7, 0.6, 7); if (this.lit1 === 3) this.once('v84Thin', 7, 0.6, 7); void r; }), all = STOVE.length; f.total = all; f.done = all - left; M.thick += ((0.36 + 0.5 * left / all) - M.thick) * Math.min(1, dt * 0.6); if (this.nest) this.fallen(this.nest);
@@ -100,7 +100,7 @@ export class TornadoWatch extends Charterlands {
     if (N && N.k > 0.8 && d < 900 && (this.cowT = (this.cowT ?? 26) - dt) <= 0) { this.cowT = 40; this.tell.boom?.(P.pos, 0.7, 'cowPasses'); }
     if (N) this.sling9 = N.slung;
   }
-  _sweep(e) { this.lastT = -99; this.N.eaten.set(e, 1.24); const p = this.N.at(300, {}), w = this.world(p.x, p.z, 0, _v); e.pos.x += (w.x - e.pos.x) * 0.55; e.pos.z += (w.z - e.pos.z) * 0.55; }
+  _sweep(e) { this.lastT = this.t; this.N.take(e); }
   points(put, n) {
     const N = this.N; if (n < 2) { if (N) { const p = this.world(N.x, N.z, 0, _v); if (n === 0 || N.off(this.C.player.pos) > 1600) put(p.x, this.land(p.x, p.z) + 420, p.z, 'The tornado'); } else { const p = this.world(EYE[0], EYE[1], 0, _v); put(p.x, this.land(p.x, p.z) + 700, p.z, 'The weather'); } return; }
     if (!this.starved) for (const r of this.stove ?? []) if (!r.dead) { put(r.e.pos.x, r.e.pos.y + 20, r.e.pos.z, 'Burner'); break; } if (!this.barnGone) { const p = this.world(...BARN, 0, _v); put(p.x, this.barn.y + 26, p.z, 'The barn'); }

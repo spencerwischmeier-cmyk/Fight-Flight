@@ -24,7 +24,7 @@ export const LAW = {
 };
 export const pickOf = w => { const out = new Set(); for (const q of Array.isArray(w) ? w : [w]) if (q === 'all') FENCES.forEach(f => out.add(f.id)); else if (q in NAMES) FENCES.forEach(f => f.belt === NAMES[q] && out.add(f.id)); else if (q != null && FENCES[q]) out.add(+q); return [...out]; };
 const FINDER = { id: 'radar', name: 'Rangefinder', many: 'rangefinders', tag: 'RANGEFINDER', armour: 90, radius: 20, aim: 0, size: 1.4, score: 250, blast: 1.6, gunRange: 0, flakRange: 0, mslRange: 0 };
-export const POOL = 150;
+export const POOL = 250;
 
 export class Fence {
   constructor(job, data) {
@@ -72,8 +72,8 @@ export class Fence {
       const b = this._round(P.pos.x + v.x * tof + rnd(wide), y, P.pos.z + v.z * tof + rnd(wide), 1.15 + 0.3 * Math.random(), tof, true); b.for = 1;
     }
     if ((this.fillT = (this.fillT ?? 0) - dt) <= 0) {
-      this.fillT = (0.10 + 0.10 * Math.random()) / this.level; const far = 260 + 1500 * Math.random() ** 1.4, a = Math.atan2(v.x, v.z) + (Math.random() < 0.7 ? rnd(0.75) : rnd(3.1)), tof = 0.5 + 0.5 * Math.random();
-      this._round(P.pos.x + v.x * tof + Math.sin(a) * far, Math.max(g + 170, this.ago(lag - tof) + rnd(60 + far * 0.10)), P.pos.z + v.z * tof + Math.cos(a) * far, undefined, tof);
+      this.fillT = (0.045 + 0.05 * Math.random()) / this.level; const front = Math.random() < 0.8, far = front ? 420 + 3300 * Math.random() ** 1.3 : 260 + 900 * Math.random(), a = Math.atan2(v.x, v.z) + (front ? rnd(0.85) : rnd(3.1)), tof = 0.5 + 0.5 * Math.random();          // (most of them out ahead, where he sees them: beside him they're gone in a wink)
+      this._round(P.pos.x + v.x * tof + Math.sin(a) * far, Math.max(g + 170, this.ago(lag - tof) + rnd(50 + far * 0.09)), P.pos.z + v.z * tof + Math.cos(a) * far, 0.9 + 0.5 * Math.random() + far / 4200, tof);
     }
   }
   // For him (the joke turned round): at the height he had three seconds ago, about whoever of theirs is there

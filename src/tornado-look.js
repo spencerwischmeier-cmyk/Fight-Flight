@@ -4,8 +4,8 @@ import { SOFT_PARS, softMesh } from './areas/charter-soft.js';
 import { HIGH } from './tornado.js';
 const AXIS = /* glsl */`
 uniform vec4 uFoot, uHow; uniform vec2 uLean;      // uFoot: x, ground, z, how much of it there is; uHow: its clock, its dice, how thick, how far it has turned
-vec3 axisAt(float s) { float t = uHow.x, p = uHow.y * 6.28, b = sin(3.14159 * clamp(s, 0.0, 1.0)); return vec3(uFoot.x + uLean.x * s * s + b * (62.0 * sin(4.6 * s - 1.15 * t + p) + 26.0 * sin(9.7 * s - 2.3 * t)), uFoot.y + s * ${HIGH.toFixed(1)}, uFoot.z + uLean.y * s * s + b * (62.0 * cos(3.9 * s - 0.95 * t + p) + 26.0 * cos(8.9 * s - 2.0 * t))); }
-float wideAt(float s) { return uHow.z * (0.35 + 0.65 * uFoot.w) * (34.0 + 30.0 * s + 190.0 * pow(s, 5.0) + 26.0 * exp(-s * 16.0) + 5.0 * sin(12.0 * s - 2.4 * uHow.x)); }
+vec3 axisAt(float s) { float t = uHow.x, p = uHow.y * 6.28, b = sin(3.14159 * clamp(s, 0.0, 1.0)); return vec3(uFoot.x + uLean.x * s * s + b * (80.0 * sin(4.6 * s - 1.15 * t + p) + 30.0 * sin(9.7 * s - 2.3 * t)), uFoot.y + s * ${HIGH.toFixed(1)}, uFoot.z + uLean.y * s * s + b * (80.0 * cos(3.9 * s - 0.95 * t + p) + 30.0 * cos(8.9 * s - 2.0 * t))); }
+float wideAt(float s) { return uHow.z * (0.35 + 0.65 * uFoot.w) * (66.0 + 52.0 * s + 300.0 * pow(s, 4.0) + 34.0 * exp(-s * 16.0) + 8.0 * sin(12.0 * s - 2.4 * uHow.x)); }
 `;
 const LIT = /* glsl */`
 vec3 stormLit(vec3 N, vec3 alb, float open) { vec3 sun = uSunLow * uSunK * 0.3183; return alb * (sun * (max(dot(N, uSunDir), 0.0) * 0.9 + 0.10 * max(dot(N, uSunDir) + 0.6, 0.0)) + skyWhite() * 0.30 * open); }
@@ -41,7 +41,7 @@ export const FOOT_FRAG = 'precision highp float; uniform sampler2D uNoise; unifo
 export const BITS_VERT = SOFT_PARS + AXIS + /* glsl */`
 attribute vec4 aOrb; attribute vec4 aCol; varying vec3 vCol, vN, vFrom;      // aOrb: how far out, how high, its dice, 1: it tumbles, 0: it doesn't
 void main() {
-  float seed = aOrb.z, tumble = aOrb.w, t = uHow.w * (0.75 - 0.25 * aOrb.x) * (0.8 + 0.4 * seed) + seed * 43.0, lift = 0.5 + 0.5 * sin(uTime * (0.17 + 0.2 * seed) + seed * 20.0), y = aOrb.y * (0.35 + 0.65 * lift) * smoothstep(0.3, 1.0, uFoot.w) + 5.0, r = uHow.z * (wideAt(y / ${HIGH.toFixed(1)}) / max(uHow.z, 0.1) + 25.0 + 190.0 * aOrb.x); vec3 a = axisAt(y / ${HIGH.toFixed(1)}), out1 = vec3(sin(t), 0.0, cos(t)), way = vec3(cos(t), 0.0, -sin(t));
+  float seed = aOrb.z, tumble = aOrb.w, t = uHow.w * 0.62 / (1.0 + 0.9 * aOrb.x) * (0.8 + 0.4 * seed) + seed * 43.0, lift = 0.5 + 0.5 * sin(uTime * (0.17 + 0.2 * seed) + seed * 20.0), y = aOrb.y * (0.35 + 0.65 * lift) * smoothstep(0.3, 1.0, uFoot.w) + 5.0, r = uHow.z * (wideAt(y / ${HIGH.toFixed(1)}) / max(uHow.z, 0.1) + 25.0 + 190.0 * aOrb.x); vec3 a = axisAt(y / ${HIGH.toFixed(1)}), out1 = vec3(sin(t), 0.0, cos(t)), way = vec3(cos(t), 0.0, -sin(t));
   vec3 p = position, n = normal; if (tumble > 0.5) { float q = uTime * (2.0 + 4.0 * seed) + seed * 9.0, c = cos(q), s = sin(q); p.yz = vec2(p.y * c - p.z * s, p.y * s + p.z * c); n.yz = vec2(n.y * c - n.z * s, n.y * s + n.z * c); q *= 0.63; c = cos(q); s = sin(q); p.xy = vec2(p.x * c - p.y * s, p.x * s + p.y * c); n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c); }
   vec3 w = way * p.x + vec3(0.0, p.y, 0.0) + out1 * p.z; vN = way * n.x + vec3(0.0, n.y, 0.0) + out1 * n.z; vec3 from = fromEye(vec3(a.x, uFoot.y + y, a.z) + out1 * r + w); vCol = aCol.rgb; vFrom = from; gl_Position = uFoot.w < 0.4 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
 }`;
@@ -57,7 +57,7 @@ uniform vec4 uStorm, uBolt; varying vec3 vP, vFrom; varying vec2 vWhat;      // 
 void main() {
   float a = atan(vP.z, vP.x) * 0.15915494, r = vWhat.y, k; vec3 c; vec3 left = keeps(vFrom), air = airBefore(vFrom); float lum = dot(skyWhite(), vec3(0.3, 0.6, 0.1));
   if (vWhat.x < 0.5) {
-    float w = a - uTime * 0.010 / (0.25 + r), n = texture2D(uNoise, vec2(w * 2.0 + r * 1.3, r * 1.5)).r, m = texture2D(uNoise, vec2(w * 5.0 + r * 3.4, r * 3.2 + 0.4)).g, q = texture2D(uNoise, vec2(w * 13.0 + r * 8.0, r * 5.0)).b, band = 0.5 * n + 0.32 * m + 0.18 * q;
+    float w = a - uTime * 0.010 / (0.25 + r), n = texture2D(uNoise, vec2(w * 1.0 + r * 0.9, r * 1.5)).r, m = texture2D(uNoise, vec2(w * 3.0 + r * 2.2, r * 3.6 + 0.4)).g, q = texture2D(uNoise, vec2(w * 6.0 + r * 3.5, r * 9.0)).b, lump = texture2D(uNoise, vP.xz * 0.00022 + 0.3).g, band = 0.42 * n + 0.22 * m + 0.12 * q + 0.24 * lump;
     float torn = texture2D(uNoise, vec2(a * 3.0 - uTime * 0.002, 0.37)).r; k = smoothstep(0.93, 0.84, r + 0.50 * (0.5 - torn) + 0.26 * (0.5 - n) + 0.12 * (0.5 - m)); vec3 dark = mix(vec3(0.030, 0.043, 0.040), vec3(0.085, 0.115, 0.100), smoothstep(0.30, 0.72, band)); float lip = smoothstep(0.70, 0.95, r + 0.12 * (n - 0.5));
     c = dark * (0.35 + 0.9 * lum) + uSunLow * uSunK * 0.004 * lip * max(dot(normalize(vec3(vP.x, 0.0, vP.z)), uSunDir), 0.0) * (0.4 + 1.2 * m); c += vec3(0.55, 0.70, 0.62) * uBolt.z * smoothstep(0.35, 0.75, n) * exp(-6.0 * abs(fract(a - uBolt.x + 0.5) - 0.5)) * 0.5; c = mix(air * vec3(0.34, 0.42, 0.38), c, max(left, vec3(0.72)));
   } else {
@@ -65,7 +65,7 @@ void main() {
     vec3 deep = mix(vec3(0.070, 0.100, 0.092), vec3(0.030, 0.042, 0.041), smoothstep(0.05, 0.7, y)) * (0.72 + 0.7 * (0.6 * n + 0.4 * m)); c = deep * (0.35 + 0.9 * lum); c += vec3(0.60, 0.75, 0.66) * uBolt.y * exp(-pow((a - uBolt.x) * 26.0, 2.0)) * smoothstep(0.15, 0.9, y) * (0.3 + n); c = mix(air * vec3(0.40, 0.50, 0.44), c, max(left, vec3(0.62)));
   }
   k *= uStorm.w; if (k < 0.004) discard; gl_FragColor = vec4(c * k, k);
-}`.replace('position2(a)', 'clamp((fract(a - uBolt.w + 0.5) - 0.5) * 3.2, -1.0, 1.0)');
+}`.replace('position2(a)', 'clamp((fract(a - uBolt.w + 0.5) - 0.5) * 4.0, -1.0, 1.0)');
 
 const box = (o, x, y, z, w, h, d, c, orb) => { const P = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(([a, b, e]) => [x + a * w / 2, y + b * h / 2, z + e * d / 2]); for (const [n, ...f] of [[[0, 0, -1], 0, 1, 2, 3], [[0, 0, 1], 5, 4, 7, 6], [[-1, 0, 0], 4, 0, 3, 7], [[1, 0, 0], 1, 5, 6, 2], [[0, 1, 0], 3, 2, 6, 7], [[0, -1, 0], 4, 5, 1, 0]]) { const i = o.pos.length / 3; for (const q of f) { o.pos.push(...P[q]); o.nor.push(...n); o.col.push(...c, 0); o.orb.push(...orb); } o.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); } };
 // Barley's empty barn: it stands in the way, and if nobody helps it goes up and round and away. uBarn: x, its foot, z, how far it has flown (0 it stands, 1 it's gone)
@@ -91,7 +91,7 @@ export class TornadoLook {
     const rope = this._mesh('the rope', pos, idx, {}, u, ROPE_VERT, ROPE_FRAG, 5); let q = 31; const die = () => (q = (q * 16807) % 2147483647) / 2147483647, one = new Float32Array(46 * 4); for (let i = 0; i < 46; i++) one.set([die(), die(), die(), die()], i * 4);
     const f = softMesh({ T, u, name: 'the dust at its foot', vert: FOOT_VERT, frag: FOOT_FRAG, count: 46, attrs: { aOne: [one, 4] }, order: 6 }); this.own(f.geo); this.own(f.mesh.material); this.group.add(f.mesh);
     // (twice as large as they are: they're seen from a kilometer)
-    const o = { pos: [], nor: [], col: [], orb: [], idx: [] }; for (let i = 0; i < 16; i++) box(o, 0, 0, 0, 7, 5.5, 5.5, [0.52, 0.38, 0.13], [die(), 60 + 330 * die(), die(), 1]); for (let i = 0; i < 22; i++) box(o, 0, 0, 0, 9 + 6 * die(), 0.5, 1.3, i % 3 ? [0.30, 0.10, 0.06] : [0.34, 0.27, 0.19], [die(), 40 + 480 * die(), die(), 1]); for (let i = 0; i < 3; i++) box(o, 0, 0, 0, 13, 0.6, 11, i ? [0.36, 0.37, 0.38] : [0.40, 0.07, 0.045], [0.4 + 0.4 * die(), 200 + 160 * die(), die(), 1]);
+    const o = { pos: [], nor: [], col: [], orb: [], idx: [] }; for (let i = 0; i < 16; i++) box(o, 0, 0, 0, 7, 5.5, 5.5, [0.52, 0.38, 0.13], [die(), 60 + 330 * die(), die(), 1]); for (let i = 0; i < 22; i++) box(o, 0, 0, 0, 9 + 6 * die(), 0.5, 1.3, i % 3 ? [0.30, 0.10, 0.06] : [0.34, 0.27, 0.19], [die(), 40 + 480 * die(), die(), 1]); for (let i = 0; i < 26; i++) box(o, 0, 0, 0, ...(i % 3 ? [5 + 5 * die(), 0.4, 1.0] : [3.8, 3.0, 3.0]), i % 3 ? [0.33, 0.25, 0.16] : [0.50, 0.37, 0.13], [1.4 + 3.2 * die(), 260 + 420 * die(), die(), 1]); for (let i = 0; i < 3; i++) box(o, 0, 0, 0, 13, 0.6, 11, i ? [0.36, 0.37, 0.38] : [0.40, 0.07, 0.045], [0.4 + 0.4 * die(), 200 + 160 * die(), die(), 1]);
     { const c = [0.80, 0.78, 0.74], d = [0.045, 0.04, 0.04], p = [0.62, 0.36, 0.32], orb = [0.62, 210, 0.41, 0], B = (...a) => box(o, ...a, orb); B(0, 0, 0, 8.4, 4.2, 3.6, c); B(-1.2, 0.6, 0, 2.6, 3.3, 3.75, d); B(2.4, 0.9, 0, 1.5, 2.2, 3.7, d); B(5.4, 1.9, 0, 2.6, 2.0, 1.9, c); B(5.2, 2.5, 0, 1.4, 0.9, 2.0, d); B(6.9, 1.5, 0, 0.8, 1.3, 1.6, p); for (const [x, z] of [[-3.3, -1.2], [-3.3, 1.2], [3.1, -1.2], [3.1, 1.2]]) { B(x, -3.4, z, 0.95, 3.0, 0.95, c); B(x, -5.0, z, 1.0, 0.5, 1.0, d); } B(-1.6, -2.4, 0, 1.6, 0.9, 1.6, p); B(-4.5, 0.2, 0, 0.35, 3.4, 0.35, c); B(4.9, 3.2, 1.2, 0.4, 0.8, 0.9, d); B(4.9, 3.2, -1.2, 0.4, 0.8, 0.9, d); }
     const bits = this._mesh('what goes round in it', o.pos, o.idx, { normal: [o.nor, 3], aCol: [o.col, 4], aOrb: [o.orb, 4] }, u, BITS_VERT, BITS_FRAG, 0, true); return { u, rope, foot: f.mesh, bits };
   }

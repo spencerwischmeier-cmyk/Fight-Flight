@@ -1,9 +1,10 @@
 // The Fences as they stand (act 8, SKIES): 235 flak towers of concrete, 40 m high, four barrels on top; 470 guns in pits of sandbags; 120 rangefinder towers with a beam that turns; searchlights. src/fence.js has their law, this file what is
 // seen: every barrel turns after what it shoots at (on the chip: nothing is moved in the script), droops when its stretch is blind, flashes when it fires. Near by a tower has everything, from afar forty triangles; what is not in the picture
-// is not sent. Five draws at the most, one where no Fence is near.   docs/CHARTER-MISSIONS.md, "The Fences"
+// is not sent. Six draws at the most, one where no Fence is near.   docs/CHARTER-MISSIONS.md, "The Fences"
 //   build(kit)      game.scenery.fences = { lamps(on), sweep: [{ x, y, z }] }        lamps: the searchlights (76 to 78 want them): null, by the sky
 import { game } from '../game.js';
 import { FENCES } from './charter-plan.js';
+import { AVENUE } from './charter-avenue.js';
 import { SOFT_PARS, softMesh } from './charter-soft.js';
 import { stands } from './charter-solid.js';
 const MID = 32768, near = d => d - 65536 * Math.round(d / 65536), TAU = Math.PI * 2;
@@ -41,7 +42,10 @@ function finder() {
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, C = Math.cos(a), S = Math.sin(a); for (const y of [6, 13, 20]) s.box(-(W + 0.75 - y * 0.03) * S, (W + 0.75 - y * 0.03) * C, y, y + 1.7, 0.8, 0.3, DARK, { a, top: null }); }
   s.part = 4; s.box(0, 0, 41, 44.6, 1.5, 1.5, STEEL).box(0, 0, 44.6, 47.2, 11.5, 1.15, WHITE, { under: true }); for (const e of [-1, 1]) { s.box(e * 10.4, 0, 44.1, 47.7, 1.5, 1.7, RED, { under: true }); s.kind = 2; s.box(e * 10.4, -1.75, 45, 46.9, 0.95, 0.12, [1, 0.9, 0.7]); s.kind = 0; } s.box(0, 1.6, 47.2, 50.2, 2.8, 0.25, STEEL); return s;
 }
-function pit() { const s = new Shape(); s.ring(5.6, 7.4, -1.5, 1.5, BAG, 12).box(0, 0, -1, 0.7, 2.6, 2.6, DARK); s.kind = 1; for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 3.4 + (i % 3) * 0.7; s.box(Math.cos(a) * r, Math.sin(a) * r, -0.4, 0.5, 0.6, 0.18, BRASS, { a: i * 1.7 }); } s.kind = 0; s.part = 1; s.box(0, 0, 0.7, 2.6, 0.9, 0.9, STEEL).box(0, -1.1, 1.2, 3.9, 2.4, 0.15, STEEL, { w1: 2.0 }); s.part = 2; s.box(0, 0.8, 2.2, 3.4, 0.6, 1.9, STEEL).tube(0, 2.9, -0.5, -9.4, 0.26, 0.17, STEEL, 5).tube(0, 2.9, -9.2, -10.1, 0.33, 0.33, DARK, 5); s.part = 3; flash(s, 0, 2.9, -11.5, 2.6); return s; }
+function lampShape() { const s = new Shape(); s.box(0, 0, -1, 0.8, 2.2, 2.2, DARK); s.part = 1; s.box(0, 0, 0.8, 1.4, 1.5, 1.5, STEEL).box(-1.55, 0, 1.4, 4.0, 0.14, 0.5, STEEL).box(1.55, 0, 1.4, 4.0, 0.14, 0.5, STEEL); s.part = 2; s.tube(0, 3.4, 1.0, -1.1, 1.0, 1.35, STEEL, 9); s.kind = 2; s.face(Array.from({ length: 9 }, (_, i) => [Math.cos(i / 9 * TAU) * 1.25, 3.4 + Math.sin(i / 9 * TAU) * 1.25, -1.0]), [1, 0.98, 0.9]); s.kind = 0; return s; }
+// a man of hers: he stands beside his gun and looks up
+function man(s, x, z, a, c = [0.085, 0.080, 0.070]) { s.box(x, z, 0, 0.85, 0.17, 0.14, [0.05, 0.05, 0.05], { a, top: null }).box(x, z, 0.85, 1.5, 0.27, 0.17, c, { a, w1: 0.23, top: null }).box(x, z, 1.52, 1.78, 0.11, 0.12, [0.42, 0.27, 0.19], { a }).box(x, z, 1.74, 1.86, 0.16, 0.17, [0.09, 0.10, 0.08], { a }); }
+function pit() { const s = new Shape(); s.ring(5.6, 7.4, -1.5, 1.5, BAG, 12).box(0, 0, -1, 0.7, 2.6, 2.6, DARK); s.kind = 1; for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 3.4 + (i % 3) * 0.7; s.box(Math.cos(a) * r, Math.sin(a) * r, -0.4, 0.5, 0.6, 0.18, BRASS, { a: i * 1.7 }); } s.kind = 0; man(s, -4.4, 2.2, 0.6); man(s, 3.6, 3.4, -0.5); s.part = 1; s.box(0, 0, 0.7, 2.6, 0.9, 0.9, STEEL).box(0, -1.1, 1.2, 3.9, 2.4, 0.15, STEEL, { w1: 2.0 }); s.part = 2; s.box(0, 0.8, 2.2, 3.4, 0.6, 1.9, STEEL).tube(0, 2.9, -0.5, -9.4, 0.26, 0.17, STEEL, 5).tube(0, 2.9, -9.2, -10.1, 0.33, 0.33, DARK, 5); s.part = 3; flash(s, 0, 2.9, -11.5, 2.6); return s; }
 
 export const FENCE_VERT = SOFT_PARS + /* glsl */`
 attribute vec3 normal2; attribute vec4 aCol, aAt, aHow;      // aAt: x, foot, z, its dice; aHow: how it stands: 0 blind (drooping), 1 awake, 2 firing; the sun on it; the sky over it; the height its barrels turn at
@@ -80,16 +84,16 @@ export const RAY_FRAG = 'precision highp float; varying vec2 vUv; varying float 
 export const SHADERS = [['the Fences', FENCE_VERT, FENCE_FRAG], ['searchlights', RAY_VERT, RAY_FRAG]];
 
 // what of it is solid, for whoever asks without a page as well (tools): solids((x, z) => the ground there)
-export const solids = G => FENCES.flatMap(f => [...f.towers.flatMap(([x, z]) => { const y = G(x, z); return [{ x, z, y: y - 6, h: 42, w: 28, d: 28 }, { x, z, y: y + 30.5, h: 6, w: 33, d: 33 }, { x, z, y: y + 36, h: 7, w: 16, d: 16 }]; }), ...f.finders.flatMap(([x, z]) => { const y = G(x, z); return [{ x, z, y: y - 6, h: 39, w: 12, d: 12 }, { x, z, y: y + 31, h: 4, w: 15, d: 15 }, { x, z, y: y + 35, h: 12, r: 5 }]; })]);
+export const solids = G => [...FENCES, AVENUE].flatMap(f => [...f.towers.flatMap(([x, z]) => { const y = G(x, z); return [{ x, z, y: y - 6, h: 42, w: 28, d: 28 }, { x, z, y: y + 30.5, h: 6, w: 33, d: 33 }, { x, z, y: y + 36, h: 7, w: 16, d: 16 }]; }), ...f.finders.flatMap(([x, z]) => { const y = G(x, z); return [{ x, z, y: y - 6, h: 39, w: 12, d: 12 }, { x, z, y: y + 31, h: 4, w: 15, d: 15 }, { x, z, y: y + 35, h: 12, r: 5 }]; })]);
 export function* build(kit) {
   if (!kit.land.u || kit.scenery.fences) return; const T = kit.THREE, u = { ...kit.uniforms, ...kit.land.u, uAim: { value: new T.Vector3(0, 900, 0) }, uNow: { value: 0 }, uWind: { value: new T.Vector4() } }, S = kit.scenery; u.uFill ??= { value: 0 };
   const mat = new T.ShaderMaterial({ name: 'the Fences', uniforms: u, vertexShader: FENCE_VERT, fragmentShader: FENCE_FRAG, side: T.DoubleSide }); kit.later(() => mat.dispose());
   const G = (x, z) => Math.max(0, kit.heightAt(x, z)), all = { tower: [], finder: [], pit: [] }, lights = [];
-  for (const f of FENCES) { for (const [k, list] of [['tower', f.towers], ['finder', f.finders], ['pit', f.pits]]) list.forEach(([x, z], i) => all[k].push({ x, z, y: G(x, z), id: f.id, i, seed: ((x * 0.137 + z * 0.311) % 1 + 1) % 1, lit: 1, open: 1 })); for (const [x, z] of f.lights) lights.push({ x, z, y: G(x, z) }); if (f.id % 8 === 7) yield; }
+  for (const f of [...FENCES, AVENUE]) { for (const [k, list] of [['tower', f.towers], ['finder', f.finders], ['pit', f.pits]]) list.forEach(([x, z], i) => all[k].push({ x, z, y: G(x, z), id: f.id, i, seed: ((x * 0.137 + z * 0.311) % 1 + 1) % 1, lit: 1, open: 1 })); for (const [x, z] of f.lights) lights.push({ x, z, y: G(x, z), id: f.id, i: 0, seed: ((x * 0.137 + z * 0.311) % 1 + 1) % 1, lit: 1, open: 1 }); if (f.id % 8 === 7) yield; }
   // (what stands is hit where it is seen; pits are flat)
   stands('the Fences', solids(G));
   const M = {}, make = (name, shape, n, high) => { const g = shape.geo(T, n), m = new T.Mesh(g, mat); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; kit.group.add(m); kit.later(() => g.dispose()); return M[name] = { m, g, a: g.attributes.aAt, h: g.attributes.aHow, n, high }; };
-  make('flak towers', tower(), 14, UP); yield; make('flak towers, far', towerFar(), 235, UP); make('rangefinders', finder(), 40, 46); yield; make('guns in pits', pit(), 60, 2.9); yield;
+  make('flak towers', tower(), 14, UP); yield; make('flak towers, far', towerFar(), 235, UP); make('rangefinders', finder(), 40, 46); yield; make('guns in pits', pit(), 84, 2.9); make('searchlight lamps', lampShape(), 30, 3.4); yield;
   const at = new Float32Array(lights.length * 4); lights.forEach((l, i) => at.set([l.x, l.y + 3, l.z, ((l.x * 0.071 + l.z * 0.093) % 1 + 1) % 1], i * 4)); const ru = { ...u, uLamp: { value: 0 }, uSeek: { value: 0 } };
   const rays = softMesh({ T, u: ru, name: 'searchlights', vert: RAY_VERT, frag: RAY_FRAG, count: lights.length, attrs: { aAt: [at, 4] }, order: 6, add: true, corners: { pos: Float32Array.of(-1, 0, 0, 1, 0, 0, -1, 0.25, 0, 1, 0.25, 0, -1, 1, 0, 1, 1, 0), idx: Uint16Array.of(0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4) } }); kit.group.add(rays.mesh); kit.later(() => { rays.geo.dispose(); rays.mesh.material.dispose(); });
   const F0 = S.fences = { want: null, seek: 0, lamps(k) { this.want = k; } }; let next = 0, lampK = 0, turn = 0;
@@ -99,13 +103,14 @@ export function* build(kit) {
     // what they look at: him; if they are his: whoever is after him
     let gx = P ? near(P.x - MID) : 0, gy = P?.y ?? 900, gz = P ? near(P.z - MID) : 0; if (F?.look) { gx = F.look.x; gy = F.look.y; gz = F.look.z; } else if (F?.side === 'ours') { let bd = 1e9; for (const q of game.combat.enemies) if (q.alive && !q.site && !q.ship) { const d = q.pos.distanceToSquared(P); if (d < bd) { bd = d; gx = near(q.pos.x - MID); gy = q.pos.y; gz = near(q.pos.z - MID); } } if (bd > 8e8) { gy = P.y + 1500; } } const k9 = Math.min(1, dt * 1.6); aim.x += (gx - aim.x) * k9; aim.y += (gy - aim.y) * k9; aim.z += (gz - aim.z) * k9;
     const sky = kit.lend.sky?.(), wantL = F0.want ?? (sky === 'harvestmoon' ? 0.55 : sky === 'curfew' ? 1 : sky === 'laststorm' ? 0.4 : 0); lampK += (wantL - lampK) * Math.min(1, dt); rays.mesh.visible = lampK > 0.01; ru.uLamp.value = lampK; ru.uSeek.value += (F0.seek - ru.uSeek.value) * Math.min(1, dt);
-    if ((next -= dt) > 0) return; next = 0.12; turn = (turn + 1) % 1000; const ways = [0, 0, 0, 0];
+    if ((next -= dt) > 0) return; next = 0.12; turn = (turn + 1) % 1000; const ways = [0, 0, 0, 0, 0];
     const state = id => (!F ? 1 : F.dark.has(id) || F.awake.size && !F.awake.has(id) && F.blind?.(id) ? 0 : F.awake.has(id) ? (F.seen || F.side === 'ours' && F.guns ? (F.awake.get(id).far < 4200 ? 2 : 1) : 1) : 1), seen = (o, r) => { const dx = o.x - x, dz = o.z - z; return -(dx * e[8] + dz * e[10]) + r + 60 + Math.abs(c.y * e[9]) > 0; };
-    const N1 = M['flak towers'], N2 = M['flak towers, far'], N3 = M.rangefinders, N4 = M['guns in pits'];
+    const N1 = M['flak towers'], N2 = M['flak towers, far'], N3 = M.rangefinders, N4 = M['guns in pits'], N5 = M['searchlight lamps'];
     for (const o of all.tower) { const d = Math.hypot(o.x - x, o.z - z); if (d > 11000 || !seen(o, 40)) continue; if ((turn + (o.x & 31)) % 32 === 0 || !o.asked) { o.asked = 1; o.lit = kit.land.litAt?.(o.x, o.z) ?? 1; o.open = kit.land.openAt?.(o.x, o.z) ?? 1; } const s = state(o.id); if (d < 1500 && ways[0] < N1.n) put(N1, ways[0]++, o, s); else if (ways[1] < N2.n) put(N2, ways[1]++, o, s); }
     for (const o of all.finder) { const d = Math.hypot(o.x - x, o.z - z); if (d > 9000 || ways[2] >= N3.n || !seen(o, 40)) continue; if (!o.asked) { o.asked = 1; o.lit = kit.land.litAt?.(o.x, o.z) ?? 1; } const dead = F?.kept?.get(o.id)?.[o.i]?.dead; put(N3, ways[2]++, o, dead || F?.dark.has(o.id) ? 0 : 1); }
-    for (const o of all.pit) { const d = Math.hypot(o.x - x, o.z - z); if (d > 2600 || ways[3] >= N4.n || !seen(o, 12)) continue; if (!o.asked) { o.asked = 1; o.lit = kit.land.litAt?.(o.x, o.z) ?? 1; } put(N4, ways[3]++, o, state(o.id)); }
-    [N1, N2, N3, N4].forEach((q, i) => { q.g.instanceCount = ways[i]; q.m.visible = ways[i] > 0; if (ways[i]) { q.a.needsUpdate = q.h.needsUpdate = true; } });
+    for (const o of all.pit) { const d = Math.hypot(o.x - x, o.z - z); if (d > 2300 || ways[3] >= N4.n || !seen(o, 12)) continue; if (!o.asked) { o.asked = 1; o.lit = kit.land.litAt?.(o.x, o.z) ?? 1; } put(N4, ways[3]++, o, state(o.id)); }
+    for (const o of lights) { const d = Math.hypot(o.x - x, o.z - z); if (d > 2200 || ways[4] >= N5.n || !seen(o, 12)) continue; put(N5, ways[4]++, o, state(o.id) ? 1 : 0); }
+    [N1, N2, N3, N4, N5].forEach((q, i) => { q.g.instanceCount = ways[i]; q.m.visible = ways[i] > 0; if (ways[i]) { q.a.needsUpdate = q.h.needsUpdate = true; } });
   });
   yield;
 }
