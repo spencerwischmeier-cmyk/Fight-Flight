@@ -22,7 +22,7 @@ export const THECROWN = {
   calls: { win: 'a80Win' },
   phases: [
     { goal: 'Over the city', plan: 'Fly in over the bay, and look up', mood: 'city', objective: { type: 'job' }, start: { toast: 'In over the Stacks', say: 't80Go' }, done: { toast: 'It\'s here' }, rest: 0 },
-    { goal: 'Six Needles in the streets', plan: 'Cut its six Needles loose', mood: 'boss', boss: true, objective: { type: 'job' }, at: { ...H(-1900, -500), y: 760, toward: H(...M) }, done: { toast: 'All six are off: it opens its hand' }, rest: 0 },
+    { goal: 'Needles', plan: 'Cut its six Needles loose', mood: 'boss', boss: true, objective: { type: 'job' }, at: { ...H(-1900, -500), y: 760, toward: H(...M) }, done: { toast: 'All six are off: it opens its hand' }, rest: 0 },
     { goal: 'Its lenses', plan: 'Shoot out its lenses while they shine', mood: 'boss', boss: true, objective: { type: 'job' }, at: { ...H(-1900, -900), y: 860, toward: H(...M) }, done: { toast: 'It can\'t see you anymore' }, rest: 0 },
     { goal: 'The lids', plan: 'Shoot the lids off the eleven jars', mood: 'boss', boss: true, objective: { type: 'job' }, at: { ...H(-1900, -900), y: 1120, toward: H(...M) }, done: { toast: 'Everything went dark' }, rest: 0 },
     { goal: 'Sunrise', plan: false, mood: null, objective: { type: 'job' }, at: { ...H(-3600, 900), y: 640, toward: H(-500, 1900) } },
@@ -47,6 +47,7 @@ export class Seventy extends Halcyon {
     this.wearT = 0; this.helpT = 0; this.helped = 0;
     if (n === 0) { this.after3(7.5, () => this.once('b80Last', 7, 0, 9)); }
     if (n === 1) { this.after3(this.pick({ easy: 46, normal: 36, hard: 34 }), () => this._roofs(this.pick({ easy: 1, normal: 2, hard: 2 }))); this.after3(this.pick({ easy: 999, normal: 100, hard: 92 }), () => this._roofs(this.pick({ easy: 1, normal: 1, hard: 2 }))); this.after3(this.pick({ easy: 40, normal: 56, hard: 64 }), () => this._two()); this.after3(66, () => this.once('t80Speed', 5, 0, 9)); }
+    if (n === 1 || n === 3) this.after3(n > 1 ? 1 : 30, () => { try { this.tell.scenery?.()?.prepareSky?.('crownmorning', true); } catch (e) { /* it comes a little later, then */ } });          // (the sunrise is worked out a little a frame while he fights: it has to be there the moment the ring goes into the bay)
     if (n === 2) { this.after3(13, () => this.once('x80Inside', 6, 0, 9)); this.after3(this.pick({ easy: 20, normal: 34, hard: 60 }), () => this._two()); this.after3(this.pick({ easy: 999, normal: 40, hard: 24 }), () => this._roofs(2)); }
     if (n === 3) { this.after3(15, () => this.once('v80Labels', 6, 0, 9)); this.after3(this.pick({ easy: 22, normal: 27, hard: 34 }), () => this._jaybird()); this.after3(58, () => this.once('v80Twelfth', 5, 0, 12)); this.after3(74, () => this.once('t80Roofs', 5, 0, 12)); }
     if (n === 4) { this.C.friends?.forEach?.(f => { if (f.alive) f.after = 'jets'; }); }
@@ -69,7 +70,7 @@ export class Seventy extends Halcyon {
     if (n < 1 || n > 2 || !this.winged || this.helped >= 2 || this.wearT < (n === 1 ? this.pick({ easy: 70, normal: 110, hard: 190 }) : this.pick({ easy: 60, normal: 95, hard: 160 })) || (this.helpT -= dt) > 0) return; const by = this.mates?.find(f => f.alive), K = this.K, C = this.C; if (!by) return;
     const e = K.slots.find(e => e.alive && K.left[e.fortI] && !e.shut && e !== C.target && e.fort?.kind === (n === 1 ? 'launcher' : 'engine')); if (!e) return; this.helpT = 28; this.helped++; this.theirs.add(e.fortI); C._kill(e, 'missile', by); this.tell.toast(`${by.name} took that one`, 'good');
   }
-  step(dt, n) {
+  step(dt, n, run) {
     if (!this.K) this._send(); this.K?.more?.(); const f = this.facts, K = this.K, P = this.C.player;
     if (n === 0) {
       this.world(M[0], M[1], 900, _v); const d = this.far(_v); f.far = Math.max(0, d - 1700); if (this.omen == null && (d < 5200 || this.pt > 24) && this.pt > 9) this.omen = 0;
@@ -77,7 +78,8 @@ export class Seventy extends Halcyon {
       return;
     }
     if (!K) { f.complete = false; return; } if (!this.shown) {          // (taken up again: it hangs there, as much of it gone as that part needs)
-      this.shown = true; if (n > 1) for (let i = 0; i < 6; i++) this.gone0.add(i); if (n > 2) for (let i = 6; this.gone0.size < 12; i++) this.gone0.add(i); if (n < 4) this.C.spawnCrown?.({ film: false, gone: [...this.gone0] }); else this.down1 = true; }
+      const to = run?.resumed ? Math.max(n, run.checkpoint?.phase ?? n) : n;          // (for its first two seconds such a flight is still in the part before: src/mission-logic.js)
+      this.shown = true; if (to > 1) for (let i = 0; i < 6; i++) this.gone0.add(i); if (to > 2) for (let i = 6; this.gone0.size < 12; i++) this.gone0.add(i); if (to < 4) this.C.spawnCrown?.({ film: false, gone: [...this.gone0] }); else { this.down1 = true; const O = this.thing('crown'); if (O) O.show = 'none'; } }
     for (let i = 0; i < K.slots.length; i++) if (K.left[i] === false && !this.gone0.has(i)) { this.gone0.add(i); if (!this.theirs.has(i)) { this.parts++; this.pay += K.slots[i].k?.score ?? 300; } }
     const S1 = game.boss?.b, was = this.blowOn; this.blowOn = S1 ?? null; if (was && !S1 && P.damage <= (this.dmg0 ?? 0) + 12) this.dodged++; if (S1 && !was) this.dmg0 = P.damage;
     const falling = K.phase === 'falling' || (K.phase === 'none' && this.pt > 3) || this.down1, at0 = K.step ?? 0; this._wear(dt, n); this._mates(dt, n); if (n === 3) this._pops(dt); if (n < 4 && !falling) this._near(dt, K, P);
@@ -91,7 +93,7 @@ export class Seventy extends Halcyon {
   }
   // it is over: the sky turns while it goes down into the bay, and they all have something to say
   _morning(dt, f, K) {
-    void dt; f.left = undefined; f.total = 0; const t = K.phase === 'falling' ? K.fallT : 99; if (t > 9 && !this.turned) { this.turned = true; const S = this.tell.scenery?.(); try { S?.changeSky?.('crownmorning', 10); } catch (e) { S?.setSky?.('crownmorning'); } }
+    void dt; f.left = undefined; f.total = 0; const t = K.phase === 'falling' ? K.fallT : 99; if (t > 7 && !this.turned) { this.turned = true; const S = this.tell.scenery?.(); try { S?.changeSky?.('crownmorning', 10); } catch (e) { S?.setSky?.('crownmorning'); } }
     if (K.phase === 'falling' || this.pt < 1) { this.end0 = this.pt; return; } const u = this.pt - (this.end0 ?? 0); for (const [s, k] of [[1.5, 't80Street'], [7, 'b80Dark'], [13.5, 't80Ferry'], [18.5, 'v80Wall'], [25, 'a80Whose'], [28, 'v80Theirs'], [33.5, 'j80Bill'], [38.5, 't80Tickets']]) if (u > s && !this.heard.has(k)) { if (k !== 'j80Bill' || this.jay) this.once(k, 7, 0, 12); break; }
     f.complete = u > 44;
   }

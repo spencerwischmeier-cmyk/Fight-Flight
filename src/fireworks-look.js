@@ -61,12 +61,13 @@ void main() {
   float t = uClock - aPuff.w, life = aHow.y; vP = vec4(position.xy, aHow.z, 0.0); vLit = vec3(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); if (t < 0.0 || t > life) return;
   vec3 p = aPuff.xyz + vec3(uView2.y, 0.0, uView2.z) * t * 4.5 - vec3(0.0, 1.0, 0.0) * t * 0.8; p.xz = cameraPosition.xz + mod(p.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0; float r = aHow.x * (0.45 + 0.75 * (1.0 - exp(-t * 0.7)) + 0.030 * t);
   vec3 l = uDim; for (int i = 0; i < 4; i++) { vec3 b = uBurst[i].xyz; b.xz = p.xz + mod(b.xz - p.xz + 32768.0, 65536.0) - 32768.0; vec3 d = b - p; l += uTint[i] * uBurst[i].w / (1.0 + dot(d, d) / 48000.0); }
-  vLit = l / (1.0 + 2.2 * l); float far = distance(p, cameraPosition); vP.w = smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.35 * life, life, t)) * aHow.w * smoothstep(0.35 * r, 1.4 * r, far);
+  vLit = l / (1.0 + 3.2 * l); float far = distance(p, cameraPosition); vP.w = smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.35 * life, life, t)) * aHow.w * smoothstep(0.35 * r, 1.4 * r, far);
   vec4 mv = viewMatrix * vec4(p, 1.0); mv.xy += position.xy * r; gl_Position = projectionMatrix * mv;
 }`;
+// (what it hides of the sky goes by how much it is lit: smoke nobody lights is not seen, and it is never darker than the night behind it)
 const SMOKE_FRAG = /* glsl */`
 uniform sampler2D uNoise; varying vec3 vLit; varying vec4 vP;
-void main() { float r = length(vP.xy); if (r > 1.0) discard; vec2 q = vP.xy * 0.13 + vP.zz * vec2(3.7, 5.1); float n = texture2D(uNoise, q).r * 0.6 + texture2D(uNoise, q * 2.7 + 0.3).g * 0.4, a = smoothstep(0.30, 0.75, n + 0.62 * (1.0 - r) - 0.22) * smoothstep(1.0, 0.55, r) * vP.w; gl_FragColor = vec4(vLit * (0.55 + 0.75 * n) * a, a); }`;
+void main() { float r = length(vP.xy); if (r > 1.0) discard; vec2 q = vP.xy * 0.13 + vP.zz * vec2(3.7, 5.1); float n = texture2D(uNoise, q).r * 0.6 + texture2D(uNoise, q * 2.7 + 0.3).g * 0.4, e = r + 1.5 * (0.5 - n), a = smoothstep(0.95, 0.10, e) * smoothstep(1.0, 0.70, r) * vP.w, bright = dot(vLit, vec3(0.30, 0.60, 0.10)); gl_FragColor = vec4(vLit * (0.55 + 0.75 * n) * a, a * min(0.75, bright * 6.0)); }`;
 
 export class FireworksLook {
   // T: three.js; group: where it hangs; own(thing): given back with the rest; noise: { value } the game's noise
@@ -84,7 +85,7 @@ export class FireworksLook {
     this.smoke = mesh(h, new T.ShaderMaterial({ name: 'smoke of the fireworks', uniforms: this.su, vertexShader: SMOKE_VERT, fragmentShader: SMOKE_FRAG, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }), 'smoke of the fireworks', 8);
     this.nextPuff = 0; this.smokeTo = -1; this.off = F.on((what, s) => { if (what === 'burst') this._puffs(s); else if (what === 'clear') { this.puff.array.fill(-1e6); this.puff.needsUpdate = true; this.smokeTo = -1; } });
   }
-  _puffs(s) { const n = s.kind === 'mine' ? 1 : s.great ? 6 : 4; for (let i = 0; i < n; i++) { const j = this.nextPuff = (this.nextPuff + 1) % PUFFS, a = Math.random() * 6.283, r = s.r * 0.45 * Math.random(); this.puff.setXYZW(j, s.x + Math.cos(a) * r, s.y + (Math.random() - 0.45) * s.r * 0.6, s.z + Math.sin(a) * r, this.F.t + 0.15); this.how.setXYZW(j, s.r * (0.40 + 0.35 * Math.random()), 14 + 8 * Math.random(), Math.random(), 0.34); } this.puff.needsUpdate = this.how.needsUpdate = true; this.smokeTo = this.F.t + 18; }
+  _puffs(s) { const n = s.kind === 'mine' ? 1 : s.great ? 6 : 4; for (let i = 0; i < n; i++) { const j = this.nextPuff = (this.nextPuff + 1) % PUFFS, a = Math.random() * 6.283, r = s.r * 0.45 * Math.random(); this.puff.setXYZW(j, s.x + Math.cos(a) * r, s.y + (Math.random() - 0.45) * s.r * 0.6, s.z + Math.sin(a) * r, this.F.t + 0.15); this.how.setXYZW(j, s.r * (0.40 + 0.35 * Math.random()), 14 + 8 * Math.random(), Math.random(), 0.26); } this.puff.needsUpdate = this.how.needsUpdate = true; this.smokeTo = this.F.t + 18; }
   see(camera, tall = 390) {
     const F = this.F; let top = 0; for (const s of F.slots) if (s.on && F.t - s.t0 > -s.climb) top = s.i + 1; const smoke = F.t < this.smokeTo; this.stars.visible = this.water.visible = top > 0; this.smoke.visible = smoke; const folk = F.crowd > 0.01; if (folk && !this.folk) this._crowd(); if (this.folk) { this.folk.visible = folk; if (folk) this.cu.uMany.value.set(F.crowd, F.cheer, 0, 0); } if (!top && !smoke && !folk) return;
     this.u.uClock.value = F.t; this.u.uView2.value.x = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(300, tall); this.g.instanceCount = top * STARS;

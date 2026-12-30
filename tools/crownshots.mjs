@@ -1,4 +1,4 @@
-// Chosen moments of 66 and 70 for tools/act7real.chrome.mjs (SHOTS=./crownshots.mjs): ONLY=wake, streets, begin70, needles, hand, room, end70, omen, w66, w70
+// Chosen moments of 66 and 70 for tools/act7real.chrome.mjs (SHOTS=./crownshots.mjs): ONLY=wake, streets, begin70, needles, hand, room, seat, dawn, w66, w70
 import { flying, whole, SKIES } from './act7shots.mjs';
 export { SKIES };
 const W = 'dont-wake-it', B = 'the-crown', at = (id, n) => [{ begin: [id, n] }, { until: ['G.missions.run?.phase >= 0', 40, 'it begins'] }], look = i => [{ until: [`J.i >= ${i}`, 90, 'look ' + i] }, { pic: 'look-' + i, k: 10 }], every = (name, L, k = 8) => L.flatMap((s, i) => [{ pass: s }, { pic: `${name}-${i}`, k }]);
@@ -8,6 +8,8 @@ const SHOTS = {
   needles: [...at(B, 1), { pilot: true }, ...every('ne', [8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5])],
   hand: [...at(B, 2), { pilot: true }, ...every('ha', [6, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4])],
   room: [...at(B, 3), { pilot: true }, ...every('ro', [2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4])],
+  seat: [...at(B, 1), { js: "G.rig.mode = 'cockpit'" }, { pilot: true }, ...every('se', [8, 6, 6]), ...at(B, 2), { js: "G.rig.mode = 'cockpit'" }, { pilot: true }, ...every('sl', [5, 5, 5]), ...at(B, 3), { js: "G.rig.mode = 'cockpit'" }, { pilot: true }, ...every('sr', [5, 5, 5])],
+  dawn: [...at(B, 3), { pilot: true }, { pic: 'dw-a', k: 90 }, { until: ["J.K?.phase === 'falling'", 90, 'it falls'] }, ...[2, 3, 3, 3, 3, 2, 2, 2, 2, 2, 3, 3, 6, 9].map((t, i) => ({ pic: `dw-${String(i).padStart(2, '0')}`, k: t * 60 }))],          // (all of it drawn: a sky only turns in frames that are drawn)
   w66: whole(W), w70: whole(B),
 };
 export const chosen = only => (only ? only.split(',') : ['wake']).flatMap(k => SHOTS[k] ?? []);
