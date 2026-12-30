@@ -92,12 +92,14 @@ export class Curtain extends Holm {
     const P = this.C.player, m = this.map(P.pos, _m), o = offSeam(m.x, m.z, _o), was = this.side, d = Math.abs(o.d), on = o.s > 0 && o.s < LONG, h = on ? this.wallAt(o.s) + FLOOR : 0; if (Math.abs(o.d) > 25) this.side = Math.sign(o.d); this.at = o;
     if (this.k > 0.4 && !P.dead) {
       if (d < THICK && P.pos.y < h && this.wallAt(o.s) > 60) { if (!this.burnT || this.t - this.burnT > 2.2) { this.burnT = this.t; this.burns++; this.C._hurt(this.pick({ easy: 13, normal: 20, hard: 27 }), 'ash'); this.tell.toast('Through the fire: that cost you', 'bad'); this.once('w67Hot', 7, 0.5, 6); } }
-      if (was && this.side !== was) { if (on && P.pos.y < HIGH + FLOOR + 40 && !(this.t - (this.burnT ?? -9) < 2)) { this.passes++; this.tell.toast('Through!', 'good'); this.tell.sting?.('good'); if (this.passes === 1) this.once('t67Wow', 7, 0.4, 7); if (this.passes === 3) this.once('w67Three', 5, 0.8, 6); } this.crossed = (this.crossed ?? 0) + 1; }
+      if (was && this.side !== was) { if (on && P.pos.y < HIGH + FLOOR + 40 && !(this.t - (this.burnT ?? -9) < 2)) { this.passes++; this.tell.toast('Through!', 'good'); this._roar(); this.tell.sting?.('good'); if (this.passes === 1) this.once('t67Wow', 7, 0.4, 7); if (this.passes === 3) this.once('w67Three', 5, 0.8, 6); } this.crossed = (this.crossed ?? 0) + 1; }
       // (over it: the battery on the mountain wakes)
       const high = P.pos.y > this.land(P.pos.x, P.pos.z) + 560 && d < 4200; if (this.watch) { if (high !== !this.watch.sleeps) { this.hide(this.watch, !high); this.sleep(this.watch, !high); if (high) this.once('a67High', 8, 0, 7); } }
     }
-    const q = seamAt(clamp(o.s, 0, LONG), _s), w = this.world(q.x, q.z, 0, _v); this.spot.x = w.x; this.spot.z = w.z; this.spot.k = this.k > 0.5 && this.wallAt(clamp(o.s, 0, LONG)) > 80 ? 1 : 0; if (!this.heat.spots.includes(this.spot)) this.heat.spots.push(this.spot);
+    const q = seamAt(clamp(o.s, 0, LONG), _s), w = this.world(q.x, q.z, 0, _v); this.spot.x = w.x; this.spot.z = w.z; this.spot.k = this.k > 0.5 && (d < 130 || this.wallAt(clamp(o.s, 0, LONG)) > 80) ? 1 : 0; if (!this.heat.spots.includes(this.spot)) this.heat.spots.push(this.spot);
   }
+  // (between two walls of fire: a roar, and sparks past the canopy)
+  _roar() { const P = this.C.player; this.tell.boom?.(P.pos, 1, 'flareUp'); const v = P.vel, l = v.length() || 1; for (let i = 0; i < 26; i++) { _v.copy(P.pos).addScaledVector(v, (40 + 8 * i) / l); _v.x += rnd(26); _v.y += rnd(13); _v.z += rnd(26); this.C._spawn?.('fire', _v, v.x * 0.25 + rnd(14), 12 + rnd(14), v.z * 0.25 + rnd(14), 0.7 + 0.5 * Math.random(), 0.9, 0.3); } }
   // ---- the trucks
   _group(name, list) {
     if (this.groups[name]) return this.groups[name]; const truck = { name: 'Rocket truck', many: 'rocket trucks', tag: 'ROCKETS', armour: this.pick({ easy: 55, normal: 75, hard: 100 }), mslMin: 900, mslRange: 5200, mslEvery: this.pick({ easy: 16, normal: 12, hard: 9 }), score: 350, blast: 2.2 };
