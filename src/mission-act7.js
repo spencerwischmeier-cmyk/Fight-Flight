@@ -40,8 +40,7 @@ const CANDLEPOWER = stub('candlepower', 'Candlepower', 78, { island: 'The Rond',
 const Candlepower = Stub;
 
 // ---- 69 Wide Load: WORKS
-const WIDELOAD = stub('wide-load', 'Wide Load', 79, { island: 'Founders\' Landing', place: 'The Lull', sky: 'seafog', hour: 'Morning fog', kind: 'escort', blurb: 'A carrier, a river, and six bridges that weren\'t built for it.' });
-const WideLoad = Stub;
+import { WIDELOAD, WideLoad } from './mission-wideload.js';
 
 // ---- 70 The Crown: CROWN
 const THECROWN = stub('the-crown', 'The Crown', 80, { island: 'The Halo', place: 'Over the Stacks', sky: 'crownnight', hour: 'Dusk, then night', kind: 'last battle', blurb: 'Nobody signed. So it comes down.', high: 1900 });

@@ -102,9 +102,31 @@ Object.assign(LINES_SEVEN, {
 
 // ======================================================================== 79: Wide Load (WORKS)
 Object.assign(LINES_SEVEN, {
-  a79Brief1: a('This one isn\'t written yet, Ember One. Go and take a look.'),
-  a79Brief2: a('Look around, and come home.'),
-  a79Win: a('That\'s it for today. Come on home.'),
+  a79Brief1: a('Four million people in the dark, and we own a ship with a power plant in her.'),
+  a79Brief2: a('So the Morrow\'s going up the river. Yeah, that river. You go ahead and clear the way.'),
+  t79Brief3: t('That\'s an aircraft carrier. On my river. I\'m gonna need a different form for this.'),
+  t79Barge: t('Somebody lit a barge and let it go. It\'s drifting right at her. Sink it way out there, hon.'),
+  w79Fog: w('I can only see the top of her. Looks like a building going for a walk.'),
+  a79Mines: a('Mines, dead ahead of her. Look for the red lights blinking.'),
+  b79Hello: b('Friends, that berth is reserved. Turn her around, and we\'ll say no more about the parking.'),
+  t79First: t('Small problem. The First Bridge won\'t open. Somebody jammed two pins in it.'),
+  t79Pins: t('One on each pier, down by the water. Shoot \'em out. I\'ll bill the city.'),
+  t79One: t('That\'s one! Other side, hon.'),
+  t79Raiders: t('Two fast boats out of the docks. No lights, no permit, no manners.'),
+  a79Wait: a('She\'s had to stop, and she can\'t sit there long. Get that bridge open.'),
+  t79Open: t('And up she goes. Haven\'t done that since the parade.'),
+  a79Second: a('Second Bridge next. Sixty-two meters of air, and she\'s sixty-four tall. Everybody duck.'),
+  t79Mast: t('And there goes the mast. I told \'em. Didn\'t I tell \'em?'),
+  a79Hit: a('She\'s hit! She can take it, but not all morning.', 'sharp'),
+  a79Low: a('She\'s burning, Ember One. She won\'t take many more of those.', 'tense'),
+  b79Chain: b('Last offer, then. Three barges and one long chain. I do hate waste.'),
+  t79Chain: t('Three of \'em, coming under the Third. Break it up before it gets to her.'),
+  a79Berth: a('That\'s the last of it. Bring her in, nice and slow.'),
+  t79Plug: t('Okay. Big cable goes in the big hole. Everybody stand back.'),
+  t79Lights: t('Oh. Oh, look at that. That\'s my office. That\'s my coffee machine.', 'voice breaking a little, then dry'),
+  w79Cheer: w('They\'re leaning out of the windows. All the way up. Listen to that!', 'moved, laughing'),
+  v79See: v('Somebody else saw those lights too, Ember One. Look up. It\'s coming down.'),
+  a79Win: a('She\'s parked. Biggest parking job in the history of the city. Come on home.'),
 });
 
 // ======================================================================== 80: The Crown (CROWN)

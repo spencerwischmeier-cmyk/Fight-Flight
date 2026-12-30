@@ -9,6 +9,12 @@ export function pilots(T) {
     if (n === 2) { const e = near(J.pack.filter(e => e.alive && !e.gone), P); if (e) { dog(e); hills(); } else { const m = M().marks[0]; if (m) { go(m, 520); hills(); } } return; }
     const m = M().marks[0]; if (m) toward({ x: m.x, y: m.y, z: m.z });
   };
+  // whatever gets to her first, from above and out again; then who flies; then a look at her
+  by['wide-load'] = how => {
+    const J = M().job, n = M().run.phase; inp.boost = 0; inp.brake = 0; const L = J.things.filter(t => !t.dead && t.r.e.alive).sort((a, b) => (a.left ?? 99) - (b.left ?? 99)), pins = n === 1 ? J.pins.filter(r => !r.dead && r.e.alive).map(r => r.e) : [], e = near(jets(), P, 2200);
+    if (L.length && !(pins.length && (L[0].left ?? 99) > 22)) { strafe(L[0].r.e, { close: 420, back: 2400 }); hills(120); return; } if (pins.length) { strafe(near(pins, P), { close: 460, back: 2600 }); hills(110); return; } if (e || n === 2 && near(jets(), P, 9000)) { dog(e ?? near(jets(), P, 9000)); hills(); return; }
+    const p = J._ship({ set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } }, 900, 0, 0); go({ x: p.x, z: p.z }, 420); hills(120); if (how === 'x') return;
+  };
   for (const id of Object.keys(by)) { const real = by[id], late = []; by[id] = how => { real(how); if (how !== 'thumb') return; late.push([inp.x, inp.y]); const q = late.length > 14 ? late.shift() : [0, 0], t = M().job.t; inp.x = clamp(q[0] + 0.18 * Math.sin(t * 2.1) + 0.10 * Math.sin(t * 5.3), -1, 1); inp.y = clamp(q[1] + 0.12 * Math.sin(t * 1.7 + 1) + 0.08 * Math.sin(t * 4.1), -1, 1); }; }
-  void strafe; void s1; return by;
+  void s1; return by;
 }
