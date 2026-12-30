@@ -89,6 +89,7 @@ export class Governor {
     this.step = Number.isFinite(kept) ? Math.min(this.range.low, Math.max(this.range.top, kept)) : this.range.start;
     this.saved = this.step; this.fromMs = 0; this.quiet = 0; this.trial = 0; this.wait = Number.isFinite(kept) ? QUIET * 2.5 : QUIET;      // (it settled there for a reason: no hurry to try more)
     const land = parseInt(this.get?.(this.name + '-land-' + this.mode) ?? '', 10); this.land = Number.isFinite(land) ? land : null; this.high = null; this.isLow = false; this.side = 0; this.held = this.step;      // (land, high: the steps found for the two)
+    this.lean = this.get?.(this.name + '-lean') === '1'; this.light = 0;
     this.fails.fill(0); this.shut.fill(0); this.there = [this.fails.slice(), this.shut.slice()]; this._again();
   }
   // He has come down over the land, or gone up from it: to the step that side was left at. (Too fine after all: it gives way as ever. Too coarse: it tries the finer ones as ever.)
@@ -99,7 +100,10 @@ export class Governor {
     if (this.high == null || this.high >= this.step || !this._go(this.high)) return false;
     this.trial = TRIAL; return true;
   }
-  get now() { return this.step < 0 ? SHARPER : this.ladder[this.step]; }
+  // `lean` (round 43): the late frames are the script's. Then the picture stays fine, and what the script has to do goes first: the shadows drawn every third frame, the small things given up (`spare`), whatever the step
+  // (step 0 against step 2 by the script's time alone: 71 frames of 45 seconds over 8 ms against 6). Kept for the next flight; it goes again once the script takes less than a third of a frame for a good while.
+  get now() { const s = this.step < 0 ? SHARPER : this.ladder[this.step]; return this.lean ? { ...s, spare: Math.max(3, s.spare), shadowEvery: Math.max(3, s.shadowEvery) } : s; }
+  _lean(on) { if (this.lean === on) return false; this.lean = on; this.light = 0; this.set?.(this.name + '-lean', on ? '1' : '0'); return true; }
   // chosen by hand: what failed on this phone before may be tried again
   forgive() { this.sharpFails = 0; this.set?.(this.name + '-sharp', '0'); }
   _i(k) { return k < 0 ? this.ladder.length : k; }
@@ -145,7 +149,7 @@ export class Governor {
     if (P) {
       P.sum += took; P.n += P.k; if (P.sum < PROBE_FOR && mean < P.base * 1.4) return false;
       this.probe = null; const now = P.sum / P.n; this.probeAt = this.clock + (now < P.base * 1.07 ? 3000 : (this.probeWait = Math.min(BLOCK_MAX, (this.probeWait || 10000) * 2)));
-      if (now < P.base * 1.07) { this.deaf = this.clock + DEAF; this.deafMs = Math.max(P.base, now) * 1.12; this.fromMs = 0; return false; }
+      if (now < P.base * 1.07) { this.deaf = this.clock + DEAF; this.deafMs = Math.max(P.base, now) * 1.12; this.fromMs = 0; return this._lean(true); }
       return this._go(P.back);
     }
     if (!flying || low !== this.isLow || this.step < 3 || this.trial > 0 || this.hot != null || this.pace > 20 || this.since < PROBE_AFTER || this.clock < this.probeAt || !this.even) return false;
@@ -184,6 +188,7 @@ export class Governor {
 
     this.lateN = late / n > 0.09 ? this.lateN + 1 : Math.max(0, this.lateN - 0.34);
     if (this._probe(whole, took, flying, low)) return true;
+    if (this.lean && flying) { this.light = this.ownMean < this.pace * 0.3 ? this.light + took : 0; if (this.light > 30000 && this._lean(false)) return true; }
     if (this.clock < this.deaf && whole < this.deafMs) { this.lateN = 0; if (this.ownShare > 0.6 && this.deaf - this.clock < 5000) this.deaf += 20000; return false; }
     // (a screen that comes round 90 times a second shows a frame after 11 ms or after 22, never after 17: from the first smaller picture on, 22 is on time there)
     if (this.beat > 10.4 && this.beat < 12.4 && this.step >= LOW_STEP && mean < 23.5) this.lateN = 0;
@@ -196,7 +201,7 @@ export class Governor {
       }
       if (this.step < 0) this._sharpFailed();
       if (!(this.fromMs > 0)) { this.from = this.step; this.fromMs = mean; this.fromWhole = whole; }
-      else if (!flat && this.step > this.from && this.ownMean > this.pace * 0.5 && this.now.cost < (this.from < 0 ? SHARPER : this.ladder[this.from]).cost * 0.68 && whole > this.fromWhole * 0.94) { this.deaf = this.clock + DEAF; this.deafMs = Math.max(whole, this.fromWhole) * 1.12; this.fromMs = 0; this.lateN = 0; return this._go(this.from); }      // (a third less to draw, and no quicker)
+      else if (!flat && this.step > this.from && this.ownMean > this.pace * 0.5 && this.now.cost < (this.from < 0 ? SHARPER : this.ladder[this.from]).cost * 0.68 && whole > this.fromWhole * 0.94) { this.deaf = this.clock + DEAF; this.deafMs = Math.max(whole, this.fromWhole) * 1.12; this.fromMs = 0; this.lateN = 0; this._lean(true); return this._go(this.from); }      // (a third less to draw, and no quicker)
       // half the work and not a moment quicker, every frame the same 33 ms: it is the screen that is slow. Until round 22 this was only asked on a phone whose pace had not been measured at the start;
       // but an iPhone that grows hot in the middle of a flight gives a page every second beat from then on, and the picture went down to its coarsest step for nothing and stayed there.
       const gave = this.now.cost / (this.flat ?? 1e-9), least = this.step === this.range.low;

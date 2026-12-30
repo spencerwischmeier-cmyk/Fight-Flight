@@ -1,6 +1,6 @@
 // The longest frames there are, by TIME: the real game in Node (tools/wholepage.mjs) flown several times over in fresh programs from the same throw of the dice, and for every frame the least time any run took (what else
 // the machine does falls away; what a first time costs, cold code and all, stays, as it does on his phone). The time the stand-in page itself takes over a shader is taken off. One more run under V8's profiler says what was in them.
-//   echo -19 > /proc/self/autogroup; [GAME=<another copy>] node tools/hitchtime.node.mjs [runs, 3] [flight,flight | all | missions] [top, 25]
+//   echo -19 > /proc/self/autogroup; [GAME=<another copy>] [Q='&gov=8'] node tools/hitchtime.node.mjs [runs, 3] [flight,flight | all | missions] [top, 25]
 // Flights: free, field (its landing), ship (take-off, landing), sky, seat (views, pause), replay, rivals, and any mission by its name (its first minute, then everything shot down so that its parts change).
 import { spawnSync } from 'node:child_process';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -22,7 +22,7 @@ if (!child) {
 }
 let seed = 7; Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const name = names[0], errors = []; console.warn = () => {}; console.error = (...a) => errors.push(a.map(x => x?.stack ?? String(x)).join(' ').slice(0, 300));
-const { doc } = openPage('http://localhost/index.html?nosw=1', { 'sft-missions': JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }]))), ...(name === 'ship' ? { 'sft-takeoff': '2' } : {}) });
+const { doc } = openPage(`http://localhost/index.html?nosw=1${process.env.Q ?? ''}`, { 'sft-missions': JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }]))), ...(name === 'ship' ? { 'sft-takeoff': '2' } : {}) });
 await startGame(); const g = () => globalThis.__game, run = async (n, done) => { for (let i = 0; i < n; i++) { await frame(); if (done?.()) return true; } return false; };
 await run(3000, () => doc.body.classList.contains('ready')); await run(3000, () => g().warm); await run(1500, () => g().skiesAsked && !g().ahead?.jobs?.length); await run(700);
 const F = [], wall = () => Number(process.hrtime.bigint() / 1000n); let cur = [], S = null; asked.log = kind => { if (kind === 'shader') cur.push('SHADER'); };
