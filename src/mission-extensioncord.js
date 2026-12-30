@@ -78,7 +78,7 @@ export class Cord extends Halcyon {
     if (n === 1) this.after3(27, () => this.once('b74Hello', 6, 0, 6)); if (n === 2) { this.after3(9, () => this.once('v74Beds', 6, 0, 7)); }
   }
   // his tail, metres of the map: the hook hangs some way under it
-  _tail(m) { const P = this.C.player, f = P.fwd; return [m.x - f.x * 16, P.pos.y - f.y * 16 - 7, m.z - f.z * 16]; }
+  _tail(m) { const P = this.C.player, f = P.fwd; return [m.x - f.x * 7, P.pos.y - f.y * 7 - 0.9, m.z - f.z * 7]; }
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player, m = this.map(P.pos, _q), S = this.cord, K = this.masts, tow = this.state === 'tow'; void n;
     if (!P.dead && !this.done9) { this.battery = Math.max(0, this.battery - dt); f.left = this.battery; if (this.battery < this.full * 0.5) this.once('t74Half', 6, 0, 7); if (this.battery < 45) this.once('t74Last', 8, 0, 7); if (this.battery <= 0 && !f.complete) { f.failed = 'The batteries ran out'; this.once('a74Dark', 9, 0, 6); } }
