@@ -75,6 +75,7 @@ export class FollowLights extends Holm {
   _walls() {
     const A = this.S.ashes, half = this.N.gap; A?.ask?.(true); this.lines = [];
     for (const [i, [c, w]] of GAPS.entries()) for (const s of [-1, 1]) { const w0 = s < 0 ? w - half - WALL.long : w + half, [x, z] = cw(c, w0); this.lines.push({ c, a: w0, b: w0 + WALL.long, i }); if (A) { const p = this.world(x, z, 0, _v); this.banks.push(A.bank({ x: p.x, z: p.z, y: 0, ...WALL, k: 1, pale: 0.12 + 0.03 * (i % 2) })); } }
+    this.S.ashWalls?.put?.(this.lines.map(l => { const [x, z] = cw(l.c, l.a); return { x, z, long: l.b - l.a }; }), W, { high: 960, wide: 470 });
   }
   // how thick it is at a place of the map, 0 to 1, by plain numbers (the picture's banks have the same lines)
   ash(m, y) {
@@ -147,7 +148,7 @@ export class FollowLights extends Holm {
     for (const b of this.bolts) { if (b.done) continue; b.t -= dt; if (b.t > 0) { if ((b.sp = (b.sp ?? 0) - dt) <= 0) { b.sp = 0.16; const p = this.world(b.x + rnd(60), b.z + rnd(60), 120 + 500 * Math.random(), _v); this.C._spawn?.('spark', p, rnd(20), 10, rnd(20), 0.7, 1.6, 0.4); } continue; } b.done = true; const p = this._bolt([b.x, b.z], 1); const P = this.C.player, d = this.far(p); if (d < 230 && !P.dead && P.pos.y < 900) { this.C._hurt?.(this.pick({ easy: 14, normal: 22, hard: 30 }), 'lightning'); this.tell.toast('Hit by lightning', 'bad'); } for (const q of this._line()) if (this.far(q.f.pos, p) < 200) q.f.hp -= q.f.maxHp * 0.2; }
   }
   _strike(c, w, t = 4.2) { const [x, z] = cw(c, w); this.bolts.push({ x, z, t, done: false }); this.once('a64Bolt', 7, 0, 6); }
-  _bolt([x, z], loud) { const p = this.world(x, z, 0, new THREE.Vector3()), V = this.S.volcano; V?.bolt?.({ x: p.x + rnd(260), y: 1350, z: p.z + rnd(260) }, { x: p.x, y: 0, z: p.z }); if (!V?.bolt) this.tell.bolt?.(p.x, 0, p.z); this.tell.boom?.(p, 0.7 * loud, 'thunder'); return p; }
+  _bolt([x, z], loud) { const p = this.world(x, z, 0, new THREE.Vector3()), V = this.S.volcano; V?.bolt?.({ x: p.x + rnd(260), y: 1350, z: p.z + rnd(260) }, { x: p.x, y: 0, z: p.z }); if (!V?.bolt) this.tell.bolt?.(p.x, 0, p.z); this.tell.boom?.(p, 0.7 * loud, 'thunder'); this.S.ashWalls?.flash?.(x, z, 0.6 + 0.6 * loud); return p; }
 
   begin(n, run) {
     void run; if (!this.lines) { this._walls(); this._lanterns(true); } if (!this.boats.length) this._call(n);
@@ -189,7 +190,7 @@ export class FollowLights extends Holm {
     if (n === 2) { const left = this.up(this.foes); f.complete = this.next >= 3 && this.sent >= 2 && left === 0 && !this.blind || this.pt > 100 && this.next >= 3; if (left && this.next >= 3 && this.pt > 60) for (const e of this.foes) if (e.alive && !e.sent) { e.sent = true; this.home(e, 1, -0.4); } if (left === 0 && this.sent >= 2) this.once('w64Clear', 5, 0.2, 7); return; }
     if (n === 3) { this._find(dt); return; }
     // out: the last wall, and behind it the sun
-    if (!this.lit && (c > GAPS[4][0] + 260 || this.next > 4 && c > GAPS[4][0] + 150)) this._light(); if (this.lit) { this.lit.t += dt; for (const b of this.banks) b.k = Math.max(0, 1 - this.lit.t / 7); f.complete = this.lit.t > 11; }
+    if (!this.lit && (c > GAPS[4][0] + 260 || this.next > 4 && c > GAPS[4][0] + 150)) this._light(); if (this.lit) { this.lit.t += dt; for (const b of this.banks) b.k = Math.max(0, 1 - this.lit.t / 5); if (this.S.ashWalls && this.lit.t > 5) this.S.ashWalls.k = 0; f.complete = this.lit.t > 11; }
   }
   _light() {
     this.lit = { t: 0 }; this.held = 0; this.blind = this.wait = false; const S = this.S; if (S.ashes) S.ashes.over = 0; S.changeSky?.('noon', 7); this.once('d64Sun', 9, 1.6, 9); this.after3(7.5, () => this.once('a64Morrow', 6, 0, 8)); for (const e of this.foes) if (e.alive) this.home(e, 1, -1);
@@ -213,9 +214,9 @@ export class FollowLights extends Holm {
     if (!P.dead) { const F = P.fwd; if ((now * 1.4) % 1 < 0.14) lamp(_w.copy(P.pos).addScaledVector(F, -6).setY(P.pos.y + 2.4), 0.9, 9, 7.6, 5.4); }
   }
   kill(e, how) { super.kill(e, how); const i = this.foes.indexOf(e); if (i >= 0) this.foes.splice(i, 1); }
-  rows() { const on = this.boats.filter(b => b && b.state !== 'down').length; return [['Flying boats out', `${on} of 3`, on * 1500], ...(this.times ? [['Lost sight of you', String(this.times), -Math.min(5, this.times) * 120]] : [['Never lost sight of you', '', 900]]), ...(this.took ? [['Found Drover Three', '', 600]] : []), ...this.mercy()]; }
+  rows() { const on = this.boats.filter(b => b && b.state !== 'down').length; return [...(this.lit ? [['Flying boats out', `${on} of 3`, on * 1500]] : []), ...(!this.lit ? [] : this.times ? [['Lost sight of you', String(this.times), -Math.min(5, this.times) * 120]] : [['Never lost sight of you', '', 900]]), ...(this.took ? [['Found Drover Three', '', 600]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), gone: [...this.gone], times: this.times, next: this.next, took: this.took }; }
   tellTest() { return `next ${this.next} c ${Math.round(this.at1?.[0] ?? 0)} w ${Math.round(this.at1?.[1] ?? 0)} held ${this.held.toFixed(1)}${this.blind ? ' BLIND' : ''} ${this.boats.map(b => (b ? `${b.state}${Math.round(b.f.hp)}/${Math.round(b.f.dist)}${b.ash > 0 ? 'ash' + b.ash.toFixed(1) : ''}` : '-')).join(' ')}`; }
-  release() { super.release(); this._lanterns(false); this.S.ashes?.ask?.(false); this.banks.length = 0; for (const b of this.boats) if (b?.f) { const f = b.f; f.pilot = null; f.duck = null; f.k = b.was.k; f.name = b.was.name; f.tag = f.tagHit = null; } this.boats.length = 0; }
+  release() { super.release(); this._lanterns(false); this.S.ashWalls?.clear?.(); this.S.ashes?.ask?.(false); this.banks.length = 0; for (const b of this.boats) if (b?.f) { const f = b.f; f.pilot = null; f.duck = null; f.k = b.was.k; f.name = b.was.name; f.tag = f.tagHit = null; } this.boats.length = 0; }
 }
 const _q = {};

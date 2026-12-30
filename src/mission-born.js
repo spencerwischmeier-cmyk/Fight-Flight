@@ -115,9 +115,9 @@ export class Born extends Holm {
     const P = this.C.player; this.riseT = 0; for (const r of this.guns) if (!r.dead) this.hide(r); this.once('t65Up', 9, 0.6, 8); for (const [i, a] of [0.3, 1.5, 2.6, 3.7, 4.8, 5.9].entries()) this.after3(0.2 + 0.55 * i, () => { const q = this.here(Math.cos(a) * 780, Math.sin(a) * 780, 0, new THREE.Vector3()); this._jet(q, 560 + 60 * i, 0.9); });
     const B = this.tell.boss?.(), F = this.C.flight; if (!B?.glimpse || P.dead || !F?._sync) return;
     // (he is put beside her, flying past her side in the sun, fourteen hundred metres off; the eye flies with him)
-    const p = U(-850, REST - 1250), q = this.here(p.x, p.z, 230, _v); F.pos.copy(q); F.heading = HEAD; F.pitch = 0; F.bank = 0; F.speed = 215; F._sync(); this.at9 = this.on(0, 0, 40, new THREE.Vector3()); this.eye9 = new THREE.Vector3(); this._eye(); if (B.glimpse({ s: UP - 1.2, eye: this.eye9, at: this.at9, fov: 40 })) this.film = B;
+    const p = U(-850, REST - 1250), q = this.here(p.x, p.z, 230, _v); F.pos.copy(q); F.heading = HEAD; F.pitch = 0; F.bank = 0; F.speed = 215; F._sync(); this.at9 = this.on(0, 0, 40, new THREE.Vector3()); this.eye9 = new THREE.Vector3(); this._eye(); if (B.glimpse({ s: UP - 1.2, eye: this.eye9, at: this.at9, fov: 38 })) this.film = B;
   }
-  _eye() { const P = this.C.player, w = SIDE; this.eye9.set(P.pos.x - w[0] * 38 - WAY[0] * 26, P.pos.y + 8, P.pos.z - w[1] * 38 - WAY[1] * 26); if (this.film?.film?.eye) this.film.film.eye.copy(this.eye9); }
+  _eye() { const P = this.C.player, dx = this.at9.x - P.pos.x, dz = this.at9.z - P.pos.z, l = Math.hypot(dx, dz) || 1, x = dx / l, z = dz / l; this.eye9.set(P.pos.x - x * 52 - z * 15, P.pos.y + 11, P.pos.z - z * 52 + x * 15); if (this.film?.film?.eye) this.film.film.eye.copy(this.eye9); }
   // how she lies as the ground takes her: flat on the water, then up with it, leaning back and over
   _settle(k) { const s = this.ship, g = this._ground(); s.v = 0; s.b = REST; s.y = Math.max(0, g + 6 * smooth(0.02, 0.2, k)); s.heel = -0.13 * smooth(0.25, 0.95, k) + 0.02 * Math.sin(k * 9) * (1 - k); s.tip = 0.13 * smooth(0.10, 0.55, k) - 0.075 * smooth(0.6, 1, k); }
   _pour(dt, k) {
