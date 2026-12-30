@@ -13,7 +13,7 @@ import { GANTRIES } from './areas/charter-works-plan.js';          // (and the b
 
 const K = LINE75, HOME = 'Little Debt', G = at(HOME), on = (s, side = 0, up = 0) => K.at(s, side, up, {}), spot = (s, side, up) => { const p = on(s, side); return { ...G(p.x, p.z), y: p.y + up }; };
 const OVER = [...HOPS.filter(h => h.kind !== 'slot'), ...GANTRIES];
-const S0 = K.from + 350, HALF = K.from + 10200, LAST = K.from + 20200;
+const S0 = K.from + 350, HALF = K.from + 8600, LAST = K.from + 18600;
 export const LOOSECHANGE = {
   id: 'loose-change', name: 'Loose Change', place: 'The Payroll Line', sky: 'payday', hour: 'Late copper sun', kind: 'strike', act: 8, area: 'charter',
   blurb: 'Thirty cars, two hundred fifty miles an hour, and nine years of everybody\'s money.',
@@ -21,7 +21,7 @@ export const LOOSECHANGE = {
   checkpoints: true, bar: 'To the Slot', barOnly: true,
   brief: ['a85Brief1', 'v85Brief2', 'b85Brief3'],
   expect: 'Get in low behind the train. Close to it you keep its speed by yourself. Shoot the coupling that glows, with the gun: boost to come up on it, brake to drop back. From the back, one after another, before it gets to the Slot.',
-  suits: { by: 'gun', text: 'One with a good gun. Missiles can\'t lock on a coupling.' },
+  suits: { by: 'gun', text: 'One with a good gun: a coupling is nothing for a missile.' },
   lives: 5, par: 250, ranks: { S: 12000, A: 9800, B: 6800, easy: { S: 8900, A: 7400, B: 5200 }, hard: { S: 12600, A: 10000, B: 7000 } },
   hints: { down: 'Stay behind the gun cars, or switch sides: they turn slowly. And don\'t fly in front of it.' },
   goal: { island: HOME, reach: 16000 },
@@ -48,7 +48,7 @@ export class LooseChange extends Charterlands {
   get look() { return this.thing('payroll'); }
   get want() { const f = this.fl; return Math.max(this.pick({ easy: 96, normal: 106, hard: 113 }), (f?.stallSpeed ?? 90) + 12); }
   _train(n) {
-    const g = Math.max(this.gone, [0, 0, 4, 9, 9][n]), s = this.s0 ?? [S0, K.from + 1700, HALF, LAST, LAST + 600][n]; this.s0 = null; this.gone = g; this.T = new Payroll({ s, v: n ? this.want : 78, want: this.want, gone: g }, (what, c) => this._told(what, c)); this.look?.show(this.T); this.rails?.own(true);
+    const g = Math.min(9, Math.max(this.gone, [0, 0, 4, 9, 9][n])), s = this.s0 ?? [S0, K.from + 1700, HALF, LAST, LAST + 600][n]; this.s0 = null; this.gone = g; this.T = new Payroll({ s, v: n ? this.want : 78, want: this.want, gone: g }, (what, c) => this._told(what, c)); this.look?.show(this.T); this.rails?.own(true);
     // its four guns: numbers of the fight that ride along
     this.guns = this.T.cars.filter(c => c.kind === 'gun').map((car, i) => ({ car, i: 3 - i, a: null, r: null, dead: car.gone }));
   }
@@ -57,7 +57,7 @@ export class LooseChange extends Charterlands {
   get rails() { return this.thing('rails'); }
   // the coupling that hangs on last: a target of its own, soft enough for a second or two of the gun
   _pin() {
-    const g = this.T.last; if (g > 10 || this.c && !this.c.dead || this.T.s < K.from - 100 || this.t < (this.wait ?? 0)) return; const p = this.T.pin(Q), late = this._late(), base = this.pick({ easy: 44, normal: 70, hard: 96 }) * (g === 10 ? 1.7 : 1) * (late > 0 ? Math.max(0.4, 1 - late * 0.3) : 1);
+    const g = this.T.last; if (g > 10 || this.c && !this.c.dead || this.T.s < K.from - 100 || this.t < (this.wait ?? 0)) return; const p = this.T.pin(Q), late = this._late(), base = this.pick({ easy: 44, normal: 70, hard: 96 }) * (g === 10 ? 3.6 : 1) * (late > 0 ? Math.max(0.4, 1 - late * 0.3) : 1);
     const r = this.stand([{ kind: 'fuel', as: 'afloat', ...G(p.x, p.z), y: p.y, k: { name: g === 10 ? 'The seal\'s coupling' : 'Coupling', tag: 'COUPLING', armour: Math.round(base), score: 0, size: 1, radius: 13, aim: 0.6, burn: 0, blast: 0.15, chain: 0, chainHit: 0, shy: () => 0, ...SIL }, even: true, calm: true }])[0]; if (!r) return; r.e.known = true; r.g = g; r.t = 0; this.c = r;
   }
   // how far behind he is, in couplings: whoever has a slow hand finds the next ones softer
@@ -72,16 +72,18 @@ export class LooseChange extends Charterlands {
   }
 
   begin(n) {
-    const go = (s, f) => this.after3(s, f); if (!this.T) this._train(n);
+    const go = (s, f) => this.after3(s, f);
+    // (taken up again from a checkpoint the part before it is begun first, and two seconds later this one: the train stands where this one begins)
+    this.begun = (this.begun ?? 0) + 1; if (!this.T || this.begun === 2 && this.t < 5) { for (const g of this.guns) if (g.r && !g.r.dead) { this.C.remove?.(g.r.e); g.r.dead = true; } if (this.c && !this.c.dead) { this.C.remove?.(this.c.e); this.c.dead = true; } this.c = null; this._train(n); }
     if (n === 0) { this.once('a85Go', 8, 0.5, 8); go(7, () => this.once('w85Low', 7, 0, 8)); }
     if (n === 1) { this._pin(); this.once('w85Glow', 8, 0.4, 7); }
-    if (n === 3) { this.once('v85Seal', 9, 0.6, 7); }
+    if (n === 3) { this.wait = Math.max(this.wait ?? 0, this.t + 5); this.once('v85Seal', 9, 0.6, 7); }
     if (n === 4) { this.once('w85SealOff', 9, 0.2, 6); for (const e of this.jets()) this.home(e, 1, 0.3); if (this.T.last <= 10) { this.T.cut(); } }
   }
   // ---- beside it: its speed, and a floor low over the wheat
   _pace(n, dt) {
     const f = this.fl, P = this.C.player; if (!f) return; const m = this.map(P.pos, Q); K.along(m.x, m.z, A); this.ps = A[0]; this.pv = A[1]; const c = this.T.last <= 10 ? this.T.pin(_w).x !== undefined && this.T.first(this.T.last) : null, cs = c ? c.s + c.long / 2 : this.T.s, behind = cs - this.ps, up = P.pos.y - on(clamp(this.ps, K.from - 900, K.to)).y; this.behind = behind; this.up1 = up;
-    const F = f.forward, along = F.x * K.dx + F.z * K.dz, close = n < 4 && !P.dead && along > 0.72 && Math.abs(this.pv) < 420 && up < 300 && behind > -260 && behind < 1500; this.near = close; const k = this.pick({ easy: 0.13, normal: 0.11, hard: 0.09 }); if (close) { this.slot9 = cs - this.T.tail() + 62; const b = behind - this.slot9, v = this.T.v + (b > 0 ? Math.min(150, Math.sqrt(b * 58 + 1) - 1) * Math.min(1, b / 60) : clamp(b * k, -13, 0)); f.pace = f.pace == null ? v : f.pace + clamp(v - f.pace, -90 * dt, 60 * dt); } else f.pace = null; this.beside = Math.abs(this.pv) < 300 && up < 200; if (this.look) this.look.near = this.beside;
+    const F = f.forward, along = F.x * K.dx + F.z * K.dz, close = n < 4 && !P.dead && along > 0.72 && Math.abs(this.pv) < 420 && up < 300 && behind > -800 && behind < 1500; this.near = close; const k = this.pick({ easy: 0.13, normal: 0.11, hard: 0.09 }); if (close) { this.slot9 = cs - this.T.tail() + 62; const b = behind - this.slot9, v = this.T.v + (b > 0 ? Math.min(150, Math.sqrt(b * 58 + 1) - 1) * Math.min(1, b / 60) : clamp(b * k, -13, 0)); f.pace = f.pace == null ? v : f.pace + clamp(v - f.pace, -90 * dt, 60 * dt); } else f.pace = null; this.beside = Math.abs(this.pv) < 300 && up < 200; if (this.look) this.look.near = this.beside;
     f.ski = this.beside ? 11 : 0; if (this.beside && f.agl < 60) this.low += dt; if (behind < -320 && behind > -1500 && Math.abs(this.pv) < 500 && n > 0 && n < 4) { this.ahead += dt; if (this.ahead > 2.5) this.once('a85Front', 6, 0, 5); }
   }
 // (the land's own walls take him for somebody who flies into a hillside as soon as he's under forty meters; here he may be at eleven: only what somebody built holds him off)
@@ -101,7 +103,7 @@ export class LooseChange extends Charterlands {
   }
 
   step(dt, n) {
-    const f = this.facts, C = this.C, P = C.player, T = this.T, L = this.look; if (L && !L.on) L.show(T); this.age += dt; { const b = this.behind ?? 999; T.want = this.want + (n > 0 && n < 4 && b < (this.slot9 ?? 180) - 45 && b > -2600 && Math.abs(this.pv ?? 0) < 900 ? Math.min(46, ((this.slot9 ?? 180) - 45 - b) * 0.17) : 0); } T.update(dt); this._wet(true); this._pace(n, dt); this.sure = clamp((K.to - T.s) / (K.to - K.from), 0, 1);
+    const f = this.facts, C = this.C, P = C.player, T = this.T, L = this.look; if (L && !L.on) L.show(T); this.age += dt; { const b = this.behind ?? 999; T.want = this.want + (n < 4 && this.pt > (n ? 0 : 5) && b < (this.slot9 ?? 180) - 45 && b > -2600 && Math.abs(this.pv ?? 0) < 900 ? Math.min(46, ((this.slot9 ?? 180) - 45 - b) * 0.17) : 0); } T.update(dt); this._wet(true); this._pace(n, dt); this.sure = clamp((K.to - T.s) / (K.to - K.from), 0, 1);
     // the targets ride along
     const c = this.c, vx = K.dx * T.v, vz = K.dz * T.v; if (c && !c.dead) { c.t += dt; T.pin(Q, c.g); const p = this.world(Q.x, Q.z, Q.y, _w), e = c.e; if (e.alive) { e.base = Q.y; e.pos.set(p.x, Q.y + 1.2, p.z); e.vel?.set?.(vx, 0, vz); } else { c.dead = true; this._cut(c); } }
     for (const g of this.guns) {
@@ -111,7 +113,7 @@ export class LooseChange extends Charterlands {
       const to = Math.atan2(P.pos.z - p.z, P.pos.x - p.x); g.a ??= to; const d = Math.atan2(Math.sin(to - g.a), Math.cos(to - g.a)), w = this.pick({ easy: 0.35, normal: 0.5, hard: 0.75 }) * dt; g.a += clamp(d, -w, w); L?.gun(g.i, g.a); this.sleep(g.r, Math.abs(d) > 0.3 || P.dead);
     }
     if (T.v > 40 && (this.dustT = (this.dustT ?? 0) - dt) <= 0 && Math.abs(this.behind ?? 9e9) < 2600) { this.dustT = 0.07; const q = on(T.tail() - 4, SIDE, 2), p = this.world(q.x, q.z, q.y, _w); C._spawn?.('dust', _v.set(p.x + rnd(5), p.y, p.z + rnd(5)), vx * 0.35 + rnd(6), 3 + 3 * Math.random(), vz * 0.35 + rnd(6), 1.1, 1.6, 8); if (Math.random() < 0.10) { const w = on(T.s - 20, SIDE, 12.4), z = this.world(w.x, w.z, w.y, _w); C._spawn?.('spark', _v.copy(z), vx * 0.8 + rnd(10), 5 * Math.random(), vz * 0.8 + rnd(10), 0.5, 0.9, 0); } }
-    if (n === 0) { const d = Math.hypot(this.behind, this.pv); f.far = Math.max(0, this.behind); f.complete = this.near && this.behind < 760 && Math.abs(this.pv) < 200 && this.up1 < 190 && this.T.s > K.from + 350 || this.pt > 40 && d < 2500; if (this.pt > 26) this.once('w85Low', 7, 0, 6); return; }
+    if (n === 0) { const d = Math.hypot(this.behind, this.pv); f.far = Math.max(0, this.behind); f.complete = this.near && this.behind < 760 && Math.abs(this.pv) < 200 && this.up1 < 190 && this.T.s > K.from + 1500 || this.pt > 40 && d < 2500; if (this.pt > 26) this.once('w85Low', 7, 0, 6); return; }
     // what comes down the line, and what's in the way
     if (T.s > K.from + 5600) this._pair(0, 'a85Jets'); if (T.s > K.from + 14300) this._pair(1, 'a85Jets2'); if (n < 4) this._hops(); for (const q of this.jets9) if (q.t < this.t) { for (const e of q.list) if (e.alive && !this.leaving.has(e)) this.home(e, -1, 0.4); q.t = 1e9; }
     if (n === 1 || n === 2) { this._pin(); f.total = 28; f.done = 28 - T.left; f.complete = T.last > (n === 1 ? 4 : 9); if (n === 1 && this.pt > 14) this.once('c85Hello', 5, 0, 9); if (T.s > K.to - 8050) this.once('a85Slot', 8, 0, 8); if (T.s > K.to - 3200) this.once('a85Hurry', 9, 0, 7); return; }
@@ -122,7 +124,7 @@ export class LooseChange extends Charterlands {
   }
   _cut(c) {
     const T = this.T, g = T.cut(); this.gone = g; const n = T.cars.filter(q => q.g === g).length, p = c.e.pos; this.tell.boom?.(p.clone(), 1, 'couplingShot'); for (let i = 0; i < 16; i++) this.C._spawn?.('spark', _v.copy(p), K.dx * T.v * 0.6 + rnd(24), 14 * Math.random(), K.dz * T.v * 0.6 + rnd(24), 0.9, 1.1, 0); this.pts += n * 130; if (c.t < 9) { this.quick++; } this.c = null; if (g === 1 || g === 3) this.after3(3.8, () => { this.back9 = { t: 0, car: T.cars[T.first(g).i + 1] }; });          // (they roll back past him: just then)
-    if (g < 10) this.tell.toast(T.left ? `${n} loose, ${T.left} to go` : 'That\'s all the money', 'good'); const say = { 1: 'b85One', 2: 'w85Two', 3: 'v85Nine', 4: 'b85Buckets', 5: 'c85Count', 6: 'w85Half' }[g]; if (say) this.once(say, 7, 2.6, 7); if (T.cars.some(q => q.kind === 'gun' && q.g === T.last)) this.once('a85Gun', 7, 0.8, 6); this.wait = this.t + (g === 9 ? 2 : g === 4 ? this.pick({ easy: 15, normal: 15, hard: 12 }) : this.pick({ easy: 11, normal: 11, hard: 9 })) * (this._late() > 0.5 ? 0.45 : 1);
+    if (g < 10) this.tell.toast(T.left ? `${n} loose, ${T.left} to go` : 'That\'s all the money', 'good'); const say = { 1: 'b85One', 2: 'w85Two', 3: 'v85Nine', 4: 'b85Buckets', 5: 'c85Count', 6: 'w85Half' }[g]; if (say) this.once(say, 7, 2.6, 7); if (T.cars.some(q => q.kind === 'gun' && q.g === T.last)) this.once('a85Gun', 7, 0.8, 6); this.wait = this.t + (g === 9 ? 5 : g === 4 ? this.pick({ easy: 15, normal: 15, hard: 12 }) : this.pick({ easy: 11, normal: 11, hard: 9 })) * (this._late() > 0.5 ? 0.45 : 1);
   }
   _pair(i, key) { if (this.jets9[i]) return; const p = on(Math.min(K.to, this.T.s + 5200), 500), g = G(p.x, p.z), q = on(this.T.s + 1200), list = this.come(this.pick({ easy: 1, normal: 2, hard: 2 }), 'fighter', g.x, g.z, 620, G(q.x, q.z), { hold: this.pick({ easy: 8, normal: 6, hard: 5 }) }); this.jets9[i] = { list, t: this.t + this.pick({ easy: 26, normal: 34, hard: 46 }) }; this.once(key, 8, 0.2, 7); }
   _hops() { const s = this.ps ?? 0; for (const h of OVER) { if (s < h.s - 900 || s > h.s - 250) continue; (this.seenHops ??= new Set()); if (this.seenHops.has(h.s)) continue; this.seenHops.add(h.s); if (h.kind === 'bridge') { if (!this.once('a85Bridge', 8, 0, 4)) this.tell.toast('Bridge: hop it', 'info'); } else if (h.kind === 'signals') { if (!this.once('a85Bridge', 8, 0, 4)) this.tell.toast('Signal bridge: hop it', 'info'); } else if (h.kind === 'foot') this.tell.toast('Footbridge: they\'re waving', 'info'); else if (!this.once('a85Cut', 8, 0, 5)) this.tell.toast('Cutting: stay above it', 'info'); } }
