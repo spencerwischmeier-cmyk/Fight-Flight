@@ -5,7 +5,7 @@ import { game, on } from './game.js';
 import { Charterlands, CHARTER, at, p2, me, foe } from './mission-charterlands.js';
 import { behind, wantBehind } from './behind.js';
 
-const H = at('The Plinth'), M = CHARTER['The Plinth'], FIELD = [2700, -1240], NEAR = 5600, HOLD = 6.5;          // (FIELD: about where it kneels and stays; NEAR: from here on it has seen him; HOLD: seconds of not shooting)
+const H = at('The Plinth'), M = CHARTER['The Plinth'], FIELD = [3500, -1340], NEAR = 5600, HOLD = 6.5;          // (FIELD: about where it kneels and stays; NEAR: from here on it has seen him; HOLD: seconds of not shooting)
 export const COUNTINGHOUSE = {
   id: 'the-countinghouse', name: 'The Countinghouse', place: 'Ledger Square', sky: 'laststorm', hour: 'Dusk, a storm', kind: 'last battle', act: 8, area: 'charter',
   blurb: 'She\'d like to go over the numbers with you. In person.',
@@ -23,8 +23,8 @@ export const COUNTINGHOUSE = {
     { goal: 'Closing time', plan: 'Fly up the river to the Plinth', mood: 'charter', objective: { type: 'job' }, start: { toast: 'It\'s the last one', say: 'a90Go' }, done: { toast: 'It\'s seen you' }, rest: 0 },
     { goal: 'Gun towers', plan: 'Take out its four gun towers', mood: 'count', boss: true, objective: { type: 'job' }, at: { ...H(5200, -1900), y: 700, toward: H(M[0], M[1]) }, done: { toast: 'All four are down' }, rest: 0 },
     { goal: 'Its knees', plan: 'It gets up. Go for its knees', mood: 'count', boss: true, objective: { type: 'job' }, at: { ...H(4300, -1000), y: 620, toward: H(M[0], M[1]) }, done: { toast: 'It opened its front' }, rest: 0 },
-    { goal: 'The books', plan: 'Fly in and shoot the pins', mood: 'count', boss: true, objective: { type: 'job' }, at: { ...H(500, -1000), y: 260, toward: H(...FIELD) }, done: { toast: 'It\'s stopped counting' }, rest: 0 },
-    { goal: 'Hold your fire', plan: false, mood: null, objective: { type: 'job' }, at: { ...H(-600, -900), y: 420, toward: H(...FIELD) } },
+    { goal: 'The books', plan: 'Fly in and shoot the pins', mood: 'count', boss: true, objective: { type: 'job' }, at: { ...H(600, -1000), y: 260, toward: H(...FIELD) }, done: { toast: 'It\'s stopped counting' }, rest: 0 },
+    { goal: 'Hold your fire', plan: false, mood: null, objective: { type: 'job' }, at: { ...H(300, -950), y: 420, toward: H(...FIELD) } },
   ],
   plan: () => ({ centre: [-3600, 500], span: 11800, aims: ['0.0', '1.0', '1.1', '2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: p2(H(M[0], M[1])), r: 900, name: 'The Plinth' }, look: { at: p2(H(6400, -1700)), d: 1.0, yaw: -24, pitch: 32 } }, { t: 0.3, ...me([p2(H(1200, -300)), p2(H(4850, -1500)), p2(H(7800, -1850))], 800), draws: 3 }],
