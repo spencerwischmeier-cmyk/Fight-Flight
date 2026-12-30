@@ -98,3 +98,9 @@ export function hold(f, ox, oz, wrap) {
 }
 /** a place in it: metres from the country's middle */
 export const place = (s, v = 0, h = 0, out = {}) => { out.x = LINE1.x0 + s; out.y = LINE1.y + h; out.z = LINE1.z + v; return out; };
+// Whoever looks out of the hall sees the country through its end and no other way: four planes through the eye, over 0 inside (AREA.window, as in peaks-bore.js). Null: he isn't in it, or so near an end that it is no frame any more
+const C4 = new Float64Array(12), NEXT4 = [[0, 1], [1, 2], [2, 3], [3, 0]];
+export function window(x, z, y, fx, fz, out) {
+  if (!within(x, z, 0, 0) || y < LINE1.y - 2 || y > LINE1.y + LINE1.high) return null; const e = fx > 0 ? LINE1.x1 : LINE1.x0; if (abs(e - x) < 70 || abs(fx) < 0.35) return null; const w = LINE1.half + 6, a = e - x, lo = LINE1.y - 12 - y, hi = LINE1.y + LINE1.high + 6 - y, z0 = LINE1.z - w - z, z1 = LINE1.z + w - z;
+  C4.set([a, lo, z0, a, lo, z1, a, hi, z1, a, hi, z0]); const my = (lo + hi) / 2, mz = (z0 + z1) / 2; for (let k = 0; k < 4; k++) { const i = NEXT4[k][0] * 3, j = NEXT4[k][1] * 3; let nx = C4[i + 1] * C4[j + 2] - C4[i + 2] * C4[j + 1], ny = C4[i + 2] * C4[j] - C4[i] * C4[j + 2], nz = C4[i] * C4[j + 1] - C4[i + 1] * C4[j]; const l = (hypot(nx, ny, nz) || 1) * (nx * a + ny * my + nz * mz < 0 ? -1 : 1); out[k * 3] = nx / l; out[k * 3 + 1] = ny / l; out[k * 3 + 2] = nz / l; } return out;
+}
