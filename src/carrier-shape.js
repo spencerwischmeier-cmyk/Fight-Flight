@@ -19,6 +19,9 @@ export const DECK = {
   runHalfWidth: 13, wires: [104, 92, 80, 68],                                             // where each wire crosses the middle of the run
   ball: { x: -38, z: 20, y: 20.5 },
 };
+// her mast, for 69: 0 it stands, 1 it lies down over her funnel, snapped off two metres over the bridge (both of her materials ask it: MAST_GLSL)
+export const MAST_DOWN = { value: 0 };
+export const MAST_GLSL = 'uniform float uMast; vec3 mastDown(vec3 p) { if (uMast < 0.001 || p.y < 46.6 || p.y > 90.0 || abs(p.x - 26.7) > 9.0 || abs(p.z - 21.0) > 13.0) return p; float a = uMast * 1.75, c = cos(a), s = sin(a); vec2 q = p.yz - vec2(46.6, 18.6); return vec3(p.x + 3.0 * uMast * uMast, 46.6 + q.x * c - q.y * s, 18.6 + q.x * s + q.y * c); }\n';
 export const runX = z => DECK.run.x0 - (DECK.run.z0 - z) * TAN;         // the middle of the run at z
 
 // The deck's outline: [z, its port edge, its starboard edge, how far down its side meets the hull]

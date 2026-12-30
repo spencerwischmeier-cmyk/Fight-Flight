@@ -33,8 +33,7 @@ import { TIMBER, Timber } from './mission-timber.js';
 import { CANDLEPOWER, Candlepower } from './mission-candlepower.js';
 
 // ---- 69 Wide Load: WORKS
-const WIDELOAD = stub('wide-load', 'Wide Load', 79, { island: 'Founders\' Landing', place: 'The Lull', sky: 'seafog', hour: 'Morning fog', kind: 'escort', blurb: 'A carrier, a river, and six bridges that weren\'t built for it.' });
-const WideLoad = Stub;
+import { WIDELOAD, WideLoad } from './mission-wideload.js';
 
 // ---- 70 The Crown: CROWN
 import { THECROWN, Seventy as TheCrown } from './mission-crown.js';
