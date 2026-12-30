@@ -35,7 +35,7 @@ export const MIST = { top: 98, lies(x, z) { return Math.min(smooth(-15500, -9500
 function* layMist(cov, top, N, nz, spec) {
   const [t0, t1] = spec.thick, cell = W / N;
   for (let y = 0; y < N; (y & 15) === 15 && (yield), y++) for (let x = 0; x < N; x++) {
-    const X = (x + 0.5) * cell - MID, Z = (y + 0.5) * cell - MID, l = Math.abs(X) > 21000 || Math.abs(Z) > 21000 ? 0.4 : MIST.lies(X, Z), i = y * N + x, u = x / N, v = y / N, slow = smooth(0.30, 0.70, nz(0, u * 9 + 0.2, v * 7 + 0.4)), lumps = smooth(0.30, 0.70, nz(1, u * 23 + v * 9 + 0.1, v * 21 - u * 8 + 0.6)), torn = smooth(0.24, 0.62, 0.62 * slow + 0.38 * lumps + 0.45 * l - 0.30);
+    const X = (x + 0.5) * cell - MID, Z = (y + 0.5) * cell - MID, l = Math.abs(X) > 21000 || Math.abs(Z) > 21000 ? 0.4 : MIST.lies(X, Z), i = y * N + x, u = x / N, v = y / N, slow = smooth(0.30, 0.70, nz(0, u * 9 + 0.2, v * 7 + 0.4)), lumps = smooth(0.30, 0.70, nz(1, u * 23 + v * 9 + 0.1, v * 21 - u * 8 + 0.6)), torn = smooth(0.42, 0.74, 0.62 * slow + 0.38 * lumps + 0.45 * l - 0.30);
     cov[i] = spec.cover * l * torn; top[i] = (t0 + (t1 - t0) * (0.55 * slow + 0.45 * lumps)) * (0.5 + 0.5 * Math.sqrt(torn));
   }
 }
@@ -86,7 +86,7 @@ export const SKY = {
     water: [0.008, 0.038, 0.058], glint: 1, sea: [0.5, 0], trails: 1, ice: 0.4, flakes: 0.6, veil: [0.54, 0.80, 0.42, 0.88], veilK: 0.3, veilTint: [1.03, 0.99, 0.96], cloudSun: 1.25, cloudAmb: 1.0, lamps: 0,
     cloud: { kind: 'heaps', lay: layTowers, lift: 500, dense: 1, fill: 0.25, billow: 1, drift: 5, cover: 0.97, thick: [0.10, 0.42] } },
   // 80: a storm in the evening, violet, with one red strip of the day left under it
-  laststorm: { el: 9, az: 266, E0: 9.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.30, tint: [0.98, 0.96, 1.0], lift: 0.2, sunTint: [0.80, 0.30, 0.17], disc: 0, stars: 0, air: 0.6, landSun: 2.6, landAmb: 5, env: 3.2, caps: NONE, under: [0.4, 0, 0], damp: 0.3,
+  laststorm: { el: 9, az: 266, E0: 9.5, mie: 1.1, ms: 1.6, dust: 0, sat: 0.16, tint: [0.99, 0.98, 0.98], lift: 0.2, sunTint: [0.80, 0.30, 0.17], disc: 0, stars: 0, air: 0.6, landSun: 2.6, landAmb: 5, env: 2.5, caps: NONE, under: [0.4, 0, 0], damp: 0.3,
     water: [0.018, 0.018, 0.030], glint: 0.8, sea: [0.7, 0.1], trails: 0, ice: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.95, veilTint: [0.125, 0.12, 0.14], cloudSun: 0.40, cloudAmb: 0.36, lamps: 0.95,
     gap: { dark: 0.20, light: 2.0, over: 0.19, haze: 0.14, top: 2.3, torn: 0.6, wide: [26, 74], pale: [2.5, 0.40, 0.12], deep: [0.99, 0.96, 1.05] },
     cloud: { kind: 'storm', lift: 300, dense: 1, fill: 0.5, billow: 1, ragged: 0.05, drift: 9, clear: 0.0, whole: 0.22, cover: 0.99, thick: [0.12, 0.19], towers: [0.82, 0.96], tall: 0.7 } },
