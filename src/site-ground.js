@@ -99,7 +99,7 @@ export class SiteGround {
   _of(e) { const S = this.slots; for (let i = 0; i < MAX_SITES; i++) if (S[i].of === e) return i; return -1; }
   // one site for this frame: the one drawn by Outposts.add, with the same things known of it
   add(e) {
-    const H = this.height ?? game.scenery?.heightAt; if (!H || !PADS[e.kind]) return;
+    const H = this.height ?? game.scenery?.heightAt; if (!H || !PADS[e.kind] || e.roof) return;          // (a gun on a roof has no ground round it)
     let i = this._of(e); if (i < 0) i = this.slots.findIndex(s => !s.of); if (i < 0) i = this.slots.findIndex(s => !s.used); if (i < 0) return;
     const s = this.slots[i], x = ((e.pos.x % W) + W) % W, z = ((e.pos.z % W) + W) % W, S = this.U.uAt.value[i], T = this.U.uTurn.value[i];
     if (s.of !== e || Math.abs(s.x - x) > 1 && Math.abs(s.x - x) < W - 1 || Math.abs(s.z - z) > 1 && Math.abs(s.z - z) < W - 1 || s.kind !== e.kind) {

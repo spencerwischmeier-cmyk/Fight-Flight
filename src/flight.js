@@ -349,6 +349,7 @@ export class Flight {
     } else {
       let target = CRUISE + input.boost * (BOOST * tune.top - CRUISE) - brakeIn * (CRUISE - BRAKE_TO * tune.stall);
       if (this.stalled) target = Math.max(target, CRUISE);
+      if (this.glide != null && !this.stalled && input.boost < 0.1) target = Math.min(target, v - this.glide / 1.2);      // (glide: engine at idle, he's a glider: so many metres a second slower every second, and height is what he pays with: src/mission-dontwakeit.js)
       // (let go of the throttle and the jet coasts down; the air brake is what stops it)
       acc = clamp((target - v) * 1.2, -(COAST + (AIR_BRAKE - COAST) * brakeIn), IDLE + (THRUST * tune.thrust * (this.choke ?? 1) - IDLE) * this.spool);      // (choke: ash in the engine, src/ash.js)
       acc -= TURN_DRAG * tune.drag * pull * pull * (v / CRUISE) * (v / CRUISE);     // hard turning scrubs speed off
@@ -741,6 +742,7 @@ export class CameraRig {
         const under = flight.ground ? Math.max(0, Math.min(flight.pos.y - 12, flight.ground(cam.position.x, cam.position.z))) : 0, h = cam.position.y - under;
         if (h < CAM_KNEE) cam.position.y = under + CAM_LOW + (CAM_KNEE - CAM_LOW) * Math.exp((h - CAM_KNEE) / (CAM_KNEE - CAM_LOW));
       }
+      flight.eye?.(cam.position, flight.pos);      // (never in a house: src/areas/city-solid.js)
       // aim a little ahead of the jet so it sits in the lower part of the frame
       this._t.set(-slideX, -slideY, -ahead * (1 - lookBack)).applyQuaternion(this._q).add(flight.pos);
       this._m.lookAt(cam.position, this._t, this._up);

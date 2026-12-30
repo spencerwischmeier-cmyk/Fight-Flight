@@ -437,7 +437,7 @@ export class Combat {
     this._trailsOff(e);
   }
 
-  _clearFriend(f) { if (f.hulk) this.ends.letGo(f); f.end = ''; f.alive = false; f.pilot = null; f.fall = 0; f.home = false; f.dead = false; f.target = null; f.burn = 0; f.pull = 0; f.aoa = 0; f.hitT = 0; this._trailsOff(f); }
+  _clearFriend(f) { f.tint = null; if (f.hulk) this.ends.letGo(f); f.end = ''; f.alive = false; f.pilot = null; f.fall = 0; f.home = false; f.dead = false; f.target = null; f.burn = 0; f.pull = 0; f.aoa = 0; f.hitT = 0; this._trailsOff(f); }
 
   // ---------------------------------------------------------------- the arsenal's switches
   // How hard the fight is: 'easy', 'normal' or 'hard'. Missile agility, how often enemies fire, the damage the
@@ -549,7 +549,7 @@ export class Combat {
 
   // Is this point inside a cloud? Is there enough cloud between two points to hide one from the other?
   inCloud(p) { return this.world.cloudAt(p.x, p.y, p.z) > 0.08; }
-  hidden(a, b) { return this.world.cloudBetween(a, b) > 1.1 || (this.landBetween ? !!this.landBetween(a, b) : false) || (b === this.player.pos && !!this.heat?.hid); }          // (or land; or he is low over lava: src/heat.js)
+  hidden(a, b) { return this.world.cloudBetween(a, b) > 1.1 || (this.landBetween ? !!this.landBetween(a, b) : false) || (b === this.player.pos && !!this.heat?.hid) || !!this.hush?.hides(a, b); }          // (or land; or he is low over lava: src/heat.js; or one of them is over a dark quarter: src/hush.js)
 
   // The world wrapped round under the player: bring everything along.
   shift(v) {
@@ -636,7 +636,7 @@ export class Combat {
     _b.copy(P.pos).addScaledVector(_a, opts.distance ?? 8200);
     _b.y = opts.height ?? (k.low ? k.low + 80 : clamp(P.pos.y + rnd(700), 1500, 5200));          // (a gunship comes in low)
     _c.crossVectors(_a, UP);
-    const G = this.ground;
+    const G = this.tops ?? this.ground;
     let last = null, buddy = null;
     const box = k.brain === 'bomber' && n > 1 ? [] : null;
     for (let i = 0; i < n; i++) {
@@ -700,7 +700,7 @@ export class Combat {
   spawnFriends(n = 1, opts = {}) {
     const P = this.player, out = [], F = this._friendKind(opts.aircraft ?? this.frame?.id ?? FIRST_JET);
     if (!F) return out;
-    const dist = opts.distance ?? 180, near = dist < 1500, G = this.ground;
+    const dist = opts.distance ?? 180, near = dist < 1500, G = this.tops ?? this.ground;
     // (spread: metres between the aircraft of a pair or a flight. It was 70, and two marks far off lay on each other.)
     const spread = clamp(+(opts.spread ?? 160) || 160, 40, 800);
     _a.set(P.fwd.x, 0, P.fwd.z);
@@ -1004,7 +1004,7 @@ export class Combat {
   // little wide in a hard turn; a turn it cannot follow carries it out past FORM.far, and it flies itself back.
   _form(f, place, dt) {
     if (this.ground) {          // (a hill, a wall of the fjord or an iceberg between him and his place: over it. Looked for seven times a second)
-      const G = this.ground, v = f.vel;
+      const G = this.tops ?? this.ground, v = f.vel;
       if (this.now >= f.landAt || f.landAt > this.now + 0.2) { f.landAt = this.now + 0.14; f.landOn = f.pos.y > 4200 ? 0 : Math.max(0, G(f.pos.x + v.x * 0.7, f.pos.z + v.z * 0.7), G(f.pos.x + v.x * 1.5, f.pos.z + v.z * 1.5), G(f.pos.x + v.x * 2.6, f.pos.z + v.z * 2.6)); }
       if (place.y < f.landOn + 62) place.y = f.landOn + 62;
     }
@@ -1255,7 +1255,7 @@ export class Combat {
   // first, and clamp(), ease() and steer() called from here were most of the garbage the fight made: 950 bytes a jet a frame.
   // The land ahead is looked up ten times a second, not every frame: it is five seconds off.)
   _fly(e, goal, rate, want, dt) {
-    const k = e.k, G = this.ground, pos = e.pos, vel = e.vel, fwd = e.fwd;
+    const k = e.k, G = e.street ? this.ground : this.tops ?? this.ground, pos = e.pos, vel = e.vel, fwd = e.fwd;
     let land = 0;
     if (G) {
       land = G(pos.x, pos.z);
@@ -1484,7 +1484,7 @@ export class Combat {
     this.targetHidden = near && !t.bright && !this.trait?.sees && this.world.cloudBetween(P.pos, t.pos) > 1.1;          // (bright: Mission 10's burning core shows through the cloud)
     this.targetLand = near && !this.targetHidden && !!this.landBetween?.(P.pos, this._top(t));
     this.targetJammed = hiddenByJam(this, t, dist, this.locked);          // (a jammer flying near it: see big-foes.js)
-    const can = !P.dead && dist < reach && cos > Math.cos(this.locked ? A.keep : A.cone) && !this.targetHidden && !this.targetLand && !this.targetJammed && !(this.targetHot = near && !t.site && !t.ship && !!this.heat?.over(t.pos));          // (targetHot: low over lava, src/heat.js)
+    const can = !P.dead && dist < reach && cos > Math.cos(this.locked ? A.keep : A.cone) && !this.targetHidden && !this.targetLand && !this.targetJammed && !(this.targetHot = near && !t.site && !t.ship && !!this.heat?.over(t.pos)) && !(this.targetDark = near && !!this.hush?.over(t));          // (targetHot: low over lava, src/heat.js; targetDark: in the Hush, src/hush.js)
     this.lock = clamp(this.lock + (can ? dt / A.time * (this.trait?.quick ?? 1) * (t.k.shy && !this.trait?.sees ? t.k.shy(this, t, dist) : 1) : -dt * 2.5), 0, 1);          // foes: (shy: slower to lock, down near the ground) end foes
     if (!can) { if (this.locked && !P.dead) this.emit('lockLost', t); this.locked = false; } else if (this.lock >= 1) this.locked = true;
   }
@@ -1502,7 +1502,7 @@ export class Combat {
         _a.subVectors(e.pos, P.pos);
         const d = _a.length(), cos = _a.dot(P.fwd) / Math.max(d, 1);
         if (d > Math.min(W.range * this.reach, e.k.lockFrom ?? 1e9) || cos < Math.cos(e.spLock >= 1 ? W.keep : W.cone)) continue;
-        if ((e.spT -= dt) <= 0) { e.spT = 0.25; e.spHid = this.trait?.sees ? !!this.landBetween?.(P.pos, this._top(e)) : this.hidden(P.pos, this._top(e)) || (!e.site && !e.ship && !!this.heat?.over(e.pos)); }       // cloud is looked for four times a second, not every frame
+        if ((e.spT -= dt) <= 0) { e.spT = 0.25; e.spHid = this.trait?.sees ? !!this.landBetween?.(P.pos, this._top(e)) : this.hidden(P.pos, this._top(e)) || (!e.site && !e.ship && !!this.heat?.over(e.pos)) || !!this.hush?.over(e); }       // cloud is looked for four times a second, not every frame
         if (e.spHid || hiddenByJam(this, e, d, e.spLock >= 1)) continue;
         e.spScore = Math.acos(clamp(cos, -1, 1)) + d / 30000 - (e === this.target ? 1 : 0) - (e.spLock >= 1 ? 0.2 : 0);
         list.push(e);
@@ -2012,7 +2012,7 @@ export class Combat {
     m.want = left > 0.1 ? clamp(dist / left + rec, EMSL.slow * 0.8, EMSL.fast) : EMSL.fast;
     m.eta = Math.max(left, dist / Math.max(m.speed - rec, 60));
     if (dist > before && before < 260) { m.how = 'pull'; return true; }          // gone by
-    if (this.heat?.hid) { m.how = 'heat'; return true; }          // (low over lava it sees nothing but fire: src/heat.js)
+    if (this.heat?.hid || this.hush?.on) { m.how = 'heat'; return true; }          // (low over lava it sees nothing but fire: src/heat.js)
     if (this.now < P.flareUntil && dist < FLARE_REACH && m.fooled !== P.flareNo) { m.fooled = P.flareNo; if (Math.random() < F.flare || m.eta < LATE) { m.how = 'flare'; return true; } }          // (one dropped at the very last never fails: shave.js)
     if (m.eta < F.window) {
       const hard = clamp((this.effort - 0.5) / 0.5, 0, 1.5), along = this.pullDir.dot(_a) / dist, across = Math.sqrt(Math.max(0, 1 - along * along));
@@ -2033,7 +2033,7 @@ export class Combat {
   // What a round does by where it strikes (a gunship is armoured below and thin on top), and the word for it.
   _side(e, dir, by = null) {
     const k = facing(e, dir);
-    if (k < 1 && !by && this.now >= (this.bellyT ?? 0)) { this.bellyT = this.now + 7; this.toast('Armor below: hit it from above', 'info'); this.emit('armoured', e); }
+    if (k < 1 && !by && this.now >= (this.bellyT ?? 0)) { this.bellyT = this.now + 7; if (e.k.armorSays !== null) this.toast(e.k.armorSays ?? 'Armor below: hit it from above', 'info'); this.emit('armoured', e); }
     return k;
   }
   // (by: the friend whose round it was, if it was not the player's)
@@ -2858,7 +2858,7 @@ export class Combat {
       if (mesh !== f.mesh && f.aircraft === 'transport') this.movingParts.fans(f, now);          // foes: end foes
       mesh.setMatrixAt(i, _m.compose(f.pos, f.quat, _one));
       const t = !f.alive ? 0.65 : now < f.hitT ? 2.6 : 1 - 0.3 * clamp(1 - f.hp / f.maxHp, 0, 1);
-      c[i * 3] = t; c[i * 3 + 1] = t > 1 ? t * 0.9 : t; c[i * 3 + 2] = t > 1 ? t * 0.7 : t;
+      c[i * 3] = t; c[i * 3 + 1] = t > 1 ? t * 0.9 : t; c[i * 3 + 2] = t > 1 ? t * 0.7 : t; if (f.tint) { const G = friendCoat(f.aircraft)?.gain; for (let k = 0; k < 3; k++) c[i * 3 + k] *= f.tint[k] * (G?.[k] ?? 1); }          // (one with a coat of its own: Jaybird, while she only races)
     }
     const D = this.drawn ??= { near: 0, far: 0 }; D.near = n; D.far = far;          // (how many jets were drawn from each shape this frame, for the tests)
   }

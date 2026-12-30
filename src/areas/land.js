@@ -291,7 +291,7 @@ export class GreatLand {
     const S = this.sides, x0 = x - this.ex, z0 = z - this.ez, y0 = Math.max(lo, SEEN_DEPTH) - this.ey, y1 = hi - this.ey;
     for (let k = 0, end = this.planes; k < end; k += 3) if (S[k] * (S[k] > 0 ? x0 + s : x0) + S[k + 1] * (S[k + 1] > 0 ? y1 : y0) + S[k + 2] * (S[k + 2] > 0 ? z0 + s : z0) < 0) return 0;
     { const g = this.A?.growing; if (g && g.k < 1 && x < g.x + g.r && x + s > g.x - g.r && z < g.z + g.r && z + s > g.z - g.r) return 2; }      // (AREA.growing: a piece of land that is still under water)
-    return lo > 1.5 ? 1 : 2;
+    return lo > (this.A?.brink ?? 1.5) ? 1 : 2;      // (AREA.brink: a town whose quays stand four metres over the water: its streets are no beach)
   }
   // The sun stands somewhere else (another sky, a later hour): the hills' shadows over again, a few rows a frame
   // (`d`: the way to the sun of a sky that is still to come up, behind a briefing)

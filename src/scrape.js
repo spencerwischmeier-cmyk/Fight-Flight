@@ -32,12 +32,12 @@ export class Scrape {
     const r = flight.rub;
     this.cost = 0;
     if (!r?.on) { this.clear += dt; return ''; }
-    const fresh = this.clear > ROCK.rest, v = flight.speed;
+    const fresh = this.clear > ROCK.rest, v = flight.speed, headOn = r.easy ? 0.88 : ROCK.headOn;      // (easy: a house's wall, src/areas/city-solid.js: only square into it is the end)
     // (half a second's grace after a brush at a slant: the wall is turning the nose along itself just then)
-    if (fresh || r.into >= ROCK.headOn) this.into = this._into(r, ground); else this.into = r.into;
+    if (fresh || r.into >= headOn) this.into = this._into(r, ground); else this.into = r.into;
     this.clear = 0; this.closing = v * this.into;
-    if ((fresh || this.time >= this.grace) && this.into >= (fresh ? ROCK.headOn : ROCK.rubbing) && this.closing >= ROCK.fatal && !r.soft && this._rockAhead(r, ground)) { this.cost = 100; return 'crash'; }
-    if (fresh) { this.time = 0; this.owed = 0; this.grace = this.into < ROCK.headOn ? 0.5 : 0; this.cost = Math.min(r.soft ? ROCK.leaves : ROCK.most, ROCK.brush + ROCK.knock * this.closing); return 'touch'; }
+    if ((fresh || this.time >= this.grace) && this.into >= (fresh ? headOn : Math.max(headOn, ROCK.rubbing)) && this.closing >= ROCK.fatal && !r.soft && this._rockAhead(r, ground)) { this.cost = 100; return 'crash'; }
+    if (fresh) { this.time = 0; this.owed = 0; this.grace = this.into < headOn ? 0.5 : 0; this.cost = Math.min(r.soft ? ROCK.leaves : ROCK.most, ROCK.brush + ROCK.knock * this.closing) * (r.easy ? 0.6 : 1); return 'touch'; }
     this.time += dt;
     this.owed += ROCK.grind * dt * clamp(v / 260, 0.4, 2);
     if (this.owed >= 3) { this.cost = 3; this.owed -= 3; }

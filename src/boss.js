@@ -328,7 +328,8 @@ export class Stage {
     if (this.film?.glimpse) void 0; else if (this.film) this._filmStep(real); else if (this.peace > 0) { this.peace -= dt; P.invuln = Math.max(P.invuln, Math.min(0.3, this.peace)); }
     if (F.phase === 'falling' && !this.falling) this.fall();
     // how near he is to its skin, metres; under it, its shadow
-    own(F, _a.copy(P.pos)).multiplyScalar(F.S.scale ?? 1); const h = this.T.half, off = Math.hypot(Math.max(0, Math.abs(_a.x) - h[0]), Math.max(0, Math.abs(_a.y) - h[1]), Math.max(0, Math.abs(_a.z) - h[2])); this.off = off; this.near += (smooth(1500, 60, off) * (F.up ? 1 : 0.5) - this.near) * Math.min(1, dt * 3);
+    own(F, _a.copy(P.pos)).multiplyScalar(F.S.scale ?? 1); const h = this.T.half, off = F.offSkin?.(_a) ?? Math.hypot(Math.max(0, Math.abs(_a.x) - h[0]), Math.max(0, Math.abs(_a.y) - h[1]), Math.max(0, Math.abs(_a.z) - h[2])); this.off = off;          // (offSkin: a ring, with wide air in its middle, says itself how far his jet is from its iron)
+    this.near += (smooth(1500, 60, off) * (F.up ? 1 : 0.5) - this.near) * Math.min(1, dt * 3);
     this._shade(F); const sun = game.world?.atmo?.sunDir ?? game.atmo?.sunDir ?? UP, dark = 1 - (MOMENT.bigAt?.(P.pos.x, P.pos.y, P.pos.z, sun) ?? (_a.y < 0 && Math.abs(_a.x) < h[0] && Math.abs(_a.z) < h[2] ? 0.3 : 1)); this.under += (dark - this.under) * Math.min(1, dt * 4);
     if (this.dread > 0 && this.b?.stage !== 'gather') this.dread = Math.max(0, this.dread - real * 0.55); const burns = this.b?.stage === 'fire' && this.b.B.kind === 'sky' && this.b.t < 3.2; this.blaze += ((burns ? 0.75 + 0.25 * Math.sin(this.b.t * 23) * Math.sin(this.b.t * 9) : 0) - this.blaze) * Math.min(1, real * (burns ? 9 : 2)); if (this.T.guard) this._guard(dt, F, P);
     this._dim((1 - 0.24 * this.under - 0.10 * this.near) * (1 - 0.36 * this.dread) + 0.9 * this.blaze);
@@ -359,7 +360,7 @@ export class Stage {
   // is this part one of those the step is about? (the others are left unmarked: src/marks.js)
   // Does a point of the world stand before or behind its body, as he sees it now? (One frame, one name: over the ship itself the display draws only what he is aiming at. hud.js, marks.js; the body is taken as an egg in its own half lengths.)
   over(p) {
-    const F = this.F; if (!this.on || !F?.busy || !this.T || F.dist > 9000 || !this.eyeAt) return false; const h = this.T.half, c = Math.cos(F.heading), n = Math.sin(F.heading), m = (this.T.mid ?? 0) + F.pos.y;
+    const F = this.F; if (!this.on || !F?.busy || !this.T || F.dist > 9000 || !this.eyeAt) return false; if (F.over) return F.over(p); const h = this.T.half, c = Math.cos(F.heading), n = Math.sin(F.heading), m = (this.T.mid ?? 0) + F.pos.y;
     const at = (v, o) => { const x = v.x - F.pos.x, z = v.z - F.pos.z; return o.set((x * c - z * n) / h[0], (v.y - m) / h[1], (x * n + z * c) / h[2]); };
     at(this.eyeAt, _a); at(p, _b).sub(_a); const d2 = _b.lengthSq(); if (d2 < 1e-9) return false; const t = -_a.dot(_b) / d2; return t > 0 && _a.addScaledVector(_b, t).lengthSq() < 1.1;
   }

@@ -141,7 +141,7 @@ export class Hud {
     if (p.front) {
       const x = p.x, y = p.y;
       g.lineWidth = game.locked ? 2.2 : 1.5; this._rect(x - s, y - s, s * 2, s * 2);
-      if (game.targetHidden || game.targetHot) this._text(game.targetHot ? 'LAVA' : 'CLOUD', x, y - s - 9);
+      if (game.targetHidden || game.targetHot || game.targetDark) this._text(game.targetHot ? 'LAVA' : game.targetDark ? 'DARK' : 'CLOUD', x, y - s - 9);
       else if (game.locked) {
         g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x - s, y); g.closePath(); this._stroke();
         this._text('LOCK', x, y - s - 9);
@@ -589,7 +589,7 @@ export class Hud {
       if (e.fort && !isT) { e.on = p.on && dist < e.box; continue; }          // (a part of the Nightwharf: src/fortress.js marks it, more quietly)
       if (p.on && !isT && this.great?.over?.(e.pos)) { seen++; e.on = false; continue; }          // (before a boss's own body: nothing but what he is aiming at)
       const onGlass = this.glass && isT && this.onPlate(p.x, p.y);          // (the glass has its own box for the chosen one: _aim)
-      const col = locked ? RED : isT ? AMBER : INK, veiled = isT && (game.targetHidden || game.targetHot);
+      const col = locked ? RED : isT ? AMBER : INK, veiled = isT && (game.targetHidden || game.targetHot || game.targetDark);
       if (p.on) {
         seen++;
         if (onGlass) { this.claim(p.x, p.y, 40, 56); continue; }
@@ -610,7 +610,7 @@ export class Hud {
         else if (isT || ((few || dist < 3000) && this.tight < 0.5 && !(this.glass && this.onPlate(p.x, p.y)) && this.room(p.x, p.y + s + 9, 24, 13))) this._text(miles(dist), p.x, p.y + s + 9);
         g.globalAlpha = 1;
         if (under) { /* (its ring would lie on the words too) */ }
-        else if (veiled) { g.globalAlpha = 0.75; this._text(game.targetHot ? 'LAVA' : 'CLOUD', p.x, this.faint(p.x, p.y - s - 9, 18, 6) ? p.y + s + 22 : p.y - s - 9); g.globalAlpha = 1; }      // no lock through cloud
+        else if (veiled) { g.globalAlpha = 0.75; this._text(game.targetHot ? 'LAVA' : game.targetDark ? 'DARK' : 'CLOUD', p.x, this.faint(p.x, p.y - s - 9, 18, 6) ? p.y + s + 22 : p.y - s - 9); g.globalAlpha = 1; }      // no lock through cloud
         else if (isT) {
           if (locked) {
             // (the lock falls shut: the ring's place gives way to a square that runs in on him in a sixth of a second, and a tick at the middle of each side)
@@ -688,7 +688,7 @@ export class Hud {
     }
 
     // places the mission points at: a diamond on each with how far it is, or an arrow at the screen's edge
-    const M = this.marks;
+    const M = game.hush?.on && !game.hush.marks ? null : this.marks;
     if (M && !P.dead) {
       g.strokeStyle = AMBER; g.fillStyle = AMBER;
       for (let i = 0; i < M.length; i++) {
@@ -766,7 +766,7 @@ export class Hud {
     // a big enemy's health: at the foot beside the radar on a wide screen, above the thumbs on a tall one (src/fortress.js)
     this.boss.w = tall ? 150 : 112; this.boss.x = tall ? W / 2 - 75 : S.x - rr - 16 - this.boss.w; this.boss.y = tall ? (seat ? H * 0.608 : H - 296 - this.over) : H - 26;          // (from the seat upright: on the coaming, over the screens)
     this._reach(game, flight, now);
-    if (!seat && !this.mapUp && !this.scoped) this._plan(game, flight, now, S.x, S.y, rr, S.range, false);              // from the pilot's seat, the left-hand screen is the radar
+    if (!seat && !this.mapUp && !this.scoped && !this.noPlan) this._plan(game, flight, now, S.x, S.y, rr, S.range, false);              // from the pilot's seat, the left-hand screen is the radar
   }
 
   // What the display asks of the page, written only when it changes: how full the damage bar is, whether speed and height

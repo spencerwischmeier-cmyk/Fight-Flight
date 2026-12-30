@@ -1,0 +1,48 @@
+// The seventh act, "Halcyon": ten missions over a city of four million (61 to 70), in the order of their story, and who flies each of them (docs/AREAS.md, "Act 7, Halcyon").
+// The same form as src/mission-act6.js: nothing of it is there when the game starts. This file is fetched with the first briefing of the act (src/acts.js, `whole(7)`) and puts its radio, its speakers and its classes among the
+// others by itself.
+// To put your mission in: replace the two lines under its heading by one `import { NAME, Class } from './mission-....js';` and nothing else. The names on the left stay as they are.
+import { LINES } from './mission-lines.js';
+import { SPEAKERS } from './mission-rivals.js';
+import { JOBS } from './mission-act2.js';
+import { LINES_SEVEN, CLOSING_SEVEN } from './mission-lines-7.js';
+import { stub, Stub } from './mission-stub-7.js';
+
+// ---- 61 Rush Hour: LAND
+import { RUSHHOUR, RushHour } from './mission-rushhour.js';
+
+// ---- 62 Window Cleaners: TOWERS
+import { CLEANERS, Cleaners } from './mission-windowcleaners.js';
+
+// ---- 63 Founders' Night: LAMPS
+import { FOUNDERS, Founders } from './mission-foundersnight.js';
+
+// ---- 64 The Extension Cord: LAND
+import { CORD, Cord } from './mission-extensioncord.js';
+
+// ---- 65 Speed Limit: WORKS
+import { SPEEDLIMIT, SpeedLimit } from './mission-speedlimit.js';
+
+// ---- 66 Don't Wake It: CROWN
+import { DONTWAKE, Wake as DontWake } from './mission-dontwakeit.js';
+
+// ---- 67 Timber: TOWERS
+import { TIMBER, Timber } from './mission-timber.js';
+
+// ---- 68 Candlepower: LAMPS
+import { CANDLEPOWER, Candlepower } from './mission-candlepower.js';
+
+// ---- 69 Wide Load: WORKS
+import { WIDELOAD, WideLoad } from './mission-wideload.js';
+
+// ---- 70 The Crown: CROWN
+import { THECROWN, Seventy as TheCrown } from './mission-crown.js';
+
+export const ACT_SEVEN = [RUSHHOUR, CLEANERS, FOUNDERS, CORD, SPEEDLIMIT, DONTWAKE, TIMBER, CANDLEPOWER, WIDELOAD, THECROWN];
+export const JOBS_SEVEN = {
+  'rush-hour': RushHour, 'window-cleaners': Cleaners, 'founders-night': Founders, 'extension-cord': Cord, 'speed-limit': SpeedLimit,
+  'dont-wake-it': DontWake, timber: Timber, candlepower: Candlepower, 'wide-load': WideLoad, 'the-crown': TheCrown,
+};
+export const CLOSING7 = CLOSING_SEVEN;          // what is said on the page at the end of the act
+Object.assign(LINES, LINES_SEVEN); Object.assign(JOBS, JOBS_SEVEN);
+Object.assign(SPEAKERS, { dispatch: 'Dispatch', broker: 'The Broker', jaybird: 'Jaybird', wing3: 'Ember Three' });

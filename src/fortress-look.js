@@ -5,7 +5,7 @@ import { withFar } from './effects.js';
 import { PAINT_NORMAL } from './foe-paint.js';
 import { wornMaterial, wear, FITTINGS } from './foe-worn.js';
 import { SCALE, PARTS, CORE, BREAK, buildFortressHull, buildFortressPiece } from './fortress-shape.js';
-import { DECK as FLAT } from './carrier-shape.js';
+import { DECK as FLAT, MAST_DOWN, MAST_GLSL } from './carrier-shape.js';
 
 export const PART_SLOTS = PARTS.length + 1;          // (slot 0 is the ship itself)
 
@@ -106,10 +106,12 @@ export function fortressMaterial(far, life, lights, atSea = 0, grow = null) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.22 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
+    sh.uniforms.uMast = atSea === 2 ? MAST_DOWN : { value: 0 };          // (one shader for all of them, so all of them have the word)
     sh.uniforms.uLife = life; sh.uniforms.uLights = lights; sh.uniforms.uSea = { value: atSea }; sh.uniforms.uWound = wounds; sh.uniforms.uGrow = { value: new THREE.Vector4(grow?.scale ?? 1, grow ? +!!grow.marks : 1, grow?.thin ?? 1, grow?.shine ?? 0) }; sh.uniforms.uSkin = grow?.skin ?? { value: new THREE.Vector4(-1e6, 0, 0, 0) }; sh.uniforms.uPorts = { value: new THREE.Vector4(...(grow?.ports ?? [0, 0, 0, 0])) };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\nattribute vec2 aTag; uniform float uLife[${PART_SLOTS}]; varying vec2 vTag; varying vec3 vShip; varying vec3 vFace;`)
+      .replace('#include <common>', `#include <common>\nattribute vec2 aTag; uniform float uLife[${PART_SLOTS}]; varying vec2 vTag; varying vec3 vShip; varying vec3 vFace;\n${MAST_GLSL}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        transformed = mastDown(transformed);
         float life = uLife[int(aTag.x + 0.5)];
         vTag = vec2(life, aTag.y); vShip = position; vFace = abs(normal);
         if (life < 0.5) transformed += 0.75 * vec3(sin(position.z * 1.7 + position.y), sin(position.x * 2.3 + position.z * 0.9) - 0.5, sin(position.y * 3.1 + position.x));`);

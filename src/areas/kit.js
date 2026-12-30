@@ -21,7 +21,7 @@ import { veiled } from './cloud-sea.js';
 export class Kit {
   constructor(land, lend) {
     this.THREE = THREE; this.land = land; this.lend = lend; this.group = land.group; this.uniforms = lend.shared; this.lamps = lend.lamps; this.list = []; this.own = []; this.bye = []; this.every = []; this.lampList = []; this.solids = []; this.sprays = []; this.steps = []; this.scenery = {};
-    this.sea = Object.values(land.A?.sky ?? {}).some(s => s.cloud?.sea);      // (a country with a sea of cloud in its valleys: whatever is built in it goes into that: cloud-sea.js)
+    this.sea = Object.values(land.A?.sky ?? {}).some(s => s.cloud?.sea) || !!land.A?.towers;      // (a country with a sea of cloud in its valleys: whatever is built in it goes into that: cloud-sea.js)
     this.heightAt = (x, z) => land.H.at(x, z); this.builder = lend.builder;
   }
   X(x) { return x + MID; }

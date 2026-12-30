@@ -1,0 +1,22 @@
+// The course of a race as plain numbers (65, Speed Limit): a closed line through points [x, y, z], smooth, with its length; and how fast one can go where.
+//   const R = new Course([[x, y, z, wide, name], ...], { grip })      R.all: metres round;  R.at(s, out): { x, y, z, dx, dy, dz, bend (1 / metres, + to the right) };  R.near(x, z, from): metres along it of the nearest place, looked for around `from`
+//   R.gates: [{ s, x, y, z, dx, dz, wide, name }], in their order       No page, no three.js.
+export class RaceCourse {
+  constructor(pts, step = 20) {
+    const n = pts.length, P = i => pts[((i % n) + n) % n], raw = []; this.gates = [];
+    for (let i = 0; i < n; i++) { const a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2), k = 24, t0 = 0, dist = (p, q) => Math.max(1, Math.sqrt(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]))), t1 = t0 + dist(a, b), t2 = t1 + dist(b, c), t3 = t2 + dist(c, d);
+      if (b[3]) this.gates.push({ raw: raw.length, wide: b[3], name: b[4] ?? '' });
+      for (let j = 0; j < k; j++) { const t = t1 + (t2 - t1) * j / k, q = [0, 1, 2].map(m => { const A1 = (t1 - t) / (t1 - t0) * a[m] + (t - t0) / (t1 - t0) * b[m], A2 = (t2 - t) / (t2 - t1) * b[m] + (t - t1) / (t2 - t1) * c[m], A3 = (t3 - t) / (t3 - t2) * c[m] + (t - t2) / (t3 - t2) * d[m], B1 = (t2 - t) / (t2 - t0) * A1 + (t - t0) / (t2 - t0) * A2, B2 = (t3 - t) / (t3 - t1) * A2 + (t - t1) / (t3 - t1) * A3; return (t2 - t) / (t2 - t1) * B1 + (t - t1) / (t2 - t1) * B2; }); raw.push(q); } }
+    const S = [0]; for (let i = 1; i <= raw.length; i++) { const a = raw[i - 1], b = raw[i % raw.length]; S.push(S[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); } this.all = S.at(-1); const N = this.n = Math.round(this.all / step); this.step = this.all / N; this.p = new Float64Array(N * 3); let k = 0;
+    for (let i = 0; i < N; i++) { const s = i * this.step; while (S[k + 1] < s) k++; const u = (s - S[k]) / (S[k + 1] - S[k] || 1), a = raw[k], b = raw[(k + 1) % raw.length]; for (let m = 0; m < 3; m++) this.p[i * 3 + m] = a[m] + (b[m] - a[m]) * u; }
+    this.bend = new Float32Array(N); for (let i = 0; i < N; i++) { const a = this._way(i - 3), b = this._way(i + 3), t = Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]); this.bend[i] = t / (6 * this.step); }
+    const o = {}; for (const g of this.gates) { g.s = S[g.raw]; this.at(g.s, o); Object.assign(g, { x: o.x, y: o.y, z: o.z, dx: o.dx, dz: o.dz }); }
+  }
+  _i(i) { return ((i % this.n) + this.n) % this.n; }
+  _way(i) { const a = this._i(i) * 3, b = this._i(i + 1) * 3, dx = this.p[b] - this.p[a], dz = this.p[b + 2] - this.p[a + 2], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; }
+  at(s, out = {}) { const f = ((s % this.all) + this.all) % this.all / this.step, i = Math.floor(f), u = f - i, a = this._i(i) * 3, b = this._i(i + 1) * 3, p = this.p, x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], l = Math.hypot(x, y, z) || 1; out.x = p[a] + x * u; out.y = p[a + 1] + y * u; out.z = p[a + 2] + z * u; const c = this._i(i + 2) * 3, x2 = p[c] - p[b], y2 = p[c + 1] - p[b + 1], z2 = p[c + 2] - p[b + 2], l2 = Math.hypot(x2, y2, z2) || 1; out.dx = x / l * (1 - u) + x2 / l2 * u; out.dy = y / l * (1 - u) + y2 / l2 * u; out.dz = z / l * (1 - u) + z2 / l2 * u; out.bend = this.bend[this._i(i)] * (1 - u) + this.bend[this._i(i + 1)] * u; return out; }
+  // the nearest place of the line, looked for from `back` metres behind `from` to `ahead` before it; out.off: metres away from it, across; out.up: over it
+  near(x, y, z, from, out = {}, back = 300, ahead = 700) { let best = 1e18, bi = 0; const i0 = Math.floor((from - back) / this.step), i1 = Math.ceil((from + ahead) / this.step); for (let i = i0; i <= i1; i++) { const a = this._i(i) * 3, dx = x - this.p[a], dz = z - this.p[a + 2], d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } } const a = this._i(bi) * 3, w = this._way(bi), dx = x - this.p[a], dz = z - this.p[a + 2]; out.s = bi * this.step + Math.max(-this.step, Math.min(this.step, dx * w[0] + dz * w[1])); out.off = Math.sqrt(best); out.side = -dx * w[1] + dz * w[0]; out.up = y - this.p[a + 1]; out.way = w; return out; }
+  // how fast one can go there and come round what is coming, metres a second: `grip` metres a second each second to the side, `brake` along
+  pace(s, top, grip = 62, brake = 34) { let v = top; for (let d = 0; d < 900; d += 45) { const i = this._i(Math.round((s + d) / this.step)), b = Math.abs(this.bend[i]); if (b > 1e-4) v = Math.min(v, Math.sqrt(grip / b + 2 * brake * d)); } return v; }
+}

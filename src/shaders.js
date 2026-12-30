@@ -74,7 +74,9 @@ float fillAt(float h) { return LOOK.z * (1.0 - smoothstep(0.24, 0.42, h)) * (LOO
 // (a cover so thin that no heap ever stands in it is open sky; a filled deck or torn cloud may be there with less)
 #define BARE (uDrift.z > 0.84 && LOOK.z < 0.31 ? 0.035 : 0.004)
 // (a byte for the top of a cloud is steps of twenty metres: nothing in a heap, but on a level sea by a low sun every point of the map was a tile. There its third number, the way to the nearest cloud, has nothing to say inside of cloud, and carries the rest of the height: finely() in sky-clouds.js)
-vec4 weatherAt(vec2 xz) { vec4 w = textureLod(uWeather, (xz - uDrift.xy) * INV_WORLD, 0.0); if (uCloudSea.w > 0.5 && w.r > 0.004) w.g += w.b * 0.00392157; return w; }
+uniform vec4 uTear[6]; uniform float uTears;          // (holes torn in the fog of act 7: x, z, how wide, how far open; uTears: whether there are any. src/areas/city-air.js)
+float torn7(vec2 p) { float k = 1.0; for (int i = 0; i < 6; i++) { vec4 q = uTear[i]; k *= 1.0 - q.w * (1.0 - smoothstep(0.55 * q.z, q.z, distance(p, q.xy))); } return k; }
+vec4 weatherAt(vec2 xz) { vec4 w = textureLod(uWeather, (xz - uDrift.xy) * INV_WORLD, 0.0); if (uCloudSea.w > 0.5 && w.r > 0.004) w.g += w.b * 0.00392157; if (uTears > 0.5) w.r *= torn7(xz); return w; }
 // The wind is stronger higher up, so every cloud leans down it, a third as far as it is tall: one side overhangs, the other lies back. (The map only knows
 // heights, and drew tents. A slice at one height is the map, moved: how far it is to the nearest cloud stays true. World.cloudAt leans them too)
 const vec2 LEAN = vec2(0.295, 0.123);
