@@ -67,7 +67,7 @@ void main() {
   float sun = body * max(m * 1.30 - 0.12 + 1.45 * dot(lean, vSun.xy) + 0.34 * vSun.z * (h - 0.2), 0.0) * crease + rim * rim * (1.0 - a) * 1.2, sky = (m * (0.95 + 0.42 * vUp.z) + 0.55 * dot(lean, vUp.xy)) * crease;
   float night = 1.0 - smoothstep(0.12, 0.30, uSmokeSky.g), pale = vHow.z, shade = pale * (1.0 + 0.7 * old * (1.0 - pale)) * mix(1.0, mix(1.7, 1.0, pale), night);
   vec3 hue = mix(vec3(1.0, 0.925, 0.84), vec3(1.0), smoothstep(0.15, 0.6, pale)), skyL = mix(uSmokeSky, vec3(dot(uSmokeSky, vec3(0.25, 0.60, 0.15))), 0.35);
-  vec3 col = shade * hue * (uSmokeSun * sun * 1.55 + skyL * max(sky, 0.03) * 1.30 + vFlash * max(m * 0.9 + 0.5 * dot(lean, vec2(0.3, -0.6)), 0.05));
+  vec3 col = shade * hue * (uSmokeSun * sun * 1.55 + skyL * max(sky, 0.03) * mix(2.1, 1.30, min(soft1 * 1.5, 1.0)) + vFlash * max(m * 0.9 + 0.5 * dot(lean, vec2(0.3, -0.6)), 0.05));
   // the fire that is still in it, down in the creases of its foot, and its light on the bulges over them
   float near1 = exp(-vEnd.x), T = smoothstep(0.30, 0.50, vEnd.y) * clamp(near1 * vEnd.y * 0.95 + (0.40 - m) * 1.9 + (0.34 - h) * 1.3 - 0.30, 0.0, 1.1) * smoothstep(0.02, 0.25, near1 * vEnd.y);
   vec3 glow = vec3(12.0, 4.6, 0.7) * pow(vec3(T), vec3(1.8, 2.8, 4.0)) * vec3(1.0, 0.45 + 0.55 * uFireK, uFireK * uFireK) * uFireK, lit = vec3(1.0, 0.30, 0.09) * vEnd.y * near1 * uFireK * (0.10 + 0.85 * max(0.5 * m - lean.y * 0.9, 0.0)) * mix(0.35, 1.5, night); col *= 1.0 - 0.85 * min(1.0, glow.r * 0.4);
@@ -171,6 +171,14 @@ void main() {
   vec3 c = hotAs(0.22 + 0.80 * k * k, uFireK) * (0.60 + 0.75 * k); gl_FragColor = vec4((c * vLeft + uHaze * (1.0 - vLeft)) * a, a * 0.90) * (1.0 - cloudInFront(vDist));
 }`;
 
+// the shock of a blast: for a few seconds the air itself shows where it has got to, a thin white shell that runs out from the mountain
+const RING_VERT = /* glsl */`
+uniform vec4 uRing; uniform float uHazeB; varying vec2 vAt; varying float vK, vDist;
+void main() { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); if (uRing.w <= 0.0 || uRing.w > 5.5) return; vec3 to = cameraPosition - uRing.xyz; float l = length(to), R = 120.0 + 330.0 * uRing.w; if (l < R * 1.12) return; to /= l; vec3 side = normalize(vec3(to.z, 0.0, -to.x)), up = cross(to, side); vec3 p = uRing.xyz + (side * position.x + up * position.y) * R * 1.02;
+  vAt = position.xy * 1.02; vK = (1.0 - uRing.w / 5.5) * smoothstep(0.0, 0.25, uRing.w) * smoothstep(1.12, 1.5, l / R); vDist = l; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
+const RING_FRAG = /* glsl */`
+uniform vec3 uSmokeSun, uSmokeSky; varying vec2 vAt; varying float vK, vDist; ${FAR_PARS}
+void main() { float r = length(vAt); if (r > 1.0) discard; float a = pow(r, 14.0) * smoothstep(1.0, 0.975, r) * 0.42 * vK * (0.55 + 0.45 * smoothstep(-0.5, 0.6, vAt.y)); if (a < 0.004) discard; gl_FragColor = vec4((uSmokeSun * 0.5 + uSmokeSky * 1.2) * a, a) * (1.0 - cloudInFront(vDist)); }`;
 // and the smoke that stands over it: one long bank, lit red from below, leaning the way the wind goes and coming apart at its top
 const BANK_VERT = /* glsl */`
 uniform float uNow, uHazeB; uniform vec2 uWindOf; uniform sampler2D uBoil; varying vec4 vAt; varying float vDist; varying vec3 vLeft, vN;
@@ -211,6 +219,7 @@ export class EruptionLook {
     wg.setAttribute('position', new T.BufferAttribute(new Float32Array(WP), 3)); wg.setIndex(WX); this.wall = add('the wall of fire', wg, WALL_VERT, WALL_FRAG, 3.5, { side: T.DoubleSide });
     const sg = new T.BufferGeometry(), SP = [], SX = [], SA = 110, SR = 14; for (let j = 0; j <= SR; j++) for (let i = 0; i <= SA; i++) SP.push(i / SA, j / SR, 0); for (let j = 0; j < SR; j++) for (let i = 0; i < SA; i++) { const o1 = j * (SA + 1) + i; SX.push(o1, o1 + 1, o1 + SA + 2, o1, o1 + SA + 2, o1 + SA + 1); }
     sg.setAttribute('position', new T.BufferAttribute(new Float32Array(SP), 3)); sg.setIndex(SX); this.bank = add('smoke over the wall of fire', sg, BANK_VERT, BANK_FRAG, 3.45, { side: T.DoubleSide });
+    const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); rg.setIndex([0, 1, 2, 0, 2, 3]); base.uRing = { value: new T.Vector4(0, 0, 0, 0) }; this.ring = add('shock in the air', rg, RING_VERT, RING_FRAG, 3.1, { side: T.DoubleSide });
     // the bolt: src/storm.js draws its own the same way
     const bg = new T.InstancedBufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); bg.setIndex([0, 1, 2, 0, 2, 3]); this.bA = new T.InstancedBufferAttribute(new Float32Array(BOLT * 3), 3).setUsage(T.DynamicDrawUsage); this.bB = new T.InstancedBufferAttribute(new Float32Array(BOLT * 3), 3).setUsage(T.DynamicDrawUsage); this.bW = new T.InstancedBufferAttribute(new Float32Array(BOLT), 1).setUsage(T.DynamicDrawUsage); bg.setAttribute('aA', this.bA); bg.setAttribute('aB', this.bB); bg.setAttribute('aW', this.bW); bg.instanceCount = BOLT;
     this.boltU = { uAt: { value: new T.Vector3() }, uRes: far.uVeilRes, uVeilRes: far.uVeilRes, uCloudTex: far.uCloudTex, uGlow: { value: 0 }, uLow: { value: 1e6 } };
@@ -228,7 +237,7 @@ export class EruptionLook {
     const v = V.vent; if (V.quiet > 0) { const one = (head, last) => this._plume(S, c, v.x, v.y - 170, v.z, QUIET, W.x, W.z, 0.31, head, last, 460, V.quietPale ?? 0.17, 0.35, V.quiet, 0.72), cut = t - V.cutAt, from = t - V.calmFrom; if (cut < 0) one(4000 + t, 0); else { if (cut < 460 && V.cutHead > cut) one(V.cutHead > 1e8 ? 4000 + t : V.cutHead, cut); if (from > 0) one(from > 460 ? 4000 + t : from, 0); } }
     for (const B of V.blows) { const q = t - B.t0; if (q <= -1.5) continue;
       if (q < 9) this._plume(s, c, B.x, B.y - 60, B.z, { high: 520 * B.k, slow: 5, wind: 14, hold: 9, r0: B.r * 0.5, grow: 0.42, spread: 0.2 }, W.x, W.z, B.seed, q + 1.5, Math.max(0, q), 11, 0.80, 0, 1, 0.7);      // (the white puff before it)
-      if (q > 0) this._plume(S, c, B.x, B.y - 120, B.z, B.P, W.x, W.z, B.seed, q, Math.max(0, t - B.stop) * 0.35, 150, 0.034, B.k * (0.45 + 0.55 * Math.exp(-q / 14)), Math.max(0, 1 - Math.max(0, t - B.stop) / 48), 0); }
+      if (q > 0) this._plume(S, c, B.x, B.y - 120, B.z, B.P, W.x, W.z, B.seed, q, Math.max(0, t - B.stop) * 0.35, 150, 0.040, B.k * (0.45 + 0.55 * Math.exp(-q / 14)), Math.max(0, 1 - Math.max(0, t - B.stop) / 48), 0); }
     for (const o of V.steams) this._plume(s, c, o.x, o.y, o.z, o, W.x, W.z, o.seed, o.stays ? 4000 + t : t - o.t0, Math.max(0, t - o.t1), o.life, o.pale, o.heat, o.k, o.soft ?? 0.8);
     // where a rock comes down: black earth thrown up, and the smoke of it
     for (const b of V.bombs) if (b.fell && Math.abs(near(b.x1 - c.x)) + Math.abs(near(b.z1 - c.z)) < 9000 && s.n < 20) this._plume(s, c, b.x1, b.y1 - 6, b.z1, b.y1 < 1 ? { high: 120 + b.r * 6, slow: 1.6, wind: 7, hold: 6, r0: b.r * 1.6, grow: 0.24, spread: 0.2 } : { high: 110 + b.r * 7, slow: 2.2, wind: 8, hold: 7, r0: b.r * 1.9, grow: 0.34, spread: 0.25 }, W.x, W.z, b.seed, t - b.t1, Math.max(0, t - b.t1 - 1.3), 15, b.y1 < 1 ? 0.7 : 0.11, b.y1 < 1 ? 0 : 0.8, 1, 0.35);
@@ -244,6 +253,7 @@ export class EruptionLook {
     if (walled) { const S = V.constructor.lengths(wall), P = wall.points, m = Math.min(PATH, P.length); for (let i = 0; i < PATH; i++) { const j = Math.min(i, m - 1), p = P[j]; U.uPath.value[i].set(c.x + near(p[0] - c.x), p[2] ?? 0, c.z + near(p[1] - c.z), i < m ? S[j] : S[m - 1] + 1e6 + i); } for (let i = 0; i < GAPS; i++) { const q1 = wall.gaps[i]; U.uGap.value[i].set(q1 ? q1[0] : 0, q1 ? q1[1] : 0); } U.uWall.value.set(wall.high, wall.k, S[m - 1], wall.seed); }
     // lightning: the newest stroke
     const b1 = V.bolts.at(-1); if (b1 && b1 !== this.drawn) this._crook(b1); const fl = b1 ? flashAt((t - b1.t0) / (b1.slow ?? 1)) : 0; this.flash = fl; this.boltMesh.visible = fl > 0.01; if (b1) { const x = c.x + near(b1.a.x - c.x), z = c.z + near(b1.a.z - c.z), mx = near(b1.b.x - b1.a.x) / 2, mz = near(b1.b.z - b1.a.z) / 2; this.boltU.uAt.value.set(x, b1.a.y, z); this.boltU.uGlow.value = 26 * fl; this.boltAt.value.set(x + mx, (b1.a.y + b1.b.y) / 2, z + mz, 9 * fl); } else this.boltAt.value.w = 0;
+    { const B = V.blows.at(-1), q = B ? t - B.t0 : -1; this.ring.visible = q > 0 && q < 5.5; if (this.ring.visible) U.uRing.value.set(c.x + near(B.x - c.x), B.y + 80, c.z + near(B.z - c.z), q); }
     this.tailMesh.visible = n > 0; this.tailMesh.geometry.instanceCount = n; if (n) { this.tails.clearUpdateRanges(); this.tails.addUpdateRange(0, n * 12); this.tails.needsUpdate = true; }
   }
   // a stroke from a to b: it wanders, each piece going on from where the last had strayed to, and is drawn home at the end; a few arms that give out in the air
@@ -254,4 +264,4 @@ export class EruptionLook {
   }
   warm(on) { for (const m of this.meshes) m.visible = on; }
 }
-export const SHADERS = [['column of ash', PLUME_VERT, PLUME_FRAG], ['rocks and their tails', TAIL_VERT, TAIL_FRAG], ['lava that flies', CLOT_VERT, CLOT_FRAG], ['the wall of fire', WALL_VERT, WALL_FRAG], ['smoke over the wall of fire', BANK_VERT, BANK_FRAG]];
+export const SHADERS = [['column of ash', PLUME_VERT, PLUME_FRAG], ['rocks and their tails', TAIL_VERT, TAIL_FRAG], ['lava that flies', CLOT_VERT, CLOT_FRAG], ['the wall of fire', WALL_VERT, WALL_FRAG], ['smoke over the wall of fire', BANK_VERT, BANK_FRAG], ['shock in the air', RING_VERT, RING_FRAG]];
