@@ -21,7 +21,7 @@ export const LAVA = [
   { name: 'tongue1', open: 1, hot: 0.62, run: 2.5, line: [[-9150, -560, 16, 58], [-9330, -60, 24, 44], [-9420, 500, 32, 26], [-9490, 900, 46, 10], [-9530, 1240, 72, 1], [-9540, 1420, 96, -3]] },
   { name: 'tongue2', open: 1, hot: 0.7, run: 3, line: [[-7850, -300, 16, 60], [-7990, 250, 26, 44], [-8190, 760, 36, 25], [-8260, 1160, 52, 9], [-8290, 1480, 80, 1], [-8300, 1660, 105, -3]] },
   { name: 'tongue3', open: 1, hot: 0.6, run: 2.5, line: [[-6700, -500, 15, 66], [-6880, 100, 24, 48], [-6960, 760, 30, 28], [-7040, 1290, 44, 10], [-7050, 1700, 72, 1], [-7060, 1890, 95, -3]] },
-  { name: 'tongue4', open: 1, hot: 0.7, run: 3, line: [[-5350, 100, 16, 62], [-5540, 640, 26, 44], [-5700, 1140, 34, 26], [-5760, 1610, 50, 9], [-5790, 1980, 78, 1], [-5800, 2170, 100, -3]] },
+  { name: 'tongue4', open: 1, hot: 0.7, run: 3, line: [[-5380, 200, 16, 62], [-5490, 600, 24, 47], [-5600, 990, 32, 31], [-5710, 1560, 48, 10], [-5770, 1960, 76, 1], [-5800, 2190, 100, -3]] },
   { name: 'tongue5', open: 1, hot: 0.62, run: 2.5, line: [[-4080, 480, 15, 64], [-4300, 1010, 24, 46], [-4430, 1500, 32, 27], [-4510, 1980, 46, 9], [-4540, 2280, 74, 1], [-4550, 2460, 96, -3]] },
 ];
 // ---- small red veins down the mountain's flanks: which way (radians, 0 east, turning to the south), from and to how far from its middle, half their width. (The gully they run in is worn with them)
@@ -30,6 +30,10 @@ export const VEINS = [[0.98, 372, 1900, 9], [0.62, 380, 1150, 7], [1.62, 372, 15
 // ---- the crack over the Cinders: [x, z], from the west; it is dark until mission 57 opens it (`lava.set('seam', k)`)
 export const SEAM = [[-10600, -4300], [-10180, -4060], [-9850, -3790], [-9300, -3500], [-8800, -3130], [-8250, -2800], [-7900, -2490], [-7430, -2260], [-7000, -2000], [-6540, -1640], [-5900, -1300]];
 export const SEAM_LAVA = { name: 'seam', open: 0, hot: 1, run: 0, line: SEAM.map(p => [p[0], p[1], 11, null]) };
+// ---- the Newborn: how much of it there is (0 the bank under pale water, 1 the whole island). `newborn.set(k)` on game.scenery; the land's shader and whoever asks for a height take the same sum
+export const BORN = { value: { x: NEWBORN.x, y: NEWBORN.z, z: NEWBORN.far, w: 0 } };      // (a uniform as it stands: place, how far, k)
+export const newborn = { get k() { return BORN.value.w; }, set(k) { BORN.value.w = Math.min(1, Math.max(0, k)); }, x: NEWBORN.x, z: NEWBORN.z, r: NEWBORN.r, top: NEWBORN.top, bank: NEWBORN.bank };
+export function grown(x, z, h) { const B = BORN.value; if (B.w >= 1 || h <= NEWBORN.bank) return h; const dx = x - B.x, dz = z - B.y; return dx * dx + dz * dz > B.z * B.z ? h : NEWBORN.bank + (h - NEWBORN.bank) * B.w; }
 export const ALL = [...LAVA, ...VEINS, SEAM_LAVA];
 
 // ---- the coast of Holm, round by the north; [x, z, how much it frays: 1 cliffs of lava, 0 a beach]
@@ -43,12 +47,14 @@ export const STOKERS = [[-7700, 3560, 62, 96], [-7420, 3830, 48, 71], [-7180, 35
 export const EYELET = { x: -2300, z: 3300, half: 74, wide: 62, top: 104, low: 74, pillar: [-2300, 3455, 92, 100] };
 // ---- small red cones on the black plain: [x, z, how wide at the foot, how high]
 export const CONES = [[-10350, -3300, 210, 88], [-9900, -2780, 150, 52], [-9650, -4350, 190, 74], [-9150, -2560, 240, 104], [-8950, -4050, 160, 60], [-8620, -2050, 170, 66], [-8300, -3560, 220, 92], [-7720, -3150, 150, 54], [-7500, -1420, 230, 98], [-7100, -2900, 180, 70], [-6750, -1080, 140, 46], [-6420, -2450, 200, 82], [-6150, -640, 170, 58], [-9950, -1500, 180, 64], [-9250, -1150, 130, 42], [-8150, -980, 160, 55], [-10600, -2350, 150, 50], [-5650, -2150, 190, 76], [-7950, -4420, 170, 62], [-5350, -950, 150, 48]];
+// ---- the Kettle: a cone of cinders with a mouth 230 m across and a hole straight down to a round floor with fire in it (mission 52's third hole)
+export const KETTLE = { x: -4700, z: -500, top: 262, mouth: 115, foot: 430, floor: 72, r: 86, hot: 0.5 };
 export const PLACES = [
   { name: 'Old Smoke', x: -3800, z: -7600, radius: 3200, kind: 'volcano', peak: 2110 }, { name: 'The Thumb', x: -6400, z: -6600, radius: 900, kind: 'crater', peak: 1190 }, { name: 'The Perch', x: -6300, z: -6350, radius: 200, kind: 'hut', peak: 1180 },
   { name: 'The Red Fall', x: -1500, z: -4700, radius: 400, kind: 'falls', peak: 740 }, { name: 'First Fork', x: 300, z: -2700, radius: 300, kind: 'river', peak: 285 }, { name: 'Second Fork', x: 900, z: -1700, radius: 300, kind: 'river', peak: 205 }, { name: 'Third Fork', x: 1700, z: -600, radius: 300, kind: 'river', peak: 130 },
   { name: 'Hissing Bay', x: 2600, z: 1900, radius: 900, kind: 'sea', peak: 20 }, { name: 'Number One', x: 1300, z: -3100, radius: 450, kind: 'works', peak: 290 }, { name: 'Number Two', x: 2100, z: -1900, radius: 450, kind: 'works', peak: 210 }, { name: 'Number Three', x: 3000, z: -700, radius: 450, kind: 'works', peak: 140 },
   { name: 'The Rows', x: -600, z: -1500, radius: 400, kind: 'town', peak: 170 }, { name: 'Hammer Quay', x: 4600, z: 2100, radius: 900, kind: 'harbour', peak: 40 }, { name: 'The Hearth', x: 5600, z: -6200, radius: 2200, kind: 'crater', peak: 960 }, { name: 'The Grate', x: 5200, z: -4350, radius: 500, kind: 'pass', peak: 120 },
-  { name: 'The Cinders', x: -8200, z: -2500, radius: 3300, kind: 'plain', peak: 210 }, { name: 'The Seam', x: -8250, z: -2800, radius: 2800, kind: 'plain', peak: 130 }, { name: 'Black Strand', x: -6850, z: 1800, radius: 4000, kind: 'beach', peak: 20 }, { name: 'The Stokers', x: -6800, z: 3900, radius: 1100, kind: 'rocks', peak: 142 }, { name: 'The Eyelet', x: -2300, z: 3300, radius: 350, kind: 'arch', peak: 108 },
+  { name: 'The Cinders', x: -8200, z: -2500, radius: 3300, kind: 'plain', peak: 210 }, { name: 'The Kettle', x: -4700, z: -500, radius: 430, kind: 'crater', peak: 268 }, { name: 'The Seam', x: -8250, z: -2800, radius: 2800, kind: 'plain', peak: 130 }, { name: 'Black Strand', x: -6850, z: 1800, radius: 4000, kind: 'beach', peak: 20 }, { name: 'The Stokers', x: -6800, z: 3900, radius: 1100, kind: 'rocks', peak: 142 }, { name: 'The Eyelet', x: -2300, z: 3300, radius: 350, kind: 'arch', peak: 108 },
   { name: 'Lamb Holm', x: -12500, z: 11500, radius: 2700, kind: 'island', peak: 312 }, { name: 'Greyling', x: -12100, z: 12900, radius: 600, kind: 'town', peak: 60 }, { name: 'Kiln', x: 14500, z: -3500, radius: 1700, kind: 'crater', peak: 645 }, { name: 'The Basins', x: -14500, z: -12000, radius: 1600, kind: 'springs', peak: 95 },
   { name: 'The Sisters', x: 3000, z: -17200, radius: 1300, kind: 'volcano', peak: 385 }, { name: 'The Shallows', x: 11500, z: 10800, radius: 1600, kind: 'sea', peak: 0 },
 ];

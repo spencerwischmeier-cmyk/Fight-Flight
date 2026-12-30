@@ -1,6 +1,6 @@
 // How much fire is under a place of Smokeholm (LAND): `hotAt(x, z)`, 0 to 1, metres from the country's middle: 1 over running lava, less over crusted, 0 from some sixty metres beside it. For the heat, the smoke, the light; the picture of
 // the lava (fire-lava.js) is painted from the same sums. What can be opened and shut (`lava.set(name, k)`: the side channels of the Burn, the Seam) is `OPEN`: 0 to 1, how far down its bed the front has come. Runs in Node.
-import { ALL, SMOKE, HEARTH } from './fire-lines.js';
+import { ALL, SMOKE, HEARTH, KETTLE } from './fire-lines.js';
 export const OPEN = Object.fromEntries(ALL.map(L => [L.name, L.open]));
 // every line in short pieces, sorted into squares of 512 m
 const SQ = 512, REACH = 110, squares = new Map(), key = (i, j) => (j + 64) * 256 + i + 64;
@@ -16,8 +16,9 @@ export function fireAt(x, z, out, dry = false) {
     if (d > best) { best = d; B = q; bt = t; } }
   // the lakes: in the mountain, and the ring in the Hearth
   let lake = 0; { const r = Math.hypot(x - SMOKE.x, z - SMOKE.z), d = SMOKE.lake - r; if (d > best && d > -REACH) { best = d; lake = 1; } } if (x > HEARTH.x - 1300 && x < HEARTH.x + 1300 && z > HEARTH.z - 1300 && z < HEARTH.z + 1300) { const r = Math.hypot(x - HEARTH.x, z - HEARTH.z), d = Math.min(r - HEARTH.ring[0], HEARTH.ring[1] - r); if (d > best) { best = d; lake = 2; } }
+  { const r = Math.hypot(x - KETTLE.x, z - KETTLE.z), d = KETTLE.r - 22 - r; if (d > best && d > -REACH) { best = d; lake = 3; } }
   if (best < -REACH) return false; out.d = best; out.k = lake ? -lake : B.k;
-  if (lake) { const cx = lake === 1 ? SMOKE.x : HEARTH.x, cz = lake === 1 ? SMOKE.z : HEARTH.z, r = Math.hypot(x - cx, z - cz) || 1, run = lake === 1 ? 1.6 : 2.4; out.w = lake === 1 ? SMOKE.lake : 250; out.hot = lake === 1 ? 0.8 : 0.72; out.x = -(z - cz) / r * run; out.z = (x - cx) / r * run; out.s = 0; }
+  if (lake) { const at = lake === 1 ? SMOKE : lake === 2 ? HEARTH : KETTLE, cx = at.x, cz = at.z, r = Math.hypot(x - cx, z - cz) || 1, run = lake === 2 ? 2.4 : 1.6; out.w = lake === 1 ? SMOKE.lake : lake === 2 ? 250 : KETTLE.r - 22; out.hot = lake === 1 ? 0.8 : lake === 2 ? 0.72 : KETTLE.hot; out.x = -(z - cz) / r * run; out.z = (x - cx) / r * run; out.s = 0; }
   else { const l = Math.sqrt(B.ll); out.w = B.w0 + (B.w1 - B.w0) * bt; out.hot = B.L.hot; out.x = B.dx / l * B.L.run; out.z = B.dz / l * B.L.run; out.s = B.s0 + (B.s1 - B.s0) * bt; }
   return true;
 }
