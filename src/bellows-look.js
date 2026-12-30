@@ -83,7 +83,7 @@ const FRAG = `
       iron = vec3(0.02); glow9 += hot9(0.30 + 0.62 * side * smoothstep(0.36, 0.66, n * 0.6 + m * 0.4)); rough9 = 0.9;
     } else if (kind == 7) {
       // the throat: rings of iron that have been white hot a thousand times
-      float deep = 1.0 - ex, n = b.r * 0.6 + c.g * 0.4; bool jaw = vWho.x > ${(B.jaw - 0.5).toFixed(1)} && vWho.x < ${(B.crane - 0.5).toFixed(1)}; iron = mix(vec3(0.030, 0.026, 0.025), vec3(0.10, 0.045, 0.02), n) * 1.1; float rib7 = smoothstep(0.42, 0.10, abs(fract((vOwn.y + 4.0) / 20.0) - 0.68)); float t = uHeat.y * (0.16 + 0.40 * deep) * (0.35 + 1.0 * n) * (1.0 - 0.6 * rib7) + 0.9 * uGlow.y * exp(-pow((ex * 0.31 + 0.69 - uGlow.x) / 0.10, 2.0)); if (jaw) { float v = uv.y / 84.0, ridge = smoothstep(0.34, 0.12, abs(fract(uv.y / 9.5) - 0.5)), mid = smoothstep(7.0, 2.0, abs(uv.x)); t = (0.22 + 0.55 * uHeat.y) * pow(1.0 - clamp(v, 0.0, 1.0), 2.2) * (0.25 + 1.05 * n) * (1.0 - 0.55 * ridge) + 0.16 * uHeat.y * mid * (1.0 - v); iron = vec3(0.036, 0.031, 0.030) * (0.5 + n) * (1.0 + 0.8 * ridge) * (0.55 + 0.45 * step(0.02, abs(fract(uv.y / 9.5) - 0.5))); bare9 = 1.0; }
+      float deep = 1.0 - ex, n = b.r * 0.6 + c.g * 0.4; bool jaw = vWho.x > ${(B.jaw - 0.5).toFixed(1)} && vWho.x < ${(B.crane - 0.5).toFixed(1)}; iron = mix(vec3(0.030, 0.026, 0.025), vec3(0.10, 0.045, 0.02), n) * 1.1; float rib7 = smoothstep(0.42, 0.10, abs(fract((vOwn.y + 4.0) / 20.0) - 0.68)); float t = uHeat.y * (0.16 + 0.40 * deep) * (0.35 + 1.0 * n) * (1.0 - 0.6 * rib7) + 0.9 * uGlow.y * exp(-pow((ex * 0.31 + 0.69 - uGlow.x) / 0.10, 2.0)); if (jaw) { float v = uv.y / 92.0, ridge = smoothstep(0.34, 0.12, abs(fract(uv.y / 9.5) - 0.5)), mid = smoothstep(7.0, 2.0, abs(uv.x)); t = (0.22 + 0.55 * uHeat.y) * pow(1.0 - clamp(v, 0.0, 1.0), 2.2) * (0.25 + 1.05 * n) * (1.0 - 0.55 * ridge) + 0.16 * uHeat.y * mid * (1.0 - v); iron = vec3(0.036, 0.031, 0.030) * (0.5 + n) * (1.0 + 0.8 * ridge) * (0.55 + 0.45 * step(0.02, abs(fract(uv.y / 9.5) - 0.5))); bare9 = 1.0; }
       glow9 += hot9(t) * (0.8 + 0.3 * sin(now * 3.0 + deep * 9.0)); rough9 = 0.55;
     } else if (kind == 11) {
       #ifdef PLATES
@@ -100,7 +100,7 @@ const FRAG = `
     if (kind == 8) { glow9 += vec3(1.0, 0.62, 0.28) * uLights * (0.95 + 0.6 * sin(now * 1.7 + ex * 40.0) * step(0.9, fract(ex * 7.7))); }
     if (kind == 6) { iron *= 1.4; float t = uGlow.z * (1.0 - 0.8 * ex) + uGlow.y * exp(-pow((ex - uGlow.x) / 0.085, 2.0)); glow9 += hot9(1.15 * t * (0.8 + 0.3 * b.r)); }
     // (the neck: what climbs in it shows through its plates as well, and has left its colors on them)
-    if (kind == 0 && vWho.x > 0.5 && vWho.x < ${(B.crane - 0.5).toFixed(1)}) { float t = uGlow.y * exp(-pow((ex - uGlow.x) / 0.10, 2.0)), e9 = smoothstep(0.55, 0.85, b.g + 0.3 * (c.r - 0.5)); glow9 += hot9(0.66 * t * (0.6 + 0.6 * a.g)) + hot9(0.8 * t) * e9 * 0.5; float w = smoothstep(0.35, 1.0, ex); iron = mix(iron, iron * vec3(0.95, 0.92, 1.45) + vec3(0.006, 0.004, 0.016), 0.7 * w * smoothstep(0.4, 0.6, d.b)); iron = mix(iron, iron * vec3(2.0, 1.35, 0.75), 0.7 * w * smoothstep(0.62, 0.8, d.g)); }
+    if (kind == 0 && vWho.x > 0.5 && vWho.x < ${(B.crane - 0.5).toFixed(1)}) { float t = uGlow.y * exp(-pow((ex - uGlow.x) / 0.10, 2.0)), e9 = smoothstep(0.55, 0.85, b.g + 0.3 * (c.r - 0.5)); glow9 += hot9(0.70 * t * (0.55 + 0.7 * a.g)) + hot9(0.95 * t) * e9 * 0.6; float w = smoothstep(0.35, 1.0, ex); iron = mix(iron, iron * vec3(0.95, 0.92, 1.45) + vec3(0.006, 0.004, 0.016), 0.7 * w * smoothstep(0.4, 0.6, d.b)); iron = mix(iron, iron * vec3(2.0, 1.35, 0.75), 0.7 * w * smoothstep(0.62, 0.8, d.g)); }
     #ifdef LACE
       if (kind == 3) {
         // lattice: four edges, bars across, and one cross in each field
@@ -121,7 +121,7 @@ const LIGHT = `
     vec3 rel = vec3(vFarWorld.x - uFloor.y, 0.0, vFarWorld.z - uFloor.z); float outw = clamp(dot(N, normalize(rel + 1e-3)), 0.0, 1.0); vec3 lava = vec3(1.0, 0.255, 0.045) * uFloor.w * fl * (low * (0.10 + 1.25 * under * under + 0.42 * outw * (0.35 + under)) + 0.20 * under * under);
     totalEmissiveRadiance += diffuseColor.rgb * vLook.w * lava * 4.6;
     // (and its edges against the smoke behind: a little light that comes round it)
-    float edge = 1.0 - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += vec3(0.85, 0.25, 0.07) * edge * edge * edge * 0.050 * uFloor.w * (0.35 + low) * bare9; totalEmissiveRadiance += glow9; }`;
+    float edge = 1.0 - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += vec3(1.0, 0.36, 0.13) * edge * edge * edge * 0.105 * uFloor.w * (0.55 + low) * bare9; totalEmissiveRadiance += glow9; }`;
 
 export function bellowsMaterial(far, U, kind) {
   const mat = withFar(new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.22, side: kind === 'lace' || kind === 'scaffoldlace' ? THREE.DoubleSide : THREE.FrontSide }), far), first = mat.onBeforeCompile; mat.defines = { ...mat.defines, ...(kind === 'plates' ? { PLATES: 1 } : kind === 'lace' ? { LACE: 1 } : kind === 'scaffold' ? { SCAFFOLD: 1 } : kind === 'scaffoldlace' ? { SCAFFOLD: 1, LACE: 1 } : {}) };
