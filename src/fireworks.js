@@ -25,7 +25,7 @@ export class Fireworks {
     this._tell('up', s); return s;
   }
   play(list) { this.list = list; this.at = 0; this.t1 = this.t; }
-  clear() { for (const s of this.slots) s.on = false; this.list = null; this.waiting.length = 0; for (const l of this.lights) l.k = 0; }
+  clear() { for (const s of this.slots) s.on = false; this.list = null; this.waiting.length = 0; for (const l of this.lights) l.k = 0; this._tell('clear', null); }
   // how brightly a shell burns, 0 to 1 and a little over, `u` seconds after it has opened
   static glow(s, u) { if (u < 0 || u > s.life) return 0; const f = Math.exp(-u * 7), v = u / s.life; return f * 1.2 + (s.kind === 'willow' ? 0.55 : s.kind === 'strobe' ? 0.45 : 0.85) * Math.min(1, u * 12) * (1 - v) * (1 - v * v); }
   update(dt) {
