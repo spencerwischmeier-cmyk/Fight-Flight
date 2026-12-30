@@ -56,7 +56,7 @@ export class Timber extends Halcyon {
     }
     if (n === 1) { this._cutters(this.K.filter(c => c.bay && !c.out)); this.after3(10, () => this.once('a77Panel', 6, 0, 7)); this.after3(19, () => this.once('b77Offer', 6, 0, 6)); }
     if (n === 2) {
-      this.wind = 0; this.gust = 0; this.once('t77Back', 8, 0, 12); this._cutters(this.K.filter(c => !c.bay && !c.out)); this.after3(4.5, () => this.once('v77Wind', 7, 0, 12)); this.after3(11, () => { if (this.K.filter(c => c.out).length < 3) this.once('a77Plumb', 7, 0, 10); }); this.after3(24, () => this.once('w77Axe', 4, 0, 6));
+      this.wind = 0; this.gust = 0; this.once('t77Back', 7, 0.8, 12); this._cutters(this.K.filter(c => !c.bay && !c.out)); this.after3(4.5, () => this.once('v77Wind', 7, 0, 14)); this.after3(11, () => { if (this.K.filter(c => c.out).length < 3) this.once('a77Plumb', 7, 0, 12); }); this.after3(24, () => this.once('w77Axe', 4, 0, 3));
       if (this.level !== 'easy') this.after3(16, () => this.come(2, this.level === 'hard' ? 'fighter' : 'drone', -2600, 2600, 700, { x: 0, z: 0 }, { hold: 6, gap: 80 }));
     }
     if (n === 3) { for (const c of this.K) c.out = true; if (this.fall) return; this.L.x = 0; this.L.z = 1; this._goes(); }
@@ -81,7 +81,7 @@ export class Timber extends Halcyon {
   _chips(c, n) { const e = c.panel.e; for (let i = 0; i < n; i++) this.C._spawn?.(i % 2 ? 'spark' : 'glint', e.pos, c.x * 14 + rnd(16), 8 + rnd(14), c.z * 14 + rnd(16), 2, 0.9, 0.3); }
   _snap(c, n) {
     c.out = true; this.tell.boom?.(c.column.e.pos, 1, 'columnBlown'); this.tell.boom?.(c.column.e.pos, 0.9, 'towerGroan'); this._chips(c, 16); this.groan = 1; const out = this.K.filter(k => k.out).length;
-    if (n === 1) { if (out === 1) { this.tell.toast('One column gone', 'good'); this.once('t77One', 6, 0.8, 7); } else { this.tell.toast('That\'s the notch', 'good'); this.once('a77Leans', 7, 0.6, 6); } return; }
+    if (n === 1) { if (out === 1) { this.tell.toast('One column gone', 'good'); this.once('t77One', 6, 0.8, 7); } else { this.tell.toast('That\'s the notch', 'good'); this.once('a77Leans', 8, 0.3, 7); } return; }
     if (out === 4) { this.twist = 0; this.tell.toast('There it goes!', 'good'); return; }
     // the first of the back cut: it ought to be the one on the side it leans away from
     const good = c.x * (this.wind || 1) < 0; if (good) { this.clean++; this.tell.toast('Good: it\'s straight over the water', 'good'); this.once('t77Good', 7, 0.5, 13); }
