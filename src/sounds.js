@@ -4673,6 +4673,783 @@ export const VOICE = {
   wonQt90: { who: 'awacs', lines: [
     ["The Quoit's yours. Don't look into it, Ember One. I did.", "wonqt90-1n"],
   ] },
+  a61Brief1: { who: 'awacs', lines: [
+    ["This is Smokeholm. Everything the Charter's factories made got shipped out here, to a volcano.", "a61brief1-1a"],
+  ] },
+  v61Brief2: { who: 'evensong', lines: [
+    ["There's a battery every mile along that beach. They lock on to anything over the water.", "v61brief2-1a"],
+  ] },
+  a61Brief3: { who: 'awacs', lines: [
+    ["Our boats land on the black sand. Take out the batteries, then keep the boats dry.", "a61brief3-1a"],
+  ] },
+  a61Go: { who: 'awacs', lines: [
+    ["Morning, Ember One. That's Smokeholm. Yeah, it's on fire. It's always on fire.", "a61go-1a"],
+  ] },
+  w61What: { who: 'wing', lines: [
+    ["Hold on. What is that? In the smoke, behind the ridge.", "w61what-1a"],
+  ] },
+  a61Chart: { who: 'awacs', lines: [
+    ["That's not on the chart.", "a61chart-1a"],
+  ] },
+  v61She: { who: 'evensong', lines: [
+    ["On their radio they call it \"she.\" Nobody says what she is.", "v61she-1a"],
+  ] },
+  a61Lock: { who: 'awacs', lines: [
+    ["Batteries on the beach, and they've got you. Get down low, over the lava.", "a61lock-1a"],
+  ] },
+  a61Low: { who: 'awacs', lines: [
+    ["Lower, Ember One. Right down over the red stuff. I know how that sounds.", "a61low-1a"],
+  ] },
+  w61Blind: { who: 'wing', lines: [
+    ["It just lost you! It went right for the lava!", "w61blind-1a"],
+  ] },
+  a61Why: { who: 'awacs', lines: [
+    ["They aim at heat. Low over the lava, you're just a little more heat.", "a61why-1a"],
+  ] },
+  a61Cook: { who: 'awacs', lines: [
+    ["Off the lava, Ember One! Your wings are cooking. Go cool down somewhere.", "a61cook-1a"],
+  ] },
+  v61Back: { who: 'evensong', lines: [
+    ["Their concrete faces the sea. Nobody figured on company from the lava side.", "v61back-1a"],
+  ] },
+  e61Where: { who: 'enemy', lines: [
+    ["Where'd he go? He was right there! All I've got is lava!", "e61where-1a"],
+  ] },
+  w61Two: { who: 'wing', lines: [
+    ["Two down, two to go. I can't believe that works.", "w61two-1a"],
+  ] },
+  v61Up: { who: 'evensong', lines: [
+    ["Two fighters are up from the Works. They won't find you in there either.", "v61up-1a"],
+  ] },
+  a61Boats: { who: 'awacs', lines: [
+    ["Quiet enough. The boats are going in, Ember One. Keep them dry.", "a61boats-1a"],
+  ] },
+  w61Six: { who: 'wing', lines: [
+    ["Six boats. That's a hundred and eighty people sitting in soup cans.", "w61six-1a"],
+  ] },
+  v61Hide: { who: 'evensong', lines: [
+    ["Careful. Those two learned it from you. They're hiding over the lava.", "v61hide-1a"],
+  ] },
+  w61Gun: { who: 'wing', lines: [
+    ["You can't lock him in there. Use the gun, or wait till he comes out.", "w61gun-1a"],
+  ] },
+  a61Ends: { who: 'awacs', lines: [
+    ["The last two batteries just woke up, one at each end. They're shooting at the boats.", "a61ends-1a"],
+  ] },
+  w61Got: { who: 'wing', lines: [
+    ["Got him! Right as he came out of the oven!", "w61got-1a"],
+  ] },
+  x61Half: { who: 'wing3', lines: [
+    ["Halfway in. Somebody in the second boat is singing. Badly.", "x61half-1a"],
+  ] },
+  f61Boats: { who: 'forgemaster', lines: [
+    ["Boats, too? You should've called ahead! I would've put coffee on.", "f61boats-1a"],
+  ] },
+  a61Hit: { who: 'awacs', lines: [
+    ["A boat's hit. They're still coming.", "a61hit-1a"],
+  ] },
+  w61Lost: { who: 'wing', lines: [
+    ["We lost one. Get the rest of them in.", "w61lost-1a"],
+  ] },
+  a61Ashore: { who: 'awacs', lines: [
+    ["First boat's on the sand. They're out, and they're running.", "a61ashore-1a"],
+  ] },
+  f61Hello: { who: 'forgemaster', lines: [
+    ["Visitors! Come in, come in! Mind the lava, would you? It's brand new.", "f61hello-1a"],
+  ] },
+  a61Win: { who: 'awacs', lines: [
+    ["Everybody's ashore. And that thing behind the ridge? It just moved.", "a61win-1a"],
+  ] },
+  t62Brief1: { who: 'tremor', lines: [
+    ["Hi! I'm Tremor. I watch the mountain. I've got five thermometers and nobody to drop them.", "t62brief1-1a"],
+  ] },
+  a62Brief2: { who: 'awacs', lines: [
+    ["Five holes in the ground, Ember One. Fly in, let go, fly out. That's really all it is.", "a62brief2-1a"],
+  ] },
+  t62Brief3: { who: 'tremor', lines: [
+    ["The last one's Old Smoke. She hasn't coughed since Tuesday. She'll be fine. Probably.", "t62brief3-1a"],
+  ] },
+  t62Go: { who: 'tremor', lines: [
+    ["Okay, okay, okay. Start with the Thumb. It's big, it's dead, you can't miss it.", "t62go-1a"],
+  ] },
+  t62Hut: { who: 'tremor', lines: [
+    ["That's my hut, up on the rim! I'm waving! Rock your wings if you see me!", "t62hut-1a"],
+  ] },
+  t62Waved: { who: 'tremor', lines: [
+    ["You waved! Nobody ever waves! Okay. Okay. Science.", "t62waved-1a"],
+  ] },
+  t62Thumb: { who: 'tremor', lines: [
+    ["It's in! Eighty degrees. That's just a nice day at the beach.", "t62thumb-1a"],
+  ] },
+  t62Slot: { who: 'tremor', lines: [
+    ["Now the Seam. It's a crack. Fly along it, and get down below the edge.", "t62slot-1a"],
+  ] },
+  t62Slot2: { who: 'tremor', lines: [
+    ["Six hundred and forty! In a crack! That's so cool. It's not good, but it's so cool.", "t62slot2-1a"],
+  ] },
+  t62Kettle: { who: 'tremor', lines: [
+    ["That's the Kettle. Go low over the top when the steam stops. Not when it doesn't.", "t62kettle-1a"],
+  ] },
+  t62Wait: { who: 'tremor', lines: [
+    ["Not now, not now! Let it blow off first!", "t62wait-1a"],
+  ] },
+  t62Spit: { who: 'tremor', lines: [
+    ["It spit it right back out! Rude. I've got more. Try again.", "t62spit-1a"],
+  ] },
+  t62In3: { who: 'tremor', lines: [
+    ["It's in! Right in the spout! Who does that?", "t62in3-1a"],
+  ] },
+  w62Watch: { who: 'wing', lines: [
+    ["I'm just gonna watch this one from up here.", "w62watch-1a"],
+  ] },
+  t62Arch: { who: 'tremor', lines: [
+    ["Next one's under the arch, by the beach. Go straight through. It's wider than it looks.", "t62arch-1a"],
+  ] },
+  t62In4: { who: 'tremor', lines: [
+    ["Right down the drain! I love you. I mean, good job.", "t62in4-1a"],
+  ] },
+  v62Smoke: { who: 'evensong', lines: [
+    ["Three of theirs just came up out of the smoke. They live in there. Nobody lives in there.", "v62smoke-1a"],
+  ] },
+  c62Who: { who: 'clinker', lines: [
+    ["Well, look who's in our smoke. Lost something down a hole, buddy?", "c62who-1a"],
+  ] },
+  c62Bye: { who: 'clinker', lines: [
+    ["Oh, he's good. He's good! Leave him. We'll see you in the dark.", "c62bye-1a"],
+  ] },
+  t62Old: { who: 'tremor', lines: [
+    ["Okay, now her. Down over the rim, drop it in, and get out quick. Really quick.", "t62old-1a"],
+  ] },
+  w62Know: { who: 'wing', lines: [
+    ["That's a volcano. You know that, right? Just checking.", "w62know-1a"],
+  ] },
+  t62In5: { who: 'tremor', lines: [
+    ["It's in! Wait. My needle's going nuts. Get out. Get out of there!", "t62in5-1a"],
+  ] },
+  t62Cough: { who: 'tremor', lines: [
+    ["She coughed! She coughed at you! Oh, that's bad. That's so cool, but it's bad.", "t62cough-1a"],
+  ] },
+  t62Pull: { who: 'tremor', lines: [
+    ["You know what's weird? All five go up and down together. Every nine seconds. Mountains don't do that.", "t62pull-1a"],
+  ] },
+  v62Pumps: { who: 'evensong', lines: [
+    ["No. Mountains don't. Pumps do.", "v62pumps-1a"],
+  ] },
+  a62Win: { who: 'awacs', lines: [
+    ["Somebody's hooked up to that mountain, Ember One. Come on home.", "a62win-1a"],
+  ] },
+  a63Brief1: { who: 'awacs', lines: [
+    ["Three foundries, right beside a river of lava. They cast that thing's ribs in there.", "a63brief1-1a"],
+  ] },
+  t63Brief2: { who: 'tremor', lines: [
+    ["It's only held back by gates! You open a gate, and lava does what lava does.", "t63brief2-1a"],
+  ] },
+  a63Brief3: { who: 'awacs', lines: [
+    ["One warning. On the west bank there's huts. Six hundred people. The lava doesn't go there.", "a63brief3-1a"],
+  ] },
+  a63Go: { who: 'awacs', lines: [
+    ["Dark night, Ember One. Just follow the lava up. You really can't miss it.", "a63go-1a"],
+  ] },
+  t63Low: { who: 'tremor', lines: [
+    ["It's so pretty from up here! Sorry. It's two thousand degrees. Stay up a little.", "t63low-1a"],
+  ] },
+  w63Light: { who: 'wing', lines: [
+    ["You could read a newspaper by this.", "w63light-1a"],
+  ] },
+  a63Three: { who: 'awacs', lines: [
+    ["There's a fork coming up. See the big steel gate, on the right? Put something through it.", "a63three-1a"],
+  ] },
+  t63Goes: { who: 'tremor', lines: [
+    ["There it goes! Give it twenty seconds. Lava's never in a hurry. It's just never late.", "t63goes-1a"],
+  ] },
+  e63Run: { who: 'enemy', lines: [
+    ["It's coming down the channel! Out! Everybody out!", "e63run-1a"],
+  ] },
+  f63Three: { who: 'forgemaster', lines: [
+    ["Oh, not Number Three! Forty years I've been building things, and nobody's ever flooded one.", "f63three-1a"],
+  ] },
+  a63Two: { who: 'awacs', lines: [
+    ["Second fork. You want the gate on the right. The bank on the left goes to the huts.", "a63two-1a"],
+  ] },
+  v63Lift: { who: 'evensong', lines: [
+    ["They're sending lifters with a block, to shut it again. Don't let them stop over it.", "v63lift-1a"],
+  ] },
+  a63Hover: { who: 'awacs', lines: [
+    ["He's right over the gate. Get him off there!", "a63hover-1a"],
+  ] },
+  w63Shut: { who: 'wing', lines: [
+    ["They dropped it. It's shut. Hit it again, One.", "w63shut-1a"],
+  ] },
+  a63Wrong: { who: 'awacs', lines: [
+    ["Wrong side, Ember One! That way's the huts!", "a63wrong-1a"],
+  ] },
+  t63Rock2: { who: 'tremor', lines: [
+    ["There's a big loose rock over that channel. Knock it in! It'll plug it!", "t63rock2-1a"],
+  ] },
+  v63Blew: { who: 'evensong', lines: [
+    ["They blew the west bank themselves. It's running for the Rows. They know who lives there.", "v63blew-1a"],
+  ] },
+  t63Rock: { who: 'tremor', lines: [
+    ["Okay, okay. The big rock, hanging over the channel. Drop it in! Now would be great!", "t63rock-1a"],
+  ] },
+  a63Other: { who: 'awacs', lines: [
+    ["There goes the other one, at the second fork! Same trick, One. Find the rock.", "a63other-1a"],
+  ] },
+  a63Hurry: { who: 'awacs', lines: [
+    ["It's almost at the huts, Ember One. The rock. Now.", "a63hurry-1a"],
+  ] },
+  t63Shut: { who: 'tremor', lines: [
+    ["It stopped! It stopped! Oh, look at them wave. I'm not crying, it's ash.", "t63shut-1a"],
+  ] },
+  a63Last: { who: 'awacs', lines: [
+    ["That leaves one gate, and a whole lot of lava behind it. Two winches hold it shut.", "a63last-1a"],
+  ] },
+  f63Hey: { who: 'forgemaster', lines: [
+    ["Now listen, my friend. That's my best foundry. Couldn't we talk about this?", "f63hey-1a"],
+  ] },
+  w63One: { who: 'wing', lines: [
+    ["One winch gone. It's hanging crooked.", "w63one-1a"],
+  ] },
+  t63All: { who: 'tremor', lines: [
+    ["That's the whole river! It's got nowhere else to go!", "t63all-1a"],
+  ] },
+  f63Mold: { who: 'forgemaster', lines: [
+    ["The molds. All my beautiful molds. Well. She's already finished, you know.", "f63mold-1a"],
+  ] },
+  a63Win: { who: 'awacs', lines: [
+    ["Three for three, and nobody's hut got warm. Did he just say she's finished?", "a63win-1a"],
+  ] },
+  a64Brief1: { who: 'awacs', lines: [
+    ["It's noon over Greyling, and it's pitch dark. The whole sky's full of ash.", "a64brief1-1a"],
+  ] },
+  d64Brief2: { who: 'drover', lines: [
+    ["Nine hundred folks, three flying boats, and I can't see my own nose. I could use a lamp.", "d64brief2-1a"],
+  ] },
+  a64Brief3: { who: 'awacs', lines: [
+    ["You're the lamp, Ember One. Fly ahead of them, nice and slow. They'll follow you anywhere.", "a64brief3-1a"],
+  ] },
+  a64Go: { who: 'awacs', lines: [
+    ["Greyling's right below you. Get out in front of the boats with your lights on.", "a64go-1a"],
+  ] },
+  d64Up: { who: 'drover', lines: [
+    ["Drover One, rolling. Two and Three are right behind me. I sure hope you're out there.", "d64up-1a"],
+  ] },
+  a64Front: { who: 'awacs', lines: [
+    ["In front of them, Ember One. They can only see what's ahead.", "a64front-1a"],
+  ] },
+  d64See: { who: 'drover', lines: [
+    ["There you are! Two white, one red. We're right behind you, wherever you're going.", "d64see-1a"],
+  ] },
+  d64Kid: { who: 'drover', lines: [
+    ["There's a little girl up here with me. She says you blink too much.", "d64kid-1a"],
+  ] },
+  a64Lantern: { who: 'awacs', lines: [
+    ["Greyling's fishermen went out ahead. There's a lantern in every gap. Just go from one to the next.", "a64lantern-1a"],
+  ] },
+  d64Slow: { who: 'drover', lines: [
+    ["Easy, easy! This old tub's got two speeds, and you're not one of them.", "d64slow-1a"],
+  ] },
+  d64Lost: { who: 'drover', lines: [
+    ["We lost you. I'm holding this heading, but I don't love it.", "d64lost-1a"],
+  ] },
+  d64Hold: { who: 'drover', lines: [
+    ["Go get them! I can hold it straight for ten seconds or so.", "d64hold-1a"],
+  ] },
+  d64Blind: { who: 'drover', lines: [
+    ["Where are you? I've got nothing but ash up here!", "d64blind-1a"],
+  ] },
+  d64Again: { who: 'drover', lines: [
+    ["Got you again. Don't do that.", "d64again-1a"],
+  ] },
+  d64There: { who: 'drover', lines: [
+    ["There he is! Okay. Okay. We're back on you.", "d64there-1a"],
+  ] },
+  d64Ash: { who: 'drover', lines: [
+    ["We're in the thick of it! The engines are choking!", "d64ash-1a"],
+  ] },
+  d64Wide: { who: 'drover', lines: [
+    ["Drover Three's swinging wide. Not so sharp in the turns, please.", "d64wide-1a"],
+  ] },
+  a64High: { who: 'awacs', lines: [
+    ["Too high. There's nothing but ash up there. Come back down.", "a64high-1a"],
+  ] },
+  a64Bolt: { who: 'awacs', lines: [
+    ["See the air crackling up ahead? That's where it's going to hit. Go around it.", "a64bolt-1a"],
+  ] },
+  v64Lights: { who: 'evensong', lines: [
+    ["Two of theirs are up. They can't see either. They're looking for your lights.", "v64lights-1a"],
+  ] },
+  w64Clear: { who: 'wing', lines: [
+    ["That's all of them. Go get your ducklings.", "w64clear-1a"],
+  ] },
+  d64Third: { who: 'drover', lines: [
+    ["Drover Three just went dark! Lightning. She's lost everything, and she's drifting off into the ash!", "d64third-1a"],
+  ] },
+  a64Flare: { who: 'awacs', lines: [
+    ["She's shooting flares. Go where the last one was. We'll circle here.", "a64flare-1a"],
+  ] },
+  d64Found: { who: 'drover', lines: [
+    ["She sees you! She says she'll never complain about blinking again.", "d64found-1a"],
+  ] },
+  d64Three: { who: 'drover', lines: [
+    ["One, two, three. That's everybody. Can we please get out of here?", "d64three-1a"],
+  ] },
+  d64Down: { who: 'drover', lines: [
+    ["We've got a boat down on the water. The fishermen are pulling them out. Keep going.", "d64down-1a"],
+  ] },
+  t64Quiet: { who: 'tremor', lines: [
+    ["It's Tremor! She's gone quiet. I don't like it when she's quiet. Go faster. But slowly.", "t64quiet-1a"],
+  ] },
+  d64Sun: { who: 'drover', lines: [
+    ["Would you look at that. I'd forgotten what color it was.", "d64sun-1a"],
+  ] },
+  a64Morrow: { who: 'awacs', lines: [
+    ["The Morrow's right ahead. She's got soup on for nine hundred.", "a64morrow-1a"],
+  ] },
+  d64Win: { who: 'drover', lines: [
+    ["Nine hundred and four, Ember One. One of them wants to know if you do birthdays.", "d64win-1a"],
+  ] },
+  a65Brief1: { who: 'awacs', lines: [
+    ["The last piece of that gun is on its way. A steel ring, three hundred feet across.", "a65brief1-1a"],
+  ] },
+  v65Brief2: { who: 'evensong', lines: [
+    ["It's on the biggest ship they've got. Four escorts, and more flak than I've ever counted.", "v65brief2-1a"],
+  ] },
+  t65Brief3: { who: 'tremor', lines: [
+    ["Also, the sea's been weird out there since breakfast. Just so you know.", "t65brief3-1a"],
+  ] },
+  a65Go: { who: 'awacs', lines: [
+    ["There she is. Four escorts, and that thing on her deck is the ring. Break them up first.", "a65go-1a"],
+  ] },
+  w65Flak: { who: 'wing', lines: [
+    ["That's not flak. That's weather.", "w65flak-1a"],
+  ] },
+  f65Hello: { who: 'forgemaster', lines: [
+    ["Easy with my ring, friend! Eleven months in the casting. Eleven months!", "f65hello-1a"],
+  ] },
+  a65Ships: { who: 'awacs', lines: [
+    ["Keep turning. They shoot at where you're going, so go somewhere else.", "a65ships-1a"],
+  ] },
+  t65White: { who: 'tremor', lines: [
+    ["Whoa! See where the water's white? Don't be there!", "t65white-1a"],
+  ] },
+  w65Mine: { who: 'wing', lines: [
+    ["What was that? Is that ours? Is that theirs?", "w65mine-1a"],
+  ] },
+  t65Out: { who: 'tremor', lines: [
+    ["White water, white water! Get out of there!", "t65out-1a"],
+  ] },
+  w65Sea: { who: 'wing', lines: [
+    ["The sea just ate an escort. That one wasn't us.", "w65sea-1a"],
+  ] },
+  v65Run: { who: 'evensong', lines: [
+    ["The escorts are leaving. The captain's asking them to stay. They're not answering.", "v65run-1a"],
+  ] },
+  t65Boil: { who: 'tremor', lines: [
+    ["It's boiling. The actual sea is actually boiling. Oh, this is the best day of my life.", "t65boil-1a"],
+  ] },
+  t65Soon: { who: 'tremor', lines: [
+    ["My drum's going nuts. Something's coming up. Something big. Right under her!", "t65soon-1a"],
+  ] },
+  t65Up: { who: 'tremor', lines: [
+    ["It's an island! She's having an island!", "t65up-1a"],
+  ] },
+  w65Ship: { who: 'wing', lines: [
+    ["There's a ship on top of a mountain. And it's still shooting at me.", "w65ship-1a"],
+  ] },
+  a65Chains: { who: 'awacs', lines: [
+    ["The ring's hanging on four chains. Cut them, and let the hill do the rest.", "a65chains-1a"],
+  ] },
+  v65Jets: { who: 'evensong', lines: [
+    ["Fighters are coming over from the quay. They keep asking each other if they see it too.", "v65jets-1a"],
+  ] },
+  f65No: { who: 'forgemaster', lines: [
+    ["No, no, no. Not the ring. Please. Anything but the ring!", "f65no-1a"],
+  ] },
+  w65Rolls: { who: 'wing', lines: [
+    ["It's rolling! It's rolling! Everybody get out of the way!", "w65rolls-1a"],
+  ] },
+  f65Ring: { who: 'forgemaster', lines: [
+    ["All that work. Eleven months...", "f65ring-1a"],
+  ] },
+  w65Hoop: { who: 'wing', lines: [
+    ["Did you just fly through it?", "w65hoop-1a"],
+  ] },
+  a65Win: { who: 'awacs', lines: [
+    ["No ring, no gun. And we're going to need a new chart.", "a65win-1a"],
+  ] },
+  a66Brief1: { who: 'awacs', lines: [
+    ["Heavy bombers in armor are on their way to our boats on the beach. Missiles just bounce off.", "a66brief1-1a"],
+  ] },
+  t66Brief2: { who: 'tremor', lines: [
+    ["Old Smoke goes off like a clock now. To the second. It's awful. I love it.", "t66brief2-1a"],
+  ] },
+  a66Brief3: { who: 'awacs', lines: [
+    ["So you're the bait. Bring them over the mountain on time, and don't be there yourself.", "a66brief3-1a"],
+  ] },
+  a66Go: { who: 'awacs', lines: [
+    ["Bombers from the north, headed for the beach. Get in front of them and let them see you.", "a66go-1a"],
+  ] },
+  a66Nose: { who: 'awacs', lines: [
+    ["Missiles won't do it, Ember One. Fly right across their noses.", "a66nose-1a"],
+  ] },
+  t66Bait: { who: 'tremor', lines: [
+    ["He's on you! Okay, bring him to me. I mean, to the mountain. Not to me.", "t66bait-1a"],
+  ] },
+  t66Thirty: { who: 'tremor', lines: [
+    ["Thirty seconds!", "t66thirty-1a"],
+  ] },
+  t66Ten: { who: 'tremor', lines: [
+    ["Ten seconds! Get out of there!", "t66ten-1a"],
+  ] },
+  t66Now: { who: 'tremor', lines: [
+    ["Three, two, one!", "t66now-1a"],
+  ] },
+  t66Got: { who: 'tremor', lines: [
+    ["Oh, that's bad. That's so cool, but it's bad.", "t66got-1a"],
+  ] },
+  t66More: { who: 'tremor', lines: [
+    ["Three in one go! I spilled my whole thermos!", "t66more-1a"],
+  ] },
+  t66Missed: { who: 'tremor', lines: [
+    ["Nobody home that time. It's fine, she'll go again in a minute.", "t66missed-1a"],
+  ] },
+  w66Scratch: { who: 'wing', lines: [
+    ["Did you see that? Your missile just bounced right off him.", "w66scratch-1a"],
+  ] },
+  w66All: { who: 'wing', lines: [
+    ["They're all chasing you now. Hope you know where you're going.", "w66all-1a"],
+  ] },
+  v66Three: { who: 'evensong', lines: [
+    ["Three more, from both sides. They've been told it was bad luck.", "v66three-1a"],
+  ] },
+  w66Fighters: { who: 'wing', lines: [
+    ["They brought fighters this time. Watch your back.", "w66fighters-1a"],
+  ] },
+  v66Four: { who: 'evensong', lines: [
+    ["Four now, in one line. Somebody over there is getting angry.", "v66four-1a"],
+  ] },
+  t66Early: { who: 'tremor', lines: [
+    ["Wait, no, no, scratch that, she's early! Go, go, go!", "t66early-1a"],
+  ] },
+  a66Boats: { who: 'awacs', lines: [
+    ["They're hitting the boats. We can't take much of that.", "a66boats-1a"],
+  ] },
+  w66Look: { who: 'wing', lines: [
+    ["All that armor, and a mountain sat on them.", "w66look-1a"],
+  ] },
+  a66Win: { who: 'awacs', lines: [
+    ["Sky's clear and the boats are fine. Tell Tremor she's hired.", "a66win-1a"],
+  ] },
+  a67Brief1: { who: 'awacs', lines: [
+    ["There's a crack in the plain, three miles long. Rocket trucks sit behind it and pound our beach.", "a67brief1-1a"],
+  ] },
+  t67Brief2: { who: 'tremor', lines: [
+    ["And it's about to blow! Like a curtain. Made of fire. With holes in it! The holes move.", "t67brief2-1a"],
+  ] },
+  a67Brief3: { who: 'awacs', lines: [
+    ["Nobody can shoot through it, them or you. So go through a hole, and come back through another.", "a67brief3-1a"],
+  ] },
+  a67Go: { who: 'awacs', lines: [
+    ["Quiet evening. Tremor says that won't last.", "a67go-1a"],
+  ] },
+  t67Opens: { who: 'tremor', lines: [
+    ["Here it comes, here it comes! Oh, wow. Oh, that's all of it. All of it at once!", "t67opens-1a"],
+  ] },
+  t67How: { who: 'tremor', lines: [
+    ["Watch the fire. Where it sinks and flickers, a gap's coming. Then you've got about eight seconds.", "t67how-1a"],
+  ] },
+  w67You: { who: 'wing', lines: [
+    ["After you. No, really.", "w67you-1a"],
+  ] },
+  t67Wow: { who: 'tremor', lines: [
+    ["You went through it! You actually went through it! I'm writing that down.", "t67wow-1a"],
+  ] },
+  w67Hot: { who: 'wing', lines: [
+    ["You're smoking, One. Try the part with no fire in it.", "w67hot-1a"],
+  ] },
+  w67Three: { who: 'wing', lines: [
+    ["I can't believe we're getting good at this.", "w67three-1a"],
+  ] },
+  a67Trucks: { who: 'awacs', lines: [
+    ["Two rocket trucks, right ahead. They can't see you coming out of that.", "a67trucks-1a"],
+  ] },
+  a67High: { who: 'awacs', lines: [
+    ["Not over the top! The guns on the mountain see everything up there.", "a67high-1a"],
+  ] },
+  a67Back: { who: 'awacs', lines: [
+    ["Two more, back on the beach side. You know the way.", "a67back-1a"],
+  ] },
+  e67Back: { who: 'enemy', lines: [
+    ["He came out of the fire! What do you mean, out of the fire?", "e67back-1a"],
+  ] },
+  t67Restless: { who: 'tremor', lines: [
+    ["It's getting restless. They'll wander more now. Aim for where it's going, not where it is.", "t67restless-1a"],
+  ] },
+  v67Smoke: { who: 'evensong', lines: [
+    ["Clinker's listening. They're laughing. I don't like it when they laugh.", "v67smoke-1a"],
+  ] },
+  c67Hi: { who: 'clinker', lines: [
+    ["You're pretty good with our curtain. Wanna see how it's really done?", "c67hi-1a"],
+  ] },
+  w67They: { who: 'wing', lines: [
+    ["They fly right at the fire, and it just opens for them!", "w67they-1a"],
+  ] },
+  c67Knock: { who: 'clinker', lines: [
+    ["You don't wait for a gap, buddy. You knock.", "c67knock-1a"],
+  ] },
+  c67One: { who: 'clinker', lines: [
+    ["Okay, he followed me through. He followed me through! I like this guy.", "c67one-1a"],
+  ] },
+  c67Bye: { who: 'clinker', lines: [
+    ["Fine. Next time, no light at all. See you in the dark.", "c67bye-1a"],
+  ] },
+  a67Win: { who: 'awacs', lines: [
+    ["No more rockets on the beach. Tremor, how long's that thing gonna burn?", "a67win-1a"],
+  ] },
+  a68Brief1: { who: 'awacs', lines: [
+    ["Clinker's in the ash cloud, right where our boats have to go through. No moon, no radar.", "a68brief1-1a"],
+  ] },
+  t68Brief2: { who: 'tremor', lines: [
+    ["But there's lightning in there, tons of it. When it flashes you see everything. For half a second.", "t68brief2-1a"],
+  ] },
+  v68Brief3: { who: 'evensong', lines: [
+    ["They live in that smoke. They'll laugh at you. Let them, it tells me where they are.", "v68brief3-1a"],
+  ] },
+  a68Go: { who: 'awacs', lines: [
+    ["You're in it. Keep flying, wait for a flash, and remember where they were.", "a68go-1a"],
+  ] },
+  c68Hello: { who: 'clinker', lines: [
+    ["Look who came in. He can't see a thing. Not a thing.", "c68hello-1a"],
+  ] },
+  t68Fire: { who: 'tremor', lines: [
+    ["Shoot a missile at nothing! The trail pulls the lightning down. I read that in a book!", "t68fire-1a"],
+  ] },
+  a68Seen: { who: 'awacs', lines: [
+    ["There he is. Lock him before he's gone again.", "a68seen-1a"],
+  ] },
+  c68Close: { who: 'clinker', lines: [
+    ["Behind you. No, behind you. No, really.", "c68close-1a"],
+  ] },
+  c68First: { who: 'clinker', lines: [
+    ["Hey. Where'd Three go? Three? That's not funny.", "c68first-1a"],
+  ] },
+  t68High: { who: 'tremor', lines: [
+    ["Lightning always goes for whoever's highest. So, you know, don't be highest!", "t68high-1a"],
+  ] },
+  t68Static: { who: 'tremor', lines: [
+    ["Your needle's jumping! Get down, get down!", "t68static-1a"],
+  ] },
+  w68Struck: { who: 'wing', lines: [
+    ["That was you! You okay in there?", "w68struck-1a"],
+  ] },
+  t68Him: { who: 'tremor', lines: [
+    ["It hit him! It hit him and not you! Science!", "t68him-1a"],
+  ] },
+  c68Burn: { who: 'clinker', lines: [
+    ["I'm lit up. He can see me. Everybody can see me.", "c68burn-1a"],
+  ] },
+  c68Last: { who: 'clinker', lines: [
+    ["Fine. Just me, then. Let's see you do this over the fire.", "c68last-1a"],
+  ] },
+  v68Lava: { who: 'evensong', lines: [
+    ["He's gone low over the lava. Look for something black against it.", "v68lava-1a"],
+  ] },
+  c68Enough: { who: 'clinker', lines: [
+    ["Okay. Okay! That's enough. I'm out of jokes.", "c68enough-1a"],
+  ] },
+  a68Win: { who: 'awacs', lines: [
+    ["That was the last of them. Come on out of there, there's a whole sky out here.", "a68win-1a"],
+  ] },
+  a69Brief1: { who: 'awacs', lines: [
+    ["They tried the big gun out this morning, Ember One. On us.", "a69brief1-1a"],
+  ] },
+  v69Brief2: { who: 'evensong', lines: [
+    ["Every shot's a rock the size of a house, still melted. They're aiming at the Morrow.", "v69brief2-1a"],
+  ] },
+  a69Brief3: { who: 'awacs', lines: [
+    ["Break them up out there. Then get the piece that's still coming. Let the rest fall.", "a69brief3-1a"],
+  ] },
+  a69Go: { who: 'awacs', lines: [
+    ["First one's in the air. Big, slow, and on fire. Go meet it halfway.", "a69go-1a"],
+  ] },
+  w69Look: { who: 'wing', lines: [
+    ["That's a rock. Somebody threw a rock at us.", "w69look-1a"],
+  ] },
+  a69Piece: { who: 'awacs', lines: [
+    ["It broke! One piece is still coming. The marked one. Forget the others.", "a69piece-1a"],
+  ] },
+  w69Splash: { who: 'wing', lines: [
+    ["Did you see that splash? It was taller than the ship!", "w69splash-1a"],
+  ] },
+  v69Notes: { who: 'evensong', lines: [
+    ["They're writing it all down. \"A little to the left,\" he said. He sounds happy.", "v69notes-1a"],
+  ] },
+  a69Rim: { who: 'awacs', lines: [
+    ["It takes them a minute to load. Go look over that rim, Ember One. Quick.", "a69rim-1a"],
+  ] },
+  w69Breathe: { who: 'wing', lines: [
+    ["That's not a gun. Guns don't breathe.", "w69breathe-1a"],
+  ] },
+  f69Hello: { who: 'forgemaster', lines: [
+    ["There you are! Come closer! Isn't she something? Wave to the man, sweetheart!", "f69hello-1a"],
+  ] },
+  v69Draw: { who: 'evensong', lines: [
+    ["Get away from there. It's breathing in.", "v69draw-1a"],
+  ] },
+  a69Chase: { who: 'awacs', lines: [
+    ["That one went right over your head! Go get it, Ember One. Run it down!", "a69chase-1a"],
+  ] },
+  a69Guns: { who: 'awacs', lines: [
+    ["We're turning, and our guns are warm. We'll help you with the close ones.", "a69guns-1a"],
+  ] },
+  a69Hit: { who: 'awacs', lines: [
+    ["We're hit. Still floating. Let's not make it a habit.", "a69hit-1a"],
+  ] },
+  a69Hit2: { who: 'awacs', lines: [
+    ["Hit again! She can't take many more of those.", "a69hit2-1a"],
+  ] },
+  f69Big: { who: 'forgemaster', lines: [
+    ["This next one's my favorite. Took us all night to pour!", "f69big-1a"],
+  ] },
+  w69Hill: { who: 'wing', lines: [
+    ["That's not a rock. That's a hill.", "w69hill-1a"],
+  ] },
+  a69Cracks: { who: 'awacs', lines: [
+    ["It's got cracks in it. See them glow? Hit those, all the way around.", "a69cracks-1a"],
+  ] },
+  a69Half: { who: 'awacs', lines: [
+    ["It's coming apart! Keep hitting it!", "a69half-1a"],
+  ] },
+  a69Win: { who: 'awacs', lines: [
+    ["It's raining gravel on my flight deck, and I've never been happier.", "a69win-1a"],
+  ] },
+  f69End: { who: 'forgemaster', lines: [
+    ["She was only clearing her throat, friends. Tomorrow we do it for real.", "f69end-1a"],
+  ] },
+  a70Brief1: { who: 'awacs', lines: [
+    ["It's finished, Ember One. One shot, two hundred and fifty miles, so that a city signs a contract.", "a70brief1-1a"],
+  ] },
+  v70Brief2: { who: 'evensong', lines: [
+    ["The city's called Halcyon. Four million people. Nobody there knows this thing exists.", "v70brief2-1a"],
+  ] },
+  t70Brief3: { who: 'tremor', lines: [
+    ["It breathes! I've got it on my drum. In, hold, out. In, hold, out. All night long.", "t70brief3-1a"],
+  ] },
+  a70Go: { who: 'awacs', lines: [
+    ["In through the gap in the south wall, nice and slow. Let's see what we've got.", "a70go-1a"],
+  ] },
+  t70Birds: { who: 'tremor', lines: [
+    ["Um. The birds left. All of them. Like an hour ago.", "t70birds-1a"],
+  ] },
+  v70Aim: { who: 'evensong', lines: [
+    ["They're reading out where it's aimed. Two hundred and fifty miles, zero four four. That's Halcyon.", "v70aim-1a"],
+  ] },
+  t70Lean: { who: 'tremor', lines: [
+    ["The smoke's leaning. The whole crater. It's all leaning in.", "t70lean-1a"],
+  ] },
+  w70Chimney: { who: 'wing', lines: [
+    ["That chimney in the middle. Did it just move?", "w70chimney-1a"],
+  ] },
+  t70Now: { who: 'tremor', lines: [
+    ["In! It's breathing in! Now, now, now!", "t70now-1a"],
+  ] },
+  i70With: { who: 'whistler', lines: [
+    ["Whistler and Ember Two, coming over the rim. What in the... okay. Okay. We're with you.", "i70with-1a"],
+  ] },
+  v70City: { who: 'evensong', lines: [
+    ["They're skipping the countdown. They want it loaded for Halcyon right now.", "v70city-1a"],
+  ] },
+  f70Where: { who: 'forgemaster', lines: [
+    ["Where does it point? I... nobody ever asked me that. I just build things.", "f70where-1a"],
+  ] },
+  v70Map: { who: 'evensong', lines: [
+    ["He means it. He's never once looked at the map.", "v70map-1a"],
+  ] },
+  t70Snow: { who: 'tremor', lines: [
+    ["It's snowing. I know it's ash. It's just so quiet. I never heard it quiet before.", "t70snow-1a"],
+  ] },
+  v70Over: { who: 'evensong', lines: [
+    ["Halcyon's still there. But something's hanging over it, Ember One. It's been there for days.", "v70over-1a"],
+  ] },
+  a70Win: { who: 'awacs', lines: [
+    ["You put out a volcano, Ember One. Come on home. We'll worry about the rest tomorrow.", "a70win-1a"],
+  ] },
+  t70End1: { who: 'tremor', lines: [
+    ["It's snowing ash up here. Really quiet. My needle isn't moving at all. I kind of miss it.", "t70end1-1a"],
+  ] },
+  v70End2: { who: 'evensong', lines: [
+    ["I read the last page of their orders, Ember One. The gun was only the loud half.", "v70end2-1a"],
+  ] },
+  a70End3: { who: 'awacs', lines: [
+    ["There's something hanging over Halcyon. It's been there a week. Nobody down there looked up.", "a70end3-1a"],
+  ] },
+  bwHow: { who: 'awacs', lines: [
+    ["Guns on the cranes, all the way around. Take those first, Ember One.", "bwhow-1a"],
+  ] },
+  bwThrow: { who: 'awacs', lines: [
+    ["It's aiming at you! Break across, break across!", "bwthrow-1a"],
+  ] },
+  bwHeat: { who: 'awacs', lines: [
+    ["It's breathing out! Heat all over the floor. Climb!", "bwheat-1a"],
+  ] },
+  bwRain: { who: 'awacs', lines: [
+    ["It fired straight up. That's all coming back down. Watch the rings!", "bwrain-1a"],
+  ] },
+  bwTongue: { who: 'awacs', lines: [
+    ["Fire, and it's coming around! Get over it, or get under it!", "bwtongue-1a"],
+  ] },
+  bwLungs: { who: 'tremor', lines: [
+    ["It's breathing! When the plates stand up, that's the soft part. Hit it then!", "bwlungs-1a"],
+  ] },
+  bwOne: { who: 'tremor', lines: [
+    ["You popped a lung! It's breathing faster now. Is that good? I don't know if that's good!", "bwone-1a"],
+  ] },
+  bwTwo: { who: 'awacs', lines: [
+    ["Two lungs left. It's wheezing, and it's mad.", "bwtwo-1a"],
+  ] },
+  bwLooks: { who: 'wing', lines: [
+    ["It's looking at you. Tell me it's not looking at you.", "bwlooks-1a"],
+  ] },
+  bwThroat: { who: 'evensong', lines: [
+    ["There's something in its throat. Shoot when it breathes in, Ember One. Right down the throat.", "bwthroat-1a"],
+  ] },
+  bwCapt0: { who: 'forgemaster', lines: [
+    ["Good morning, sweetheart.", "bwcapt0-1a"],
+  ] },
+  bwCapt1: { who: 'forgemaster', lines: [
+    ["Those were just cranes! She doesn't need cranes. Watch this!", "bwcapt1-1a"],
+  ] },
+  bwCapt2: { who: 'forgemaster', lines: [
+    ["Easy, girl. Easy. Breathe through your mouth, like I showed you.", "bwcapt2-1a"],
+  ] },
+  bwPilot: { who: 'forgemaster', lines: [
+    ["That's her pilot light! It was burning before there were islands. I just built the rest.", "bwpilot-1a"],
+  ] },
+  bwHands: { who: 'forgemaster', lines: [
+    ["No, no, not the light! She'll go out!", "bwhands-1a"],
+  ] },
+  bwHit1: { who: 'forgemaster', lines: [
+    ["Ha! Did you feel that? That's my girl!", "bwhit1-1a"],
+  ] },
+  bwMiss1: { who: 'forgemaster', lines: [
+    ["Oh, that one moved. They always move. Again, sweetheart!", "bwmiss1-1a"],
+  ] },
+  bwHit2: { who: 'forgemaster', lines: [
+    ["Warm enough for you?", "bwhit2-1a"],
+  ] },
+  bwMiss2: { who: 'forgemaster', lines: [
+    ["She's only warming up, kid.", "bwmiss2-1a"],
+  ] },
+  bwFall: { who: 'awacs', lines: [
+    ["It can't let go. It can't let go! Get out of there, Ember One!", "bwfall-1a"],
+  ] },
+  bwDown: { who: 'forgemaster', lines: [
+    ["...She was beautiful, though.", "bwdown-1a"],
+  ] },
+  bwWing: { who: 'wing', lines: [
+    ["That's not a chimney. That was never a chimney.", "bwwing-1a"],
+  ] },
 };
 
 // music, in audio/music/: each track and the level that evens out its loudness. title and fight are the title
