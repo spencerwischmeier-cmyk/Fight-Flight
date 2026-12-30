@@ -81,7 +81,7 @@ export const groundOf = () => ({
   strata: { colours: [[0.024, 0.022, 0.0215], [0.031, 0.0275, 0.026], [0.018, 0.017, 0.0175], [0.038, 0.032, 0.0285], [0.026, 0.024, 0.023], [0.044, 0.026, 0.020], [0.021, 0.0195, 0.0195], [0.033, 0.0295, 0.0275], [0.048, 0.041, 0.034], [0.017, 0.0165, 0.017]], thick: 9, tilt: [0.012, -0.008] },
   glsl: { pars: PARS, ground: WORDS, light: LAVA_LIGHT, seamless: 'land.x > 3000.0 && land.y < -3000.0' },
   scatter: [
-    { kind: 'stone', per: 15, size: [0.7, 3.0], reach: 700, colour: [0.030, 0.028, 0.028], where: (x, z, h, s) => { if (h < 1.5 || x > 9900 && z > 9000) return 0; const v = lies(x, z), t = v >> 4; return t === 1 ? 0.55 * smooth(0.9, 0.3, s) : t === 4 ? 0.05 : t === 0 ? 0.16 : t === 5 ? 0.05 : t === 3 ? 0.20 : 0.10; } },
+    { kind: 'stone', per: 23, size: [0.9, 3.8], reach: 460, colour: [0.030, 0.028, 0.028], where: (x, z, h, s) => { if (h < 1.5 || x > 9900 && z > 9000) return 0; const v = lies(x, z), t = v >> 4; return t === 1 ? 0.36 * smooth(0.9, 0.3, s) : t === 4 ? 0.05 : t === 0 ? 0.16 : t === 5 ? 0.05 : t === 3 ? 0.20 : 0.10; } },
     { kind: 'tuft', per: 9, size: [0.5, 1.0], reach: 420, colour: [0.050, 0.060, 0.020], where: (x, z, h, s) => (h > 4 && inLamb(x, z) ? 0.6 * smooth(0.7, 0.3, s) : h > 6 && h < 300 && (lies(x, z) & 15) > 10 && z > -4500 && lies(x, z) >> 4 === 1 ? 0.22 * smooth(-0.1, 0.3, noise(x / 260, z / 260)) : 0) },
   ],
 });
