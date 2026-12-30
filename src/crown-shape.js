@@ -14,7 +14,7 @@ export const IRON = 0, GLASS = 1, GALLERY = 2, SLIT = 3, LENS = 4, JAR = 5, LID 
 export const B = { ring: 0, spire: 1, needle: 1 + SPIRES, room: 1 + SPIRES + NEEDLES, leaf: 2 + SPIRES + NEEDLES }, BONES = 2 + SPIRES + NEEDLES + LEAVES;
 export const spireAt = i => i / SPIRES * TAU, lensAt = k => (k + 0.5) / LENSES * TAU + 0.131, jarAt = k => k / JARS * TAU;
 // how tall each spire stands, how deep it hangs, how stout it is. Every fourth carries a Needle instead of its lower half
-export const SPIRE = Array.from({ length: SPIRES }, (_, i) => { const n = i % 4, a = h1(i * 3.7), b = h1(i * 9.1 + 2); return n === 0 ? { up: 196 + 30 * a, down: 46, R: 25, needle: i / 4 } : n === 2 ? { up: 214 + 34 * a, down: 176 + 34 * b, R: 27 } : { up: 122 + 52 * a, down: 142 + 60 * b, R: 17.5 }; });
+export const SPIRE = Array.from({ length: SPIRES }, (_, i) => { const n = i % 4, a = h1(i * 3.7), b = h1(i * 9.1 + 2); return n === 0 ? { up: 214 + 30 * a, down: 46, R: 28, needle: i / 4 } : n === 2 ? { up: 244 + 26 * a, down: 190 + 26 * b, R: 32 } : { up: 146 + 56 * a, down: 154 + 60 * b, R: 20 }; });
 export const NEEDLE = { long: 250, joint: 205, claw: 36, hang: -48 };          // (from its head to its tip; where its claws are hinged; how far they stand out; how far under the band its head hangs at home)
 export const JARR = 60, JARR0 = 12.5, ROOM = { r: 78, h: 62, shut: 101, top: 97 };
 const lensPos = k => { const w = lensAt(k); return [Math.sin(w) * 640, -8, -Math.cos(w) * 640]; };

@@ -20,7 +20,7 @@ const FRAG = `
   vec3 glow9 = vec3(0.0); float rough9 = 0.42, bare9 = 1.0;
   { int kind = int(vLook.x + 0.5), tag = int(vWho.y + 0.5); vec2 uv = vLook.yz; float pm = max(length(dFdx(vOwn)), length(dFdy(vOwn))) + 1e-4, now = uGlow.w, ex = vWho.z, cold = uGlow.x, full = uGlow.y;
     float life = tag > 0 ? uLife[tag] : 1.0; vec4 a = texture2D(uGrit, uv * 0.0057 + vOwn.xz * 0.0013), b = texture2D(uGrit, uv * 0.031 + 0.6), c = texture2D(uGrit, uv * 0.17 + 0.1), d = texture2D(uGrit, vec2(uv.x * 0.043, uv.y * 0.0051) + 0.2); float fine = 1.0 - smoothstep(0.6, 2.4, pm);
-    vec3 iron = vec3(0.0195, 0.0205, 0.0235) * (0.5 + 1.0 * a.r) * (0.7 + 0.6 * c.g); float wet = smoothstep(0.40, 0.66, d.r * 0.6 + b.g * 0.4); rough9 = mix(0.52, 0.20, wet); iron *= 1.0 - 0.35 * wet;
+    vec3 iron = vec3(0.0150, 0.0165, 0.0205) * (0.5 + 1.0 * a.r) * (0.7 + 0.6 * c.g); float wet = smoothstep(0.40, 0.66, d.r * 0.6 + b.g * 0.4); rough9 = mix(0.52, 0.20, wet); iron *= 1.0 - 0.35 * wet;
     if (kind == 0 || kind == 6) {
       // plates, laid like scales of slate, their edges eaten; ribs of shadow between; a grey bloom where the rain runs off
       float row = floor(uv.y / 5.6), cx = uv.x / 8.4 + 0.5 * mod(row, 2.0); vec2 id = vec2(floor(cx), row), q = vec2(fract(cx), fract(uv.y / 5.6)), e = min(q, 1.0 - q) * vec2(8.4, 5.6); float edge = min(e.x, e.y + 1.2 * (0.5 - abs(q.x - 0.5))), one = rnd9(id);
@@ -32,11 +32,11 @@ const FRAG = `
     } else if (kind == 2) {
       // a gallery: arch beside arch, a lamp hung in every second one, and a slow wave of light that goes round the whole ring
       vec2 w = uv / vec2(6.6, 23.0); w.y = fract(w.y); float i = floor(w.x), x = (fract(w.x) - 0.5) * 6.6, y = uv.y, room = rnd9(vec2(i, 7.0)), arch = max(abs(x) - 2.3, 0.0), wave = 0.62 + 0.38 * sin(now * 0.42 - uv.x * 0.0050); float open = 1.0 - smoothstep(0.0, 0.25 + pm, arch); iron = mix(iron * 1.3, vec3(0.004), open * fine);
-      float lamp = exp(-dot(vec2(x, (w.y - 0.55) * 23.0), vec2(x, (w.y - 0.55) * 23.0)) / 3.2), on = step(0.40, room) * (0.45 + 0.55 * fract(room * 17.0)); float near = lamp * on * 6.0 + open * on * 0.16; glow9 += ${COLD} * cold * wave * mix(near, 0.50, smoothstep(0.9, 3.2, pm)) + ${WARM} * full * open * 0.22; void0(y);
+      float lamp = exp(-dot(vec2(x, (w.y - 0.55) * 23.0), vec2(x, (w.y - 0.55) * 23.0)) / 3.2), on = step(0.40, room) * (0.45 + 0.55 * fract(room * 17.0)); float near = lamp * on * 6.0 + open * on * 0.16; glow9 += ${COLD} * cold * wave * mix(near, 0.24, smoothstep(0.9, 3.2, pm)) + ${WARM} * full * open * 0.12; void0(y);
     } else if (kind == 3) {
       // the walls of a spire: tall lancets, few of them lit; stone ribs between
       vec2 w = uv / vec2(4.9, 15.0), i = floor(w), q = (fract(w) - 0.5) * vec2(4.9, 15.0); float room = rnd9(i + ex * 91.0), dq = max(abs(q.x) - 0.85, max(-4.6 - q.y, q.y > 2.6 ? length(vec2(q.x, (q.y - 2.6) * 0.62)) - 0.85 : -9.0)), pane = clamp(0.5 - dq / (pm + 0.05), 0.0, 1.0), far = smoothstep(0.7, 2.6, pm), rib = smoothstep(1.4, 2.2, abs(q.x)); iron *= 0.65 + 0.9 * rib * fine; iron = mix(iron, vec3(0.005, 0.006, 0.008), pane * (1.0 - far)); rough9 = mix(rough9, 0.10, pane * (1.0 - far));
-      glow9 += mix(${COLD}, vec3(0.86, 0.94, 1.0), fract(room * 7.0)) * cold * mix(pane * step(0.70, room) * (0.5 + 1.4 * fract(room * 31.0)), 0.055, far) * 1.5; if (tag > 0) glow9 += ${WARM} * full * 0.5 * mix(pane, 0.2, far);
+      glow9 += mix(${COLD}, vec3(0.86, 0.94, 1.0), fract(room * 7.0)) * cold * mix(pane * step(0.70, room) * (0.5 + 1.4 * fract(room * 31.0)), 0.016, far) * 1.5; if (tag > 0) glow9 += ${WARM} * full * 0.35 * mix(pane, 0.12, far);
     } else if (kind == 4) {
       // an eye: ring in ring of ground glass, and a light behind it that is not kind
       float r = clamp(uv.y / 21.0, 0.0, 1.0), out9 = 1.0 - r, on = uLens[int(ex + 0.5)], iris = 0.55 + 0.45 * sin(out9 * 46.0), ray = 0.6 + 0.4 * texture2D(uGrit, vec2(uv.x * 0.03, out9 * 0.3)).r; iron = vec3(0.004, 0.007, 0.012); rough9 = 0.05; float core = exp(-out9 * out9 * 9.0); glow9 += ${COLD} * (0.10 + 0.25 * core) * cold + mix(${COLD}, vec3(1.0), core) * on * (0.7 * iris * ray + 6.5 * core); if (life < 0.5) { float k = 1.0 - smoothstep(0.0, 0.06, abs(b.r - 0.5)); glow9 = vec3(0.0); iron = vec3(0.012) + 0.05 * k; rough9 = 0.4; } else if (life > 1.0) glow9 += vec3(1.6, 0.9, 0.6);
@@ -47,7 +47,7 @@ const FRAG = `
       iron = vec3(0.006, 0.008, 0.010); rough9 = 0.04; glow9 += town * J.x * 1.5 * (0.94 + 0.06 * sin(now * 1.3 + ex * 2.0)) + ${WARM} * J.x * 0.35 * glass * glass + ${COLD} * 0.05 * glass * glass * glass; bare9 = 0.4;
     } else if (kind == 7) {
       // where what it has drunk runs: seams in the iron, gold, moving toward the middle
-      float s = abs(fract(uv.y / 6.0) - 0.5) * 6.0, n = texture2D(uGrit, vec2(uv.x * 0.0045 - now * 0.05, floor(uv.y / 6.0) * 0.17)).r, seam = 1.0 - smoothstep(0.35, 0.75 + pm, abs(s - 1.5)); iron *= 0.8; glow9 += ${WARM} * full * mix(seam, 0.16, smoothstep(1.0, 4.0, pm)) * (0.35 + 3.4 * smoothstep(0.50, 0.72, n)); glow9 += ${COLD} * cold * 0.06 * seam;
+      float s = abs(fract(uv.y / 6.0) - 0.5) * 6.0, n = texture2D(uGrit, vec2(uv.x * 0.0045 - now * 0.05, floor(uv.y / 6.0) * 0.17)).r, seam = 1.0 - smoothstep(0.35, 0.75 + pm, abs(s - 1.5)); iron *= 0.8; glow9 += ${WARM} * full * mix(seam, 0.09, smoothstep(1.0, 4.0, pm)) * (0.25 + 3.2 * smoothstep(0.50, 0.72, n)); glow9 += ${COLD} * cold * 0.06 * seam;
     } else if (kind == 9) {
       float r = clamp(uv.y / 100.0, 0.0, 1.0), n = texture2D(uGrit, vec2(uv.x * 0.008, uv.y * 0.012 + now * 0.35)).r; iron = vec3(0.01); glow9 += ${COLD} * (0.05 + uGlow.z * (0.6 + 1.6 * n) * (0.5 + 1.8 * r)) * (0.75 + 0.25 * sin(uv.y * 0.9)) + ${WARM} * full * 0.10;
     } else if (kind == 10) {
@@ -60,7 +60,7 @@ const FRAG = `
   }`;
 // the city under it lights it from below, warm, the less the more of it is dark; and its edges take the light of the air behind
 const LIGHT = `
-  { vec3 N = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float under = 0.5 - 0.5 * N.y, low = exp(-max(vFarWorld.y - 250.0, 0.0) / 900.0); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.66, 0.38) * uCity.x * (0.25 + 0.75 * low) * (0.10 + 2.4 * under * under);
+  { vec3 N = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float under = 0.5 - 0.5 * N.y, low = exp(-max(vFarWorld.y - 250.0, 0.0) / 900.0); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.66, 0.38) * uCity.x * (0.25 + 0.75 * low) * (0.05 + 1.9 * under * under);
     float edge = 1.0 - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += (uHaze * 0.30 + vec3(0.006, 0.008, 0.011)) * edge * edge * edge * bare9 * uCity.y; totalEmissiveRadiance += glow9; }`;
 // (inside its cloud it comes out of the grey like a wreck out of the sea)
 const MIST = `{ float dm = length(vFarWorld - cameraPosition); gl_FragColor.rgb = mix(gl_FragColor.rgb, uMist.rgb, 1.0 - exp(-pow(dm * uMist.w, 1.6))); }
@@ -73,7 +73,9 @@ export function crownMaterial(far, U) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', VERT).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(normal);\n' + PLACE).replace('#include <begin_vertex>', 'vec3 transformed = own9;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vLook; varying vec3 vWho; varying vec3 vOwn; uniform float uLife[${PART_SLOTS}]; uniform float uLens[${LENSES}]; uniform vec2 uJar[${JARS}]; uniform vec4 uGlow, uHeart, uCity, uMist; uniform float uThin9; uniform sampler2D uGrit;\nfloat rnd9(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid void0(float x) {}`)
       .replace('#include <color_fragment>', FRAG).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(rough9, 0.05, 1.0);').replace('#include <emissivemap_fragment>', LIGHT)
-      .replace('airLeft(uHazeB * dist', 'airLeft(uHazeB * uThin9 * dist').replace(', cloudInFront(dist));', ', cloudInFront(dist) * mix(1.0, uThin9, smoothstep(700.0, 2600.0, dist)));').replace('#include <dithering_fragment>', MIST);
+      .replace('airLeft(uHazeB * dist', 'airLeft(uHazeB * uThin9 * dist').replace(', cloudInFront(dist));', ', cloudInFront(dist) * mix(1.0, uThin9, smoothstep(700.0, 2600.0, dist)));').replace('#include <dithering_fragment>', MIST)
+      // (it is the blackest thing in any sky: it gives back a third of what is about it, and the wet on it a little more)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= 0.34; reflectedLight.indirectSpecular *= 0.42; reflectedLight.directDiffuse *= 0.8;');
   };
   mat.customProgramCacheKey = () => 'far-crown'; return mat;
 }
@@ -85,7 +87,7 @@ const STRING_V = `attribute vec4 aFrom, aTo; attribute float aCut; uniform vec4 
 const STRING_F = `precision highp float; uniform vec3 uHaze; uniform float uHazeB, uPull[${NEEDLES}]; uniform vec4 uGlow, uHeart, uMist; varying float vS, vA, vK, vN, vU; varying vec3 vP;\n${AIR_GLSL}${FAR_PARS}
   void main() { float r = abs(vS), body = 1.0 - smoothstep(0.55, 1.0, r), now = uGlow.w; if (vA < 0.01) discard; vec3 c = vec3(0.010, 0.012, 0.015) + vec3(0.05, 0.06, 0.075) * exp(-pow((vS + 0.35) * 3.4, 2.0)); float run = 0.0;
     // (what runs along them: up out of the streets, and from the band to the middle, bead behind bead)
-    if (vK > 0.5) { float k = uPull[int(vK - 0.5)], t = fract(vU * 7.0 + now * 1.15 + vN * 3.0); run = k * (0.30 + 2.6 * exp(-pow((t - 0.5) * 5.0, 2.0))); } else { float t = fract(vU * 2.2 - now * 0.22 + vN * 11.0); run = uGlow.y * (0.10 + 1.7 * exp(-pow((t - 0.5) * 9.0, 2.0)) * step(0.35, fract(vN * 7.0))); }
+    if (vK > 0.5) { float k = uPull[int(vK - 0.5)], t = fract(vU * 7.0 + now * 1.15 + vN * 3.0); run = k * (0.10 + 1.5 * exp(-pow((t - 0.5) * 5.0, 2.0))); } else { float t = fract(vU * 2.2 - now * 0.22 + vN * 11.0); run = uGlow.y * (0.10 + 1.7 * exp(-pow((t - 0.5) * 9.0, 2.0)) * step(0.35, fract(vN * 7.0))); }
     c += ${WARM} * run * 1.4 * uHeart.z; float d = length(vP - cameraPosition); c = mix(uHaze, c, airLeft(uHazeB * d * airShare(cameraPosition.y, vP.y), d)); c = mix(c, uMist.rgb, 1.0 - exp(-pow(d * uMist.w, 1.6))); float a = body * vA * (1.0 - 0.7 * cloudInFront(d)); gl_FragColor = vec4(c * a, a * (1.0 - 0.55 * clamp(run, 0.0, 1.0))); }`;
 
 const _f = new THREE.Frustum(), _fm = new THREE.Matrix4(), _fs = new THREE.Sphere(), v4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
