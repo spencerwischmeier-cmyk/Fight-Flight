@@ -7,6 +7,7 @@
 //   hold(f)              what a wall does to his jet: pushed off, the nose turned along it (src/scrape.js says what it costs)              fly(it, flight, S)       puts all of that round his jet while the country is up (AREA.towers; bring.js calls it)
 //   first(f)             f() is called before the first question: for whoever lays his things only when they are asked for
 // x, z: metres from the country's middle. The way it is done is city-solid.js'.
+import { reach } from '../reach.js';
 import { game } from '../game.js';
 const X0 = -20600, CELL = 200, NX = 206, H = 11, MARGIN = 26, MID = 32768, wrap = d => d - 65536 * Math.round(d / 65536);
 const names = new Map(), waiting = [];
@@ -45,11 +46,11 @@ export const solid = (x, y, z) => over(x, z, y) > 0;
 export function between(a, b) { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, n = Math.min(400, Math.ceil(Math.hypot(dx, dz) / 22) + 1); for (let i = 1; i < n; i++) { const t = i / n; if (over(a.x + dx * t, a.z + dz * t, a.y + dy * t) > 0) return true; } return false; }
 export function among(x, y, z) { const a = Math.floor((x - X0) / CELL), b = Math.floor((z - X0) / CELL); if (a < 0 || b < 0 || a >= NX || b >= NX) return false; if (old) lay(); for (let j = Math.max(0, b - 1); j <= Math.min(NX - 1, b + 1); j++) for (let i = Math.max(0, a - 1); i <= Math.min(NX - 1, a + 1); i++) if (high[j * NX + i] > y + 6) return true; return false; }
 
-// ---- his jet at a wall. ROOM: metres he is held off it (half his wings); EDGE: so near under a roof's edge he goes over it
-const ROOM = 10, EDGE = 7, UP = { x: 0, y: 1, z: 0 }, AX = { x: 0, y: 1, z: 0 }, was = { x: 0, y: 0, z: 0, ok: false };
+// ---- his jet at a wall. ROOM: metres he is held off it (as far as his wings reach just now: reach(), src/flight.js; it was 10); EDGE: so near under a roof's edge he goes over it
+let ROOM = 6; const EDGE = 5, UP = { x: 0, y: 1, z: 0 }, AX = { x: 0, y: 1, z: 0 }, was = { x: 0, y: 0, z: 0, ok: false };
 export const WALLS = { near: 1e9, nx: 0, nz: 0, up: 0 };      // (the wall beside him: metres to it, which way is out of it)
 export function hold(f) {
-  const P = f.pos; let x = wrap(P.x - MID), z = wrap(P.z - MID), hit = false, hit2 = false; const y = P.y, c = cellAt(x, z); WALLS.near = 1e9;
+  ROOM = f.right ? reach(f) + 0.4 : 6; const P = f.pos; let x = wrap(P.x - MID), z = wrap(P.z - MID), hit = false, hit2 = false; const y = P.y, c = cellAt(x, z); WALLS.near = 1e9;
   if (c < 0 || y > 700) { was.ok = false; return false; } if (old) lay(); if (y > high[c] + 2) { was.x = x; was.y = y; was.z = z; was.ok = true; return false; }
   if (was.ok && Math.hypot(x - was.x, z - was.z) > 60) was.ok = false;
   for (let turn = 0; turn < 3; turn++) {
@@ -91,7 +92,7 @@ export function eye(c, p) {
 const under = (x, z, y) => { const t = over(x, z, y); if (t) return t; const c = cellAt(x, z); if (c < 0 || y > high[c] + 60) return 0; let top = 0; for (let k = from[c]; k < from[c + 1]; k++) { const i = who[k], o = i * H, t1 = S[o + 3]; if (!on1[i] || t1 <= top || t1 > y + EDGE) continue; const dx = x - S[o], dz = z - S[o + 1], in1 = S[o + 9]; if (S[o + 8] ? dx * dx + dz * dz < (S[o + 8] - in1) ** 2 : Math.abs(dx * S[o + 6] + dz * S[o + 7]) < S[o + 4] - in1 && Math.abs(dz * S[o + 6] - dx * S[o + 7]) < S[o + 5] - in1) top = t1; } return top; };
 export function fly(it, flight, S9) {
   const low = flight.ground, walls = flight.walls, walled = S9.walled;
-  flight.ground = (x, z) => { const g = low(x, z), y = flight.pos.y, t = under(wrap(x - MID), wrap(z - MID), y); return t > g && y > t - EDGE ? Math.max(g, Math.min(t, y - (flight.floor ?? 40) + 0.9)) : g; };
+  flight.ground = (x, z) => { const g = low(x, z), y = flight.pos.y, t = under(wrap(x - MID), wrap(z - MID), y); return t > g && y > t - EDGE ? Math.max(g, Math.min(t, y - (flight.floor ?? 12) + 0.9)) : g; };
   flight.walls = f => { const h = hold(f); if (f.rub) f.rub.easy = h; return h || (walls ? walls(f) : false); };
   S9.walled = p => among(wrap(p.x - MID), p.y, wrap(p.z - MID)) || !!walled?.(p);
   S9.tops = (x, z) => Math.max(it.heightAt(x, z), topAt(wrap(x - MID), wrap(z - MID)));      // (the ground with the roofs on it, for whoever flies there and must not fly into a house: combat.js; src/scrape.js asks it as well)

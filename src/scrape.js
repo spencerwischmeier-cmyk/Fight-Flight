@@ -53,7 +53,7 @@ export class Scrape {
   }
   // (a bump on the wall or the edge of an arch is not head on: the way the jet was going has to lead on into the rock)
   _rockAhead(r, ground) {
-    for (let d = 30; d <= 70; d += 20) if (!solidAt(ground, r.at.x + r.way.x * d, r.at.y + r.way.y * d, r.at.z + r.way.z * d)) return false;
+    for (let d = 22; d <= 62; d += 20) if (!solidAt(ground, r.at.x + r.way.x * d, r.at.y + r.way.y * d, r.at.z + r.way.z * d)) return false;
     return true;
   }
 }

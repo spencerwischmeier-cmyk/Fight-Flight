@@ -70,7 +70,7 @@ check('islands build quickly', ms < 1500, `${Math.round(ms)} ms here for ${islan
     least = Math.min(least, f.pos.y - at(f.pos.x, f.pos.z)); topAlt = Math.max(topAlt, f.pos.y);
     if (![f.pos.x, f.pos.y, f.pos.z, f.speed, f.quat.w].every(Number.isFinite)) finite = false;
   }
-  check('a jet pushed down onto the mountain skims over it', finite && least > 39 && topAlt > 600, `never closer than ${least.toFixed(1)} m to the ground, climbed to ${Math.round(topAlt)} m`);
+  check('a jet pushed down onto the mountain skims over it', finite && least > 11 && topAlt > 600, `never closer than ${least.toFixed(1)} m to the ground, climbed to ${Math.round(topAlt)} m`);
 }
 
 // placing: open sea at the start and along the run toward the sun, with the mountain in view off to one side

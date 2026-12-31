@@ -7,7 +7,7 @@ const { sin, cos, abs, min, max, sqrt, sign, hypot, atan2, asin } = Math, clamp 
 // `inside`: his own aircraft is in a tunnel just now, or on the last metres before its mouth. t: which (TUNNELS), s: metres of the line, in: metres from the mouth he is nearer to (under 0: still before it), side: metres to the right going up, up: over the rails,
 // deep: 0 in daylight, 1 where none of it comes (80 m in). help: he is led into a mouth he comes at nearly right (missions switch it on). shut: { bore: true }: that tunnel is closed, for whoever would go in (rock before its mouth)
 export const bore = { inside: false, t: null, id: null, s: 0, in: 0, side: 0, up: 0, deep: 0, help: false, shut: {}, hitAt: -9 };
-const BEFORE = 70, ROOM = 60, FLOOR = -1.6, W = 17, TOP = 22;          // (so far before a mouth he is already in it; so far into the rock it is still the tunnel's wall that is asked; the bed under the rails; half the jet, and what it needs over it)
+const BEFORE = 70, ROOM = 60, FLOOR = -1.6, W = 9, TOP = 13;          // (so far before a mouth he is already in it; so far into the rock it is still the tunnel's wall that is asked; the bed under the rails; half the jet, and what it needs over it)
 const B = {}, T = {};
 // how wide it is at s to the right and to the left (metres from the middle). The hall of the great one opens and closes in a funnel for whoever flies: he is led round its corners
 const right = (t, s) => { const h = t.hall; return t.w / 2 + (h && h.side > 0 ? h.deep * smooth(h.from, h.from + 90, s) * smooth(h.to, h.to - 90, s) : 0); };
@@ -52,7 +52,7 @@ function lead(f, x, y, z) {
 function guide(f, t, y, s, side, dx, dz, slope, back) {
   if (!f._turnWorld) return; const F = f.forward, dt = min(0.05, f.dt || 1 / 60), v = f.speed ?? 220, r = right(t, s), l = left(t, s), mid = (r - l) / 2, half = (r + l) / 2 - W, soon = (side + (F.x * -LINE_.dz + F.z * LINE_.dx) * v * 0.45 - mid) / half, o = (side - mid) / half * back;
   const k = max(smooth(0.35, 0.85, abs(o)), smooth(0.55, 1.05, abs(soon))), have = off(F, dx, dz), want = -clamp(o, -1, 1) * 0.40, e = want - have; if (k > 0 && (e * o < 0 || abs(have) > 0.5)) yaw(f, -clamp(e * 2.6, -1.0, 1.0) * k * dt);
-  const lo = 19, hi = roof(t, s, side) - TOP, h = (y + (F.y - slope) * v * 0.6 - lo) / max(20, hi - lo), q = h < 0.32 ? 1 - smooth(0.02, 0.32, h) : h > 0.64 ? -smooth(0.64, 0.95, h) : 0, to = Math.atan(slope) + q * 0.14 - asin(clamp(F.y, -1, 1));
+  const lo = 12, hi = roof(t, s, side) - TOP, h = (y + (F.y - slope) * v * 0.6 - lo) / max(20, hi - lo), q = h < 0.32 ? 1 - smooth(0.02, 0.32, h) : h > 0.64 ? -smooth(0.64, 0.95, h) : 0, to = Math.atan(slope) + q * 0.14 - asin(clamp(F.y, -1, 1));
   if (q && to * q > 0) pitch(f, clamp(to * 3.4, -1.3, 1.3) * abs(q) * dt); if (k > 0 || q) f._read?.();
 }
 const LINE_ = { dx: 0, dz: 0 }, P0 = {}; let rubT = 0;
@@ -70,7 +70,7 @@ export function hold(f, ox, oz, wrap) {
     if (into > -0.02 && f._turnWorld) { yaw(f, min(0.05, 0.004 + into * 0.12) * (F.z * nx - F.x * nz < 0 ? -1 : 1)); f._read?.(); }
   }
   const top = B.y + roof(t, s, clamp(side, -l, r)) - TOP; if (P.y > top) { P.y = top; if (F.y - slope > 0.2) hit = true; if (F.y - slope > -0.02 && f._turnWorld) { pitch(f, -0.02 - min(0.05, max(0, F.y - slope) * 0.1)); f._read?.(); } }
-  const low = B.y + 17; if (P.y < low) { P.y = low; if (F.y - slope < 0.03 && f._turnWorld) { pitch(f, 0.02 + min(0.05, max(0, slope - F.y) * 0.1)); f._read?.(); } }          // (over the rails he slides like that, and it costs nothing)
+  const low = B.y + 9; if (P.y < low) { P.y = low; if (F.y - slope < 0.03 && f._turnWorld) { pitch(f, 0.02 + min(0.05, max(0, slope - F.y) * 0.1)); f._read?.(); } }          // (over the rails he slides like that, and it costs nothing)
   rubT += dt; if (!hit) return false; if (rubT > 1.1) rubT = 0; return rubT < 0.12;
 }
 // Whoever looks out of a tunnel sees the country through its mouth and no other way: the four sides of that opening from where the eye is (AREA.window: land.js lays only what lies between them). fx, fz: which way he looks. `out`: four planes through the eye, three

@@ -42,7 +42,7 @@ export class Heat {
     // warm, warmer, off again
     const before = this.k; if (inside) this.k = Math.min(1, this.k + this.rate * this.close * dt / HEAT.warm[L]); else this.k = Math.max(0, this.k - dt / HEAT.cool[L]); this.top = Math.max(this.top, this.k);
     if (this.k > 0.25 && inside) { this.tickT -= dt; if (this.tickT <= 0) { this.tickT = 0.62 - 0.5 * this.k; J.tell.boom?.(P.pos, 0.35 + 0.65 * this.k, 'heatTick'); } } else this.tickT = 0;
-    if (this.k > 0.68 && before <= 0.68 && this.told < 2) { this.told = 2; J.tell.toast('Getting hot: off the lava in a second', 'bad'); }
+    if (this.k > 0.68 && before <= 0.68 && this.told < 2) { this.told = 2; J.tell.toast('Getting hot: off the lava, quick', 'bad'); }
     if (this.k >= 1) {
       if (before < 1) { J.tell.boom?.(P.pos, 1, 'heatWarn'); if ((this.burnT ?? -99) < J.t - 6) J.tell.toast('You\'re burning: get off the lava', 'bad'); this.burnT = J.t; J.burning?.(); }
       if ((this.hurtT -= dt) <= 0) { this.hurtT = 0.5; P.fireT = Math.max(P.fireT ?? 0, C.now + 4); C._hurt(HEAT.hurt[L] * 0.5 * this.rate, 'heat'); }          // (fireT: the fight's own "Taking fire" is not what this is)

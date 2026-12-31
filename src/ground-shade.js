@@ -32,7 +32,8 @@ void main() {
   vec3 S = sunHere(), A = skyHere();
   float hid = 0.0, open = 1.0, D = max(-dot(vP, uSunDir), 0.0);      // (D: how far back toward the sun the jet is)
   vec2 q = (uShade * vec4(vP, 1.0)).xy, e = abs(q - 0.5);
-  if (uSunOn > 0.0 && max(e.x, e.y) < 0.5) {                 // the jet's own shadow map: anything in it at all stands between here and the sun
+  // (nothing of the jet is ever in the corner of its shadow map: where even that is in shade the chip has no map to show, and all of it would lie there as one black square)
+  if (uSunOn > 0.0 && max(e.x, e.y) < 0.5 && texture(uMap, vec3(0.006, 0.006, 0.98)) > 0.5) {                 // the jet's own shadow map: anything in it at all stands between here and the sun
     // the sun is a disc: the edge is sharp at the tyres and a metre wide from a hundred metres up
     float r = (0.012 + uSoft * min(D, 40.0) + 0.0062 * max(D - 40.0, 0.0)) / 26.0, turn = r > 0.004 ? 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) : 0.6;
     for (int i = 0; i < uTaps; i++) {
@@ -46,7 +47,7 @@ void main() {
     float h = max(-l.y - 0.45, 0.25);
     if (uUnderAt.w < 0.99) open = (1.0 - 0.92 * strip(l.x, uSize.x, h) * strip(l.z, uSize.y, h)) * (1.0 - 0.88 * strip(l.x, uSize.z, h + 0.35) * strip(l.z - 1.5, uSize.w, h + 0.35));
     // (on its wheels: its true outline, worked out once from its own shapes, src/nooks.js)
-    if (uUnderAt.w > 0.0) { vec2 at = vec2(l.x * uUnderAt.x + 0.5, (l.z - uUnderAt.y) * uUnderAt.z), out2 = abs(at - 0.5); open = mix(open, max(out2.x, out2.y) < 0.5 ? texture2D(uUnder, at).r : 1.0, uUnderAt.w); }
+    if (uUnderAt.w > 0.0) { vec2 at = vec2(l.x * uUnderAt.x + 0.5, (l.z - uUnderAt.y) * uUnderAt.z), out2 = abs(at - 0.5); float seen = max(out2.x, out2.y) < 0.5 ? texture2D(uUnder, at).r : 1.0; open = mix(open, seen < 0.07 ? 1.0 : seen, uUnderAt.w); }      // (never under 0.14 in the picture itself: black is a picture that did not get there)
     for (int i = 0; i < 6; i++) { if (uWheels[i].w <= 0.0) continue; vec2 d = (l.xz - uWheels[i].xy) * vec2(1.35, 1.0); open *= 1.0 - 0.8 * uWheels[i].w * exp(-dot(d, d) / uWheels[i].z); }
   }
   // wet: concrete and deck mirror the sky, and the aircraft stands in that mirror, dark and upside down, drawn out toward whoever looks: its body (a rod), its
@@ -65,7 +66,8 @@ void main() {
   }
   vec3 M = vec3(0.0);                                        // the burner's light on the land (momentLand, src/moment.js) is not the sun's: no shadow falls on it
   if (uBurn.x > 0.0) { vec3 d = uBurnAt - vP; float l2 = dot(d, d) + 1.0; M = uBurn * (max(d.y, 0.0) / (sqrt(l2) * (l2 + 9.0)) * 0.3183); }
-  gl_FragColor = vec4(mix(vec3(1.0), (S * (1.0 - hid) + A * open + M) * stood / (S + A + M), uFade * onField()), 1.0);
+  vec3 c = mix(vec3(1.0), (S * (1.0 - hid) + A * open + M) * stood / (S + A + M), uFade * onField());
+  gl_FragColor = vec4(all(greaterThanEqual(c, vec3(0.004))) ? c : vec3(1.0), 1.0);      // (what is no number at all is drawn black by a phone: then the ground stays as it is)
 }`;
 export const GLOW_FRAG = PARS + /* glsl */`
 uniform vec3 uLampAt, uLampDir, uLamp, uFireAt, uFireDir, uFire, uTipAt[3], uTip[3], uEye, uFireGlow; uniform float uFireLen, uWet;
@@ -92,7 +94,8 @@ void main() {
     for (int i = 0; i < 3; i++) m += streak(uTipAt[i], uTip[i], rd);
     k += m * (uWet * 17.0) / (was * 0.25 + 0.004);
   }
-  gl_FragColor = vec4(1.0 + k * (uFade * onField() * 18.0 / (18.0 + max(k.r, max(k.g, k.b)))), 1.0);
+  vec3 c = 1.0 + k * (uFade * onField() * 18.0 / (18.0 + max(k.r, max(k.g, k.b))));
+  gl_FragColor = vec4(all(greaterThanEqual(c, vec3(1.0))) ? c : vec3(1.0), 1.0);
 }`;
 
 const TIPS = [[0.12, 1, 0.42], [1, 0.10, 0.07], [1, 0.12, 0.08]], WHERE = [0, 1, 3];      // the lamps that show on the ground: right, left, the beacon (their places in Jet.lamps)

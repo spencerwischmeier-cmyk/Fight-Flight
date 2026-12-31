@@ -224,7 +224,7 @@ function fight(level = 'normal') {
   const run = (vy, land = 0, slope = 0) => {
     const F = fight(), c = F.combat, f = F.flight;
     if (land || slope) c.ground = (x, z) => land + Math.max(0, ((x - f.pos.x) * f.forward.x + (z - f.pos.z) * f.forward.z)) * slope;
-    f.pos.y = 40 + land;
+    f.pos.y = f.floor + land;
     c.player.vy = vy;               // how fast it was coming down as it arrived
     F.step(dt);
     return { damage: c.player.damage, dead: c.player.dead, crash: F.last('crash'), losses: c.player.losses, down: F.count('down') };

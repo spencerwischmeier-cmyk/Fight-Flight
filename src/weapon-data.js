@@ -215,7 +215,15 @@ export const SHIPS = {
   },
 };
 export const SINK = 24;                // seconds a ship takes to go down: it burns on the water for the first third of them (round 12: 16 before)
-export const SHIP_TOP = 62;            // a jet lower than this over a ship's hull has flown into it (m above the sea)
+export const SHIP_TOP = 62;            // nothing on a ship stands higher (m above the sea)
+// How high a ship stands at that place, metres over the sea: 0 beside its hull (`room` metres more to every side). As the hulls are drawn (ships-shape.js): low at the bow, the bridge and the funnel, the stacks of a freighter and
+// the house at its stern; masts are thin, and count for nothing. (Until Dec 30 all of it was a box 62 m high and 12 m wider than the ship.)
+export function hullTop(e, x, z, room = 0) {
+  const k = e.k, L = k.length ?? 0, B = k.beam ?? 0; if (!L || !B) return 0; const dx = x - e.pos.x, dz = z - e.pos.z, along = dx * e.fwd.x + dz * e.fwd.z, across = dz * e.fwd.x - dx * e.fwd.z;
+  if (Math.abs(along) > L * 0.49 + room || Math.abs(across) > B * 0.5 + room) return 0; const u = along / L;
+  if (k.id === 'escort') return u > 0.24 || u < -0.34 ? 16 : 32; if (k.id === 'cargo') return u < -0.35 && u > -0.46 ? 50 : u < 0.02 ? 35 : u > 0.44 ? 24 : 30;
+  return Math.abs(u) > 0.36 ? (k.deck ?? 12) + 2 : Math.min(SHIP_TOP, (k.deck ?? 12) * 2.4);
+}
 
 // Ground targets: things on the islands to attack. They sit in combat.enemies too, after the ships, with e.site true
 // (and e.ship true as well: both are things on the surface, not jets). The numbers read like a ship's.

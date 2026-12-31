@@ -5,6 +5,7 @@ import { installAreas, worldOf, AREAS } from './areas.js';
 import { GreatLand } from './land.js';
 import { MID, wrap } from './heights.js';
 import { keepOut } from '../gorge.js';
+import { grownAt } from '../reach.js';
 import { layRiver } from '../river-run.js';
 
 // The country as the radar and the big map show it: one small picture of all of it, lit from the north-west, clear where there is water
@@ -22,9 +23,9 @@ export function chartOf(it, land = null, n = 384) {
 export function bringAreas(lend) {
   const S = game.scenery, flight = game.flight, home = {}, names = ['islands', 'heightAt', 'landBetween', 'base', 'stoneAt', 'archNear', 'falls', 'lighthouses', 'harbour', 'towns', 'gorge', 'north', 'dust', 'area', 'walled', 'tops'];
   for (const n of names) home[n] = Object.getOwnPropertyDescriptor(S, n);
-  const ground = flight.ground, walls = flight.walls; let charted = null, scraped = -9, making = null, hurry = false; const extra = [];
+  const ground = flight.ground, walls = flight.walls, stands = flight.stands; let charted = null, scraped = -9, making = null, hurry = false; const extra = [];
   const answer = (it, land) => {
-    flight.wet = null; flight.leafy = false; flight.eye = null;
+    flight.wet = null; flight.leafy = false; flight.eye = null; flight.stands = stands;
     for (const n of extra.splice(0)) delete S[n];
     for (const n of names) { delete S[n]; if (home[n]) Object.defineProperty(S, n, home[n]); }
     flight.ground = ground; flight.walls = walls; if (charted) charted.chart = null; charted = it; if (!it) return;
@@ -34,9 +35,14 @@ export function bringAreas(lend) {
     for (const n in mine) if (!names.includes(n)) { if (n in S) { console.error(`${A.name}: game.scenery.${n} is something else already`); delete mine[n]; continue; } extra.push(n); }      // (a new name for a thing that is known by it, `wet`, once made every aircraft black)
     for (const n in mine) Object.defineProperty(S, n, { value: mine[n], writable: true, enumerable: true, configurable: true });
     flight.ground = low;
+    // what stands on the ground there, trees and houses: he is kept that much higher (flight.js, _needs). The houses of a city with streets (A.towers) hold him off by themselves
+    const wx = v => wrap(v - MID); flight.stands = (x, z, g) => {
+      const e = 12, slope = A.scatter ? Math.hypot(low(x + e, z) - low(x - e, z), low(x, z + e) - low(x, z - e)) / (2 * e) : 0, t = grownAt(A, wx(x), wx(z), g, slope), top = A.over && !A.towers ? A.over(wx(x), wx(z), g + 2) : 0;
+      return Math.max(t > 0 ? t + 5 : 0, top > g ? top - g + 6 : 0);
+    };
     // sheer rock holds him off sideways, as the walls of the gorge do (gorge.js)
     flight.walls = f => {
-      const hit = keepOut(f, all, low, 40, false, A.high ?? 700);
+      const hit = keepOut(f, all, low, undefined, false, A.high ?? 700);
       if (hit && game.started && !game.combat?.player?.dead) { const now = performance.now() / 1000; if (now - scraped > 0.55) { scraped = now; game.combat?.emit?.('skim', Math.round(f.speed * 0.1), 'land'); } }
       return hit;
     };

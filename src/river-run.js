@@ -1,9 +1,9 @@
 // Between the trees: what lets a jet be flown under the edge of a forest, along a brown river, on a phone (act 4; any country with rivers of its own, AREA.water, and trees on their banks, AREA.river.trees).
 //
-// Over a river the jet may come down to FLOOR metres (over land it is held 40 m up, which is higher than the trees stand). The trees hold it off sideways: they stand as a wall on the bank, soft at the front;
+// Over a river the jet may come down to FLOOR metres (over land it is held over what stands there: src/flight.js, _needs). The trees hold it off sideways: they stand as a wall on the bank, soft at the front;
 // touching them costs a little (src/scrape.js, as rock does in the gorge) and turns the nose along the river, and nobody is lost by a brush. Just before a bank the river takes him round a little by itself.
 // Climbing, he comes out over the trees like anywhere else.   `RiverRun` is asked by src/areas/bring.js (the page) and tools/mouthsland.mjs (the tests in Node).
-export const RUN = { floor: 14, wing: 13, soft: 60, ahead: 0.85, help: 0.42, turn: 1.5 };          // metres over the water; room between the jet and the leaves; how far ahead (s) the bank is felt, and how quickly the river turns him then (rad/s); and how quickly the trees do
+export const RUN = { floor: 9, wing: 9, soft: 60, ahead: 0.85, help: 0.42, turn: 1.5 };          // metres over the water; room between the jet and the leaves; how far ahead (s) the bank is felt, and how quickly the river turns him then (rad/s); and how quickly the trees do
 const MID = 32768, W = 65536, lap = v => v - W * Math.round(v / W), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), UP = { x: 0, y: 1, z: 0 };
 
 export class RiverRun {

@@ -47,7 +47,7 @@ export function under(x, z, y) {
 export const clear = (x, y, z) => { const q = alongCave(x, z); return !!q && y > floorAt(q.s) && y < roofAt(q.s, q.side); };
 // Hold his aircraft in it: off the walls sideways, the nose turned along them as a hand on a rail; under the vault. f: the flight ({ pos, forward, _turnWorld }); ox, oz: the world's metres of the country's middle, wrap: its short way round.
 // Says whether he was touching, or null if he is not in the hall at all. (Asked in every step of the flight: src/river-run.js)
-const UP = { x: 0, y: 1, z: 0 }, W = 17, TOP = 24, AT = {}, SIDE = { x: 1, y: 0, z: 0 };
+const UP = { x: 0, y: 1, z: 0 }, W = 9, TOP = 15, AT = {}, SIDE = { x: 1, y: 0, z: 0 };
 function lead(f, x, y, z) {
   const F = f.forward, dz = z - (IN[1] - 60); if (dz < 30 || dz > 1500 || Math.abs(x - IN[0]) > 620 || y > 520 || F.z > -0.6 || !f._turnWorld) return; const dt = Math.min(0.05, f.dt || 1 / 60), k = smooth(1500, 800, dz), l = Math.hypot(F.x, F.z) || 1;
   const a = Math.atan2(IN[0] - x, dz) - Math.atan2(F.x, -F.z), up = Math.atan2(WATER + 62 - y, Math.hypot(IN[0] - x, dz)) - Math.asin(Math.max(-1, Math.min(1, F.y))), q = (v, most) => Math.max(-most, Math.min(most, v * 1.8)) * k * dt;
@@ -55,7 +55,7 @@ function lead(f, x, y, z) {
 }
 // In the hall: whoever comes near a wall, the floor or the vault feels a hand before he feels the rock. It turns the nose along the hall and a little inward, the harder the nearer, and does nothing in the middle
 function guide(f, y, s, side) {
-  if (!f._turnWorld) return; const F = f.forward, c = caveAt(s, 0, AT), back = F.x * c.dx + F.z * c.dz < 0 ? -1 : 1, dx = c.dx * back, dz = c.dz * back, off = side * back / halfAt(s), dt = Math.min(0.05, f.dt || 1 / 60), l = Math.hypot(F.x, F.z) || 1, fl = floorAt(s) + 19, room = roofAt(s, side) - TOP - fl, h = (y + F.y * (f.speed ?? 220) * 0.7 - fl) / room;          // (h: how high between the floor and the vault he will be in a moment, 0 to 1)
+  if (!f._turnWorld) return; const F = f.forward, c = caveAt(s, 0, AT), back = F.x * c.dx + F.z * c.dz < 0 ? -1 : 1, dx = c.dx * back, dz = c.dz * back, off = side * back / halfAt(s), dt = Math.min(0.05, f.dt || 1 / 60), l = Math.hypot(F.x, F.z) || 1, fl = floorAt(s) + 12, room = roofAt(s, side) - TOP - fl, h = (y + F.y * (f.speed ?? 220) * 0.7 - fl) / room;          // (h: how high between the floor and the vault he will be in a moment, 0 to 1)
   const k = smooth(0.30, 0.80, Math.abs(off)), have = Math.atan2(F.z * dx - F.x * dz, F.x * dx + F.z * dz), want = -off * 0.42, e = want - have;          // (have: how far to the right of the hall's line his nose points)
   if (k > 0 && e * off < 0) f._turnWorld(UP, -Math.max(-0.85, Math.min(0.85, e * 2.4)) * k * dt);
   const v = h < 0.34 ? 1 - smooth(0.04, 0.34, h) : h > 0.62 ? -smooth(0.62, 0.94, h) : 0, now = Math.asin(Math.max(-1, Math.min(1, F.y))), to = v * 0.14 - now;

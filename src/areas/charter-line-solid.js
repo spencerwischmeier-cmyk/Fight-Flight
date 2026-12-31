@@ -55,7 +55,7 @@ export function wayAt(s, v, h, way, speed, dv = 0, was = null) {
 }
 
 // ---- where he may be: AREA.under and AREA.hold (LAND's charter.js; as in src/areas/delta-cave.js)
-const BEFORE = 60, ROOM = 14, X = x => x - LINE1.x0, V = z => z - LINE1.z;
+const BEFORE = 60, ROOM = 9, X = x => x - LINE1.x0, V = z => z - LINE1.z;
 const within = (x, z, room = 0, before = BEFORE) => { const s = X(x); return s > -before && s < LINE1.long + before && abs(V(z)) < LINE1.half + room; };
 /** metres of floor under a place in the hall, else null */
 export function under(x, z, y) { if (y === undefined) return hall.inside && within(x, z, 30) ? LINE1.y : null; return within(x, z, 0, 0) && y > LINE1.y - 20 && y < LINE1.y + LINE1.high ? LINE1.y : null; }

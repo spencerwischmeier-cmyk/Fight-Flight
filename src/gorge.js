@@ -6,6 +6,7 @@
 // the land's shader and kept solid by keepOut(). Plain numbers, no graphics: tools/scenerygorgetest.node.mjs runs it in Node.
 
 import { AIR_GLSL } from './air.js';
+import { reach } from './reach.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
@@ -283,9 +284,9 @@ export function publish(isl, heightAt, falls) {
 // ---- solid: keeps the jet out of the walls and the arches. A slope lifts a jet over itself (flight.js), but a sheer wall did it too, by
 // hundreds of metres in one frame. Here it is held off sideways instead and its nose is turned along the rock, as a hand on a rail.
 // `ground(x, z)`: world metres. Called by flight.js each step before it looks at the ground; gives back whether the jet was touching.
-const WALL = 9, ROOM = 14;                                  // a rise under the jet of more than this many metres past its floor is a wall; the jet's own size
+const WALL = 9;                                             // a rise under the jet of more than this many metres past its floor is a wall. (The jet's own size: reach(), src/flight.js; it was 14 m to every side)
 const UP = { x: 0, y: 1, z: 0 }, clear = { x: 0, z: 0 };
-export function keepOut(flight, isl, ground, floor = 40, vaults = true, top = 700) {      // (vaults: the arches stand on this island)
+export function keepOut(flight, isl, ground, floor = flight.floor ?? 12, vaults = true, top = 700) {      // (vaults: the arches stand on this island)
   const P = flight.pos, x = wrap(P.x - isl.x), z = wrap(P.z - isl.z);
   if (P.y > top || Math.abs(x) > isl.radius || Math.abs(z) > isl.radius) return false;
   let hit = false;
@@ -306,7 +307,7 @@ export function keepOut(flight, isl, ground, floor = 40, vaults = true, top = 70
       }
     }
   }
-  const o = vaults ? archAt(wrap(P.x - isl.x), P.y, wrap(P.z - isl.z), ROOM) : null;
+  const o = vaults ? archAt(wrap(P.x - isl.x), P.y, wrap(P.z - isl.z), flight.right ? reach(flight) : 6) : null;
   if (o) { P.x += o.x; P.y += o.y || o.slip; P.z += o.z; hit = true; }
   if (!hit) { clear.x = P.x; clear.z = P.z; }
   return hit;

@@ -167,7 +167,7 @@ function fight() {
 {
   // flying into a ship
   const F = fight(), c = F.combat;
-  F.flight.pos.y = 45;
+  F.flight.pos.y = 25;
   const s = F.at(0, 0, 900), [ship] = c.spawnShips([{ kind: 'cargo', x: s.x, z: s.z, heading: F.hdg() + 90, speed: 0 }]);
   ship.hp = 1e6;
   F.step(5);

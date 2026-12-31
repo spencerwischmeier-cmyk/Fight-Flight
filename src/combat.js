@@ -4,7 +4,7 @@ import { shapeHere, wantShape } from './aircraft/shapes.js';
 import { ENEMY_KINDS, MISSILE_KINDS, buildEnemyShape, enemyAnchors as shapeAnchors, buildMissileShape, missileAnchors } from './enemy-shapes.js';
 import { Sprites, Ribbons, Tracers, Shards, withFar } from './effects.js';
 import { READY as PICTURES, LAST as BURST_LAST, WATER, at as burstAt, frameAt } from './burst-picture.js';
-import { SPECIALS, KINDS, LEVELS, FAIR, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY, CONVOY_EVERY, STATIONS, SITES, MAX_SITES, RADAR_HELP, SPLASH, SHIP_SCALE, SHIP_TOP, STAND_IN, crashDamage, upgradeEffects, waveMix, waveWords } from './weapon-data.js';
+import { SPECIALS, KINDS, LEVELS, FAIR, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY, CONVOY_EVERY, STATIONS, SITES, MAX_SITES, RADAR_HELP, SPLASH, SHIP_SCALE, SHIP_TOP, hullTop, STAND_IN, crashDamage, upgradeEffects, waveMix, waveWords } from './weapon-data.js';
 import { PILOTS, TRICKS, choose, begin, fly, bracket, turnsStep, comeIn, goOut, apart } from './pilots.js';
 import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh } from './new-weapons.js';
 import { hurtShows, burst, scrap, gunStrike, motorLights, corkscrew, rockAhead, rockBurst } from './hits.js';
@@ -2205,15 +2205,13 @@ export class Combat {
     this._hurt(this.level.id === 'easy' ? Math.min(cost, 60) : cost >= 100 ? 100 : cost * this.up.hit, 'crash');
   }
 
-  // Flying into a ship: a jet low over a hull has hit it, and that is the end of the jet. (flight.js holds the jet
-  // 40 m above the sea; a ship's masts and funnel stand taller than that, its bow and stern do not.)
+  // Flying into a ship: his jet is where the ship is (hullTop, weapon-data.js: as high and as wide as it is drawn there, and his wing over its rail is no hit), and that is the end of the jet.
   _ram() {
     const P = this.player;
     if (P.dead || P.invuln > 0 || P.pos.y > SHIP_TOP) return;
     for (const e of this.enemies) {
       if (!e.ship || e.site || !(e.alive || e.sink > SINK * 0.6)) continue;
-      const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, along = dx * e.fwd.x + dz * e.fwd.z, across = dz * e.fwd.x - dx * e.fwd.z, k = e.k;
-      if (Math.abs(along) > k.length * 0.36 || Math.abs(across) > k.beam * 0.5 + 6) continue;
+      if (P.pos.y - 1.5 > hullTop(e, P.pos.x, P.pos.z, 1.5)) continue;
       this.emit('crash', Math.round(P.speed), 'ship');
       this._hurt(100, 'crash');
       return;

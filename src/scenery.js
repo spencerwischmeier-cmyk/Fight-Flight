@@ -1780,8 +1780,18 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // ...but a sheer wall or an arch holds it off instead of throwing it up over the top (flight.js asks before it looks at the ground)
   // (a touch is heard and felt as a skim over the ground is, at most twice a second for as long as it is leaned on)
   let scraped = -9;
+  // what stands on the ground of the islands, so many metres high: the base with its trees, the towns, the hidden harbour, the lights. Elsewhere the woods are painted on the land, and it is as bare as it is said to be
+  if (!off) {
+    const near = (x, z, p, r) => { const dx = homeOf(x - p.x), dz = homeOf(z - p.z); return dx * dx + dz * dz < r * r; };
+    flight.stands = (x, z, g) => {
+      let up = 0; const b = game.scenery?.base; if (b && near(x, z, b, 2300)) { const c = Math.cos(b.heading), s = Math.sin(b.heading), dx = homeOf(x - b.x), dz = homeOf(z - b.z), u = dx * c + dz * s, v = dz * c - dx * s; if (Math.abs(v) > 60 && u > -1520 && u < 1720 && v > -1580 && v < 680) up = 18; for (const p of b.parts) if (p.h > 0 && near(x, z, p, p.r + 12)) up = Math.max(up, p.h + 5); }
+      for (const t of towns) if (near(x, z, t, 900)) up = Math.max(up, 22); if (haven && near(x, z, HARBOUR, 500)) up = 40; for (const l of lighthouses) if (near(x, z, l.at, 25)) up = 40;
+      const N = game.scenery?.north; if (N) for (const p of [N.town, N.station]) if (p && near(x, z, p, 600)) up = Math.max(up, 22);
+      return Math.max(up, stoneTop(x, z, g + 3) - g);
+    };
+  }
   if (cleft) flight.walls = f => {
-    const hit = keepOut(f, cleft.isl, ground) || (!!frost && keepOut(f, frost.isl, ground, 40, false));      // (the walls of the Sound and the icebergs too)
+    const hit = keepOut(f, cleft.isl, ground) || (!!frost && keepOut(f, frost.isl, ground, undefined, false));      // (the walls of the Sound and the icebergs too)
     if (hit && game.started && !game.combat?.player?.dead) { const now = performance.now() / 1000; if (now - scraped > 0.55) { scraped = now; game.combat?.emit?.('skim', Math.round(f.speed * 0.1), 'land'); } }
     return hit;
   };

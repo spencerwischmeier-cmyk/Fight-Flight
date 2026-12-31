@@ -5,6 +5,7 @@ import { World } from './world.js';
 import { noiseAhead } from './textures.js';
 import { Post } from './post.js';
 import { Flight, CameraRig, CAMERA_MODES, sizeScale, FIRST_SIZE } from './flight.js';
+import { hullTop } from './weapon-data.js';
 import { Sound } from './audio.js';
 import { Shell, Keeping, ART, wanted } from './shell.js';
 import { PadNav } from './padnav.js';
@@ -618,7 +619,7 @@ function fitAircraft() {
   // the chase camera sits back by the aircraft's size (the first jet's own size is measured when it is the one on screen)
   const size = jet.model?.size ?? null;
   if (size && size.span > 1 && size.length > 1 && (jet.airframe ?? jet.airframeId) === 'sf26') firstSize = { span: size.span, length: size.length };
-  rig.size = sizeScale(size, firstSize ?? FIRST_SIZE);
+  rig.size = sizeScale(size, firstSize ?? FIRST_SIZE); if (flight) flight.span = size?.span > 1 ? size.span : FIRST_SIZE.span;
   // (a cockpit with no head-up glass is the early jet's: it gets the early turbojet's recorded engine)
   sound.setEngine(game.progress?.airframe ?? null, jet.cockpit?.sight ? { old: true } : undefined);
 }
@@ -693,7 +694,7 @@ function wingHelp() {
 // ---- the take-off film (src/takeoff.js). On unless the Settings row says Off; never under ?still; and off when a
 // test drives the page (navigator.webdriver) unless the address says ?takeoff=1, so no browser check is slowed.
 // (a real low pass: near a ship the jet is kept as high as it always was; over open water it may go lower, src/flight.js)
-const crowded = (list, x, z) => { if (list) for (let i = 0; i < list.length; i++) { const e = list[i]; if (e.alive && e.ship && !e.site) { const dx = e.pos.x - x, dz = e.pos.z - z; if (dx * dx + dz * dz < 490000) return true; } } return false; };
+const crowded = (list, x, z) => { let up = 0; if (list) for (let i = 0; i < list.length; i++) { const e = list[i]; if (e.alive && e.ship && !e.site) up = Math.max(up, hullTop(e, x, z, 3) + 4); } return up > 4 ? up : 0; };      // (over a hull, or half a second before one: as high as it stands. Beside it he goes as low as over any water; it was 40 m within 700 m of a ship)
 const film = new Takeoff();
 game.takeoff = film;
 const TAKEOFF = params.get('takeoff');
@@ -1075,7 +1076,7 @@ async function boot() {
   await shapeSoon;
   await nextFrame();
   flight = new Flight();
-  flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
+  flight.crowded = (x, z) => Math.max(crowded(combat?.enemies, x, z), crowded(combat?.friends, x, z));
   jet = new Jet(renderer, world, atmo, chosen('jet')); shortWalk(jet.scene); shortWalk(jet.group);      // (src/walk.js: what is hidden is not asked where it is)
   jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize); renderer.initRenderTarget?.(jet.sun.shadow.map);      // (compared in round 13: the same picture, to within what two drawings of one picture differ by. Put on the chip at once: the first thing drawn that throws no shadow found none there, and the chip refused the draw, GL_INVALID_OPERATION: round 30)
   jet.scene.add(world.makeBackdrop());          // the sky and the sea, drawn with the scene and behind it (src/world.js)

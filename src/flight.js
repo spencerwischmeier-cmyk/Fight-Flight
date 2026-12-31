@@ -19,6 +19,8 @@
 // the stick still places the nose, loops still go right round.
 import * as THREE from 'three';
 import { WORLD } from './textures.js';
+import { reach } from './reach.js';
+export { reach };
 // (the first jet's own eye, as jet-shape.js has it: written out here so that the title does not wait for that aircraft's 36 KB; smoothtest compares)
 const EYE = new THREE.Vector3(0, 0.84, -5.15);
 
@@ -57,16 +59,16 @@ const G_FEEL = 0.33;
 // how fast the nose can be moved
 const PITCH_RATE = 54 * DEG, ROLL_RATE = 200 * DEG, YAW_RATE = 13 * DEG, BANK = 70 * DEG;
 const FLOOR = 40, CEILING = 9300;
-// A real low pass (round 7): over open water the jet may come down to SEA_FLOOR, low enough to raise spray. Over
-// land, with land anywhere near (where it is, one and two seconds along its way, and off each wing) and near a
-// ship, the floor is FLOOR as it always was. The floor in force (flight.floor) moves between the two at a walk, so
-// the jet is lifted over a shore before it gets there and is never thrown upward. Above LOW_LOOK nothing is asked.
-export const SEA_FLOOR = 15, LAND_FLOOR = FLOOR, RIVER_FLOOR = 14;
+// How low he may go (flight.floor): metres of his jet's middle over what is under it. The floor in force moves between one place's and the next's at a walk, so the jet is lifted over a wood before it gets there and
+// is never thrown upward. Above LOW_LOOK nothing is asked. FLOOR is the most it ever is.
+// (Dec 30: "I need to be able to get closer to objects before it registers as me hitting the object." It was 40 m over all land and anywhere near a ship, 15 over the sea, 14 over a river. The jet's belly is two
+// metres under its middle. Now: as low as bare ground allows, and over what stands there (trees, houses, a ship's hull right under or before him: flight.stands, flight.crowded) as high as that is, never more than FLOOR.)
+export const SEA_FLOOR = 8, LAND_FLOOR = 12, RIVER_FLOOR = 9;
 // Does the cockpit voice say "altitude"? (round 8: by the floor in force.) Over land, under 110 m, as it always
 // was. On a low pass over open water the floor is 15 m and flying level just above it is what the pilot means to
 // do: there it is only said under 41 m and still sinking. `y` and `floor` in metres, `sink` in m/s downward.
-export const lowCall = (y, floor = FLOOR, sink = 0) => y < 2.75 * floor && (floor >= FLOOR - 1 || sink > 2);
-const SHORE = 0.5, LOW_LOOK = 130, WING_LOOK = 350, FLOOR_UP = 40, FLOOR_DOWN = 14;      // (metres; the last two metres a second)
+export const lowCall = (y, floor = LAND_FLOOR, sink = 0) => y < 2.75 * floor && (floor >= FLOOR - 1 || sink > 2);
+const SHORE = 0.5, LOW_LOOK = 130, FLOOR_UP = 55, FLOOR_DOWN = 14;      // (metres; the last two metres a second)
 // The camera outside the jet never goes under the water or into the ground: below CAM_KNEE metres above it the
 // camera is eased up, and it is never lower than CAM_LOW.
 const CAM_LOW = 3, CAM_KNEE = 11;
@@ -153,7 +155,8 @@ export class Flight {
     // rock (a unit vector), how straight into it the jet was going (0 along it, 1 head on), and where and which way that was
     this.wet = null;                             // (x, z): is that a river's water, between its trees? (src/river-run.js; null: there are none)
     this.rocky = false;                          // between the gorge's walls (main.js looks ten times a second)
-    this.elbow = 12;                             // the room the jet keeps from a sheer face there, metres (on "Smoothest" too: the rock beside the jet is drawn in full there)
+    this.span = 13.4;                            // from wing tip to wing tip, metres, of the aircraft he flies (main.js)
+    this.stands = null;                          // (x, z, ground): how high he has to stay over the ground there for the trees and houses on it, 0 for bare ground (src/scenery.js, src/areas/bring.js)
     this.rub = { on: false, x: 0, y: 0, z: 0, into: 0, at: new THREE.Vector3(), way: new THREE.Vector3() };
     // ---- for the moving parts, the eye, the ear and the hands (docs/FEEL.md): all read only, worked out every frame
     this.path = new THREE.Vector3(0, 0, -1);     // the way the jet is really going: it follows the nose a moment behind
@@ -171,7 +174,7 @@ export class Flight {
     this.accel = 0;                              // metres per second each second along the flight path, eased (thrust pushes the pilot back)
     this.low = 0;                                // 0 to 1: skimming the surface at speed
     this.agl = 3000;                             // metres above the sea or the ground underneath
-    this.floor = FLOOR;                          // how low the jet may go just now, in metres above the sea or the ground underneath (see SEA_FLOOR)
+    this.floor = LAND_FLOOR;                     // how low the jet may go just now, in metres above the sea or the ground underneath (see SEA_FLOOR)
     this.gear = 0;                               // the undercarriage: 0 up, 1 down (only the take-off film, src/takeoff.js, puts it down; the drawing eases it)
     this.stallSpeed = STALL;                     // this airframe's own stall speed
     this.tune = { top: 1, thrust: 1, turn: 1, roll: 1, mass: 1, stall: 1, grip: 1, vector: 0, lag: 1, drag: 1 };      // what the airframe and the upgrades multiply between them (see ENGINE and AGILITY above)
@@ -186,24 +189,23 @@ export class Flight {
   }
 
   // Set the attitude from heading, pitch and bank (the start, a respawn, the test rig).
-  // How low the jet may go this frame: FLOOR over land, near land and near ships (flight.crowded, set by main.js,
-  // says whether a ship is close), SEA_FLOOR over open water. It never jumps, except onto FLOOR over land itself.
+  // How low the jet may go this frame, here and where it will be in the next three quarters of a second: LAND_FLOOR over bare land, SEA_FLOOR over the water, more over what stands there. It never jumps: it is lifted over a wood or a
+  // ship before it gets there, and never thrown upward.
   _floorNow(dt, land) {
-    if (this.agl > LOW_LOOK) return this.floor = FLOOR;        // high up: nothing to ask, and the way down starts from the old floor
+    if (this.agl > LOW_LOOK) return this.floor = LAND_FLOOR;        // high up: nothing to ask
     if (this.wet?.(this.pos.x, this.pos.z)) return this.floor += clamp((this.ski || RIVER_FLOOR) - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);      // over a river of another country: lower than the trees on its banks stand (src/river-run.js)
-    if (land > SHORE && this.leafy) return this.floor += clamp(FLOOR - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);      // (and from the river over the trees on its bank with no jump)
-    if (land > SHORE) return this.floor = FLOOR;               // over land: exactly as it always was
-    let want = SEA_FLOOR;
-    const x = this.pos.x, z = this.pos.z, g = this.ground;
-    if (!this.ski && this.crowded && this.crowded(x, z)) want = FLOOR;
-    else if (g) {
-      const p = this.path, v = this.speed, flat = Math.hypot(p.x, p.z) || 1, wx = -p.z / flat * WING_LOOK, wz = p.x / flat * WING_LOOK;
-      if (g(x + p.x * v, z + p.z * v) > SHORE || g(x + p.x * v * 2, z + p.z * v * 2) > SHORE || !this.ski && (g(x + wx, z + wz) > SHORE || g(x - wx, z - wz) > SHORE)) want = FLOOR;
-    }
-    if (this.ski && want === SEA_FLOOR) want = this.ski;          // (on its ski: src/traits/sk62.js)
-    this.floor += clamp(want - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);
-    return this.floor;
+    const x = this.pos.x, z = this.pos.z, g = this.ground, p = this.path, v = this.speed * 0.72; let want = this._needs(x, z, land);
+    for (let k = 1; k <= 3; k++) { const x1 = x + p.x * v * k / 3, z1 = z + p.z * v * k / 3; want = Math.max(want, this._needs(x1, z1, g ? g(x1, z1) : 0)); }
+    if (this.crowded && !this.ski && land <= SHORE) for (let k = 1; k <= 10; k++) want = Math.max(want, this._hull(x + p.x * v * k / 10, z + p.z * v * k / 10));      // (a hull lies across his way no wider than a street)
+    return this.floor += clamp(want - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);
   }
+  // ...at one place. (On its ski, src/traits/sk62.js, it rides on the open water and passes between ships)
+  _needs(x, z, land) {
+    if (land > SHORE) return Math.min(FLOOR, Math.max(LAND_FLOOR, this.stands?.(x, z, land) || 0));
+    if (this.ski) return this.ski;
+    return SEA_FLOOR;
+  }
+  _hull(x, z) { const c = this.crowded(x, z); return c ? Math.min(FLOOR, c === true ? FLOOR : c) : 0; }
 
   _sync() {
     this._e.set(this.pitch, this.heading, -this.bank, 'YXZ');
@@ -505,7 +507,7 @@ export class Flight {
   // The walls know the jet as a point with room under it, and a sheer face can be five metres from that point: half a wing deep.
   // So feel all round for rock at the jet's own height, a wing and a little more away, and step off from it.
   _elbow() {
-    const P = this.pos, g = this.ground, W = this.elbow; let moved = false;
+    const P = this.pos, g = this.ground, W = reach(this) + 2.5; let moved = false;
     for (let n = 0; n < 6; n++) {
       let x = 0, z = 0;
       for (let i = 0; i < 8; i++) { const c = Math.cos(i * Math.PI / 4) * W, s = Math.sin(i * Math.PI / 4) * W; if (g(P.x + c, P.z + s) > P.y - 3) { x -= c; z -= s; } }
